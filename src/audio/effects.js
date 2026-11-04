@@ -30,7 +30,12 @@ export function splash(engine, speed, gain = 1) {
   const balls = engine.graph.sound.splash === 'balls';
   const key = balls ? 'ballsSound' : 'splashSound';
   engine[key] ??= balls ? ballsBuffer(engine.ctx) : splashBuffer(engine.ctx);
-  engine._oneShot(engine[key], Math.min(1.3, 0.5 + speed * 0.1) * gain, 0.9 + Math.random() * 0.15);
+  engine._oneShot(engine[key], splashGain(speed) * gain, 0.9 + Math.random() * 0.15);
+}
+
+/** Hvor sterkt plasket høres ved en fart (m/s): stiger med farten, men flater ut, så store hopp ikke smeller. */
+export function splashGain(speed) {
+  return Math.min(0.85, 0.3 + Math.max(0, speed) * 0.07);
 }
 
 const decay = (t, tau) => (t < 0 ? 0 : Math.exp(-t / tau));

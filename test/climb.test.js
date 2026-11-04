@@ -93,10 +93,15 @@ describe('flater med gulvhøyder', () => {
     placeStairs(level, [8, 3], [9, 3]);
     const { n } = stepProfile(level, 8, 3);
     expect(n).toBe(3); // 0,6 m per rute / 0,18 m ≈ 3 trinn
-    const flat = buildSurfaces(platform(), null, { subdivide: 1 });
     const stairs = buildSurfaces(level, null, { subdivide: 1 });
-    // To trapperuter erstatter to gulvruter: 2 × (3 inntrinn + 3 opptrinn) i stedet for 2 gulv.
-    expect(stairs.floor.quadCount - flat.floor.quadCount).toBe(2 * 6 - 2);
+    // To trapperuter (x 8–9, z 3): 2 × (3 inntrinn + 3 opptrinn) i stedet for gulv.
+    let inStairs = 0;
+    for (let q = 0; q < stairs.floor.quadCount; q++) {
+      const at = (k, c) => stairs.floor.pos[(q * 4 + k) * 3 + c];
+      const [x, z] = [0, 2].map((c) => (at(0, c) + at(1, c) + at(2, c) + at(3, c)) / 4);
+      if (x >= 8 && x <= 10 && z > 3 && z < 4) inStairs++; // opptrinnet nederst står på rutegrensen
+    }
+    expect(inStairs).toBe(2 * 6);
   });
 
   it('kanten av plattformen får en loddrett flate vendt ned mot det lave gulvet', () => {

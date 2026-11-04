@@ -36,10 +36,14 @@ export class Explorer {
     this.shifts = new ShiftPlay(this); // rommet endrer seg bak ryggen på en (world/shifts.js)
     this.daily = new DailyRun(this); // dagens nivå på tid (view3d/daily.js)
     this.lightsOut = new LightsOut(this); // Game mode uten strøm: sikringsskap i stedet for kassetter
-    viewer.walk.interact = this.lightsOut; // E ved et sikringsskap (view3d/walkmode.js)
     this.spot = new SpotRun(this); // samme gang igjen og igjen (gen/spot.js)
     this.descent = new DescentRun(this); // ett forsøk, stadig dypere (gen/descent.js)
     this.noclip = new NoclipRun(this); // fra en butikk gjennom veggen og innover (gen/noclip.js)
+    // E ved et sikringsskap (Lights out) eller et brev (Noclip); bare én av modusene er aktiv om gangen.
+    viewer.walk.interact = {
+      use: () => this.lightsOut.use() || (this.noclip.active && this.noclip.letters.use()),
+      prompt: () => this.lightsOut.prompt() ?? (this.noclip.active ? this.noclip.letters.prompt() : null),
+    };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();
     this.depth = 0; // 0 = rommet fra editoren

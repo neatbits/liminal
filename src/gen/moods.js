@@ -27,6 +27,8 @@ import { addCrawlways } from './crawlways.js';
  * ellers noclip videre, roar: [min, maks] sekunder fra jakten begynner til det brøler (view3d/scary.js).
  * sounds: stemningens egne skumle lyder (audio/eerie-night.js), blandet med temaets.
  * crawl: så mange krypeganger (gen/crawlways.js) et generert nivå får i tillegg til sine egne.
+ * grime: slitasje og skitt på flatene, 0–1 (world/grime.js): bare i Uncanny og (litt mer) i Nightmare. Ikke i Noclip,
+ * som har sine egne skitne nivåer dypt inne (gen/noclip.js, noclipGrime).
  */
 export const MOODS = {
   normal: {
@@ -35,7 +37,7 @@ export const MOODS = {
     fog: 0.8, exposure: 1.05, broken: 0, flicker: 0,
     wrong: { home: null, gen: null },
     anomalies: { loops: 0, corridor: 0 },
-    blackout: null, eerie: 4, monster: null, shifts: null,
+    blackout: null, eerie: 4, monster: null, shifts: null, grime: 0,
   },
   abandoned: {
     label: 'Abandoned',
@@ -44,7 +46,7 @@ export const MOODS = {
     wrong: { home: null, gen: null },
     anomalies: { loops: 0, corridor: 0.1 },
     blackout: { first: [150, 300], every: [240, 480], dark: [5, 8] }, eerie: 1.6, monster: null, shifts: null,
-    dark: { chance: 0.6, zones: 1 }, crawl: 1,
+    dark: { chance: 0.6, zones: 1 }, crawl: 1, grime: 0,
   },
   liminal: {
     label: 'Liminal',
@@ -53,7 +55,7 @@ export const MOODS = {
     wrong: { home: null, gen: 'subtle' },
     anomalies: { loops: 1, corridor: 0.2 },
     blackout: { first: [70, 140], every: [120, 260], dark: [6, 11] }, eerie: 1, monster: null, shifts: [90, 180],
-    dark: { chance: 0.5, zones: 1 }, crawl: 1,
+    dark: { chance: 0.5, zones: 1 }, crawl: 1, grime: 0,
   },
   uncanny: {
     label: 'Uncanny',
@@ -62,7 +64,7 @@ export const MOODS = {
     wrong: { home: 'subtle', gen: 'wrong' },
     anomalies: { loops: 1, corridor: 0.25 },
     blackout: { first: [40, 80], every: [70, 140], dark: [9, 14] }, eerie: 0.6, monster: 'lurk', deep: 0.15, shifts: [45, 90],
-    dark: { chance: 0.75, zones: 1 }, crawl: 2,
+    dark: { chance: 0.75, zones: 1 }, crawl: 2, grime: 0.6,
   },
   nightmare: {
     label: 'Nightmare',
@@ -71,7 +73,7 @@ export const MOODS = {
     wrong: { home: 'wrong', gen: 'very' },
     anomalies: { loops: 1, corridor: 0.25 },
     blackout: { first: [10, 20], every: [25, 50], dark: [16, 28] }, eerie: 0.35, monster: 'hunt', deep: 0.3, shifts: [25, 55],
-    dark: { chance: 1, zones: 3 }, crawl: 2,
+    dark: { chance: 1, zones: 3 }, crawl: 2, grime: 0.85,
     chase: { speed: 1.7, rush: 3.6, rest: 4.5, near: [12, 22], sense: 6, sight: 7, inDarkness: true, caught: 'restart', roar: [0.6, 1.8] }, // bare løping redder deg
     sounds: ['scream', 'drag', 'stalk', 'scratch', 'growl'],
   },

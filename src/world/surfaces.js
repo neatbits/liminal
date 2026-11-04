@@ -6,6 +6,7 @@ import { buildPillar } from './pillars.js';
 import { waterCell } from '../core/pillar-water.js';
 import { floorAt, topFloorAt, ceilingAt, edgeHeight, pillarBottom } from '../core/heights.js';
 import { MeshData } from './mesher.js';
+import { EDGE, edgeShade, edgeShadeAt, cuts } from './edge-shade.js';
 import { SIDES, addCaps } from './caps.js';
 import { buildSteps, surfaceHeight, stepBreaks, stairWallSpans, rampSide } from './stairs.js';
 import { shaftWall, buildShaftWall, buildEntrance } from './shaft-walls.js';
@@ -29,29 +30,17 @@ const DOWN = [0, -1, 0];
 const CEILING_GAIN = 0.5;
 const STEP = 1e-6;
 
-/** Skygge i et gulv-/takhjørne: teller naboruter som «stenger» rundt punktet. */
-function cornerAO(x, z, closes, step) {
-  let n = 0;
-  for (const [ox, oz] of [
-    [-0.25, -0.25],
-    [0.25, -0.25],
-    [-0.25, 0.25],
-    [0.25, 0.25],
-  ]) {
-    if (closes(Math.floor(x + ox), Math.floor(z + oz))) n++;
-  }
-  return 1 - n * step;
-}
-
-/** @param closes (x, z) → om naboruten «stenger» hjørnet (vegg, lavere tak, høyere gulv) */
-function horizontal(mesh, cx, cz, y, S, facingUp, closes, step, gain = 1) {
-  for (let j = 0; j < S; j++) {
-    for (let i = 0; i < S; i++) {
-      const x0 = cx + i / S;
-      const x1 = cx + (i + 1) / S;
-      const z0 = cz + j / S;
-      const z1 = cz + (j + 1) / S;
-      const ao = (x, z) => cornerAO(x, z, closes, step) * gain;
+/**
+ * Gulv eller tak i ruten, delt i S × S – og tettere inntil kanter som stenger, der skyggen er (world/edge-shade.js).
+ * @param closes (x, z) → om naboruten «stenger» kanten (vegg, lavere tak, høyere gulv); k: skyggen inntil (EDGE)
+ */
+function horizontal(mesh, cx, cz, y, S, facingUp, closes, k, gain = 1) {
+  const xs = cuts(S, closes(cx - 1, cz), closes(cx + 1, cz));
+  const zs = cuts(S, closes(cx, cz - 1), closes(cx, cz + 1));
+  const ao = (x, z) => edgeShade(cx, cz, x, z, closes, k) * gain;
+  for (let j = 0; j + 1 < zs.length; j++) {
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const [x0, x1, z0, z1] = [cx + xs[i], cx + xs[i + 1], cz + zs[j], cz + zs[j + 1]];
       if (facingUp) {
         mesh.quad([x0, y, z0, x0, z0], [x0, y, z1, x0, z1], [x1, y, z1, x1, z1], [x1, y, z0, x1, z0], UP, [
           ao(x0, z0),
@@ -131,10 +120,10 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
   // gulvet og taket i hjørneruten glir over i naborutene uten skjøt.
   const cornerShade = ({ fy, cy }) => ({
     S,
-    floor: { ao: (x, z) => cornerAO(x, z, (a, b) => isWall(a, b) || topFloorAt(level, a, b) > fy + 0.01, 0.12), edge: 1 - 2 * 0.12, full: 1 },
+    floor: { ao: (x, z) => edgeShadeAt(x, z, (a, b) => isWall(a, b) || topFloorAt(level, a, b) > fy + 0.01, EDGE.FLOOR), edge: 1 - EDGE.FLOOR, full: 1 },
     ceiling: {
-      ao: (x, z) => cornerAO(x, z, (a, b) => isWall(a, b) || ceilingAt(level, a, b) < cy - STEP, 0.1) * CEILING_GAIN,
-      edge: (1 - 2 * 0.1) * CEILING_GAIN,
+      ao: (x, z) => edgeShadeAt(x, z, (a, b) => isWall(a, b) || ceilingAt(level, a, b) < cy - STEP, EDGE.CEILING) * CEILING_GAIN,
+      edge: (1 - EDGE.CEILING) * CEILING_GAIN,
       full: CEILING_GAIN,
     },
   });
@@ -167,18 +156,18 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       const ceilingMesh = style>=0 ? out[`shopCeiling_${style}`] : out.ceiling;
       if (wet) {
         // Bunnen mørkner mot bassengkanten og mot trinn opp til grunnere vann.
-        horizontal(out.basin, cx, cz, fy, S, true, (x, z) => floorAt(level, x, z) > fy + STEP, 0.1);
+        horizontal(out.basin, cx, cz, fy, S, true, (x, z) => floorAt(level, x, z) > fy + STEP, EDGE.BASIN);
       } else if (t === TILE.STAIRS) {
         if (!isEscalator(level, cx, cz)) buildSteps(floorMesh, level, cx, cz);
       } else if (!shape && hasFloor(level, cz * level.w + cx)) {
         const closes = (x, z) => shades(x, z) || topFloorAt(level, x, z) > fy + 0.01;
-        horizontal(floorMesh, cx, cz, fy, S, true, closes, 0.12);
+        horizontal(floorMesh, cx, cz, fy, S, true, closes, EDGE.FLOOR);
       }
       // Taket får mindre direkte lys – ellers blir det overeksponert rundt armaturene.
       const lower = (x, z) => isWall(x, z) || ceilingAt(level, x, z) < cy - STEP;
       // En bue har ikke flatt tak: det ville ligget skjult inne i buen og flimret mot toppen av den.
       const arch = t === TILE.DOOR && archShape(level, cx, cz);
-      if (!shape && !arch && !roof?.mask[cz*level.w+cx] && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, 0.1, CEILING_GAIN);
+      if (!shape && !arch && !roof?.mask[cz*level.w+cx] && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, EDGE.CEILING, CEILING_GAIN);
       if (arch) buildArch(wallMesh, arch);
       const cellSpans = stairWallSpans(level, cx, cz, openSpans(level, cx, cz, vBase), look);
       buildEntrance(wallMesh, level, cx, cz); // inngangen til en sjakt i etasjen over
@@ -202,8 +191,8 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
           if (level.seams?.hole.has(nz * level.w + nx)) continue; // hullet til en stige (core/ladders.js)
           // Siden ligger i veggkilen, eller naboveggen er åpnet mot oss: ingen vegg her.
           if (sideOpened(shape, s.dx, s.dz) || sideOpened(cornerShape(level, nx, nz), -s.dx, -s.dz)) continue;
-          const left = isWall(cx - s.ux, cz - s.uz) ? 0.8 : 1;
-          const right = isWall(cx + s.ux, cz + s.uz) ? 0.8 : 1;
+          const left = isWall(cx - s.ux, cz - s.uz) ? 1 - EDGE.CORNER : 1; // innvendig hjørne
+          const right = isWall(cx + s.ux, cz + s.uz) ? 1 - EDGE.CORNER : 1;
           const thick = shaftWall(level, cx, cz, s);
           if (thick) {
             buildShaftWall(wallMesh, thick, s, spans, uL, uR, [left, right]);

@@ -15,8 +15,9 @@ describe('contact shadow receivers', () => {
         for (let z = -1; z <= 1; z += 0.1) {
           const a = shadowAlpha(kind, x, z);
           expect(a).toBeGreaterThanOrEqual(0);
-          expect(a).toBeLessThanOrEqual(0.5);
+          expect(a).toBeLessThanOrEqual(0.65); // aldri helt svart
         }
+    expect(shadowAlpha('box', 0, 0)).toBeGreaterThan(0.55); // tydelig under midten (møblene skal ikke se ut til å sveve)
     expect(shadowAlpha('box', 1, 1)).toBe(0);
     expect(shadowAlpha('round', 0.7, 0.7)).toBeLessThan(shadowAlpha('box', 0.7, 0.7));
     expect(shadowAlpha('legs', 0.6, 0.6)).toBeGreaterThan(shadowAlpha('legs', 0, 0) * 3);

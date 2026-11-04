@@ -13,7 +13,8 @@ export function openModal({ title, body, actions = [], onClose, onEscape, classN
   current?.close();
   const previousFocus = document.activeElement;
   let closed = false;
-  const root = document.getElementById('modal-root');
+  // I fullskjerm (gåmodus, view3d/pause-settings.js) synes bare det som ligger inni fullskjermelementet.
+  const root = document.fullscreenElement ?? document.getElementById('modal-root');
   const close = () => {
     if (closed) return;
     closed = true;

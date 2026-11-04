@@ -32,7 +32,21 @@ vesentlig; teksturer reduseres til 512–1024 px WebP og geometrien bruker Mesho
 | bunkbed | bunk_bed | Sovesalene i tilfluktsrommet (`gen/furnish-cellar.js`), sjelden i kjellerens soverom (`PLANS`) | 12 | 896 |
 | washer | washing_machine_2 | Vaskerom, tørkerom, vaskerier og hotellets personalrom | 77 | 12 278 |
 | cashier | man_behind_desk | Ekspeditøren bak kassen i Noclip-butikken (`gen/noclip.js`), animert; ikke i `PLANS` | 260 | 4 780 |
+| sedan | car_1 | Parkert utenfor butikken i Noclip (`world/parked-cars.js`), uten presenning på en av tre opptatte plasser i parkeringshuset | 249 | 7 586 |
+| smallcar | car_2 | Samme steder; setene, rattet og bremsene inni er fjernet (`drop`) | 405 | 13 242 |
+| classicsofa | classic_furniture_set (`split`) | Utstillingen i Noclip-butikken, hotellets lobby (halvparten av sittegruppene) og salonger | 146 | 9 080 |
+| classicarmchair | classic_furniture_set (`split`) | Samme; dreid 90° (setet vender mot −x i kilden) | 142 | 5 920 |
+| classictable | classic_furniture_set (`split`) | Salongbordet i de samme gruppene | 70 | 600 |
+| donut | inflatable_donut (`instance: false`) | Flyter i Poolrooms (`PLANS`, som flamingoen) | 48 | ca. 4 200 |
+| slimplant | potted_plant_05 | Kontor, flyplass, sykehus; rom etter funksjon og spesialrom | 58 | 1 132 |
+| leafyplant | potted_plant_06 | Hotell, Mall, Poolrooms; rom etter funksjon og spesialrom | 369 | 15 568 |
+| pothos | potted_plant_07 | Kontor, hotell, kjellerens stuer; rom etter funksjon og spesialrom | 342 | 15 744 |
 | sink | simple_sink | Samme rom, kjøkken, vaskeri og vaskerom ved operasjonsstuene; henger på veggen (`mount`, `lift` 0,51 m) | 36 | ca. 2 700 |
+
+Smultringen (Holly_Climpson) er et par centimeter i kilden og skalert 50× til 1,1 m. Strøsselet er 26 like sylindere, som
+`gltf-transform` ellers gjør til `EXT_mesh_gpu_instancing`; objektlasteren bruker ikke instansmatrisene, så én strøssel ble tegnet
+50 ganger for stor midt i modellen – derfor `instance: false`. Den høye planten (Ingenuitee) er i ukjente enheter (20,3 høy), skalert
+til 1,4 m; Rhyzome-planten (Blizzy) er 1,8 m i kilden og skalert til 1,36 m; pothosen på stativ (AllQuad) er i meter (0,79 m).
 
 Samlet: 104,49 MB originalmodell, geometri og teksturer → 2,71 MB GLB (97,4 % mindre).
 Katalogmål er målt fra den faktiske geometrien etter `scale`/`turn`, med forsiden mot +z.
@@ -43,6 +57,12 @@ formene med samme id, så lagrede rom får modellene. `washing_machine` i `3dmod
 (`disabled`). Vaskemaskinen er `washing_machine_2` (nikita.bulgakov, 290 000 trekanter i kilden): `drop` fjerner slangene bak,
 fjærene under, trommelen inni (glassdøra er ugjennomsiktig) og en ledning over toppen, og resten forenkles til 12 300 trekanter. Dreid
 −90° (døra mot +z), 0,85 m høy.
+
+Bilene og det klassiske møbelsettet står i `object-catalog-store.js` (CC BY 4.0). «Dirty car» (3D Error 404) er i centimeter og 6 m lang
+i kilden, skalert til 4,7 m; «Small price car» (Oliv1e) er skalert til 4 m. Møbelsettet (chris_models) er én fil med sofa, to speilvendte
+lenestoler og et salongbord; `split` lager tre GLB-er (den ene lenestolen). Bilene utenfor butikken bruker samme GLB-er som gjenstandene,
+men med eget materiale uten bakt lys (dagslyset og disen fra utsikten) og som instanser; se [windows.md](windows.md).
+`node scripts/preview-models.mjs --store` viser størrelse og retning.
 
 `model.json.pose` (sekunder) baker én stilling fra skjelettanimasjonen inn i geometrien og fjerner skjelettet (`scripts/model-pose.mjs`): spillet tegner
 modeller stillestående, og ellers står en animert figur i grunnstillingen. `animate: true` i katalogen spiller i stedet den første animasjonen i løkke (`world/animated-objects.js`): skjelettet beholdes, lyset hentes

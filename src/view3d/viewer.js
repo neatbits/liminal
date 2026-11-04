@@ -13,11 +13,15 @@ import { shootPhoto } from './photo.js';
 import { Explorer } from './explore.js';
 import { getMood, nextMood } from '../gen/moods.js';
 import { setMood } from './mood.js';
+import { pauseSettings } from './pause-settings.js';
 import { applyLook, OVERVIEW_BG } from './look.js';
 import { resizeView, frameDue } from './display.js';
 import { Music } from '../audio/music.js';
 import { activeTint, tintFactor } from '../core/tints.js';
 import { FogLight } from './fog-light.js';
+import { graphicsOptions } from '../core/graphics.js';
+import { setAnisotropy } from '../textures/index.js';
+import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 
 export class Viewer {
   /** @param options { settings, onModeChange(mode), onSettingsChange(settings) } */
@@ -36,7 +40,7 @@ export class Viewer {
     renderer.domElement.className = 'viewport-canvas';
     container.append(renderer.domElement);
     this.renderer = renderer;
-    this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    this.anisotropy = graphicsOptions(this.settings, renderer.capabilities.getMaxAnisotropy()).anisotropy;
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x000000, 0);
@@ -44,7 +48,19 @@ export class Viewer {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
     this.fogLight = new FogLight(this); // tåken følger lyset der man står
     this.postfx = createPostFX(renderer, this.scene, this.camera);
-    this.postfx.setQuality(this.settings.effects !== 'reduced');
+    // Lyskartene (world/lightmapper.js) kompileres mot etterbehandlingens buffer: der tegnes verdenen, uten tonemapping
+    // (den kommer i sluttpasset) – mot skjermen ble det en annen variant, og et hakk ved byttet.
+    setLightmapGpu({
+      compile: (object) => {
+        const before = renderer.getRenderTarget();
+        renderer.setRenderTarget(this.postfx.composer.readBuffer);
+        const done = renderer.compileAsync(object, this.camera, this.scene);
+        renderer.setRenderTarget(before);
+        return done;
+      },
+      upload: (t) => renderer.initTexture(t),
+    });
+    this._applyGraphics();
     this.overview = new OverviewCamera(this.camera, renderer.domElement);
     this.flicker = new FlickerController();
     this.audio = new AudioEngine();
@@ -62,6 +78,7 @@ export class Viewer {
       mood: () => this.setMood(nextMood(this.settings.mood)),
       setMood: (id) => this.setMood(id),
       drift: () => this.walk.drift.toggle(),
+      settings: () => pauseSettings(this),
     });
     this.walk = new WalkMode({ canvas: renderer.domElement, hud: this.hud, audio: this.audio });
     this.walk.sound = this.settings.sound;
@@ -213,13 +230,21 @@ export class Viewer {
     this.world?.water?.setQuality(this.settings.waterReflections);
     this.world?.water?.setDetail(this.settings.waterDetail);
     this.world?.water?.setWaves(this.settings.waterWaves);
-    this.postfx.setQuality(this.settings.effects !== 'reduced');
+    this._applyGraphics();
     this._resize();
     this._applyLook();
   }
 
   _applyLook() {
     applyLook(this);
+  }
+
+  /** Grafikkvalgene (core/graphics.js): glød og kantutjevning i etterbehandlingen, teksturskarphet. */
+  _applyGraphics() {
+    const g = graphicsOptions(this.settings, this.renderer.capabilities.getMaxAnisotropy());
+    this.postfx.setQuality(g.bloom, g);
+    if (g.anisotropy !== this.anisotropy) setAnisotropy((this.anisotropy = g.anisotropy));
+    setLightmaps(g.lightmaps); // alle verdenene, også etasjene og Noclip-områdene (world/lightmapper.js)
   }
 
   // Størrelse, format i fullskjerm og oppløsning (display.js).

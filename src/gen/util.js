@@ -1,5 +1,27 @@
 // Hjelpere for generatorene.
-import { TILE } from '../core/level.js';
+import { TILE, getTile } from '../core/level.js';
+
+/** Ville en vegg i (x, z) fylt et 2 × 2-felt helt med vegg? Da blir veggen 2 m tykk. Utenfor kartet er vegg. */
+export function thickens(level, x, z) {
+  const wall = (a, b) => (a === x && b === z) || getTile(level, a, b) === TILE.WALL;
+  for (const [ax, az] of [[x - 1, z - 1], [x, z - 1], [x - 1, z], [x, z]]) {
+    if (wall(ax, az) && wall(ax + 1, az) && wall(ax, az + 1) && wall(ax + 1, az + 1)) return true;
+  }
+  return false;
+}
+
+/**
+ * Et veggstykke på inntil len ruter fra (x, z) i retning (dx, dz). Det stopper før det ville gjort veggen tykkere enn én
+ * rute (inntil en annen vegg på langs eller ytterveggen), så stykkene ikke klumper seg sammen. Gir antallet ruter.
+ */
+export function thinWall(level, x, z, dx, dz, len) {
+  for (let k = 0; k < len; k++) {
+    const [a, b] = [x + k * dx, z + k * dz];
+    if (a < 1 || b < 1 || a > level.w - 2 || b > level.h - 2 || thickens(level, a, b)) return k;
+    fillRect(level, a, b, a, b, TILE.WALL);
+  }
+  return len;
+}
 
 /** Fyller et rektangel (inkluderende), klippet til innsiden av rommet (kantene forblir vegg). */
 export function fillRect(level, x0, z0, x1, z1, tile) {

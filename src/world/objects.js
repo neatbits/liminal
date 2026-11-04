@@ -55,8 +55,8 @@ function center(parts) {
   return parts;
 }
 
-/** Laster og forbereder en modell: [{ geometry, map, arm, color }], sentrert. */
-function loadModel(file, turn = 0) {
+/** Laster og forbereder en modell: [{ geometry, map, arm, color }], sentrert. Delt med bilene utenfor (parked-cars.js). */
+export function loadModel(file, turn = 0) {
   if (!cache.has(file)) {
     const url = URLS[file];
     const promise = url
@@ -159,7 +159,7 @@ export function createObjects(level, field, shared) {
     items[index] = item;
     if (def.spin) spinners.push([item, def.spin]);
     group.add(item);
-    if (!def.floats && !def.soft && !def.loose && !def.spin) fixed.push(item);
+    if (!def.floats && !def.soft && !def.loose && !def.spin && !def.pickup) fixed.push(item); // pickup: brevene (view3d/letters.js)
     const shadow = makeShadow(o);
     if (!shadow) return;
     item.userData.shadow = shadow; // følger med når fysikken flytter gjenstanden (view3d/softplay.js)

@@ -45,6 +45,26 @@ Vindusplassering, generering og lagrede romdata endres ikke av utsiktsprofilen.
 | Ward | Grønt gårdsrom, gangveier og lyse sykehusfløyer | 50 m |
 | Hotel | Stillferdig gate, varmere bebyggelse og noen opplyste vinduer om natten | 50 m |
 | Basement | Skjult, høy byutsikt over tette betongblokker, tak og gangbroer i dis | 42 m |
+| Store (Noclip) | Fortau, parkeringsplass med biler og lyktestolper, vei og en boliggate med hager | 52 m |
+
+Butikken i Noclip (bakketype 7) har alt det egne i `world/landscape-store.js`, som tas med før `landscape-surfaces.js`:
+bakken i bånd ut fra glasset (fortau 0–4,3 m, oppmerkede plasser i tre rader på 2,6 m, kjørefelt med lyktestolper hver
+26 m, grønn stripe, fortau, veien 30,5–37,5 m med stiplet midtlinje, fortau og hager med innkjørsel til hvert hus) og
+husfargene (malt, liggende kledning, takstein og gavl i husets farge). Faste farger ganges med `uLight` (dagslyset).
+Stolpene lyser om natta.
+
+Bilene er ekte modeller (`sedan`, `smallcar`) som står utenfor veggen: `world/parking.js` (ren logikk) velger plassene
+(halvparten opptatt, noen rygget inn, fast frø) og regner dem om fra utsiktens koordinater til verden – x = −x for en vegg
+med rommet mot +z, z = glassplanet minus avstanden ut (glasset sitter 0,14 m inn i veggen). `world/parked-cars.js` tegner dem
+som instanser med et eget materiale som deler dagslyset, sola, disen og `uGain` med glasset, og en myk skygge under hver.
+For at de skal synes gjennom glasset, skriver glasset i butikken `gl_FragDepth` = dybden til det utsikten treffer (bare
+bakketype 7): bilene dekkes da av husene og stolpene der de er nærmere, og av veggene og karmen som før. Andre temaer
+skriver glassplanets dybde som før. Etterbehandlingen bruker ikke dybden; vannets brytning gjør det, men butikken har ikke vann.
+
+Butikkvinduene er dempet: `window.daylight` (0,4) ganger dagslyset inn og solflekkene, `posts` (2,4 m) gir smale stolper i
+sammenhengende glass og `transom` en tverrpost, med mørk karm (`world/windows.js`, `world/lighting.js`).
+Sjekk: `node scripts/check-store-view.mjs` (bilder fra den ekte butikken i `node_modules/.cache/store-view-*.png`, også bilene
+og skyggene). Testene: `parking.test.js`, `window-views.test.js`.
 
 Avstanden gjelder rekkens sentrum; bygningenes fremside ligger litt nærmere.
 Poolrooms-varianten er bevisst svak og diffus og har ikke vindusruter, bylys eller

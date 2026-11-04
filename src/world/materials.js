@@ -1,40 +1,16 @@
 // Shadere for flater med bakt lys (aLight + blinkekanaler aFlick). Vannet ligger i world/water/.
 import * as THREE from 'three';
-import { getTexture } from '../textures/index.js';
-import { WATER_DEPTH } from '../core/level.js';
+import { getTexture, getRelief } from '../textures/index.js';
+import { reliefStrength } from '../textures/relief.js';
+import { WATER_DEPTH, WATER_SURFACE } from '../core/level.js';
 import { GLOSS_PARS } from './gloss.js';
 import { FLASH, FLASH_PARS } from './flashlight.js';
 import { FILL_PARS } from './fill.js';
-
-// Kaustikk: lysnettet på bassengbunnen. Kantene mellom celler (Worley F2 − F1) med punkter som
-// beveger seg, i to lag med ulik skala, vridd så nettet ikke blir regelmessig.
-const CAUSTIC = /* glsl */ `
-vec2 causticHash(vec2 p) {
-  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-  return fract(sin(p) * 43758.5453);
-}
-float causticCells(vec2 p, float t) {
-  vec2 ip = floor(p);
-  vec2 fp = fract(p);
-  float f1 = 8.0;
-  float f2 = 8.0;
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 o = vec2(float(x), float(y));
-      vec2 h = causticHash(ip + o);
-      vec2 d = o + 0.5 + 0.4 * sin(t * 0.8 + 6.2831 * h) - fp;
-      float dd = dot(d, d);
-      if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) { f2 = dd; }
-    }
-  }
-  return sqrt(f2) - sqrt(f1);
-}
-float caustic(vec2 p, float t) {
-  vec2 w = p * 1.25 + 0.3 * vec2(sin(p.y * 1.3 + t * 0.5), sin(p.x * 1.1 - t * 0.4));
-  float a = 1.0 - smoothstep(0.0, 0.11, causticCells(w, t));
-  float b = 1.0 - smoothstep(0.0, 0.14, causticCells(w * 1.7 + 3.1, t * 1.25));
-  return a * 0.8 + b * 0.35 + a * b * 0.6;
-}`;
+import { DETAIL, RELIEF_PARS, reliefUniforms } from './relief.js';
+import { GRIME, GRIME_PARS } from './grime.js';
+import { CAUSTIC } from './caustics.js';
+import { REAL_WATER } from './water/realism.js';
+import { LIGHTMAP } from './lightmap.js';
 
 const VERT = /* glsl */ `
 attribute vec3 aLight;
@@ -46,12 +22,24 @@ varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vPos;
 varying vec3 vWorld;
+#ifdef USE_LIGHTMAP
+attribute vec2 aLmUv;
+attribute float aAo;
+varying vec2 vLmUv;
+varying float vAo;
+#endif
 #include <fog_pars_vertex>
 void main() {
   vUv = uv;
   vPos = position;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  #ifdef USE_LIGHTMAP
+  vLmUv = aLmUv; // lyset hentes per punkt i lyskartet (world/lightmap.js)
+  vAo = aAo;
+  vLight = vec3(0.0);
+  #else
   vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
+  #endif
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -83,10 +71,26 @@ varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vPos;
 varying vec3 vWorld;
+uniform vec4 uFlick;
+uniform vec3 uFlickColor;
+#ifndef USE_GLOSS
+uniform vec3 uTint; // glansen (world/gloss.js) deklarerer den selv
+#endif
+#ifdef USE_LIGHTMAP
+uniform sampler2D lmA; // rgb + blinkegruppe 0
+uniform sampler2D lmB; // blinkegruppe 1–3
+varying vec2 vLmUv;
+varying float vAo;
+#endif
 ${FLASH_PARS}
 ${FILL_PARS}
+${RELIEF_PARS}
+${GRIME_PARS}
+#ifdef USE_RELIEF
+uniform sampler2D relief;
+uniform float uRelief;
+#endif
 #ifdef USE_GLOSS
-uniform vec4 uFlick;
 uniform vec2 uGloss; // blankhet, fliser per teksturflate
 #ifdef USE_MAP2
 uniform vec2 uGloss2;
@@ -110,7 +114,38 @@ void main() {
   #ifdef USE_BASE
   if (vUv.y > -0.01 && vUv.y < uBaseH) albedo = uBaseColor;
   #endif
-  vec3 col = albedo * withFill(vLight) * uBoost;
+  // Struktur (world/relief.js) og slitasje (world/grime.js): bare på hovedteksturen, ikke på brystning og gulvlist.
+  vec3 n = faceNormal(vPos, vWorld);
+  vec3 nb = n;
+  float shade = 1.0;
+  #ifndef USE_COLOR
+  bool onMain = true;
+  #ifdef USE_MAP2
+  onMain = onMain && vUv.y >= uSplit;
+  #endif
+  #ifdef USE_BASE
+  onMain = onMain && !(vUv.y > -0.01 && vUv.y < uBaseH);
+  #endif
+  #ifdef USE_RELIEF
+  if (uDetail > 0.5) { // bare ensartede valg rundt prøvene (dFdx og teksturer); hvor den gjelder, velges etterpå
+    vec3 bumped = reliefNormal(relief, vUv / uTexSize, uTexSize, n, vPos, uRelief);
+    float cavity = reliefCavity(relief, vUv / uTexSize, uRelief);
+    if (onMain) {
+      nb = bumped;
+      shade = reliefShade(nb, n, vWorld) * cavity;
+    }
+  }
+  #endif
+  albedo = grime(albedo, vPos, n, vUv);
+  #endif
+  vec3 lit = vLight;
+  #ifdef USE_LIGHTMAP
+  vec4 la = texture2D(lmA, vLmUv), lb = texture2D(lmB, vLmUv);
+  la = la * la * ${LIGHTMAP.RANGE.toFixed(1)};
+  lb = lb * lb * ${LIGHTMAP.RANGE.toFixed(1)};
+  lit = (la.rgb + uFlickColor * dot(vec4(la.a, lb.rgb), uFlick)) * vAo * uTint;
+  #endif
+  vec3 col = albedo * withFill(lit) * uBoost * shade;
   #ifdef USE_GLOSS
   vec2 glossUv = vUv / uTexSize * uGloss.y;
   float glossy = uGloss.x;
@@ -120,14 +155,14 @@ void main() {
     glossy = uGloss2.x;
   }
   #endif
-  col += gloss(glossUv, glossy, vLight) * uBoost;
+  col += gloss(glossUv, glossy, lit) * uBoost;
   #endif
   #ifdef USE_CAUSTICS
   // Svakere kaustikker jo dypere bunnen ligger enn standarddybden.
   float fade = exp(min(vPos.y + ${WATER_DEPTH.toFixed(2)}, 0.0) * 0.8);
-  col += vLight * caustic(vPos.xz, uTime) * 0.24 * fade;
+  col += lit * causticLight(vPos, n, uTime, vPos.y < ${WATER_SURFACE.toFixed(2)}) * 0.24 * fade;
   #endif
-  col += albedo * flashlight(vWorld);
+  col += albedo * flashlightN(vWorld, nb);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -145,6 +180,10 @@ export function createSharedUniforms(flickColor, ambient = [0, 0, 0]) {
     uBoost: { value: 1 },
     uTint: { value: new THREE.Vector3(1, 1, 1) }, // lysfargen (core/tints.js, world.setTint)
     ...FLASH, // lommelykten, felles for alle etasjene (world/flashlight.js)
+    ...DETAIL, // strukturen av/på (world/relief.js)
+    ...GRIME, // slitasjen etter stemningen (world/grime.js)
+    ...REAL_WATER, // realistisk vann og kaustikk (world/water/realism.js)
+    uGrimeZone: { value: 0 }, // og verdenens egen (Noclip-områdene, world.setGrime)
   };
 }
 
@@ -167,6 +206,11 @@ export function surfaceMaterial(def, shared, anisotropy) {
   } else {
     uniforms.map = { value: getTexture(def.tex, anisotropy) };
     uniforms.uTexSize = { value: new THREE.Vector2(...def.size) };
+    const relief = reliefUniforms(getRelief(def.tex, anisotropy), reliefStrength(def.tex));
+    if (relief) {
+      defines.USE_RELIEF = '';
+      Object.assign(uniforms, relief);
+    }
   }
   if (def.map2) {
     defines.USE_MAP2 = '';
@@ -203,6 +247,7 @@ export function toGeometry(data) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv, 2));
   g.setAttribute('aLight', new THREE.Float32BufferAttribute(data.light, 3));
   g.setAttribute('aFlick', new THREE.Float32BufferAttribute(data.flick, 4));
+  if (data.ao?.length) g.setAttribute('aAo', new THREE.Float32BufferAttribute(data.ao, 1)); // lyskartene (world/lightmapper.js)
   g.setIndex(data.vertexCount > 65535 ? new THREE.Uint32BufferAttribute(data.index, 1) : new THREE.Uint16BufferAttribute(data.index, 1));
   g.computeBoundingSphere();
   return g;

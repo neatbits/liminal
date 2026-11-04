@@ -42,4 +42,19 @@ export const MALL_OBJECTS = {
     size: [0.876, 1.297, 0.955],
     ...ccBy('Palm Plant', 'SomeKevin', 'https://sketchfab.com/3d-models/palm-plant-fc5680053bb54ff6bacae64be12200ad', 'https://sketchfab.com/SomeKevin'),
   },
+  slimplant: {
+    label: 'Slim plant', file: 'potted_plant_05', scale: 0.0688,
+    size: [0.768, 1.4, 0.878],
+    ...ccBy('Pot Plant', 'Ingenuitee', 'https://sketchfab.com/3d-models/pot-plant-896ed878734d43e39d583d6c75bec2f1', 'https://sketchfab.com/Ingenuitee'),
+  },
+  leafyplant: {
+    label: 'Leafy plant', file: 'potted_plant_06', scale: 0.75,
+    size: [0.732, 1.36, 0.749],
+    ...ccBy('Rhyzome Plant', 'Blizzy', 'https://sketchfab.com/3d-models/rhyzome-plant-7191a1b935ac452987866573713e4da5', 'https://sketchfab.com/jeffbas'),
+  },
+  pothos: {
+    label: 'Pothos on a stand', file: 'potted_plant_07',
+    size: [0.827, 0.792, 0.974],
+    ...ccBy('[FREE] Pothos Potted Plant - Money Plant', 'AllQuad', 'https://sketchfab.com/3d-models/free-pothos-potted-plant-money-plant-e9832f38484f4f85b3f9081b51fa3799', 'https://sketchfab.com/AllQuad'),
+  },
 };

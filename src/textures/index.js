@@ -18,6 +18,7 @@ import { arcadeCarpet, arcadeWall, arcadePanel } from './arcade-room.js';
 import { retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles } from './retail-room.js';
 import { LOOK_PAINTERS } from './looks.js';
 import { airportCarpet, airportWall, airportCeiling, airportSigns } from './airport.js';
+import { reliefStrength, reliefCanvas, isGlazed } from './relief.js';
 
 const PAINTERS = {
   ...LOOK_PAINTERS,
@@ -101,11 +102,38 @@ export function getTexture(key, anisotropy = 4) {
   return tex;
 }
 
+const reliefs = new Map();
+
+/** Høydekartet for teksturen (textures/relief.js), eller null når den ikke skal ha struktur. */
+export function getRelief(key, anisotropy = 4) {
+  if (!reliefStrength(key)) return null;
+  let tex = reliefs.get(key);
+  if (tex) return tex;
+  tex = new THREE.CanvasTexture(reliefCanvas(getTexture(key, anisotropy).image, { glazed: isGlazed(key) }));
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = anisotropy;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.needsUpdate = true;
+  reliefs.set(key, tex);
+  return tex;
+}
+
+/** Ny teksturskarphet (grafikkinnstillingen, core/graphics.js) for alle teksturene som er laget. */
+export function setAnisotropy(anisotropy) {
+  for (const tex of [...cache.values(), ...reliefs.values()]) {
+    if (tex.anisotropy === anisotropy) continue;
+    tex.anisotropy = anisotropy;
+    tex.needsUpdate = true;
+  }
+}
+
 export function textureKeys() {
   return Object.keys(PAINTERS);
 }
 
 export function disposeTextures() {
-  for (const tex of cache.values()) tex.dispose();
+  for (const tex of [...cache.values(), ...reliefs.values()]) tex.dispose();
   cache.clear();
+  reliefs.clear();
 }

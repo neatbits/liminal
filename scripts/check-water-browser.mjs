@@ -37,8 +37,17 @@ export async function checkWater(browser, origin) {
   })()`);
   assert.equal(await evaluate(`'USE_DETAIL' in liminal.viewer.world.water.mesh.material.defines`), true);
   assert.deepEqual(await state(), { setting: 1.5, shader: 1.5 }, 'quality choice preserves wave strength');
+  // Realistic: samme vann (ingen ombygging), den delte uniformen slås på og av med valget (world/water/realism.js).
+  const pick = (value) => evaluate(`(() => {
+    const select = [...document.querySelectorAll('.settings .row')].find(row => row.querySelector('label')?.textContent === 'Water').querySelector('select');
+    select.value = '${value}'; select.dispatchEvent(new Event('change', {bubbles:true}));
+    return { real: liminal.viewer.world.water.mesh.material.uniforms.uRealWater.value, saved: liminal.settings.waterRealism, id: liminal.viewer.world.water.mesh.uuid };
+  })()`);
+  const same = await evaluate('liminal.viewer.world.water.mesh.uuid');
+  assert.deepEqual(await pick('realistic'), { real: 1, saved: true, id: same }, 'Realistic water switches on in place');
+  assert.deepEqual(await pick('detailed'), { real: 0, saved: false, id: same });
   // La neste sjekk fortsatt bruke den raske grafikkprofilen.
   await evaluate(`liminal.viewer.updateSettings({waterReflections:false,waterDetail:false})`);
   await evaluate(`document.querySelector('.modal .btn-accent').click()`);
-  console.log('PASS water waves: keyboard, live update, persistence and quality switching');
+  console.log('PASS water waves: keyboard, live update, persistence and quality switching, Realistic water');
 }

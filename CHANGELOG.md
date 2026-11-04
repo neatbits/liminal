@@ -7,6 +7,39 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 ## [Ukommet]
 
 ### Lagt til
+- Nye gjenstander (CC BY 4.0, kreditert på About-siden): en oppblåsbar smultring som flyter i Poolrooms (`donut`, som
+  flamingoen) og tre planter – en høy, slank plante (`slimplant`: kontor, flyplass, sykehus), en bladrik plante (`leafyplant`:
+  hotell, Mall, Poolrooms) og en pothos på trestativ (`pothos`: kontor, hotell, kjellerens stuer). Plantene står også blant
+  plantene i rommene etter funksjon og spesialrommene, med myk kontaktskygge, og alle fire finnes i objektvelgeren.
+- Realistisk vann (Settings → Water: Realistic, `core/water.js` `WATER_QUALITY`/`waterPatch`, lagret som `waterRealism`
+  oppå Detailed): bølger av gradientstøy i fire lag i stedet for mest sinusbølger, så mønsteret aldri gjentar seg; bunnen
+  forskyves med helningen ganger dybden under flaten (Snells lov), med litt fargespredning; speilingen tas i tre prøver langs
+  helningen og blir mykere og mer urolig; lommelykten gir gjenskinn i vannflaten; og kaustikkene blir tettere, skarpere og
+  får fargekanter, på bassengveggene langs veggen i stedet for loddrette striper. Alt styres av én delt uniform
+  (`world/water/realism.js`, `REAL_WATER`), så valget gjelder alle etasjer og Noclip-områder uten ombygging. Målt på GPU i
+  1920 × 1080: Normal 11 ms, Detailed 16–18 ms, Realistic ca. 16 ms per bilde – full oppløsning i speilbildet koster, ikke
+  støyen.
+- Settings i pausemenyen: «⚙ Settings» under Sound and look åpner den samme dialogen som View → Settings mens man spiller
+  (`view3d/pause-settings.js`). Endringene brukes og lagres med en gang; Esc og Done lukker bare dialogen, så pausen står.
+  I fullskjerm legges dialoger inni fullskjermelementet (`ui/modal.js`), ellers ville de vært usynlige. På mobil pauser
+  knappen spillet. Hurtigtastene i gåmodus virker ikke mens fokus er i dialogen.
+- Brev i Noclip: hundre korte, litt mystiske brev på engelsk ligger igjen på gulvet i områdene – hvite ark med håndskrevne linjer.
+  E plukker et opp og viser det midt på skjermen; E igjen (eller noen skritt unna) legger det bort. De er én historie (Ellis, som
+  gled gjennom den samme lagerveggen, skriver til June) og kommer i rekkefølge, også over mange forsøk; et brev man gikk forbi,
+  kommer igjen senere. De er sjeldne (omtrent hvert tredje område), men det første ligger alltid i det første området. Telleren
+  («12 letters», uten totalen – at det er hundre, kommer fram i brevene) står på arket og i HUD-linjen, og det som er plukket opp, lagres med en gang (`loadRuns().noclip.letters`).
+  `gen/letters.js` (ren logikk), `gen/letters-text-1.js`/`-2.js`, `view3d/letters.js`, gjenstanden `letter` (`pickup`: tegnes ikke
+  samlet), `styles/hud-letter.css`. Tester: `letters.test.js`; nettlesersjekken plukker opp og leser det første brevet.
+- Continue i Noclip: turen lagres ved hver skjøt og når man går ut, og Noclip-siden får «Continue – level n» som hovedknapp
+  (og «New run» ved siden av). Man fortsetter i gangen inn til området man var i – samme frø, så alt er likt, også områdene før
+  når man går tilbake – med avstanden innover talt videre. Går man tilbake til butikken, er det ingen tur å fortsette.
+  `noclipResume`/`withResume` (`gen/noclip.js`), `Zones.begin(explorer, resume)`; `startPage` kan ha en knapp til (`other`).
+  Tester: `noclip.test.js`; nettlesersjekken fortsetter en tur og går tilbake til Level 0.
+- Brevene i Noclip ligger like innenfor, 4–12 m fra der man kommer inn i et nytt område (rett etter at man er kommet inn i et nytt
+  tema), og nær veien videre, i stedet for hvor som helst – i store nivåer havnet de ofte i avkroker ingen gikk forbi.
+- Kartet i Noclip viser hvor dypt man er: stiplede streker ved skjøtene, «LEVEL n» over hvert område på det store kartet, og nederst
+  nivået, meter innover og det dypeste i forsøket. Rullehjulet zoomer det store kartet (ca. 280–35 m på tvers), og brev man har sett,
+  vises som små hvite ark.
 - Poolrooms har fått fargevalget «Pink & cyan»: cyan fliser over og under, og et rosa bånd (0,75–1,125 m over gulvet) rundt alle vegger og søyler.
   Båndet ligger i den nedre delen av veggen (`split` i `core/looks.js`, `poolTilesBand` i `textures/tiles.js`), så det står i samme høyde overalt.
   Velges i romfanen, og nye Poolrooms-nivåer får det av og til.
@@ -165,6 +198,74 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ### Endret
 
+- Skygge i kroker: gulv, tak og vegger mørkner tydeligere der de møter hverandre og i innvendige hjørner (42 % mørkere
+  inntil veggen mot 24 % før), og skyggen er tett og myk i stedet for et bredt bånd: den regnes fra avstanden til kanten
+  (`world/edge-shade.js`, borte etter 0,5 m), og flatene får en ekstra punktrekke 0,18 m inn fra kanter som stenger –
+  gulv og tak i rutene langs veggen, veggene ved gulvet og taket og en smal kolonne ved loddrette hjørner. Formede hjørner
+  og runde søyler bruker det samme. Like store verdier fra begge sider av en rutegrense, så det blir ingen skjøt.
+- Kontaktskyggene under gjenstandene er tydeligere (opptil 62 % mot 42 %), og flere møbler med bein får skygge under
+  beina (trestoler, salongbord, spisegruppe, solseng, sykehussenger, båre, operasjonsbord, tralle).
+- Fargebehandling per tema og stemning (`core/grades.js`, i etterbehandlingens sluttpass): Level 0 sykt gult, Poolrooms
+  kaldt cyan i skyggene, hotellet varmt og ravfarget, sykehuset kaldt og blekt, lekerommet mettet osv. Stemningen tar fargene
+  bort og strammer kontrasten mot Nightmare (forlatt: melkete skygger). Erstatter den rosa tonen i kjøpesenteret. AgX-
+  tonemapping ble prøvd og forkastet: den bleket det gule i Level 0.
+- Struktur i flatene: fugene mellom flisene, luven i teppet, rutenettet i himlingen, pussen og betongen har relieff.
+  Et høydekart lages av selve teksturen (`textures/relief.js`: lysstyrken jevnet ut og strukket, men svake mønstre forblir
+  svake), med styrke per tekstur i `RELIEF` (0 for skilt, dører og glatt maling; variantene slås opp på navnet). I
+  skyggeleggeren (`world/relief.js`) vipper det normalen: relieffet lyses ovenfra og litt fra øyet, fordypningene er litt
+  mørkere og toppene litt lysere (i snitt like lyst som før), og lommelykten bruker den vippede normalen (`flashlightN`).
+  Glattes ut på avstand. Av med grafikkinnstillingen Effects: Reduced. Høydekartene forvarmes med teksturene i Noclip.
+- Slitasje og skitt (`grime` i `gen/moods.js`, `world/grime.js`): bare i Uncanny (0,6) og litt mer i Nightmare (0,85) –
+  ellers er flatene som før. Falmede, gulnede farger, ujevnt skitt og flekker på gulvet, skitt og skrubbmerker nederst på
+  veggene, renner nedover og fuktflekker, og vannskjolder med mørk kant i taket. Ikke i Noclip uansett stemning: der er
+  områdene rene til og med nivå 25, og deretter er omtrent hvert tredje skittent (`noclipGrime`, fast for frøet og nivået;
+  hver verden har sin egen verdi, `world.setGrime`, så et område er like skittent når man krysser skjøten). Prosedyrelt i
+  skyggeleggeren på nivåets koordinater. Bare i gåmodus (editoren er ren) og bare på teksturerte flater.
+- Lyskart (grafikkinnstillingen Lighting detail: Detailed, standard er fortsatt Standard): lyset på de store flatene
+  (gulv, tak, vegger, bassengbunn, fliser og butikkenes flater) regnes i et rutenett av punkter ca. hver 25. cm i stedet
+  for bare i hjørnene, så skyggekanter fra vegger og søyler og lyset rundt lampene blir skarpere. Hver firkant får sitt
+  rektangel i et atlas (`world/lightmap.js`: hyllepakking, kantpunktene på selve kanten så naboflater møtes uten skjøt,
+  lyset som kvadratrot i 8 biter, rgb + fire blinkegrupper i to teksturer); skyggen i krokene følger fortsatt hjørnene
+  (`MeshData.ao`, gjennom oppdelingen og bakgrunnstråden) og ganges inn. Verdenen bygges som før; lyskartet regnes etterpå
+  i det felles tidsbudsjettet per bilde (`world/lightmapper.js`) og byttes inn når det er ferdig – 0,2–3 s i nivåer opp til
+  128 × 128, uten lengre bilder enn før (skyggeleggerne kompileres i bakgrunnen mot etterbehandlingens buffer). Gjelder
+  alle verdenene (etasjer, Noclip-områder, også klippet ved skjøtene); av igjen setter de vanlige materialene tilbake, og en
+  utregning som pågår, avbrytes. Strøm, blinking, lysfarge, lommelykt og glans virker som før. Kaustikkene er flyttet til
+  `world/caustics.js`. Målinger: `docs/performance.md`. Tester: `lightmap.test.js`, `lightmapper.test.js`,
+  nettlesersjekken `check-lightmaps.mjs` og lyskart i `check-noclip.mjs`.
+- Grafikkmenyen har nye valg (`core/graphics.js`, lagret i innstillingene): Smoothing (Auto følger Effects, Off, MSAA ×4,
+  MSAA ×4 + SMAA – SMAA etter tonemappingen og før filmkornet, tar flimmer i fuger og glans), Texture sharpness
+  (anisotropi 4/8/16, oppdaterer teksturene med en gang, `setAnisotropy`), og av/på for Light shafts, Surface detail (av
+  også med Reduced), Colour grading og Wear and dirt. Gamle innstillinger uten valgene får dem på.
+- Lysstråler fra vinduene (`world/light-shafts.js`, `world/shaft-mesh.js`): solen gjennom glasset som svakt lys i lufta, fra
+  åpningen ned til solflekken på gulvet (flekkens hjørner er åpningens flyttet langs solstrålen, så strålen går aldri
+  gjennom en vegg). Additive, myke sider med støv som driver, borte nær øynene og i tåka; tydeligst i gyllent lys. Bare i
+  gåmodus; strømbrudd demper dem ikke.
+- Lageret i butikken i Noclip er lunere: samme vegger og gulv som butikken i stedet for betong, og i stedet for hyllene står det
+  fullt av møbler som venter på å komme ut – senger og sofaer langs bakveggen, bokhyller og pulter langs veggen mot butikken,
+  og en rekke med bord, stoler, lenestoler og nattbord på midten, med gang fra døren til firkanten (`gen/noclip.js`).
+- Utsikt fra butikken i Noclip: gjennom butikkvinduene ser man et fortau, en parkeringsplass med parkerte biler i tre rader og
+  lyktestolper, en vei med stiplet midtlinje og en boliggate på andre siden – malte hus med saltak og takstein, hager med
+  innkjørsler og trær, og to rekker til bak i disen. Før var det bare diffus himmel. Utsikten er en ny profil (`store` i
+  `core/window-views.js`, bakketype 7) i den vanlige landskapsshaderen; bakken, stolpene og husfargene ligger i
+  `world/landscape-store.js`, og faste farger følger dagslyset (`uLight`). Om natta lyser stolpene på asfalten. Bilene er ekte
+  modeller som står utenfor veggen (`world/parking.js` velger plassene, `world/parked-cars.js` tegner dem som instanser med
+  utsiktens lys og dis og en skygge under); glasset i butikken skriver dybden til det utsikten treffer, så de dekkes riktig av
+  hus, stolper, vegger og karm. Tester: `window-views.test.js`, `parking.test.js`; nettlesersjekk med bilder fra den ekte
+  butikken: `scripts/check-store-view.mjs`.
+- Butikkvinduene i Noclip er roligere: dagslyset inn og solflekkene er dempet (`window.daylight` 0,4 – 30 m glass gjorde gulvet
+  hvitt), glasset har smale stolper hver 2,4 m og en tverrpost (`posts`, `transom` i `world/windows.js`), mørk karm og er litt lavere.
+- Nye modeller (CC BY 4.0, `core/object-catalog-store.js`): to biler («Dirty car» av 3D Error 404 og «Small price car» av Oliv1e)
+  og et klassisk møbelsett i skinn og tre (sofa, lenestol og salongbord, «Sofa - Classic furniture set.» av chris_models, delt i tre
+  med `split`). Bilene står utenfor butikken og på en av tre opptatte plasser i parkeringshuset (resten tildekket); settet står
+  i en utstilling i butikken, i halvparten av sittegruppene i hotellets lobby (lenestolene vendt mot bordet) og i noen salonger.
+  Alle fem i objektvelgeren (Furniture, Parking) og i nettlesersjekken av importerte modeller.
+- Tynnere vegger i Level 0: innerveggene er nesten alltid én rute (1 m) i stedet for klumper på 2–4 m. Veggstykkene stopper før de
+  legger seg inntil en annen vegg på langs eller langs ytterveggen (`thinWall`/`thickens` i `gen/util.js`), blokkene på opptil 3 × 3 i det
+  vanlige oppsettet er blitt enkeltsøyler, og lommer som stenges inne får en åpning (`joinRegions`) i stedet for å fylles med vegg. Kløftene
+  (`canyon`) har gangene tettere (vegger på 1 m i stedet for 2 m). Målt over seks nivåer: vegger på 1 m mellom to gulvflater gikk fra 58 til
+  88 % i det vanlige oppsettet og fra 26 til 94 % i kløftene. Blokken rundt krypegangene er massiv som før. Eksempelet «Level 0» og nye
+  nivåer fra samme frø ser derfor annerledes ut; lagrede og delte rom er uendret. Test: `thin-walls.test.js`.
 - Prosjektregel (CLAUDE.md): filer skal helst være under 250 linjer, med 300 som tak og opptil 400 bare når en deling ville gjort koden
   vanskeligere å følge (med begrunnelse i toppkommentaren). Del etter ansvar, ikke press kode sammen.
 - Kilden til vaskemaskinen med Sketchfab Standard-lisens (`3dmodels/washing_machine`, ikke i bruk) holdes utenfor git som de andre slike
@@ -246,6 +347,29 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
   forklarer at man starter i etasjen der startpunktet settes. Nettlesersjekk: `check-spawn-storey.mjs`.
 
 ### Rettet
+- Plasket når man hopper eller sklir uti vannet var voldsomt. Nå: et svakt blågrønt slør som kommer mykt inn (klart i midten,
+  styrken etter farten, høyst 0,34 i stedet for 0,9), hodet glir ned og opp igjen i stedet for å rykke ned opptil 1,1 m på én
+  ramme (`dipTarget` i `view3d/walker.js`), og lyden (`splashBuffer`) starter mykt, har mindre diskant og ender i noen små
+  bobler, med lavere og utflatet nivå (`splashGain`).
+- Innsiden av sklierøret glitret som krystall med Realistic-vann: kaustikkene fra bassengbunnen ble lagt på hver fasett med
+  fargekanter. Over vannflaten er det nå bare en svak glitring fra vannhinnen; under vann følger nettet veggen sammenhengende,
+  også rundt runde søyler.
+- Nettlesersjekken låste den ekte musepekeren til et usynlig vindu øverst til venstre på skjermen (pointer lock i hodeløs
+  Chrome bruker Windows' ClipCursor). `scripts/browser-driver.mjs` gir nå muselåsen uten å røre pekeren, med de samme hendelsene.
+- Flisene i Poolrooms var ruglete: strukturen lages av lysstyrken i teksturen, og den svake støyen i fargen ble små humper
+  over hele flisen. Glaserte fliser (`poolTiles` og variantene, `GLAZED` i `textures/relief.js`) får nå flat flisflate i
+  høydekartet; fugene er like dype som før.
+- Ødelagte lysarmaturer og rammene rundt alle armaturene lyste svakt av seg selv, så de syntes i helt mørke rom og under
+  strømbrudd. Nå får ødelagte armaturer og rammene deres lyset fra taket der de sitter (`world/fixtures.js`, `deadLight`;
+  oversiktslyset i 3D-oversikten), rammene rundt lampene slukner med strømmen og blinker med lampen, og lommelykten lyser opp
+  både glasset og rammene (`withFlash` virker nå også for instansierte mesher).
+- Noclip kunne stenge en inne (omtrent hvert 40. område): veisjekken (`gen/zone-paths.js`) regnet med at man kunne gå inn i en
+  trapp fra siden der trinnet var lavt, men der står rekkverket; møbler ved siden av gangene kunne rekke inn i dem; og i
+  skolens auditorium steg gulvet helt opp til gangen ut uten at det gikk an å grave en vei. Nå teller rekkverk (trapper går man
+  bare inn i forfra eller bakfra), alt som rekker inn i gangene fjernes, og kommer man fortsatt ikke gjennom, lages området på
+  nytt (`makeZone`). 0 av 480 områder uten vei (før 11). Tester: `zone-paths.test.js`, `noclip-zones.test.js`.
+- Stolhaugene i Level 0 kunne stikke inn i en vegg ved siden av: den ekstra stolen står forskjøvet og ble bare sjekket i ruten midt
+  under seg. Nå sjekkes hele boksen til hver stol (`gen/chair-piles.js`).
 - Hakk i overgangen mellom områdene i Noclip (målt på ekte GPU: før opptil 1,2 s og serier av bilder på 100 ms, nå byttet på 3–5 ms og de
   fleste overganger uten bilder over 50 ms). Bakgrunnstråden lager også flatene med bakt lys, ferdig delt i biter (`world/world-meshes.js`,
   `buildWorld` med `prebuilt`); teksturene males og lastes opp litt om gangen (`world/texture-warm.js`); gjenstandene bakes i et felles

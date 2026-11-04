@@ -176,7 +176,7 @@ export const MORE_THEMES = {
     plan: { floor: '#dbe8e3', water: '#a9d3df' },
   },
 
-  // Møbelbutikken i Noclip (gen/noclip.js): helt normal. Skjult (ikke et nivå man havner på); lageret har betong (belegget).
+  // Møbelbutikken i Noclip (gen/noclip.js): helt normal. Skjult (ikke et nivå man havner på); lageret er fullt av møbler.
   store: {
     id: 'store',
     label: 'The Store',
@@ -189,14 +189,14 @@ export const MORE_THEMES = {
       ceiling: { tex: 'ceilingTiles', size: [1.2, 1.2] },
       basin: { tex: 'retailFloor', size: [2.4, 2.4] },
     },
-    tiles: { floor: { tex: 'concreteFloor', size: [2, 2] }, wall: { tex: 'concreteWall', size: [2, 2] }, height: 4, trim: '#8a8a86' },
     defaultHeight: 3.2,
     lightSpacing: 3,
     light: { color: '#fff6ea', intensity: 0.66, falloff: 3, radius: 10, ambient: '#4e4c47' },
     fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#ffffff', glow: 2.8, frame: '#d8d8d4' },
     door: { frame: '#cfcac0', leaf: 'doorFlatWhite', knob: '#b9bdc0', kick: true },
     railing: { rail: '#9a9a96', bars: '#9a9a96' },
-    window: { sill: 0.3, head: 2.8, merge: true }, // butikkvinduer
+    // Butikkvinduer: stolper hver 2,4 m og en tverrpost, mørk karm, og dempet dagslys (30 m glass ville ellers gjort det hvitt inne).
+    window: { sill: 0.45, head: 2.7, merge: true, posts: 2.4, transom: 2.2, frame: '#5f6366', daylight: 0.4 },
     fog: { color: '#bdbab2', density: 0.004 },
     exposure: 0.92,
     bloom: 0.22,

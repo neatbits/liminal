@@ -10,7 +10,7 @@ import { levelFromJSON,levelToJSON } from '../src/core/serialize.js';
 const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 describe('tematilpassede vindusutsikter', () => {
-  it.each(['playroom', 'pool', 'office', 'mall', 'garage', 'school', 'ward', 'hotel', 'basement'])(
+  it.each(['playroom', 'pool', 'office', 'mall', 'garage', 'school', 'ward', 'hotel', 'basement', 'store'])(
     '%s velger sin utsikt og holder bygningene et stykke unna glasset', (id) => {
       const theme = getTheme(id), view = windowViewFor(theme);
       expect(view).toBe(windowViewFor(id));
@@ -70,6 +70,21 @@ describe('tematilpassede vindusutsikter', () => {
     const city=landscapeMaterial(SKIES.day,getTheme('basement')),office=landscapeMaterial(SKIES.day,getTheme('office'));
     try {expect(city.fragmentShader).not.toBe(office.fragmentShader);}
     finally {city.dispose();office.dispose();}
+  });
+
+  it('butikken i Noclip ser ut på parkeringsplassen, veien og en boliggate', () => {
+    const view = windowViewFor('store');
+    expect(view.groundStyle).toBe(7);
+    expect(view.roof).toBeGreaterThan(0); expect(view.greenery[0]).toBeGreaterThan(0); // hus med saltak og hager
+    expect(view.groundY).toBeGreaterThan(-0.5); // på bakkeplan
+    // Husene står bak veien (30,5–37,5 m) og fortauet, med hagen foran.
+    expect(view.firstRow - view.depth[0] - view.depth[1]).toBeGreaterThan(44);
+    const material = landscapeMaterial(SKIES.day, getTheme('store'));
+    try {
+      expect(material.defines.GROUND_STYLE).toBe(7);
+      for (const fn of ['poleHits', 'storeGround', 'housePaint', 'gl_FragDepth']) expect(material.fragmentShader).toContain(fn);
+      expect(luminance(material.uniforms.uLight.value)).toBeGreaterThan(0.5);
+    } finally { material.dispose(); }
   });
 
   it('Level 0 og ukjente temaer får ikke et påtvunget uteområde', () => {

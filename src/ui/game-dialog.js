@@ -13,10 +13,17 @@ const COVER = 400; // ms: siden blir stående til fullskjermen har tatt over, s�
 
 /**
  * En side i hele vinduet med én hovedknapp. onBack: Back og Esc går dit (ellers lukkes siden).
- * @param o { title (for skjermlesere), body, start (knappen), onStart, onBack, cancel (teksten på den andre knappen) }
+ * @param o { title (for skjermlesere), body, start (knappen), onStart, onBack, cancel (teksten på den andre knappen),
+ *   other ({ label, onStart }: en knapp til som også starter, f.eks. New run ved siden av Continue) }
  */
-export function startPage({ title, body, start, onStart, onBack, cancel = onBack ? 'Back' : 'Cancel' }) {
+export function startPage({ title, body, start, onStart, onBack, cancel = onBack ? 'Back' : 'Cancel', other = null }) {
   let leaving = false;
+  const go = (run) => () => {
+    leaving = true;
+    run();
+    setTimeout(() => modal.close(), COVER);
+    return false;
+  };
   const modal = openModal({
     title,
     body,
@@ -25,17 +32,9 @@ export function startPage({ title, body, start, onStart, onBack, cancel = onBack
     onClose: () => !leaving && onBack?.(),
     actions: [
       { label: cancel },
-      {
-        label: start,
-        primary: true,
-        onClick: () => {
-          leaving = true;
-          onStart();
-          setTimeout(() => modal.close(), COVER);
-          return false;
-        },
-      },
-    ],
+      other && { label: other.label, onClick: go(other.onStart) },
+      { label: start, primary: true, onClick: go(onStart) },
+    ].filter(Boolean),
   });
 }
 

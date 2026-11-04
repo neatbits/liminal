@@ -30,6 +30,7 @@ import { checkInteriorPolish } from './check-interior-polish.mjs';
 import { checkFigure } from './check-figure.mjs';
 import { checkCrawl } from './check-crawl.mjs';
 import { checkFlashlight } from './check-flashlight.mjs';
+import { checkLightmaps } from './check-lightmaps.mjs';
 import { checkLayouts } from './check-layouts.mjs';
 import { checkModes } from './check-modes.mjs';
 import { checkNoclip } from './check-noclip.mjs';
@@ -160,6 +161,11 @@ try {
       help: getComputedStyle(bar.querySelector('.hud-help')).display !== 'none', paused: liminal.viewer.walk.paused }; })()`);
   assert.deepEqual({ ...mood, from: null }, { from: null, to: mood.to, now: mood.to, buttons: 5, pressed: mood.to, cycleHidden: true, sound: true, help: true, paused: true });
   await evaluate(`liminal.viewer.setMood(${JSON.stringify(mood.from)})`);
+  // Settings på pause (view3d/pause-settings.js): dialogen åpnes over spillet, Esc lukker bare den, og pausen står.
+  await evaluate(`document.querySelector('[data-act="settings"]').click()`);
+  assert.equal(await evaluate(`Boolean(document.querySelector('.modal select')) && liminal.viewer.walk.paused`), true, 'Settings opens from the pause menu');
+  await key('Escape', 'Escape');
+  assert.equal(await evaluate(`!document.querySelector('.modal') && liminal.viewer.mode === 'walk' && liminal.viewer.walk.paused`), true, 'Esc closes Settings, the pause stays');
   await evaluate(`document.querySelector('[data-act="resume"]').click()`);
   assert.equal(await evaluate('!liminal.viewer.walk.paused && liminal.viewer.walk.input.enabled'), true);
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.hud-walkbar')).display`), 'none', 'resuming hides desktop toolbar again');
@@ -197,6 +203,7 @@ try {
   await checkFigure(browser, origin);
   await checkCrawl(browser, origin);
   await checkFlashlight(browser, origin);
+  await checkLightmaps(browser, origin);
   await checkLayouts(browser, origin);
   await checkModes(browser, origin);
   await checkNoclip(browser, origin);

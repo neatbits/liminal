@@ -3,7 +3,7 @@
 // men feil på hver sin måte. Ren logikk.
 import { TILE, getTile } from '../core/level.js';
 import { randInt } from '../core/rng.js';
-import { fillRect } from './util.js';
+import { fillRect, thinWall } from './util.js';
 import { frame, carve, raise, corridorMaze, door } from './floorplan.js';
 import { placeRamp, RAMP_RISE } from '../core/ramps.js';
 import { put } from './furnish-sets.js';
@@ -42,15 +42,14 @@ export function pillars(ctx, rect) {
   for (let n = Math.floor((U * V) / 300); n > 0; n--) {
     const horizontal = rand() < 0.5;
     const [x, z] = f.at(randInt(rand, 3, U - 8), randInt(rand, 3, V - 8));
-    const len = randInt(rand, 3, 6);
-    fillRect(level, x, z, x + (horizontal ? len : 0), z + (horizontal ? 0 : len), TILE.WALL);
+    thinWall(level, x, z, horizontal ? 1 : 0, horizontal ? 0 : 1, randInt(rand, 3, 6) + 1);
   }
 }
 
-/** Kløfter: smale ganger med tak langt der oppe. */
+/** Kløfter: smale ganger med tak langt der oppe, og vegger på én rute imellom. */
 export function canyon(ctx, rect) {
   const f = frame(rect);
-  corridorMaze(ctx, f, { pitch: 5, width: 3, tile: TILE.FLOOR, loops: 0.12 });
+  corridorMaze(ctx, f, { pitch: 4, width: 3, tile: TILE.FLOOR, loops: 0.12 });
   pockets(ctx, f, Math.max(2, Math.floor((f.U * f.V) / 500)), [4, 8]);
   raise(ctx, rect, 5.5 + randInt(ctx.rand, 0, 20) / 10); // lyset skal fortsatt nå gulvet
 }
@@ -64,8 +63,7 @@ export function lowrooms(ctx, rect) {
   for (let n = Math.floor((U * V) / 45); n > 0; n--) {
     const horizontal = rand() < 0.5;
     const [x, z] = f.at(randInt(rand, 2, U - 3), randInt(rand, 2, V - 3));
-    const len = randInt(rand, 3, 9);
-    fillRect(level, x, z, x + (horizontal ? len : 0), z + (horizontal ? 0 : len), TILE.WALL);
+    thinWall(level, x, z, horizontal ? 1 : 0, horizontal ? 0 : 1, randInt(rand, 3, 9) + 1);
   }
   for (let v = 1; v < V - 1; v++) {
     for (let u = 1; u < U - 1; u++) {

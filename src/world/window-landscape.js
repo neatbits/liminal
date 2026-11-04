@@ -40,6 +40,7 @@ export function landscapeMaterial(sky, theme) {
       uGround: { value: tint(view.ground) },
       uStone: { value: tint(view.stone) },
       uLeaf: { value: tint(view.leaf) },
+      uLight: { value: tint('#ffffff') }, // dagslyset for faste farger (bilene og husene utenfor butikken)
       uSun: { value: new THREE.Vector3(Math.sin(side) * Math.cos(elev), Math.sin(elev), -Math.cos(side) * Math.cos(elev)) },
       uGreenery: { value: new THREE.Vector3(...view.greenery) },
       uRoof: { value: view.roof },

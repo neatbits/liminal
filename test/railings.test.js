@@ -72,7 +72,13 @@ describe('fliser', () => {
     const level = stairsUp();
     fillZone(level, 'finish', rectIndices(level, { x0: 1, z0: 5, x1: 3, z1: 6 }), 1);
     const s = buildSurfaces(level, null, { subdivide: 1 });
-    expect(s.tileFloor.quadCount).toBe(6);
+    expect(s.tileFloor.quadCount).toBeGreaterThanOrEqual(6); // 3 × 2 ruter, tettere langs veggene (world/edge-shade.js)
+    for (let i = 0; i < s.tileFloor.pos.length; i += 3) {
+      expect(s.tileFloor.pos[i]).toBeGreaterThanOrEqual(1);
+      expect(s.tileFloor.pos[i]).toBeLessThanOrEqual(4);
+      expect(s.tileFloor.pos[i + 2]).toBeGreaterThanOrEqual(5);
+      expect(s.tileFloor.pos[i + 2]).toBeLessThanOrEqual(7);
+    }
     expect(s.tileWall.quadCount).toBeGreaterThan(0);
   });
 

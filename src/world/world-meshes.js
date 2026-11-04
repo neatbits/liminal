@@ -49,7 +49,7 @@ export function presplit({ meshes, waterData }) {
   return { meshes: out, waterData };
 }
 
-const FLOATS = ['pos', 'uv', 'light', 'flick', 'edge', 'depth'];
+const FLOATS = ['pos', 'uv', 'light', 'flick', 'ao', 'edge', 'depth'];
 const isMesh = (v) => v instanceof MeshData || (v && typeof v === 'object' && 'vertexCount' in v && Array.isArray(v.pos));
 
 /**

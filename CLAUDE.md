@@ -65,7 +65,7 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
    `src/view3d/events.js`, `src/audio/acoustics.js`, `src/audio/director.js`,
    `src/world/softphysics.js`, `src/world/anomalies.js`, `src/world/lamp-map.js`,
    `src/world/shifts.js`, `src/world/ripples.js`, `src/world/light-grid.js`, `src/world/wayfinding.js`, `src/world/chunks.js`,
-   `src/world/sightline.js`, `src/world/window-ghost.js`, `src/world/monster-trail.js`, `src/world/flash-hint.js`, `src/world/discover.js`, `src/gen/zone-paths.js`) slik at den
+   `src/world/sightline.js`, `src/world/window-ghost.js`, `src/world/edge-shade.js`, `src/world/light-shafts.js`, `src/world/lightmap.js`, `src/world/parking.js`, `src/gen/letters.js`, `src/world/monster-trail.js`, `src/world/flash-hint.js`, `src/world/discover.js`, `src/gen/zone-paths.js`) slik at den
    kan testes i Node.
 5. Brukergrensesnittet er på **engelsk** (all tekst brukeren ser: knapper, menyer,
    dialoger, feilmeldinger, temanavn og eksempler). Kode, identifikatorer og kommentarer
@@ -98,6 +98,7 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
 - **Pause**: `WalkSession` styrer input, pointer lock, berøring og lyd. Når `walk.paused` er sann,
   stopper simuleringstiden, fysikken og utforskingshendelsene; ventende nivåoverganger fryses
   og avbrytes ved utgang. PC viser gålinjen kun på pause; berøring beholder den. Test Resume uten pointer lock og berøring uten muselås.
+  Settings på pause: `view3d/pause-settings.js`; i fullskjerm legger `ui/modal.js` dialogen i fullskjermelementet.
 - **Lyd**: faktisk volum bestemmes av `enabled`, `playing` og `volume` i `AudioEngine`.
   Innstillingsendringer må aldri starte lyd etter mute, pause eller utgang fra gåmodus. Fotsteg/gummiklosser og lydkontroll: `docs/audio.md`.
 - **Dialoger**: hold tastaturfokus i åpen modal og gi fokus tilbake ved lukking.
@@ -260,7 +261,7 @@ src/
   med vary). `meta` lagres med maks 31 (`serialize.js`).
   Trappens `floors` er toppen, bunnen kommer fra `stairSpan`. Ramper (`core/ramps.js`, verktøy G) er trapper med bit 3 uten bit 2 (`RAMP`): glatt flate og skrå sider
   (`world/stairs.js`), ingen håndlist på veggen; Level 0 får pukler i ganger og lave hevede flater (`gen/ramps.js`, bare med vary). Manuelt Escalator-verktøy (E, opp/ned), motor, GPU-trinn og Mall-dekorbasseng: `docs/escalators.md`.
-- **Lys er bakt per vertex** (`world/lighting.js`) med siktlinje gjennom rutenettet. Temaets `ambient` følger lampene (`AMBIENT`: fullt der det direkte lyset er minst `REF`, bare `FLOOR` der ingen lampe når), så rom uten lamper er mørke; oversikten legger det tilbake (`world/fill.js`, `withFill` i flateshaderne, `uFill` via `setBoost`), og tåken i gåmodus følger lyset der man står og strømmen (`view3d/fog-light.js`); der
+- **Lys er bakt per vertex** (`world/lighting.js`) med siktlinje gjennom rutenettet. Skygge i kroker: `world/edge-shade.js` (avstand til kanten, ekstra punktrekke inntil). Fargebehandling per tema/stemning i sluttpasset: `core/grades.js` (Neutral-tonemapping beholdes; AgX bleker Level 0). Struktur: høydekart fra teksturen (`textures/relief.js`, styrke i `RELIEF`), normal og relieff i `world/relief.js`; lommelykten med den normalen er `flashlightN`. Slitasje (`grime` i MOODS: bare Uncanny/Nightmare; i Noclip per område etter nivå 25, `noclipGrime` + `world.setGrime`): `world/grime.js`, på `vPos` (ikke vWorld – Noclip flytter områdene). Lysstråler fra vinduer: `world/light-shafts.js` (fra sunPatch). Grafikkvalgene (kantutjevning, anisotropi, av/på for effektene) slås opp i `core/graphics.js`. Lyskart (Lighting detail: Detailed): `world/lightmap.js` (ren: atlas, teksler, koding) og `world/lightmapper.js` (regnes i tidsbudsjettet etter byggingen, byttes inn; `setLightmaps` gjelder alle verdenene). Nye flateshadere med bakt lys må bruke `lit` (ikke `vLight`) så lyskartet virker; `MeshData.ao` må følge med nye attributtlister. Temaets `ambient` følger lampene (`AMBIENT`: fullt der det direkte lyset er minst `REF`, bare `FLOOR` der ingen lampe når), så rom uten lamper er mørke; oversikten legger det tilbake (`world/fill.js`, `withFill` i flateshaderne, `uFill` via `setBoost`), og tåken i gåmodus følger lyset der man står og strømmen (`view3d/fog-light.js`); der
   siktlinjen krysser en rutegrense må den gå under taket og over gulvet i begge ruter, og
   ikke gjennom en lukket dør.
   Armaturen sitter alltid i taket (`top` = `ceil`). I rom høyere enn `HANG` over gulvet får lyskilden `low`:
@@ -281,8 +282,8 @@ src/
   (speiling) og én `Refractor` dekker alle bassenger. Absorpsjon bruker synlig geometri fra brytningsdybden (`water/refraction.js`); ringer (`world/ripples.js`, fra
   `view3d/water-play.js`) går til shaderen som `uRipples`; gjenstandsplask: `docs/object-splashes.md`. `settings.waterDetail` gir flere småbølger og full oppløsning. Geometrien ligger i et
   lokalt XY-plan (normal +Z) og roteres -90° om X. Speilingen er av i oversikten (taket
-  ville ellers speilet seg). `waterReflections` slår speiling av/på; `waterWaves` (0–2, standard 1) styrer kun bakgrunnsbølger via `setWaves`; plaskringer vises også ved 0.
-- **Grafikkinnstillinger** (`ui/settings-dialog.js`): `fullscreenAspect`, `renderScale`, `effects`, `fpsCap`, vann
+  ville ellers speilet seg). Water: Realistic (`waterRealism`, `world/water/realism.js`: støybølger, brytning etter dybde, kaustikk med fargekanter) er én delt uniform, også i flatematerialene. `waterReflections` slår speiling av/på; `waterWaves` (0–2, standard 1) styrer kun bakgrunnsbølger via `setWaves`; plaskringer vises også ved 0.
+- **Grafikkinnstillinger** (`ui/settings-dialog.js`, `core/graphics.js`): `fullscreenAspect`, `renderScale`, `effects`, `antialiasing`, `textureFilter`, `lighting`, `lightShafts`, `surfaceDetail`, `colorGrading`, `wear`, `fpsCap`, vann
   (`waterReflections`/`waterDetail`). Størrelse, format og bildefrekvens styres i `view3d/display.js`
   (`resizeView`, `frameDue`); effektnivået i `postfx.setQuality`.
 - Hodeløs Chrome (SwiftShader) kan bruke 0,5–1,5 s per bilde; vent før skjermbilder.

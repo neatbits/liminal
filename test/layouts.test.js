@@ -100,6 +100,20 @@ describe('hotel and office layouts', () => {
     expect([...ids(ball.level)]).toContain('cafe');
   });
 
+  it('some lobby seating groups are the classic set, with the armchairs facing the coffee table', () => {
+    const lobbies = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => make('hotel', 'lobby', seed, 56, 44).level);
+    const tables = lobbies.flatMap((l) => l.objects.filter((o) => o.id === 'classictable').map((t) => [l, t]));
+    expect(tables.length).toBeGreaterThan(1);
+    expect(lobbies.some((l) => ids(l).has('sofa'))).toBe(true); // de vanlige gruppene finnes fortsatt
+    for (const [l, t] of tables) {
+      expect(l.objects.some((o) => o.id === 'classicsofa')).toBe(true);
+      for (const chair of l.objects.filter((o) => o.id === 'classicarmchair' && Math.abs(o.x - t.x) + Math.abs(o.z - t.z) === 2)) {
+        const [dx, dz] = [[0, 1], [-1, 0], [0, -1], [1, 0]][chair.rot]; // FACING
+        expect([chair.x + dx * 2, chair.z + dz * 2]).toEqual([t.x, t.z]);
+      }
+    }
+  }, 60000);
+
   it('staff corridors are narrow, with laundry and storage', () => {
     const { level: l, rooms } = make('hotel', 'staff');
     expect(rooms.some((r) => r.kind === 'laundry') && rooms.some((r) => r.kind === 'storage')).toBe(true);

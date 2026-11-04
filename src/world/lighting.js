@@ -7,6 +7,7 @@ import { panelLights } from '../core/panels.js';
 import { ceilingAt, floorAt, deckAt, SLAB } from '../core/heights.js';
 import { glowSources } from '../core/objects.js';
 import { windows, skyOf } from '../core/windows.js';
+import { getTheme } from '../core/themes.js';
 import { hexToLinear } from './color.js';
 import { openPoint } from '../core/corners.js';
 import { lightGrid, lightSampleKey, windowNeighbours } from './light-grid.js';
@@ -66,13 +67,14 @@ export function collectLights(level) {
   // hvitt): hvert vindu får styrken delt på hvor mange vinduer som er innen 3 m.
   const wins = windows(level);
   const neighbours = windowNeighbours(level, wins);
+  const daylight = getTheme(level.theme).window?.daylight ?? 1; // temaer med store glassflater (butikken) demper lyset
   for (const [i, win] of wins.entries()) {
     const near = neighbours[i];
     const [nx, nz] = win.n;
     const x = win.x + 0.5 + nx * 0.9;
     const z = win.z + 0.5 + nz * 0.9;
     const y = (win.sill + win.head) / 2;
-    out.push({ cx: Math.floor(x), cz: Math.floor(z), x, z, y, ceil: y, state: LIGHT.ON, group: 0, object: true, power: sky.power / (1 + (near - 1) * 0.7), rgb });
+    out.push({ cx: Math.floor(x), cz: Math.floor(z), x, z, y, ceil: y, state: LIGHT.ON, group: 0, object: true, power: (daylight * sky.power) / (1 + (near - 1) * 0.7), rgb });
   }
   // Lys fra etasjen over i et trapperom (core/stairwells.js).
   for (const l of level.borrowed ?? []) out.push({ ...l, cx: Math.floor(l.x), cz: Math.floor(l.z), ceil: l.y, state: LIGHT.ON, group: 0, object: true });
@@ -201,5 +203,8 @@ export function createLightField(level, theme, lights = collectLights(level)) {
     origins.clear();
   }
 
-  return { sample, objectSample, releaseObjectSamples, near, color, ambient, lights };
+  /** Som sample, uten buffer: lyskartene (world/lightmap.js) har hundretusenvis av punkter som aldri gjentar seg. */
+  const sampleFresh = (x, y, z, nx, ny, nz) => gather(x, y, z, nx, ny, nz, [1])[0];
+
+  return { sample, sampleFresh, objectSample, releaseObjectSamples, near, color, ambient, lights };
 }

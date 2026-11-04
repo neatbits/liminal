@@ -31,6 +31,11 @@ vec3 flashlight(vec3 world) {
   vec3 n = cross(dFdx(world), dFdy(world));
   vec3 ray = normalize(world - uFlashPos.xyz);
   return flashBeam(world) * (0.3 + 0.7 * abs(dot(n / max(length(n), 1e-9), ray)));
+}
+/** Som flashlight, med en gitt normal vendt mot kameraet (strukturen i flatene, world/relief.js). */
+vec3 flashlightN(vec3 world, vec3 n) {
+  if (uFlashPos.w <= 0.0) return vec3(0.0);
+  return flashBeam(world) * (0.3 + 0.7 * max(dot(n, normalize(uFlashPos.xyz - world)), 0.0));
 }`;
 
 /**
@@ -43,7 +48,12 @@ export function withFlash(material, albedo) {
     Object.assign(shader.uniforms, FLASH, { uAlbedo });
     shader.vertexShader = `varying vec3 vFlashWorld;\n${shader.vertexShader}`.replace(
       '#include <project_vertex>',
-      '#include <project_vertex>\nvFlashWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      `#include <project_vertex>
+      #ifdef USE_INSTANCING
+        vFlashWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+      #else
+        vFlashWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      #endif`,
     );
     shader.fragmentShader = `varying vec3 vFlashWorld;\nuniform vec3 uAlbedo;\n${FLASH_PARS}\n${shader.fragmentShader}`.replace(
       '#include <opaque_fragment>',

@@ -53,7 +53,8 @@ export class Walker {
     this.stepPhase = 0;
     this.sensitivity = 1;
     this.visited = null;
-    this.dip = 0; // hvor dypt hodet er dukket etter et plask (m), avtar raskt
+    this.dip = 0; // hvor dypt hodet er dukket etter et plask (m): glir mot dipTarget, som avtar raskt
+    this.dipTarget = 0;
     this.bobScale = 1; // hodebevegelse (mindre under drømmegange)
     this.vy = 0; // fart opp/ned i et hopp eller fall
     this.splash = 0; // farten man traff vannet med denne rammen (walkmode lager plasket), ellers 0
@@ -100,7 +101,7 @@ export class Walker {
     if (this.vy > 0 && this.floorY + (this.down ? CRAWL.BODY : BODY) > headAt(level, Math.floor(this.x), Math.floor(this.z), before)) this.vy = 0; // taket
     if (here === TILE.WATER && before > WATER_SURFACE && this.floorY <= WATER_SURFACE) {
       this.splash = Math.max(0.5, -this.vy);
-      this.dip = Math.min(1.1, 0.25 + this.splash * 0.12);
+      this.dipTarget = Math.min(0.7, 0.2 + this.splash * 0.1);
       this.vy *= 0.3; // vannet bremser
     }
     if (this.floorY <= ground.y) {
@@ -135,7 +136,7 @@ export class Walker {
     this.pitch = 0;
     this.floorY = groundAt(level, this.x, this.z);
     this.vy = 0;
-    this.dip = Math.min(0.9, 0.3 + speed * 0.08);
+    this.dipTarget = Math.min(0.6, 0.25 + speed * 0.05);
     this.stand();
   }
 
@@ -153,7 +154,9 @@ export class Walker {
     const sens = 0.0022 * this.sensitivity;
     this.yaw -= lx * sens;
     this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - ly * sens));
-    this.dip *= Math.exp(-dt * 2.5);
+    // Et mykt dukk i stedet for et rykk: hodet glir ned på et par tidels sekund og kommer rolig opp igjen.
+    this.dip += (this.dipTarget - this.dip) * Math.min(1, dt * 8);
+    this.dipTarget *= Math.exp(-dt * 3);
 
     let f = input.forward;
     let s = input.strafe;

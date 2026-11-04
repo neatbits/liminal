@@ -8,7 +8,7 @@ import { soft, SOFT_COLORS } from './props-soft.js';
 import { kiosk, SIGNS, THEME_SIGNS } from './props-kiosk.js';
 import { playball } from './props-ball.js';
 import { halfwall } from './props-half-wall.js';
-import { nightstand, mirror, noclipmark, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall } from './props-rooms.js';
+import { nightstand, mirror, noclipmark, letter, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall } from './props-rooms.js';
 import { bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar } from './props-institution.js';
 import { boiler } from './props-cellar.js';
 import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport.js';
@@ -80,7 +80,7 @@ function cafe() {
   ]);
 }
 
-const BUILDERS = { kiosk, cafe, shelf, wallshelf, counter, soft, playball, halfwall, nightstand, mirror, noclipmark, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall, bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar, boiler,
+const BUILDERS = { kiosk, cafe, shelf, wallshelf, counter, soft, playball, halfwall, nightstand, mirror, noclipmark, letter, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall, bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar, boiler,
   fids, carousel, stanchion, checkin, luggagecart };
 
 /** Delene til en bygget gjenstand (key fra propKey). */

@@ -7,16 +7,18 @@ import { reachableCells } from '../src/gen/tapes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { nextLevel } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
-import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip } from '../src/gen/noclip.js';
+import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME } from '../src/gen/noclip.js';
 import { MOODS } from '../src/gen/moods.js';
 
 describe('butikken i Noclip', () => {
   const store = storeLevel();
 
-  it('er en vanlig møbelbutikk: møbler, en kasse, dagslys og et lager med hyller', () => {
+  it('er en vanlig møbelbutikk: møbler, en kasse, dagslys og et lager fullt av møbler', () => {
     const ids = store.objects.map((o) => o.id);
-    expect(ids).toEqual(expect.arrayContaining(['sofa', 'double_bed', 'table', 'counter', 'register', 'cashier', 'shelf', 'toilet', 'sink']));
-    expect(ids.filter((id) => id === 'shelf').length).toBeGreaterThan(8);
+    expect(ids).toEqual(expect.arrayContaining(['sofa', 'double_bed', 'table', 'counter', 'register', 'cashier', 'toilet', 'sink']));
+    expect(ids).not.toContain('shelf');
+    const storeroom = store.objects.filter((o) => o.z > 16 && o.x > 7);
+    expect(storeroom.length).toBeGreaterThan(30);
     expect(store.sky).toBe('day');
     expect(store.meta.some((m, i) => store.tiles[i] === TILE.WALL && m & 1)).toBe(true); // vinduer
     expect(store.lights.some(Boolean)).toBe(true);
@@ -34,7 +36,8 @@ describe('butikken i Noclip', () => {
     expect(store.tiles[(z + dz) * store.w + x + dx]).toBe(TILE.WALL);
     expect(store.objects.some((o) => o.id === NOCLIP.MARK && o.x === x && o.z === z)).toBe(true);
     expect(OBJECTS[NOCLIP.MARK].mount).toBe('wall');
-    expect(store.finish[z * store.w + x]).toBe(1); // betong på lageret
+    expect(store.finish[z * store.w + x]).toBe(0); // samme vegger og gulv som butikken, ikke betong
+    expect(store.objects.some((o) => o.x === x && o.z === z - 1 && o.id !== NOCLIP.MARK)).toBe(false); // fritt foran
   });
 
   it('temaet er skjult: man havner aldri i butikken gjennom en dør', () => {
@@ -92,6 +95,37 @@ describe('innover', () => {
   it('rekorden er det lengste man har kommet', () => {
     const a = recordNoclip({}, { depth: 4, distance: 312.4 });
     expect(recordNoclip(a, { depth: 2, distance: 80 })).toEqual({ runs: 2, bestDepth: 4, bestDistance: 312 });
+  });
+
+  it('turen man kan fortsette, lagres sammen med rekordene og brevene, og ødelagte lagringer avvises', () => {
+    const resume = { seed: 12345, zone: 3, themes: ['backrooms', 'office', 'pool'], distance: 412.6 };
+    const records = withResume({ runs: 2, bestDepth: 5, letters: [0, 1] }, resume);
+    expect(noclipResume(records)).toEqual({ ...resume, distance: 413 });
+    expect(recordNoclip(records, { depth: 4, distance: 10 }).resume).toEqual(resume); // følger med rekorden
+    expect(withResume(records, null)).toEqual({ runs: 2, bestDepth: 5, letters: [0, 1] });
+    expect(noclipResume({})).toBeNull();
+    expect(noclipResume({ resume: { ...resume, themes: ['backrooms'] } })).toBeNull(); // mangler temaene før
+    expect(noclipResume({ resume: { ...resume, seed: -1 } })).toBeNull();
+    expect(noclipResume({ resume: { ...resume, zone: 1.5 } })).toBeNull();
+    expect(noclipResume({ resume: { seed: 1, zone: 0, themes: [] } })).toEqual({ seed: 1, zone: 0, themes: [], distance: 0 });
+  });
+
+  it('er ren til og med nivå 25, deretter er omtrent hvert tredje nivå skittent – likt hver gang', () => {
+    for (let depth = 1; depth <= NOCLIP_GRIME.FROM; depth++) expect(noclipGrime(depth, 12345)).toBe(0);
+    let dirty = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      for (let depth = 26; depth <= 35; depth++) {
+        const g = noclipGrime(depth, seed);
+        expect(g).toBe(noclipGrime(depth, seed));
+        if (g) {
+          dirty++;
+          expect(g).toBeGreaterThanOrEqual(NOCLIP_GRIME.LEVEL[0]);
+          expect(g).toBeLessThanOrEqual(NOCLIP_GRIME.LEVEL[1]);
+        }
+      }
+    }
+    expect(dirty / 2000).toBeGreaterThan(NOCLIP_GRIME.SHARE - 0.05);
+    expect(dirty / 2000).toBeLessThan(NOCLIP_GRIME.SHARE + 0.05);
   });
 
   it('nivåer som ikke er tvunget, velges som før', () => {

@@ -6,6 +6,7 @@ shaderne (`world/flashlight.js`).
 - Lyset bakes per vertex, men lykten sitter ved øyet: alt man ser, har fri sikt til den, så den trenger verken skygger eller ny baking.
   Forskyvningen til hånden (16 cm til høyre, 14 cm ned) er for liten til at det synes.
 - `flashlight(world)` legges på etter `uBoost`, så strømbrudd ikke demper den. Normalen regnes ut av `dFdx`/`dFdy`, fordi flatene ikke har normaler.
+  Rommets flater (`world/materials.js`) bruker `flashlightN(world, n)` med normalen fra strukturen (`world/relief.js`), så fugene og teppeluven synes i strålen.
   `flashBeam(world)` er det samme uten flateretning (baller og vann).
 - `FLASH` er ett sett uniformer, delt av alle etasjene via `createSharedUniforms`. Er lykten av, returnerer shaderen med en gang.
 - Bruker: flatene (`materials.js`), gjenstandene (`object-shader.js`), ballene, vannet, og `withFlash` for kassetter og sikringsskap

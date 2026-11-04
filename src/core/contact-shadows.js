@@ -5,7 +5,7 @@ import { OBJECTS, objectBox } from './objects.js';
 import { cornerShape } from './corners.js';
 
 export const SHADOW_KINDS = ['box', 'round', 'legs'];
-const ROUND = new Set(['pottedplant', 'pottedpalm', 'pottedtree', 'yucca', 'palmplant', 'cafe', 'softcylinder', 'playball']);
+const ROUND = new Set(['pottedplant', 'pottedpalm', 'pottedtree', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'cafe', 'softcylinder', 'playball']);
 const LEGS = new Set([
   'desk',
   'desk2',
@@ -18,21 +18,31 @@ const LEGS = new Set([
   'plasticchair',
   'officechair',
   'waitingchairs',
+  'woodenchair',
+  'classictable',
+  'dinerset',
+  'deckchair',
+  'hospitalbed',
+  'gurney',
+  'ortable',
+  'medicaltrolley',
 ]);
+// Hvor mørk skyggen er under midten (box/round) og under beina (legs). Ganges med lyset der, så den følger rommet.
+const STRENGTH = { box: 0.62, round: 0.6, legs: 0.55, body: 0.16 };
 export const shadowKind = id => (ROUND.has(id) ? 'round' : LEGS.has(id) ? 'legs' : 'box');
 
 /** x/z are normalized from -1 to 1 across the complete soft footprint. */
 export function shadowAlpha(kind, x, z) {
   const fade = (d, edge, blur) => Math.max(0, Math.min(1, (edge + blur - d) / blur));
   const radius = Math.hypot(x, z);
-  if (kind === 'round') return Math.exp(-radius * radius * 4.5) * fade(radius, 0.75, 0.25) * 0.48;
+  if (kind === 'round') return Math.exp(-radius * radius * 4.5) * fade(radius, 0.75, 0.25) * STRENGTH.round;
   const box = Math.hypot(Math.max(Math.abs(x) - 0.54, 0), Math.max(Math.abs(z) - 0.54, 0));
   const body = fade(box, 0, 0.46);
-  if (kind === 'box') return body * body * 0.42;
+  if (kind === 'box') return body * body * STRENGTH.box;
   let feet = 0;
   for (const a of [-0.6, 0.6])
     for (const b of [-0.6, 0.6]) feet = Math.max(feet, Math.exp(-((x - a) ** 2 + (z - b) ** 2) * 55));
-  return Math.min(0.5, body * 0.11 + feet * 0.36);
+  return Math.min(STRENGTH.legs, body * STRENGTH.body + feet * STRENGTH.legs);
 }
 
 const clip = (a, b) => [

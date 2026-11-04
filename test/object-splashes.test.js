@@ -4,7 +4,7 @@ import { SoftPhysics } from '../src/world/softphysics.js';
 import { ObjectSplashes } from '../src/world/object-splashes.js';
 import { WaterPlay } from '../src/view3d/water-play.js';
 import { Ripples } from '../src/world/ripples.js';
-import { splash } from '../src/audio/effects.js';
+import { splash, splashGain } from '../src/audio/effects.js';
 
 function room(theme = 'pool', x = 6) {
   const level = createLevel({ w: 14, h: 10, theme });
@@ -171,5 +171,11 @@ describe('plaskkobling til vann og lyd', () => {
     splash(engine, 2); const normal = engine._oneShot.mock.lastCall[1];
     splash(engine, 2, 0.2);
     expect(engine._oneShot.mock.lastCall[1]).toBeCloseTo(normal * 0.2);
+  });
+
+  it('plasket blir sterkere med farten, men flater ut: et stort hopp smeller ikke', () => {
+    expect(splashGain(6)).toBeGreaterThan(splashGain(2));
+    expect(splashGain(30)).toBeLessThanOrEqual(0.85);
+    expect(splashGain(-1)).toBe(splashGain(0));
   });
 });

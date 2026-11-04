@@ -12,7 +12,7 @@ import { chairPile } from './chair-piles.js';
 
 const CHAIRS = { office: 'officechair', school: 'plasticchair', ward: 'plasticchair', hotel: 'woodenchair', basement: 'woodenchair',
   backrooms: 'woodenchair', garage: 'plasticchair', mall: 'plasticchair', playroom: 'plasticchair', airport: 'plasticchair', pool: 'deckchair' };
-const PLANTS = ['pottedplant', 'yucca', 'palmplant', 'pottedpalm'];
+const PLANTS = ['pottedplant', 'yucca', 'palmplant', 'pottedpalm', 'slimplant', 'leafyplant', 'pothos'];
 const BEDS = { ward: 'hospitalbed', basement: 'bunkbed', school: 'bunkbed' };
 
 /** Det spesialrommene kan sette inn, i alle temaer (i tillegg til temaets egne gjenstander). */

@@ -3,7 +3,8 @@ import { TILE, LIGHT } from '../core/level.js';
 import { autoLights } from '../core/ops.js';
 import { randInt } from '../core/rng.js';
 import { getTheme } from '../core/themes.js';
-import { fillInterior, fillRect, keepLargestRegion } from './util.js';
+import { fillInterior, fillRect, keepLargestRegion, thinWall } from './util.js';
+import { joinRegions } from './floorplan.js';
 import { recursiveDivision, punchLoops } from './division.js';
 import { hangDoors, doorsInWalls } from './doors.js';
 import { addPoolSlide } from './slides.js';
@@ -24,6 +25,7 @@ export function backrooms(level, rand, { layout } = {}) {
   if (layout !== 'gallery' && buildLayout(level, rand, { wanted: layout, flicker: 0.05, broken: 0.04 })) return;
   const { w, h } = level;
   fillInterior(level);
+  // Veggene er én rute tykke: stykkene stopper før de legger seg inntil hverandre, og ellers står det søyler.
   const segments = Math.floor((w * h) / 16);
   for (let i = 0; i < segments; i++) {
     const x = randInt(rand, 1, w - 2);
@@ -31,11 +33,9 @@ export function backrooms(level, rand, { layout } = {}) {
     if (rand() < 0.7) {
       const len = randInt(rand, 2, 7);
       const horizontal = rand() < 0.5;
-      for (let k = 0; k < len; k++) {
-        fillRect(level, horizontal ? x + k : x, horizontal ? z : z + k, horizontal ? x + k : x, horizontal ? z : z + k, TILE.WALL);
-      }
+      thinWall(level, x, z, horizontal ? 1 : 0, horizontal ? 0 : 1, len);
     } else {
-      fillRect(level, x, z, x + randInt(rand, 0, 2), z + randInt(rand, 0, 2), TILE.WALL);
+      thinWall(level, x, z, 1, 0, 1);
     }
   }
   const halls = Math.max(1, Math.floor((w * h) / 700));
@@ -44,6 +44,7 @@ export function backrooms(level, rand, { layout } = {}) {
     const z = randInt(rand, 1, h - 8);
     fillRect(level, x, z, x + randInt(rand, 4, 10), z + randInt(rand, 4, 10), TILE.FLOOR);
   }
+  joinRegions({ level }); // lommer som ble stengt inne, får en åpning i stedet for å bli massiv vegg
   keepLargestRegion(level);
   lights(level, rand, 0.05, 0.04);
 }

@@ -191,7 +191,7 @@ export class WalkMode {
   /** Plask: bølger og ender som dyttes unna, et blågrønt glimt (bare i vann) og lyden. */
   _splash(x, z, speed) {
     this.play.splash(x, z);
-    if (this.theme.pit !== 'balls') this.hud.splashFlash();
+    if (this.theme.pit !== 'balls') this.hud.splashFlash(speed);
     if (this.sound) this.audio.splash(speed);
   }
 

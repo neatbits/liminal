@@ -12,9 +12,10 @@ describe('flater', () => {
     const level = createLevel({ w: 8, h: 8, height: 2.7 });
     setTile(level, 3, 3, TILE.FLOOR);
     const s = buildSurfaces(level, null, { subdivide: 1 });
-    expect(s.floor.quadCount).toBe(1);
-    expect(s.ceiling.quadCount).toBe(1);
-    expect(s.wall.quadCount).toBe(4 * (heightLevels(0, 2.7).length - 1));
+    // Vegg på alle sider: gulv og tak deles 3 × 3 (en punktrekke inn fra hver kant), veggene i 3 kolonner (hjørnene).
+    expect(s.floor.quadCount).toBe(9);
+    expect(s.ceiling.quadCount).toBe(9);
+    expect(s.wall.quadCount).toBe(4 * 3 * (heightLevels(0, 2.7).length - 1));
     expect(s.caps.quadCount).toBe(8);
     expect(s.mass.quadCount).toBe(64 - 1 - 8);
   });
@@ -41,7 +42,7 @@ describe('flater', () => {
     setTile(level, 3, 3, TILE.FLOOR);
     setTile(level, 4, 3, TILE.WATER);
     const s = buildSurfaces(level, null, { subdivide: 1 });
-    expect(s.basin.quadCount).toBe(2); // bunn + én kant mot gulvruten
+    expect(s.basin.quadCount).toBe(9 + 1); // bunn (3 × 3: kanter på alle sider) + én kant mot gulvruten
   });
 
   it('døråpning får overligger mot rom med høyere tak', () => {
@@ -66,7 +67,7 @@ describe('flater', () => {
     setTile(level, 3, 3, TILE.PILLAR);
     const s = buildSurfaces(level, null, { subdivide: 1 });
     const strip = heightLevels(0, level.height).length - 1;
-    expect(s.wall.quadCount).toBe(8 * strip);
+    expect(s.wall.quadCount).toBe((4 + 4 * 3) * strip); // søylens fire sider + rommets fire vegger i 3 kolonner (hjørnene)
   });
 });
 

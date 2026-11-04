@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { startPage } from './game-dialog.js';
 import { formatTime } from '../gen/daily.js';
 import { SPOT } from '../gen/spot.js';
+import { noclipResume } from '../gen/noclip.js';
 
 const page = (title, ...rest) => h('div', { class: 'daily start-body' },
   h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }), h('h1', { class: 'start-title', text: title }), ...rest);
@@ -26,13 +27,21 @@ export function descentDialog({ records = {}, onStart, onBack }) {
   startPage({ title: 'The Descent', body, start: 'Go down', onStart, onBack });
 }
 
-/** @param o { records ({ runs, bestDepth }), onStart, onBack } */
+/**
+ * Med en tur man kan fortsette (gen/noclip.js, noclipResume) er Continue hovedknappen, og New run starter i butikken.
+ * onStart({ resume }) eller onStart({}).
+ * @param o { records ({ runs, bestDepth, bestDistance, resume }), onStart, onBack }
+ */
 export function noclipDialog({ records = {}, onStart, onBack }) {
+  const resume = noclipResume(records);
   const body = page('Noclip',
     h('p', { text: 'A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – lean against it.' }),
     h('p', { text: 'Behind it the yellow rooms begin, and they never end – no doors out, just further in. Go as far as you can, or find your way back. The further you go, the stranger it gets.' }),
+    resume ? h('p', { class: 'daily-best', text: `You left off on level ${resume.zone + 1}, ${resume.distance} m in.` }) : null,
     records.bestDepth ? h('p', { class: 'daily-best', text: `Furthest so far: ${records.bestDistance ?? 0} m, level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null);
-  startPage({ title: 'Noclip', body, start: 'Go to the store', onStart, onBack });
+  const store = () => onStart({});
+  if (!resume) return void startPage({ title: 'Noclip', body, start: 'Go to the store', onStart: store, onBack });
+  startPage({ title: 'Noclip', body, start: `Continue – level ${resume.zone + 1}`, onStart: () => onStart({ resume }), onBack, other: { label: 'New run', onStart: store } });
 }
 
 /** Resultatet (view3d/spot.js, view3d/descent.js). again: spill på nytt; onBack: Close. */

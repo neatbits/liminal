@@ -22,6 +22,14 @@ const PILE = [
   [-0.75, 0.45, 0, TIP.BACK, false, 0.6],
 ];
 
+/** Når boksen inn i en rute som ikke er gulv? Samme slingringsmonn som objectFits. */
+function intoWall(level, box) {
+  for (let z = Math.floor(box[1] + 0.02); z <= Math.floor(box[3] - 0.02); z++) {
+    for (let x = Math.floor(box[0] + 0.02); x <= Math.floor(box[2] - 0.02); x++) if (getTile(level, x, z) !== TILE.FLOOR) return true;
+  }
+  return false;
+}
+
 /** Haugen i blokken (x, z) – (x + 1, z + 1). @returns antall stoler, 0 hvis blokken ikke er ledig. */
 export function chairPile(level, rand, x, z) {
   const cells = [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]];
@@ -45,6 +53,8 @@ export function chairPile(level, rand, x, z) {
   const pose = poser({ ...level, objects: [...near, ...chairs] });
   const others = near.map((o) => objectBox(pose(o)));
   if (chairs.some((c) => others.some((b) => overlaps(objectBox(pose(c)), b)))) return 0;
+  // … og ut i en vegg ved siden av (en enkelt vegg-rute eller søyle inntil haugen).
+  if (chairs.some((c) => intoWall(level, objectBox(pose(c))))) return 0;
   level.objects = [...level.objects, ...chairs];
   return chairs.length;
 }

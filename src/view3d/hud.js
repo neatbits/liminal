@@ -67,8 +67,9 @@ export class Hud {
     this.prompt.textContent = text ?? '';
   }
 
-  /** Blågrønt glimt over bildet når man plasker ned i vannet. */
-  splashFlash() {
+  /** Et svakt blågrønt slør over bildet når man plasker ned i vannet: tydeligere jo fortere (m/s), men aldri sterkt. */
+  splashFlash(speed = 4) {
+    this.splash.style.setProperty('--splash', (0.12 + 0.22 * Math.min(1, Math.max(0, speed) / 8)).toFixed(2));
     this.splash.classList.remove('go');
     void this.splash.offsetWidth; // start animasjonen på nytt
     this.splash.classList.add('go');

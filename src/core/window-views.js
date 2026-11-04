@@ -32,6 +32,11 @@ export const WINDOW_VIEWS = Object.freeze({
   // hangarer langt borte i horisonten.
   airport: view({ ground: '#4d5157', stone: '#a3a9ae', firstRow: 420, rowGap: 160, spacing: 170,
     groundY: -7, width: [30, 22], height: [5, 4], depth: [16, 8], groundStyle: 6, windows: 0, lit: 0, fog: 0.0028 }), // gatene ligger en etasje opp
+  // Butikken i Noclip: parkeringsplass med biler rett utenfor, en vei og en boliggate med hager og trær på andre siden
+  // (bakketype 7, world/landscape-store.js). Husene står i første rekke 52 m ut, med innkjørsler; to rekker til bak i disen.
+  store: view({ ground: '#8e9a74', stone: '#d4cfc4', firstRow: 52, rowGap: 34, spacing: 18,
+    groundY: -0.15, width: [4, 2], height: [2.4, 1], depth: [4, 1.5], groundStyle: 7, windows: 1, lit: 0.15,
+    fog: 0.006, roof: 1.8, greenery: [0.55, 2.3, 6] }),
   // A hand-built Basement window reveals an impossible, Babbdi-like city: dusty pink concrete.
   basement: view({ city: true, haze: '#c6b2a8', ground: '#86716a', stone: '#c3a89c',
     firstRow: 42, rowGap: 42, spacing: 34, groundY: -52,

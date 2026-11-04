@@ -3,7 +3,7 @@
 // tekstur om gangen, hver i sin egen oppgave, så bildene kommer imellom.
 import { getTheme } from '../core/themes.js';
 import { surfacesOf } from '../core/looks.js';
-import { getTexture } from '../textures/index.js';
+import { getTexture, getRelief } from '../textures/index.js';
 import { SIGN_TEXTURES } from './wayfinding.js';
 import { DEFAULT_DOOR } from './world-meshes.js';
 
@@ -27,5 +27,11 @@ export async function warmTextures(level, renderer, anisotropy = 4) {
     const texture = getTexture(key, anisotropy);
     await pause();
     renderer?.initTexture?.(texture);
+    await pause();
+    const relief = getRelief(key, anisotropy); // høydekartet for strukturen (textures/relief.js)
+    if (relief) {
+      await pause();
+      renderer?.initTexture?.(relief);
+    }
   }
 }

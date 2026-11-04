@@ -22,7 +22,8 @@ export const WALKBAR_HTML = `
   <div class="hud-group hud-sec"><h3>Sound and look</h3>
     <button type="button" data-act="sound" class="hud-toggle" aria-pressed="true" title="Sound on/off (M)">Sound</button>
     <button type="button" data-act="music" class="hud-toggle" aria-pressed="false" title="Music on/off (N)">Music</button>
-    <button type="button" data-act="vhs" class="hud-toggle" aria-pressed="false" title="VHS filter (V)">VHS</button></div>
+    <button type="button" data-act="vhs" class="hud-toggle" aria-pressed="false" title="VHS filter (V)">VHS</button>
+    <button type="button" data-act="settings" class="hud-settings" title="Graphics, controls and sound">⚙ Settings</button></div>
   <div class="hud-group hud-sec"><h3>Extras</h3>
     <button type="button" data-act="photo" data-key="P" title="Take a photo (P)">📷 Photo</button>
     <button type="button" data-act="drift" data-key="G" title="Dream walk: drift slowly through the rooms on your own (G)">☾ Drift</button></div>

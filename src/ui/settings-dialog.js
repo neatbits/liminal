@@ -1,25 +1,28 @@
-// Innstillinger (View → Settings): grafikk – format i fullskjerm, oppløsning, vann, effekter og
-// bildefrekvens – og kontroller/lyd. Endringer brukes med en gang og lagres.
+// Innstillinger (View → Settings): grafikk – format i fullskjerm, oppløsning, effekter, kantutjevning, teksturskarphet,
+// bildefrekvens, lysstråler, struktur, fargebehandling, slitasje og vann – og kontroller/lyd. Endringer brukes med en
+// gang og lagres.
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { range } from './fields.js';
-import { waveStrength } from '../core/water.js';
+import { waveStrength, WATER_QUALITY, waterQuality, waterPatch } from '../core/water.js';
 import { LEVEL_SIZES } from '../gen/sizes.js';
+import { ANTIALIAS, TEXTURE_FILTER, LIGHTING } from '../core/graphics.js';
 
-const WATER = [
-  ['simple', 'Simple – no reflections (fastest)'],
-  ['normal', 'Normal'],
-  ['detailed', 'Detailed – sharper, finer waves (heaviest)'],
-];
+const ON_OFF = [[true, 'On'], [false, 'Off']];
 
 const GRAPHICS = [
   { key: 'fullscreenAspect', label: 'Fullscreen format', hint: 'A narrower format draws the picture in the middle with black bars – far fewer pixels on wide screens.', options: [['screen', 'Screen (default)'], ['16:9', '16:9'], ['21:9', '21:9'], ['16:10', '16:10']] },
   { key: 'renderScale', label: 'Resolution', options: [[1, '100 %'], [0.75, '75 %'], [0.5, '50 % (fastest)']] },
   { key: 'effects', label: 'Effects', options: [['full', 'Full – glow and smoothing'], ['reduced', 'Reduced – no glow, no smoothing']] },
+  { key: 'antialiasing', label: 'Smoothing', options: ANTIALIAS, hint: 'SMAA also smooths shimmering tile lines and shine, at some cost.' },
+  { key: 'textureFilter', label: 'Texture sharpness', options: TEXTURE_FILTER },
+  { key: 'lighting', label: 'Lighting detail', options: LIGHTING, hint: 'Detailed lighting gives crisp shadows and pools of light. It is worked out a little at a time after a room appears.' },
   { key: 'fpsCap', label: 'Frame rate', options: [[0, 'Unlimited'], [60, '60 per second'], [30, '30 per second']] },
+  { key: 'lightShafts', label: 'Light shafts', options: ON_OFF, hint: 'Sunlight through the windows, visible in the air.' },
+  { key: 'surfaceDetail', label: 'Surface detail', options: ON_OFF, hint: 'Depth in tiles, carpet and ceiling panels. Off with reduced effects.' },
+  { key: 'colorGrading', label: 'Colour grading', options: ON_OFF, hint: 'A colour tone of its own for each kind of place and mood.' },
+  { key: 'wear', label: 'Wear and dirt', options: ON_OFF, hint: 'Stains and grime that grow with the mood. Normal always stays clean.' },
 ];
-
-const waterOf = (s) => (!s.waterReflections ? 'simple' : s.waterDetail ? 'detailed' : 'normal');
 
 function select(options, value, onChange) {
   return h(
@@ -39,7 +42,7 @@ export function settingsDialog(settings, apply, onBack = null) {
     h('div', { class: 'row' }, h('label', { text: g.label }), select(g.options, settings[g.key], (v) => apply({ [g.key]: v }))),
     g.hint ? h('p', { class: 'side-hint', text: g.hint }) : null,
   ]);
-  const water = select(WATER, waterOf(settings), (v) => apply({ waterReflections: v !== 'simple', waterDetail: v === 'detailed' }));
+  const water = select(WATER_QUALITY, waterQuality(settings), (v) => apply(waterPatch(v)));
   const waveText = (v) => v === 0 ? 'Still' : `${Math.round(v * 100)} %${v === 1 ? ' (default)' : ''}`;
   const waves = range('Water waves', 0, 2, 0.05, (v) => {
     waves.out.textContent = waveText(v);
@@ -75,6 +78,7 @@ export function settingsDialog(settings, apply, onBack = null) {
     h('div', { class: 'side-label', text: 'Graphics' }),
     ...rows.flat(),
     h('div', { class: 'row' }, h('label', { text: 'Water' }), water),
+    h('p', { class: 'side-hint', text: 'Realistic: waves that never repeat, a pool floor that bends with the depth, light streaks with colour fringes, and a glint from your flashlight.' }),
     waves.row,
     h('p', { id: 'water-waves-hint', class: 'side-hint', text: 'Controls background waves. Jumping and moving through water still create ripples, even at 0 %. 100 % keeps the room’s usual waves.' }),
     h('p', { class: 'side-hint', text: 'On a slow computer: try 75 % resolution, reduced effects and simple water first.' }),

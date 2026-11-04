@@ -1,0 +1,11 @@
+Model Information:
+* title:	Sofa - Classic furniture set.
+* source:	https://sketchfab.com/3d-models/sofa-classic-furniture-set-dfbfbf514a3943939b2ffad7c4571099
+* author:	chris_models (https://sketchfab.com/chris_models)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Sofa - Classic furniture set." (https://sketchfab.com/3d-models/sofa-classic-furniture-set-dfbfbf514a3943939b2ffad7c4571099) by chris_models (https://sketchfab.com/chris_models) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

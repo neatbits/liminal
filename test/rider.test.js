@@ -57,13 +57,21 @@ describe('skliing', () => {
     expect(cam.rotation.y).toBeCloseTo(-Math.PI / 2, 1); // mot +x
   });
 
-  it('man lander i vannet med et dukk som forsvinner', () => {
+  it('man lander i vannet med et mykt dukk som forsvinner', () => {
     const l = level();
     const walker = new Walker();
     walker.reset(l, { x: 3.5, z: 3.5, a: 0 });
     walker.land(l, { x: 12, z: 3.5, vx: 5, vz: 0, speed: 5 });
     expect(walker.x).toBe(12);
-    expect(walker.dip).toBeGreaterThan(0.5);
+    expect(walker.dipTarget).toBeGreaterThan(0.4);
+    let [deepest, step] = [0, 0];
+    for (let i = 0; i < 20; i++) {
+      const before = walker.dip;
+      walker.update(1 / 60, still, l, { sound: { step: 'tile' } });
+      [deepest, step] = [Math.max(deepest, walker.dip), Math.max(step, Math.abs(walker.dip - before))];
+    }
+    expect(deepest).toBeGreaterThan(0.25); // hodet dukker merkbart …
+    expect(step).toBeLessThan(0.1); // … men glir ned, uten rykk fra én ramme til den neste
     const cam = camera();
     walker.applyToCamera(cam);
     expect(cam.position.y).toBeLessThan(walker.floorY + EYE);

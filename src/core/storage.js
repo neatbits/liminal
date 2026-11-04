@@ -128,11 +128,20 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fov: 75,
   waterReflections: true,
   waterDetail: false, // detaljert vann: speiling i full oppløsning og flere småbølger (tyngre)
+  waterRealism: false, // realistisk vann (world/water/realism.js, core/water.js): krever waterDetail
   waterWaves: 1, // bakgrunnsbølger: 0 = stille, 1 = temaets styrke, 2 = dobbelt; plaskringer er uavhengige
   fullscreenAspect: 'screen', // format i fullskjerm (view3d/display.js): screen, 16:9, 21:9, 16:10
   renderScale: 1, // oppløsning: 1, 0.75 eller 0.5
   effects: 'full', // 'reduced' = uten bloom og kantutjevning
   fpsCap: 0, // bildefrekvens: 0 = ubegrenset, 60 eller 30
+  // Grafikkvalgene (core/graphics.js): kantutjevning (auto følger effects), teksturskarphet (anisotropi) og av/på.
+  antialiasing: 'auto', // 'auto', 'off', 'msaa' eller 'smaa'
+  textureFilter: 8, // 4, 8 eller 16
+  lighting: 'standard', // 'detailed' = lyskart for de store flatene (world/lightmapper.js)
+  lightShafts: true, // solen gjennom vinduene som lys i lufta (world/shaft-mesh.js)
+  surfaceDetail: true, // struktur i flatene (world/relief.js); av med effects: 'reduced'
+  colorGrading: true, // tonen per tema og stemning (core/grades.js)
+  wear: true, // slitasje og skitt etter stemningen (world/grime.js)
   grid: true,
   rulers: true,
 });

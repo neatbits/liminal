@@ -10,6 +10,7 @@ import './styles/tools.css';
 import './styles/panes.css';
 import './styles/hud.css';
 import './styles/hud-fx.css';
+import './styles/hud-letter.css';
 import './styles/hud-pause.css';
 import './styles/overlays.css';
 import './styles/mobile-player.css';

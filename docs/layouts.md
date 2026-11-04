@@ -37,7 +37,7 @@ classic er atriet med gallerier, med sine egne varianter (`gallery`, `cross-cour
 | garage | `crypt` | 2,2 m under taket, søyler for hver tredje meter |
 | backrooms | `maze` | Trang labyrint med små rom |
 | backrooms | `pillars` | Endeløs flate med tynne søyler |
-| backrooms | `canyon` | Smale ganger med høyt tak |
+| backrooms | `canyon` | Smale ganger med høyt tak og vegger på én rute imellom |
 | backrooms | `lowrooms` | Bred, lav flate med krypehull |
 | backrooms | `halls` | Lange, tomme haller (6–9 m brede) etter hverandre: én rad lysrør langs midten, mørke vinduer inn til nabohallen, ventiler i gulvet og en klynge trestoler innerst; blekt tapet, sterkere lys og mindre dis (`weight` 2) |
 | backrooms | `slope` | Labyrint oppe, en stor sal (12–18 m bred) der gulvet skråner jevnt ned 2–3,5 m i hele bredden (rampe, `core/ramps.js`), av og til rader av stoler nede vendt mot veggen, og en dør i bunnen til labyrinten nede. Gulvet kan ikke ligge under 0, så alt oppe heves etter `joinRegions` (`ctx.after`); står derfor alltid alene (`pairs: []`). Start oppe med åpningen rett foran (`level.start` → `autoSpawn`). Halvvegger settes ikke mot hevet gulv eller ulik takhøyde. Ikke i Noclip (`zoneLevel` trekker på nytt): gangene der går på gulvhøyde 0 og måtte gravd seg gjennom reposet |

@@ -120,11 +120,25 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse at 50% 40%, rgba(150, 215, 230, 0.55), rgba(20, 85, 110, 0.8));
+  /* Klart i midten, mer farge mot kantene (som vann i øyekroken); styrken settes av hud.js (--splash). */
+  background: radial-gradient(ellipse at 50% 45%, rgba(170, 225, 235, 0.25) 30%, rgba(40, 110, 130, 0.85));
 }
 
 .hud-splash.go {
-  animation: hud-splash 1s ease-out;
+  animation: hud-water 1.1s ease-out;
+}
+
+/* Kommer mykt inn og tones rolig ut, i stedet for å starte sterkt. */
+@keyframes hud-water {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--splash, 0.25);
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes hud-splash {

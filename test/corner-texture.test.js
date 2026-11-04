@@ -88,7 +88,8 @@ describe('teksturer langs formede vegger', () => {
     expect(map([1, 1], [2, 1])).toBeUndefined();
     const wall = buildSurfaces(level, null).wall;
     for (let i = 0; i < wall.vertexCount; i += 4) {
-      const [dx, dz] = [wall.pos[3 * (i + 1)] - wall.pos[3 * i], wall.pos[3 * (i + 1) + 2] - wall.pos[3 * i + 2]];
+      const [ex, ez] = [wall.pos[3 * (i + 1)] - wall.pos[3 * i], wall.pos[3 * (i + 1) + 2] - wall.pos[3 * i + 2]];
+      const [dx, dz] = [ex / Math.hypot(ex, ez), ez / Math.hypot(ex, ez)]; // smale kolonner ved innvendige hjørner (world/edge-shade.js)
       for (let j = i; j < i + 4; j++) expect(wall.uv[2 * j]).toBeCloseTo(wall.pos[3 * j] * dx + wall.pos[3 * j + 2] * dz, 8);
     }
   });

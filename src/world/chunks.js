@@ -24,7 +24,8 @@ export function surfaceChunks(data, size = SURFACE_CHUNK, minVertices = 8192) {
     const key = `${Math.floor(x / 4 / size)},${Math.floor(z / 4 / size)}`;
     if (!chunks.has(key)) chunks.set(key, new MeshData());
     const part = chunks.get(key), base = part.vertexCount;
-    for (const [attribute, width] of [['pos', 3], ['uv', 2], ['light', 3], ['flick', 4]]) {
+    for (const [attribute, width] of [['pos', 3], ['uv', 2], ['light', 3], ['flick', 4], ['ao', 1]]) {
+      if (!data[attribute]?.length) continue; // eldre data uten skyggen for seg
       for (let i = q * width; i < (q + 4) * width; i++) part[attribute].push(data[attribute][i]);
     }
     const offset = q / 4 * 6;

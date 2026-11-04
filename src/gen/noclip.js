@@ -2,13 +2,13 @@
 // kan gå gjennom – inn i Level 0. Derfra går det bare innover, og det blir rarere jo lenger inn man kommer. Butikken er
 // fast oppsatt, så den er lik hver gang. Ren logikk.
 import { TILE, LIGHT, getTile, createLevel } from '../core/level.js';
-import { autoLights, rectIndices } from '../core/ops.js';
+import { autoLights } from '../core/ops.js';
 import { DOOR, setDoor } from '../core/doors.js';
 import { yawFromDir } from '../core/spawn.js';
 import { paintWindows } from '../core/windows.js';
-import { fillZone, FINISH } from '../core/zones.js';
 import { objectsAt } from '../core/objects.js';
 import { fillRect } from './util.js';
+import { mulberry32 } from '../core/rng.js';
 
 export const NOCLIP = {
   PUSH: 0.6, // s man må lene seg mot veggen før man glir gjennom
@@ -20,7 +20,7 @@ const [W, H] = [34, 26];
 const BACK = 16; // veggen mellom butikken og lageret
 const STAFF = 7; // veggen mellom lageret og personaltoalettet
 
-/** Utstillingene: [id, x, z, rot]. Stuer, et soverom, en spisestue, et hjemmekontor, hyller og planter. */
+/** Utstillingene: [id, x, z, rot]. Stuer, et soverom, en spisestue, et hjemmekontor og planter. */
 const SHOWROOM = [
   ['sofa', 5, 13, 2], ['table', 5, 11, 0], ['tvbench', 5, 9, 0], ['armchair', 8, 11, 1], ['pottedplant', 2, 14, 1],
   ['double_bed', 13, 14, 2], ['nightstand', 11, 15, 2], ['nightstand', 15, 15, 2], ['desklamp', 11, 15, 2],
@@ -28,8 +28,28 @@ const SHOWROOM = [
   ['desk2', 4, 4, 0], ['officechair', 4, 5, 2], ['bookshelf', 1, 7, 3], ['bookshelf', 1, 10, 3],
   ['pottedplant', 10, 2, 0], ['yucca', 16, 7, 0], ['armchair', 23, 8, 0], ['armchair', 27, 8, 0], ['pottedplant', 25, 8, 0],
   ['counter', 28, 5, 0], ['counter', 30, 5, 0], ['register', 28, 5, 2], ['cashier', 28, 4, 0], ['clock', 16, 15, 2],
+  // Det klassiske settet ved vinduene: sofa, salongbord og to lenestoler som vender mot bordet.
+  ['classicsofa', 20, 3, 0], ['classictable', 20, 5, 0], ['classicarmchair', 18, 5, 3], ['classicarmchair', 22, 5, 1],
 ];
-const STOREROOM = [['toilet', 2, 24, 2], ['sink', 4, 24, 2], ['mirror', 4, 24, 2]];
+const STAFFROOM = [['toilet', 2, 24, 2], ['sink', 4, 24, 2], ['mirror', 4, 24, 2]];
+/**
+ * Lageret (x 8–32, z 17–24): møbler som venter på å komme ut i butikken, langs veggene og i en rekke på midten. Ganger
+ * fri fra døren (x 25–27) ned til gangen bak (z 21–22) og bort til firkanten (x 19–21 innerst), og ved døren til toalettet.
+ */
+const STOREROOM = [
+  // Innerst, med ryggen mot veggen.
+  ['double_bed', 9, 23, 2], ['sofa', 12, 24, 2], ['classicsofa', 15, 24, 2], ['pottedtree', 17, 24, 2],
+  ['double_bed', 23, 23, 2], ['sofa', 28, 24, 2], ['classicsofa', 31, 24, 2],
+  // Langs veggen mot butikken.
+  ['bookshelf', 10, 17, 0], ['bookshelf', 12, 17, 0], ['tvbench', 15, 17, 0], ['desk2', 18, 17, 0], ['moderndesk', 21, 17, 0],
+  ['yucca', 24, 17, 0], ['bookshelf', 29, 17, 0], ['bookshelf', 31, 17, 0],
+  // Midtrekka: bord med stoler, lenestoler og nattbord som står tett.
+  ['table', 11, 20, 0], ['desklamp', 11, 20, 0], ['woodenchair', 10, 19, 0], ['woodenchair', 12, 19, 0],
+  ['woodenchair', 14, 19, 0], ['woodenchair', 15, 19, 0], ['woodenchair', 14, 20, 0], ['woodenchair', 15, 20, 0],
+  ['armchair', 17, 20, 1], ['classicarmchair', 18, 20, 3], ['classictable', 20, 20, 0], ['classicarmchair', 22, 20, 1],
+  ['nightstand', 23, 19, 0], ['nightstand', 24, 19, 0], ['nightstand', 23, 20, 0],
+  ['classictable', 29, 20, 0], ['armchair', 28, 19, 2], ['armchair', 30, 19, 2], ['officechair', 31, 20, 3], ['palmplant', 32, 22, 3],
+];
 
 /** Den vanlige butikken. level.noclip = { x, z, dx, dz }: ruten foran firkanten og retningen mot veggen. */
 export function storeLevel() {
@@ -41,15 +61,10 @@ export function storeLevel() {
     fillRect(level, x, z, x, z, TILE.DOOR);
     setDoor(level, x, z, DOOR.CLOSED);
   }
-  // Lageret har betonggulv og -vegger (temaets belegg).
-  fillZone(level, 'finish', rectIndices(level, { x0: STAFF + 1, z0: BACK + 1, x1: W - 2, z1: H - 2 }), FINISH.TILES);
   paintWindows(level, Array.from({ length: W - 4 }, (_, k) => [k + 2, 0]), true);
   level.sky = 'day';
   autoLights(level, { spacing: 3, state: LIGHT.ON });
-  level.objects = SHOWROOM.concat(STOREROOM).map(([id, x, z, rot]) => ({ id, x, z, rot }));
-  for (let z = BACK + 2; z <= H - 4; z += 3) {
-    for (let x = STAFF + 3; x <= W - 4; x += 3) level.objects.push({ id: 'shelf', x, z, rot: 0 });
-  }
+  level.objects = [...SHOWROOM, ...STAFFROOM, ...STOREROOM].map(([id, x, z, rot]) => ({ id, x, z, rot }));
   const mark = { x: 20, z: H - 2, dx: 0, dz: 1 };
   level.objects.push({ id: NOCLIP.MARK, x: mark.x, z: mark.z, rot: 2 });
   level.noclip = mark;
@@ -107,7 +122,42 @@ export function noclipMood(depth) {
   return depth <= 2 ? 'liminal' : depth <= 5 ? 'abandoned' : 'uncanny';
 }
 
-/** Rekordene: { runs, bestDepth, bestDistance } (meter innover fra veggen i butikken). */
+/**
+ * Turen man kan fortsette (Continue): { seed, zone (0 = Level 0), themes (temaene i områdene før), distance (m inn ved
+ * inngangen til området) }, eller null når den mangler eller er ødelagt. Områdene lages på nytt fra frøet (gen/zones.js),
+ * og temaene trengs fordi hvert område velger et annet tema enn det før.
+ */
+export function noclipResume(records) {
+  const r = records?.resume;
+  if (!r || typeof r !== 'object') return null;
+  const { seed, zone, themes, distance } = r;
+  if (!Number.isInteger(seed) || seed < 0 || !Number.isInteger(zone) || zone < 0 || zone > 9999) return null;
+  if (!Array.isArray(themes) || themes.length < zone || !themes.slice(0, zone).every((t) => typeof t === 'string')) return null;
+  return { seed, zone, themes: themes.slice(0, zone), distance: Number.isFinite(distance) && distance > 0 ? Math.round(distance) : 0 };
+}
+
+/** Rekordene med turen lagret (resume = null: ingen tur å fortsette). */
+export function withResume(records = {}, resume) {
+  const { resume: _, ...rest } = records;
+  return resume ? { ...rest, resume } : rest;
+}
+
+export const NOCLIP_GRIME = { FROM: 25, SHARE: 0.35, LEVEL: [0.45, 0.7] };
+
+/**
+ * Slitasjen i et område i Noclip (world/grime.js): rene områder til og med nivå 25, deretter er omtrent hvert tredje
+ * skittent. Fast for frøet og nivået, så et område er like skittent når man går tilbake. Stemningens egen skitt brukes
+ * ikke i Noclip.
+ */
+export function noclipGrime(depth, seed) {
+  if (depth <= NOCLIP_GRIME.FROM) return 0;
+  const rand = mulberry32((seed ^ Math.imul(depth, 2654435761)) >>> 0);
+  if (rand() >= NOCLIP_GRIME.SHARE) return 0;
+  const [lo, hi] = NOCLIP_GRIME.LEVEL;
+  return lo + (hi - lo) * rand();
+}
+
+/** Rekordene: { runs, bestDepth, bestDistance } (meter innover fra veggen i butikken); brevene (letters) følger med. */
 export function recordNoclip(records = {}, { depth, distance = 0 }) {
-  return { runs: (records.runs ?? 0) + 1, bestDepth: Math.max(records.bestDepth ?? 0, depth), bestDistance: Math.max(records.bestDistance ?? 0, Math.round(distance)) };
+  return { ...records, runs: (records.runs ?? 0) + 1, bestDepth: Math.max(records.bestDepth ?? 0, depth), bestDistance: Math.max(records.bestDistance ?? 0, Math.round(distance)) };
 }

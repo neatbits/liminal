@@ -13,6 +13,9 @@ import { createSwingDoors } from './swing-doors.js';
 import { createLiftDoors } from './lift-doors.js';
 import { createBalls } from './balls.js';
 import { createObjects } from './objects.js';
+import { createParkedCars } from './parked-cars.js';
+import { createLightShafts } from './shaft-mesh.js';
+import { createLightmapper } from './lightmapper.js';
 import { surfacesOf } from '../core/looks.js';
 import { buildWorldMeshes, DEFAULT_DOOR } from './world-meshes.js';
 import { buildLedStrips } from './led-strips.js';
@@ -95,7 +98,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   const lifts = createLiftDoors(level.lifts ?? [], field, materials.lift); // heisdørene, -lampene og taklyset (core/elevators.js)
   group.add(lifts.group);
 
-  const fixtures = buildFixtures(lights.filter((l) => !l.object && !l.bare), theme); // bare: heisen har sin egen lampe
+  const fixtures = buildFixtures(lights.filter((l) => !l.object && !l.bare), theme, field); // bare: heisen har sin egen lampe
   group.add(fixtures.group);
 
   // Ballbinger (theme.pit === 'balls') fylles med baller; ellers vann med speiling og brytning.
@@ -109,11 +112,16 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   // Gjenstander (ferdige 3D-modeller) lastes i bakgrunnen og dukker opp når de er klare.
   const objects = createObjects(level, field, shared);
   group.add(objects.group);
+  const parked = createParkedCars(level, materials.windowGlass); // bilene utenfor butikken i Noclip (bare den utsikten)
+  group.add(parked.group);
   const ledStrips = buildLedStrips(level);
   group.add(ledStrips.group);
   const panels = buildPanels(level);
   group.add(panels.group);
+  const shafts = createLightShafts(level); // solen gjennom vinduene som lys i lufta (world/light-shafts.js)
+  if (shafts.mesh) group.add(shafts.mesh);
   floorReflection?.attach(group);
+  const lightmap = createLightmapper(group, field); // lyskart for de store flatene, når valgt (world/lightmapper.js)
 
   let lastTime = null;
   let boost = 1;
@@ -136,7 +144,9 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
     doors,
     lifts,
     objects,
+    parked,
     balls,
+    lightmap,
     /** @param camera valgfritt: brukes til detaljnivå (ballbingene) */
     update(time, flicker, camera) {
       const dt = Math.min(0.1, Math.max(0, time - (lastTime ?? time)));
@@ -150,12 +160,14 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       lifts.update(flicker, tint);
       ledStrips.update(power);
       panels.update(power, tint);
+      shafts.update(time);
     },
     // Oversikten (boost over 1, view3d/look.js og storeys.js) får omgivelseslyset tilbake der lampene ikke når (world/fill.js).
     setBoost(v) {
       boost = v;
       shared.uFill.value = v > 1 ? 1 : 0;
       shared.uBoost.value = boost * power;
+      fixtures.setBoost(v);
     },
     setPower(p) {
       power = p;
@@ -165,6 +177,10 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
     setTint(rgb) {
       tint = rgb;
       shared.uTint.value.set(rgb[0], rgb[1], rgb[2]);
+    },
+    /** Verdenens egen slitasje (Noclip-områdene, gen/noclip.js noclipGrime), i tillegg til stemningens. */
+    setGrime(v) {
+      shared.uGrimeZone.value = v;
     },
     dispose() {
       for (const g of geometries) g.dispose();
@@ -180,8 +196,11 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       spray.dispose();
       balls?.dispose();
       objects.dispose();
+      parked.dispose();
       ledStrips.dispose();
       panels.dispose();
+      shafts.dispose();
+      lightmap.dispose();
     },
   };
 }

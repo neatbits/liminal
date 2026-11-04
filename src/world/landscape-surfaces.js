@@ -65,6 +65,9 @@ vec3 groundColor(vec3 p, vec3 rd) {
     float glow = 0.35 + 0.65 * uNight;
     col += (vec3(1.0, 0.92, 0.75) * lamp * 2.2 + vec3(0.25, 0.45, 1.0) * blue * 1.8) * glow;
   }
+  #if GROUND_STYLE == 7
+  col = storeGround(p, broad, grain); // landscape-store.js
+  #endif
   return col;
 }
 vec3 facadeColor(vec3 p, vec3 size, vec3 normal, float id, float row) {
@@ -72,6 +75,10 @@ vec3 facadeColor(vec3 p, vec3 size, vec3 normal, float id, float row) {
   vec2 uv = vec2(side ? p.z : p.x, p.y + size.y);
   float grain = grainAt(uv * 7.0), variation = noise(uv * 0.2);
   vec3 col = uStone * (0.93 + variation * 0.09 + grain * 0.035);
+  #if GROUND_STYLE == 7
+  // Boligene på andre siden av veien: malt, liggende kledning (landscape-store.js).
+  col = housePaint(id, row) * (0.95 + variation * 0.06) * (1.0 - 0.14 * lineAt(abs(fract(uv.y / 0.21) - 0.5), 0.07));
+  #endif
   float shade = 0.62 + 0.38 * max(0.0, dot(normal, uSun));
   col *= shade * mix(0.76, 1.0, smoothstep(0.0, 1.2, uv.y));
   if (normal.y > 0.5) return uStone * 0.59 * shade;

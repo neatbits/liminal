@@ -45,6 +45,8 @@ export const ROOM_OBJECTS = {
   floorvent: { label: 'Floor vent', build: 'floorvent', size: [0.3, 0.012, 0.14] },
   // Firkanten på lagerveggen i Noclip (gen/noclip.js): tegnet som en dør, med skrå streker.
   noclipmark: { label: 'Wall marking', build: 'noclipmark', size: [1, 2.1, 0.04], mount: 'wall', lift: 0.01 },
+  // Brevene i Noclip (gen/letters.js): et brettet ark på gulvet. pickup: kan plukkes opp i gåmodus (tegnes ikke samlet).
+  letter: { label: 'Letter', build: 'letter', size: [0.22, 0.008, 0.29], pickup: true },
   washer: {
     label: 'Washing machine',
     file: 'washing_machine_2',

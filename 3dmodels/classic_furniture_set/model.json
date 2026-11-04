@@ -1,0 +1,8 @@
+{
+  "textureSize": 512,
+  "split": {
+    "classic_sofa": "sofa_classic",
+    "classic_armchair": "armchair_classic_ch_models_armchair_classic_ch_models_01",
+    "classic_table": "table_low"
+  }
+}

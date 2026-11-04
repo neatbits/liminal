@@ -93,20 +93,36 @@ export function thumpBuffer(ctx) {
   return b;
 }
 
-/** Plask: støyskvett som mørkner raskt, og et dypt «plopp» når man treffer vannet. */
+/**
+ * Plask: et mykt skvulp (støy som starter dempet og mørkner), et lavt «plopp» og noen små bobler etterpå. Myk start og
+ * lite diskant, så det ikke smeller selv når man hopper fra høyt.
+ */
 export function splashBuffer(ctx) {
-  const b = buffer(ctx, 1.2);
+  const b = buffer(ctx, 1.3);
   const d = b.getChannelData(0);
+  const rate = ctx.sampleRate;
+  // Boblene: korte, stigende toner spredt utover halen, svakere jo senere.
+  const bubbles = Array.from({ length: 7 }, () => {
+    const at = 0.12 + Math.random() * 0.6;
+    return { at, f: 320 + Math.random() * 380, len: 0.025 + Math.random() * 0.03, a: 0.16 * (1 - at) };
+  });
   let lp = 0;
+  let wash = 0;
   let phase = 0;
   for (let i = 0; i < d.length; i++) {
-    const t = i / ctx.sampleRate;
-    const k = 0.5 * Math.exp(-t * 4) + 0.02; // filteret lukker seg: lyst sprut → mørkt skvulp
-    lp += k * (Math.random() * 2 - 1 - lp);
-    phase += (2 * Math.PI * (160 - t * 120)) / ctx.sampleRate;
-    d[i] = lp * 3 * env(t, 0.004, 0.35) + Math.sin(phase) * 0.5 * env(t, 0.002, 0.12);
+    const t = i / rate;
+    const n = Math.random() * 2 - 1;
+    lp += (0.2 * Math.exp(-t * 5) + 0.015) * (n - lp); // dempet fra starten, og mørkere
+    wash += 0.01 * (n - wash);
+    phase += (2 * Math.PI * (110 - t * 50)) / rate;
+    let v = lp * 3 * env(t, 0.014, 0.28) + wash * 6 * env(t, 0.05, 0.45) + Math.sin(phase) * 0.22 * env(t, 0.008, 0.1);
+    for (const p of bubbles) {
+      const u = t - p.at;
+      if (u > 0 && u < p.len) v += Math.sin(2 * Math.PI * p.f * u * (1 + u / p.len)) * Math.sin((Math.PI * u) / p.len) * p.a;
+    }
+    d[i] = v;
   }
-  normalize(d, 0.9);
+  normalize(d, 0.7);
   return b;
 }
 

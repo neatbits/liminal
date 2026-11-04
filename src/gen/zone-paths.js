@@ -2,12 +2,13 @@
 // uten å krype, uten å gå gjennom møbler og uten kanter som er for høye å gå opp (eller har rekkverk). Finnes ingen slik
 // vei, graves den korteste gjennom veggene, og gulvhøyden går jevnt fra der den begynner til der den ender. Ren logikk.
 import { TILE, getTile } from '../core/level.js';
-import { edgeHeight } from '../core/heights.js';
+import { edgeHeight, STAIR_DIRS } from '../core/heights.js';
 import { doorInfo } from '../core/doors.js';
 import { OBJECTS } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
 import { pillarContains } from '../core/pillars.js';
 import { halfWallContains } from '../core/half-walls.js';
+import { railSides } from '../core/railings.js';
 
 export const STEP = 0.4; // m: høyeste kant man går opp (STEP_UP i world/collision.js er 0,45; litt margin)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -22,6 +23,27 @@ export function blocked(level) {
 
 const edge = (level, x, z, dx, dz) => (getTile(level, x, z) === TILE.WATER ? 0 : edgeHeight(level, x, z, dx, dz)); // man svømmer i overflaten
 
+/**
+ * Står det rekkverk på kanten fra (x, z) mot (dx, dz), fra en av sidene? Trappesider har vern selv der trinnet er lavt
+ * nok å gå opp på (core/railings.js), så høyden alene sier ikke at man kommer inn i trappen fra siden. Vern på dekker
+ * (`y`) er oppe ved dekket, ikke i veien nede. cache: rute → kantene med vern.
+ */
+function railed(level, cache, x, z, dx, dz) {
+  const sides = (cx, cz) => {
+    const i = cz * level.w + cx;
+    if (!cache.has(i)) cache.set(i, railSides(level, cx, cz).filter((s) => s.kind === 'guard' && s.y === undefined));
+    return cache.get(i);
+  };
+  return sides(x, z).some((s) => s.dx === dx && s.dz === dz) || sides(x + dx, z + dz).some((s) => s.dx === -dx && s.dz === -dz);
+}
+
+/** Går man inn i trappen i (x, z) fra siden (beveger seg i retning dx, dz)? */
+function stairSide(level, x, z, dx, dz) {
+  if (getTile(level, x, z) !== TILE.STAIRS) return false;
+  const [ax, az] = STAIR_DIRS[level.meta[z * level.w + x] & 3];
+  return dx * ax + dz * az === 0;
+}
+
 function open(level, x, z, stop) {
   const t = getTile(level, x, z);
   if (t === TILE.WALL || t === TILE.PILLAR || stop.has(z * level.w + x)) return false;
@@ -33,6 +55,7 @@ function open(level, x, z, stop) {
 export function walkReach(level, x, z, stop = blocked(level)) {
   const { w, h } = level;
   const out = new Uint8Array(w * h);
+  const rails = new Map();
   const [sx, sz] = [Math.floor(x), Math.floor(z)];
   if (!open(level, sx, sz, stop)) return out;
   const queue = [sz * w + sx];
@@ -43,7 +66,7 @@ export function walkReach(level, x, z, stop = blocked(level)) {
       const [nx, nz] = [cx + dx, cz + dz];
       const j = nz * w + nx;
       if (nx < 0 || nz < 0 || nx >= w || nz >= h || out[j] || !open(level, nx, nz, stop)) continue;
-      if (Math.abs(edge(level, cx, cz, dx, dz) - edge(level, nx, nz, -dx, -dz)) > STEP) continue;
+      if (Math.abs(edge(level, cx, cz, dx, dz) - edge(level, nx, nz, -dx, -dz)) > STEP || railed(level, rails, cx, cz, dx, dz)) continue;
       out[j] = 1;
       queue.push(j);
     }
@@ -71,6 +94,7 @@ export function connect(level, from, to, [x0, x1], tries = 4) {
     if (start[target]) return true;
     const goal = walkReach(level, ...to, stop);
     const height = (c) => edgeHeight(level, c % w, Math.floor(c / w), 0, 0);
+    const rails = new Map();
     const prev = new Int32Array(w * h).fill(-1);
     const dist = new Int32Array(w * h);
     const from0 = new Float32Array(w * h); // høyden der veien begynner
@@ -86,7 +110,8 @@ export function connect(level, from, to, [x0, x1], tries = 4) {
         if (nx < 0 || nz < 0 || nx >= w || nz >= h || prev[j] >= 0) continue;
         if (!goal[j] && (nx < x0 || nz < 2 || nx > x1 || nz > h - 3)) continue; // graver bare innenfor, men målet kan ligge i gangen        // Inn til målet bare der veien er lang nok til å gå opp eller ned i trinn man klarer (en tribune rett ved siden av går ikke).
         if (goal[j]) {
-          if (Math.abs(height(j) - from0[c]) > STEP * (dist[c] + 1)) continue;
+          // Rekkverk teller der veien begynner (ruten graves ikke om); en trapp går man uansett bare inn i forfra eller bakfra.
+          if (Math.abs(height(j) - from0[c]) > STEP * (dist[c] + 1) || stairSide(level, nx, nz, dx, dz) || (prev[c] === c && railed(level, rails, x, z, dx, dz))) continue;
           prev[j] = c;
           hit = j;
           break;

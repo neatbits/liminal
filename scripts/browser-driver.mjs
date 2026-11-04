@@ -13,6 +13,17 @@ export async function waitFor(check, label, timeout = 30000) {
   throw new Error(`Timed out: ${label}`);
 }
 
+// Muselåsen i testnettleseren: ekte pointer lock i hodeløs Chrome låser den virkelige musepekeren (Windows ClipCursor)
+// til det usynlige vinduet øverst til venstre på skjermen, så den som sitter ved maskinen mister musa. Her gis låsen
+// uten å røre pekeren, med de samme hendelsene (pointerlockchange), så pause og Resume testes som før.
+const FAKE_POINTER_LOCK = `(() => {
+  let locked = null;
+  const change = () => setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0);
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => locked });
+  Element.prototype.requestPointerLock = function () { locked = this; change(); return Promise.resolve(); };
+  Document.prototype.exitPointerLock = function () { if (locked) { locked = null; change(); } };
+})();`;
+
 class CDP {
   constructor(socket) {
     this.socket = socket;
@@ -115,6 +126,7 @@ export async function launchBrowser({ hardware = false } = {}) {
     };
     await call('Runtime.enable');
     await call('Page.enable');
+    await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_POINTER_LOCK });
     const on = (method, listener) => { cdp.listeners.set(method, listener); return () => cdp.listeners.delete(method); };
     return { call, evaluate, on, profile, close, errors: cdp.errors, get log() { return browserLog; } };
   } catch (e) {

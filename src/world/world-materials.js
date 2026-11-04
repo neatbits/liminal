@@ -79,7 +79,7 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
       new THREE.MeshBasicMaterial({
         map: own(sunCanvas(bars)),
         // Svakere i lyse temaer (Poolrooms): hvite fliser med høy eksponering blir ellers helt hvite.
-        color: new THREE.Color(sky.sun?.color ?? '#000').multiplyScalar((sky.sun?.strength ?? 0) / theme.exposure ** 2),
+        color: new THREE.Color(sky.sun?.color ?? '#000').multiplyScalar(((sky.sun?.strength ?? 0) * (theme.window?.daylight ?? 1)) / theme.exposure ** 2),
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,

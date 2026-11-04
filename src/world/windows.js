@@ -50,6 +50,19 @@ export function buildWindows(level, field) {
       box(-0.015, 0.015, sill, head, DEPTH - 0.045, DEPTH - 0.01);
       box(-a, a, mid - 0.018, mid + 0.018, DEPTH - 0.045, DEPTH - 0.01);
     }
+    // Butikkvindu (posts/transom): smale stolper omtrent hver `posts` m i et sammenhengende glassfelt, og en tverrpost
+    // `transom` m over gulvet, så det ikke blir ett stort, blankt bånd.
+    if (style?.posts && 2 * a > style.posts * 1.5) {
+      const count = Math.round((2 * a) / style.posts);
+      for (let k = 1; k < count; k++) {
+        const s = -a + (k * 2 * a) / count;
+        box(s - 0.03, s + 0.03, sill, head, depth - 0.06, depth - 0.004);
+      }
+    }
+    if (style?.transom && win.floor + style.transom < head - 0.2) {
+      const t = win.floor + style.transom;
+      box(-a, a, t - 0.03, t + 0.03, depth - 0.06, depth - 0.004);
+    }
     const patch = sunPatch(level, win, sky.sun);
     if (patch) {
       const y = win.floor + 0.004;

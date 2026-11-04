@@ -1,4 +1,5 @@
 // Samler firkanter (quads) med bakt lys i vanlige tall-arrays. Uavhengig av three.js.
+import { EDGE, falloff, cuts } from './edge-shade.js';
 
 const FULL = [1, 1, 1, 1];
 const UNLIT = [1, 1, 1, 0, 0, 0, 0];
@@ -11,6 +12,7 @@ export class MeshData {
     this.uv = [];
     this.light = [];
     this.flick = [];
+    this.ao = []; // skyggen i krokene for seg (allerede ganget inn i light/flick): lyskartene trenger den (world/lightmap.js)
     this.index = [];
     this.vertexCount = 0;
   }
@@ -38,54 +40,52 @@ export class MeshData {
       const o = ao[k];
       this.light.push(s[0] * o, s[1] * o, s[2] * o);
       this.flick.push(s[3] * o, s[4] * o, s[5] * o, s[6] * o);
+      this.ao.push(o);
     }
     this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
     this.vertexCount += 4;
   }
 
   /**
-   * Loddrett veggstripe fra (Lx,Lz) til (Rx,Rz), delt opp i høyden for jevnere lys
-   * og mørkere kanter mot gulv og tak.
-   * @param ends [aoVenstre, aoHøyre] for innvendige hjørner
+   * Loddrett veggstripe fra (Lx,Lz) til (Rx,Rz), delt opp i høyden for jevnere lys og mørkere kanter mot gulv og tak
+   * – og ved innvendige hjørner en smal kolonne til, så skyggen der er tett (world/edge-shade.js).
+   * @param ends [aoVenstre, aoHøyre]: lyset helt inne i et innvendig hjørne (1 = ikke noe hjørne)
    * @param edges { bottom, top } – om kanten møter gulv/tak (gir skygge)
    * @param vBase gulvhøyden veggen står på: v = y − vBase, så gulvlist og brystning følger gulvet
    */
   wall(Lx, Lz, Rx, Rz, n, uL, uR, y0, y1, ends = [1, 1], edges = { bottom: true, top: true }, vBase = 0) {
     if (y1 - y0 < 1e-4) return;
     const ys = heightLevels(y0, y1);
-    const aoAt = (y) => {
-      let f = 1;
-      if (edges.bottom && y === y0) f -= 0.22;
-      if (edges.top && y === y1) f -= 0.15;
-      return f;
-    };
-    for (let k = 0; k < ys.length - 1; k++) {
-      const ya = ys[k];
-      const yb = ys[k + 1];
-      const fa = aoAt(ya);
-      const fb = aoAt(yb);
-      this.quad(
-        [Lx, ya, Lz, uL, ya - vBase],
-        [Rx, ya, Rz, uR, ya - vBase],
-        [Rx, yb, Rz, uR, yb - vBase],
-        [Lx, yb, Lz, uL, yb - vBase],
-        n,
-        [fa * ends[0], fa * ends[1], fb * ends[1], fb * ends[0]],
-      );
+    const len = Math.hypot(Rx - Lx, Rz - Lz);
+    const ts = ends[0] < 1 || ends[1] < 1 ? cuts(1, ends[0] < 1, ends[1] < 1, len) : [0, 1];
+    const aoAt = (y) => (edges.bottom ? 1 - falloff(y - y0, EDGE.WALL_FOOT) : 1) * (edges.top ? 1 - falloff(y1 - y, EDGE.WALL_TOP) : 1);
+    const side = (t) => (1 - falloff(t * len, 1 - ends[0])) * (1 - falloff((1 - t) * len, 1 - ends[1]));
+    for (let c = 0; c + 1 < ts.length; c++) {
+      const [ta, tb] = [ts[c], ts[c + 1]];
+      const [ax, az, bx, bz] = [Lx + (Rx - Lx) * ta, Lz + (Rz - Lz) * ta, Lx + (Rx - Lx) * tb, Lz + (Rz - Lz) * tb];
+      const [ua, ub] = [uL + (uR - uL) * ta, uL + (uR - uL) * tb];
+      const [sa, sb] = [side(ta), side(tb)];
+      for (let k = 0; k < ys.length - 1; k++) {
+        const [ya, yb] = [ys[k], ys[k + 1]];
+        const [fa, fb] = [aoAt(ya), aoAt(yb)];
+        this.quad([ax, ya, az, ua, ya - vBase], [bx, ya, bz, ub, ya - vBase], [bx, yb, bz, ub, yb - vBase], [ax, yb, az, ua, yb - vBase], n,
+          [fa * sa, fa * sb, fb * sb, fb * sa]);
+      }
     }
   }
 }
 
-/** Høydenivåer for en veggstripe: tette rader nær gulv/tak, ellers ca. 0,9 m. */
+/** Høydenivåer for en veggstripe: tette rader nær gulv/tak (der skyggen er, EDGE.CUT), ellers ca. 0,9 m. */
 export function heightLevels(y0, y1) {
   const span = y1 - y0;
   if (span <= 0.8) return [y0, y1];
-  const lo = y0 + 0.3;
-  const hi = y1 - 0.3;
+  const [near, far] = span > 1.4 ? [EDGE.CUT, 0.45] : [null, 0.3];
+  const lo = y0 + far;
+  const hi = y1 - far;
   const steps = Math.max(1, Math.round((hi - lo) / 0.9));
-  const out = [y0, lo];
+  const out = near ? [y0, y0 + near, lo] : [y0, lo];
   for (let i = 1; i < steps; i++) out.push(lo + ((hi - lo) * i) / steps);
-  out.push(hi, y1);
+  out.push(hi, ...(near ? [y1 - near] : []), y1);
   return out;
 }
 

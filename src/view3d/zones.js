@@ -9,11 +9,12 @@ import { clipWorld } from '../world/clip.js';
 import { warmTextures } from '../world/texture-warm.js';
 import { showZone } from './zone-show.js';
 import { SEAM, makeZone, zoneOffset, seamWest, seamEast } from '../gen/zones.js';
-import { markWall, noclipMood } from '../gen/noclip.js';
+import { markWall, noclipMood, noclipGrime } from '../gen/noclip.js';
 import { getLevelSize } from '../gen/sizes.js';
 import { activeTint, tintFactor } from '../core/tints.js';
 import { quietMood } from './mood.js';
 import { getTheme } from '../core/themes.js';
+import { yawFromDir } from '../core/spawn.js';
 
 const KEEP = 1; // så mange områder før og etter som holdes bygget
 const LATER = 400; // ms etter et bytte før neste område lages (man er i gangen)
@@ -25,6 +26,8 @@ export class Zones {
     this.list = []; // { level, entry, exit, world, offset: [x, z], planes }
     this.c = 0; // området man er i
     this.shifted = 0; // m vestover alt er flyttet (avstanden fra der man kom inn)
+    this.base = this.origin = 0; // se distance
+    this.themes = []; // temaet i hvert område (også de som ikke er laget ennå, når man fortsetter en tur)
     this.active = false;
     this.pending = new Set(); // områder som lages i bakgrunnen
     this.meshing = new Set(); // områder der bare flatene lages i bakgrunnen (de var kastet)
@@ -35,39 +38,59 @@ export class Zones {
     return this.list[this.c];
   }
 
-  /** Avstanden innover fra veggen i butikken, i meter. */
+  /** Avstanden innover fra veggen i butikken, i meter (base: der man fortsatte fra, origin: x der man begynte). */
   get distance() {
-    return Math.max(0, this.shifted + this.v.walk.walker.x - (this.list[0]?.start ?? 0));
+    return Math.max(0, this.base + this.shifted + this.v.walk.walker.x - this.origin);
   }
 
-  /** Fra butikken: det første området (Level 0) med en firkant tilbake. Kalles mens skjermen er svart. */
-  begin(explorer) {
+  /** Der man kan fortsette fra (gen/noclip.js, noclipResume): inngangen til området man er i. */
+  get resume() {
+    const zone = this.zone;
+    if (!this.active || !zone) return null;
+    const at = this.c ? this.base + this.shifted + ENTRY_X - this.origin : 0;
+    return { seed: this.seed, zone: this.c, themes: this.themes.slice(0, this.c), distance: Math.max(0, Math.round(at)) };
+  }
+
+  /**
+   * Fra butikken: det første området (Level 0) med en firkant tilbake – eller, med resume, rett inn ved inngangen til
+   * området man var i sist (samme frø, så alt er likt). Kalles mens skjermen er svart.
+   */
+  begin(explorer, resume = null) {
     const v = this.v;
     this.clear();
     v.renderer.localClippingEnabled = true;
-    this.seed = Math.floor(Math.random() * 1e9);
+    this.seed = resume?.seed ?? Math.floor(Math.random() * 1e9);
+    this.themes = resume ? [...resume.themes] : [];
     this.active = true;
-    const first = this._make(0);
-    markWall(first.level);
-    first.start = first.level.spawn.x;
-    quietMood(v, noclipMood(1));
-    explorer.depth = 1;
+    const i = resume?.zone ?? 0;
+    const first = this._make(i);
+    if (i) first.level.spawn = { x: ENTRY_X, z: first.entry + 1.5, a: yawFromDir(1, 0) };
+    this.c = i;
+    this.base = i ? resume.distance : 0;
+    this.origin = first.level.spawn.x;
+    quietMood(v, noclipMood(i + 1));
+    explorer.depth = i + 1;
     v.walk.noLoops = true;
     explorer.arrive(first.level);
     first.world = v.world;
     first.world.zone = true;
+    first.world.setGrime?.(noclipGrime(i + 1, this.seed)); // skitne nivåer først dypt inne (gen/noclip.js)
     first.offset = [0, 0];
     this._clip(first);
     this._later();
   }
 
   _request(i) {
-    return { index: i, seed: this.seed, prevTheme: this.list[i - 1]?.level.theme ?? null, mood: noclipMood(i + 1), scale: getLevelSize(this.v.settings.levelSize).scale };
+    const prevTheme = this.list[i - 1]?.level.theme ?? this.themes[i - 1] ?? null; // fortsatt tur: områdene før er ikke laget ennå
+    return { index: i, seed: this.seed, prevTheme, mood: noclipMood(i + 1), scale: getLevelSize(this.v.settings.levelSize).scale,
+      letter: this.letterFor?.(i) ?? null }; // brevet som skal ligge her (view3d/letters.js)
   }
 
   _store(i, made) {
     const zone = { ...made, world: null, offset: null, planes: [FAR.clone(), FAR.clone()] };
+    if (i === 0) markWall(zone.level); // firkanten tilbake til butikken
     this.list[i] = zone;
+    this.themes[i] = zone.level.theme;
     return zone;
   }
 
@@ -79,7 +102,7 @@ export class Zones {
 
   /** I bakgrunnen; bygges i 3D når det kommer tilbake (om man fortsatt er i nærheten). */
   _ask(i) {
-    if (i < 0 || this.list[i] || this.pending.has(i) || (i > 0 && !this.list[i - 1])) return;
+    if (i < 0 || this.list[i] || this.pending.has(i) || (i > 0 && !this.list[i - 1] && this.themes[i - 1] === undefined)) return;
     if (this.worker === undefined) {
       try {
         this.worker = new Worker(new URL('./zone-worker.js', import.meta.url), { type: 'module' });
@@ -151,6 +174,7 @@ export class Zones {
     const world = buildWorld(zone.level, { anisotropy: v.anisotropy, waterQuality: false, waterDetail: v.settings.waterDetail, waterWaves: v.settings.waterWaves, prebuilt: zone.prebuilt });
     zone.prebuilt = null; // geometrien eier arrayene nå; kastes området, lages flatene på nytt i bakgrunnen
     world.zone = true;
+    world.setGrime(noclipGrime(i + 1, this.seed));
     world.setBoost(1);
     world.setPower(v.walk.power ?? 1);
     world.group.position.set(zone.offset[0], 0, zone.offset[1]);
@@ -243,10 +267,14 @@ export class Zones {
     this.list = [];
     this.c = 0;
     this.shifted = 0;
+    this.base = this.origin = 0;
+    this.themes = [];
     this.active = false;
     this.v.walk.noLoops = false;
   }
 }
+
+const ENTRY_X = seamWest() + 1.5; // der man står når man fortsetter: i gangen inn, øst for skjøten
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];

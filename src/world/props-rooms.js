@@ -26,6 +26,19 @@ export function noclipmark() {
   return parts([{ color: '#2e2b27', geoms: lines }]);
 }
 
+/** Et brev på gulvet (Noclip): et hvitt ark, litt bølget langs brettene, med blå-grå håndskrevne linjer. */
+export function letter() {
+  const [w, d, t] = [0.21, 0.28, 0.002];
+  const sheet = [-1, 0, 1].map((k) => box(w, t, d / 3, 0, t / 2 + (k ? 0.003 : 0), k * d / 3)); // tre felt etter brettene
+  const lines = [];
+  for (let k = 0; k < 11; k++) {
+    const z = -d / 2 + 0.03 + k * 0.022;
+    const len = k === 0 ? 0.07 : k === 10 ? 0.05 : 0.13 + ((k * 37) % 5) * 0.006; // hilsen øverst, kort linje nederst
+    lines.push(box(len, 0.0006, 0.0035, -w / 2 + 0.025 + len / 2, t + (Math.abs(z) > d / 6 ? 0.0035 : 0.0005), z));
+  }
+  return parts([{ color: '#f2f0ea', geoms: sheet }, { color: '#4a5266', geoms: lines }]);
+}
+
 /** Et mørkt vindu inn til et rom uten lys: brun karm og nesten svart glass (hallene i Level 0). */
 export function darkwindow() {
   const [w, h] = [1.6, 1.05];

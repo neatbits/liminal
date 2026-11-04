@@ -141,7 +141,9 @@ function morgue(level, rand, r) {
 function bays(level, rand, r) {
   for (const { at: [x, z], front } of r.spots) {
     if (rand() < 0.55) {
-      const car = put(level, 'coveredcar', x, z, rotOf(front));
+      // En av tre er en vanlig bil uten presenning (når den får plass), resten står tildekket.
+      const bare = rand() < 0.35 && put(level, rand() < 0.55 ? 'sedan' : 'smallcar', x, z, rotOf(front));
+      const car = bare ? null : put(level, 'coveredcar', x, z, rotOf(front));
       if (car) car.v = Math.floor(rand() * 3);
     }
   }

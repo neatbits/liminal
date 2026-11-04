@@ -1,10 +1,12 @@
 // Vannshader: speiling (Reflector), lysbrytning (Refractor), dybdeavhengig farge og
 // rolige bølger som sum av sinusbølger, pluss ringer der spilleren vasser og plasker
-// (world/ripples.js). USE_DETAIL legger til flere små bølger (glitring). Uten USE_RT faller den
+// (world/ripples.js). USE_DETAIL legger til flere små bølger (glitring); realistisk vann (uRealWater) er i
+// world/water/realism.js. Uten USE_RT faller den
 // tilbake til en enkel, gjennomsiktig flate (for svake maskiner).
 import { RIPPLES, RIPPLE_SPEED } from '../ripples.js';
 import { FLASH_PARS } from '../flashlight.js';
 import { FILL_PARS } from '../fill.js';
+import { REAL_WATER_PARS, REAL_WATER_RT } from './realism.js';
 
 export const WATER_VERT = /* glsl */ `
 attribute vec3 aLight;
@@ -55,6 +57,10 @@ varying vec3 vWorld;
 varying vec3 vLight;
 varying float vEdge;
 #include <fog_pars_fragment>
+${REAL_WATER_PARS}
+#ifdef USE_RT
+${REAL_WATER_RT}
+#endif
 
 // Helning (gradient) av én sinusbølge med retning d, bølgelengde len og amplitude amp.
 vec2 wave(vec2 p, vec2 d, float len, float speed, float amp, float t) {
@@ -97,7 +103,9 @@ void main() {
   vec2 ripple = rippleSlope(vWorld.xz);
   vec2 slope = ripple;
   if (uWaveStrength > 0.0) {
-    slope += waveSlope(vWorld.xz, uTime) * uWave * uWaveStrength;
+    vec2 sines = waveSlope(vWorld.xz, uTime) * uWave * uWaveStrength;
+    // Realistisk: mest støy (world/water/realism.js), litt av sinusbølgene igjen for de rolige dønningene.
+    slope += uRealWater > 0.5 ? sines * 0.35 + realSlope(vWorld.xz, uTime) * uWave * uWaveStrength * 4.0 : sines;
   }
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(cameraPosition - vWorld);
@@ -112,11 +120,13 @@ void main() {
   float depth = texture2D(tRefractionDepth, refractUv).r;
   vec4 hit = uRefractWorld * vec4(refractUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
   path = 50.0; // ingen synlig bunn / bakgrunn: ugjennomsiktig vann, uten ugyldig divisjon
+  float below = 0.0; // hvor dypt under flaten det man ser ligger (m)
   if (depth < 1.0 && abs(hit.w) > 0.000001) {
     vec3 bottom = hit.xyz / hit.w;
     vec3 ray = bottom - cameraPosition;
     float submerged = clamp((vWorld.y - bottom.y) / max(cameraPosition.y - bottom.y, 0.001), 0.0, 1.0);
     path = min(length(ray) * submerged, 50.0);
+    below = max(vWorld.y - bottom.y, 0.0);
   }
 #endif
   vec3 trans = exp(-uAbsorb * path);
@@ -127,11 +137,20 @@ void main() {
   // Speil- og brytningsbildet har allerede tåke; bare vannets egen farge tåkelegges her.
   scatter = mix(scatter, fogColor, 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
   #endif
-  vec3 body = texture2D(tRefraction, refractUv).rgb * trans + scatter * (1.0 - trans);
   vec4 fc = vRefl;
   fc.xy += offset * 0.05 * fc.w;
-  vec3 above = mix(scatter * 0.6, texture2DProj(tReflection, fc).rgb, uMirror);
-  gl_FragColor = vec4(mix(body, above, fresnel), 1.0);
+  vec3 seen = texture2D(tRefraction, refractUv).rgb;
+  vec3 mirrored = texture2DProj(tReflection, fc).rgb;
+  vec3 glint = vec3(0.0);
+  if (uRealWater > 0.5) {
+    vec2 bend = (N.xz + ripple * 2.0) * vEdge;
+    seen = realRefraction(bend, below);
+    mirrored = realReflection(bend);
+    glint = flashGlint(N, V);
+  }
+  vec3 body = seen * trans + scatter * (1.0 - trans);
+  vec3 above = mix(scatter * 0.6, mirrored, uMirror);
+  gl_FragColor = vec4(mix(body, above, fresnel) + glint, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 #else

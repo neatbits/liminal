@@ -107,11 +107,14 @@ describe('school, ward, garage and Level 0 layouts', () => {
     expect(ids(make('ward', 'isolation').level).filter((id) => id === 'hospitalbed').length).toBeGreaterThan(10);
   });
 
-  it('parking bays hold covered cars in three colours', () => {
+  it('parking bays hold cars: covered ones in three colours, and some without a cover', () => {
     const { level: l } = make('garage', 'bays');
-    const cars = l.objects.filter((o) => o.id === 'coveredcar');
-    expect(cars.length).toBeGreaterThan(10);
-    expect(new Set(cars.map((c) => c.v)).size).toBeGreaterThan(1);
+    const covered = l.objects.filter((o) => o.id === 'coveredcar');
+    const bare = l.objects.filter((o) => o.id === 'sedan' || o.id === 'smallcar');
+    expect(covered.length + bare.length).toBeGreaterThan(10);
+    expect(covered.length).toBeGreaterThan(3);
+    expect(bare.length).toBeGreaterThan(2);
+    expect(new Set(covered.map((c) => c.v)).size).toBeGreaterThan(1);
     expect(OBJECTS.coveredcar.build).toBe('coveredcar');
   });
 

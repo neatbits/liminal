@@ -7,10 +7,11 @@ import { encodeLevel } from '../src/core/serialize.js';
 import { INTERIOR_OBJECTS } from '../src/core/object-catalog-interiors.js';
 import { MALL_OBJECTS } from '../src/core/object-catalog-mall.js';
 import { ELECTRONIC_OBJECTS } from '../src/core/object-catalog-electronics.js';
+import { STORE_OBJECTS } from '../src/core/object-catalog-store.js';
 import { objectPose } from '../src/core/objects.js';
 import { waitFor } from './browser-driver.mjs';
 import { checkBedding } from './check-bedding.mjs';
-const IMPORTED_OBJECTS = { ...INTERIOR_OBJECTS, ...MALL_OBJECTS, ...ELECTRONIC_OBJECTS };
+const IMPORTED_OBJECTS = { ...INTERIOR_OBJECTS, ...MALL_OBJECTS, ...ELECTRONIC_OBJECTS, ...STORE_OBJECTS };
 
 function fixture(rot) {
   const height = Math.ceil(Object.keys(IMPORTED_OBJECTS).length / 4) * 6 + 6;

@@ -71,8 +71,10 @@ describe('alltid en vei videre', () => {
     const { markWall } = await import('../src/gen/noclip.js');
     const { walkReach } = await import('../src/gen/zone-paths.js');
     // 2026 og 10130: Level 0-labyrinter uten vei. 22471: en skole der begge gangene endte mot gulv 0,9–1,5 m høyere
-    // (med rekkverk), og 10747: lekerommets tårn.
-    for (const [index, seed, mood] of [[0, 2026, 'liminal'], [0, 10130, 'liminal'], [4, 22471, 'abandoned'], [7, 22471, 'uncanny'], [2, 10747, 'liminal'], [6, 31, 'uncanny']]) {
+    // (med rekkverk), og 10747: lekerommets tårn. 5820 og 3007: senger som rakk inn i gangen ut. 5626 og 2134: auditorier
+    // der gulvet steg helt opp til gangen ut (lages på nytt). Rekkverk på trappesider: zone-paths.test.js.
+    for (const [index, seed, mood] of [[0, 2026, 'liminal'], [0, 10130, 'liminal'], [4, 22471, 'abandoned'], [7, 22471, 'uncanny'], [2, 10747, 'liminal'], [6, 31, 'uncanny'],
+      [2, 5820, 'liminal'], [3, 3007, 'abandoned'], [6, 5626, 'uncanny'], [7, 2134, 'uncanny']]) {
       const z = makeZone({ index, seed, prevTheme: index ? 'hotel' : null, mood });
       if (!index) markWall(z.level);
       const l = z.level;

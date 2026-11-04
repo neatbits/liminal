@@ -193,3 +193,38 @@ bare 19–32 av dem:
 - Gjenstående: Mall Huge har ~1 000 tegnekall (alle pass) og 10–20 ms CPU i `render` i SwiftShader;
   det må måles på ekte GPU før noe endres. Tåken gjør alt utenfor ~2,5/tetthet m usynlig (60–200 m),
   så en kortere `camera.far` i gåmodus gir bare noe i de aller største nivåene.
+
+## Måling 3. november 2026: lyskart (Lighting detail: Detailed)
+
+Lyskartene (`world/lightmap.js`, `world/lightmapper.js`) regnes ut etter at verdenen er bygget, i det felles
+tidsbudsjettet (6 ms per bilde, `world/frame-budget.js`), og byttes inn når de er ferdige. Målt på ekte GPU
+(Intel, ANGLE D3D11) med `generateLevel`, frø 3, tid fra bygget til byttet og det lengste bildet etter de fem første:
+
+| Nivå | Firkanter | Atlas (teksler) | Utregning | Lengste bilde, Standard → Detailed |
+| --- | ---: | ---: | ---: | --- |
+| Level 0, 80 × 60 | 44 324 | 413 696 | 0,9 s | 12 → 16 ms |
+| Office, 100 × 80 | 29 182 | 512 000 | 0,9–1,5 s | 24 → 16 ms |
+| Hotel, 90 × 70 | 88 966 | 770 048 | 1,9 s | 29 → 23 ms |
+| Level 0, 128 × 128 | 64 379 | 1 122 304 | 2,6 s | 21 ms |
+
+- Uten forhåndskompilering ga byttet ett bilde på 260–300 ms første gang et tema fikk lyskart. `compileAsync` mot
+  skjermen hjalp ikke: verdenen tegnes til etterbehandlingens buffer (uten tonemapping, lineært), så det ble en
+  annen variant. Kompileres nå mot `postfx.composer.readBuffer` (view3d/viewer.js, `setLightmapGpu`).
+- Lysprøvene i lyskartet bruker `sampleFresh` (uten buffer): tekselpunktene ligger ikke på 5 cm-rutenettet til
+  `lightSampleKey`, og en bufret prøve per teksel ville gitt hundretusenvis av strengnøkler.
+- `BUDGET` (1,5 mill. teksler) og `MAX` (4096²) senker tettheten i de største nivåene i stedet for å vente lenge.
+- Minne: 8 byte per teksel (to RGBA8-teksturer), ca. 6 MB for et nivå på 100 × 80.
+
+## Måling 4. november 2026: vannvalgene (Water)
+
+Eksempelet The Poolrooms, gåmodus med blikket utover vannet, 1920 × 1080, Effects: Full, ekte GPU (Intel, ANGLE D3D11),
+snitt av 60 bilder etter `readPixels` (to runder):
+
+| Water | Per bilde |
+| --- | ---: |
+| Normal | 10,8–11,0 ms |
+| Detailed | 16,3–18,3 ms |
+| Realistic | 15,5–15,9 ms |
+
+Realistic koster det samme som Detailed: det er speil- og brytningsbildet i full oppløsning som teller, ikke støyen,
+de ekstra teksturprøvene i vannet (tre for brytningen, tre for speilingen) eller kaustikken i tre fargekanaler.

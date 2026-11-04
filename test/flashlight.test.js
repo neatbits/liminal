@@ -75,6 +75,7 @@ describe('flashlight', () => {
   });
 
   it('adds nothing when off, before the costly part', () => {
-    expect(FLASH_PARS.match(/if \(uFlashPos\.w <= 0\.0\) return vec3\(0\.0\);/g)).toHaveLength(2);
+    // flashBeam, flashlight og flashlightN (med strukturens normal, world/relief.js)
+    expect(FLASH_PARS.match(/if \(uFlashPos\.w <= 0\.0\) return vec3\(0\.0\);/g)).toHaveLength(3);
   });
 });

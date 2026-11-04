@@ -10,16 +10,17 @@ import { CELLAR_ROOMS } from './furnish-cellar.js';
 import { HALL_ROOMS } from './furnish-halls.js';
 import { AIRPORT_ROOMS, AIRPORT_ITEMS } from './furnish-airport.js';
 
-const PLANTS = ['pottedplant', 'palmplant', 'yucca'];
+const PLANTS = ['pottedplant', 'palmplant', 'yucca', 'slimplant', 'leafyplant', 'pothos'];
 const MAX_SHELVES = 30;
 const MAX_TABLES = 24; // i ballsalen
 const BUDGET = 280; // gjenstander i ett bygg: i de største byggene blir noen rom stående tomme, tilfeldig hvilke
 
 /** Det som kan stå i rommene i planløsningene, i tillegg til temaets vanlige liste (`PLANS`). */
 export const ROOM_ITEMS = ['double_bed', 'nightstand', 'desklamp', 'toilet', 'sink', 'mirror', 'washer', 'copier', 'archiveshelf', 'elevator', 'glasswall', 'halfwall',
-  'counter', 'register', 'wallshelf', 'cafe', 'sofa', 'armchair', 'tvbench', 'tv', 'minifridge', 'schoolcabinet', 'whiteboard', 'wallboard', 'pottedpalm', 'pottedplant', 'yucca', 'palmplant', 'clock', 'officechair', 'table', 'soda',
+  'counter', 'register', 'wallshelf', 'cafe', 'sofa', 'armchair', 'tvbench', 'tv', 'minifridge', 'schoolcabinet', 'whiteboard', 'wallboard', 'pottedpalm', 'pottedplant', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'clock', 'officechair', 'table', 'soda',
   'bookshelf', 'hoop', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'coveredcar', 'mallbench', 'plasticchair', 'desk2', 'moderndesk', 'medicalcabinet', 'medicaltrolley', 'medicalscreen', 'hospitalbed', 'waitingchairs',
-  'dinerset', 'cafe', 'kiosk', 'pottedtree', 'shelf', 'boombox', 'woodenchair', 'boiler', 'bunkbed', 'darkwindow', 'floorvent', ...AIRPORT_ITEMS];
+  'dinerset', 'cafe', 'kiosk', 'pottedtree', 'shelf', 'boombox', 'woodenchair', 'boiler', 'bunkbed', 'darkwindow', 'floorvent',
+  'classicsofa', 'classicarmchair', 'classictable', 'sedan', 'smallcar', ...AIRPORT_ITEMS];
 
 function bedroom(level, rand, r) {
   const [x, z] = r.bed;
@@ -72,7 +73,9 @@ function office(level, rand, r) {
 }
 
 function lounge(level, rand, r) {
-  alongWalls(level, rand, edges(level, r, r.fronts), ['sofa', 'armchair', PLANTS[Math.floor(rand() * PLANTS.length)], rand() < 0.5 ? 'tvbench' : 'palmplant']);
+  const classic = rand() < 0.4; // det klassiske møbelsettet (skinn og tre) av og til
+  alongWalls(level, rand, edges(level, r, r.fronts), [classic ? 'classicsofa' : 'sofa', classic ? 'classicarmchair' : 'armchair',
+    PLANTS[Math.floor(rand() * PLANTS.length)], rand() < 0.5 ? 'tvbench' : 'palmplant']);
 }
 
 /** Møtebord langs rommet, stoler på begge sider og noe å skrive på. */
@@ -122,10 +125,20 @@ function lobby(level, rand, r) {
   for (let k = 0; k < Math.min(4, Math.floor(span / 6)); k++) {
     const [x, z] = wide ? [r.x0 + 4 + k * 6, r.z1 - 3] : [r.x1 - 3, r.z0 + 4 + k * 6];
     if (objectsAt(level, x, z).length) continue;
+    if (rand() < 0.5) { classicGroup(level, x, z, fx, fz, wide); continue; }
     put(level, 'sofa', x, z, rotOf([-fx, -fz]));
     put(level, 'armchair', x + (wide ? 2 : fx * 2), z + (wide ? fz * 2 : 2), 0);
     put(level, 'table', x + fx * -2, z + fz * -2, 0);
   }
+}
+
+/** Det klassiske settet: sofaen, salongbordet foran og en lenestol på hver side av bordet, vendt mot det. */
+function classicGroup(level, x, z, fx, fz, wide) {
+  if (!put(level, 'classicsofa', x, z, rotOf([-fx, -fz]))) return;
+  const [tx, tz] = [x - fx * 2, z - fz * 2];
+  if (!put(level, 'classictable', tx, tz, rotOf([-fx, -fz]))) return;
+  const [ax, az] = wide ? [1, 0] : [0, 1];
+  for (const s of [-1, 1]) put(level, 'classicarmchair', tx + ax * s * 2, tz + az * s * 2, rotOf([-ax * s, -az * s]));
 }
 
 function ballroom(level, rand, r) {

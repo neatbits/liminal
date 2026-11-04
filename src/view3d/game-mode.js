@@ -20,8 +20,11 @@ export function startDaily(viewer, enterWalk = () => viewer.walkFullscreen()) {
   return true;
 }
 
-/** Spot the wrong, The Descent og Noclip: rett inn. run: 'spot', 'descent' eller 'noclip' (view3d/spot.js, descent.js, noclip.js). */
-export function startRun(viewer, run, enterWalk = () => viewer.walkFullscreen()) {
+/**
+ * Spot the wrong, The Descent og Noclip: rett inn. run: 'spot', 'descent' eller 'noclip' (view3d/spot.js, descent.js, noclip.js).
+ * options går til modusens start (Noclip: { resume }).
+ */
+export function startRun(viewer, run, enterWalk = () => viewer.walkFullscreen(), options = {}) {
   const ex = viewer.explorer;
   const mood = viewer.settings.mood;
   quietMood(viewer, { spot: SPOT_MOOD, noclip: 'normal' }[run] ?? descentMood(1)); // før enterWalk: rommet bak skal ikke påvirkes
@@ -32,7 +35,8 @@ export function startRun(viewer, run, enterWalk = () => viewer.walkFullscreen())
     return false;
   }
   ex[run].mood = mood; // tilbake når modusen er over
-  ex[run].start();
+  if (run === 'noclip') ex.noclip.start(options);
+  else ex[run].start(); // spot.start tar en tilfeldighetsfunksjon, ikke valg
   return true;
 }
 

@@ -7,6 +7,7 @@ import { INTERIOR_OBJECTS } from './object-catalog-interiors.js';
 import { MALL_OBJECTS } from './object-catalog-mall.js';
 import { CHAIR_OBJECTS } from './object-catalog-chairs.js';
 import { ROOM_OBJECTS } from './object-catalog-rooms.js';
+import { STORE_OBJECTS } from './object-catalog-store.js';
 
 /**
  * Katalogen. size = [bredde, høyde, dybde] i meter slik gjenstanden står i rommet (selve filen
@@ -132,6 +133,14 @@ export const OBJECTS = {
     floats: true,
     ...ccBy('Flamingo Pool Float 3D Model', 'Mohammad Rajabloo', 'https://sketchfab.com/3d-models/flamingo-pool-float-3d-model-d1c4beb004c6415d8b04de9cf7a74163', 'https://sketchfab.com/MohammadRajabloo'),
   },
+  donut: {
+    label: 'Donut float',
+    file: 'inflatable_donut',
+    scale: 50, // kilden er i et par centimeter
+    size: [1.095, 0.265, 1.095],
+    floats: true,
+    ...ccBy('Donut Inflatable', 'Holly_Climpson', 'https://sketchfab.com/3d-models/donut-inflatable-97b38f168d2e4235841803f2f90fbd0a', 'https://sketchfab.com/Holly_Climpson'),
+  },
   plasticchair: {
     label: 'Plastic chair',
     file: 'simple_plastic_chair',
@@ -195,6 +204,7 @@ export const OBJECTS = {
   ...ROOM_OBJECTS,
   ...BUILT_OBJECTS, // bygget av enkle former (object-catalog-built.js)
   ...AIRPORT_OBJECTS, // flyplassterminalen (object-catalog-airport.js)
+  ...STORE_OBJECTS, // bilene og det klassiske møbelsettet (object-catalog-store.js)
 };
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

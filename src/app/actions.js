@@ -85,7 +85,7 @@ export function playRun(app, run, { back } = {}) {
   dialog({
     records: loadRuns()[run],
     onBack: back,
-    onStart: () => startedGame(app, startRun(app.viewer, run, () => (app.walk(), app.viewer.mode === 'walk')), back),
+    onStart: (options) => startedGame(app, startRun(app.viewer, run, () => (app.walk(), app.viewer.mode === 'walk'), options), back),
   });
 }
 
