@@ -6,6 +6,8 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+## [0.6.0] – 2026-11-08
+
 ### Lagt til
 - Mer variasjon i de hundre nivåene i Noclip. Temaene og variantene planlegges av `scripts/plan-noclip-levels.mjs` (skriver
   `gen/noclip-plan.js`):

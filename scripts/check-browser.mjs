@@ -229,8 +229,8 @@ try {
     if (page === 'home') {
       await evaluate(`document.querySelector('a[href="about/#changelog"]').click()`);
       await waitFor(() => evaluate(`location.hash === '#changelog' && Boolean(document.querySelector('#changelog time'))`).catch(() => false), 'public changelog link');
-      assert.equal(await evaluate(`document.querySelector('#changelog time').dateTime`), '2026-10-28');
-      assert.equal(await evaluate(`document.querySelectorAll('#changelog .l-release time').length`), 5);
+      assert.equal(await evaluate(`document.querySelector('#changelog time').dateTime`), '2026-11-08');
+      assert.equal(await evaluate(`document.querySelectorAll('#changelog .l-release time').length`), 6);
       console.log('PASS public changelog navigation and release status');
     }
   }

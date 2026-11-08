@@ -59,7 +59,9 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
    `CHANGELOG.md` under `[Ukommet]`; ved versjonsbump flyttes de til en datert versjonsseksjon.
    Offentlig «What's new» i `about/index.html#changelog` får bare store nyheter og vesentlige
    brukerforbedringer: 3–5 korte engelske punkter per utgave, uten småfikser, refaktorering eller tester.
-   Samle upublisert arbeid under «Coming next»; gi det versjon og dato først ved faktisk publisering.
+   **Commit og push er en utgivelse**: bump versjonen (`package.json`/`package-lock.json`), flytt `[Ukommet]` til en datert
+   versjonsseksjon, og gjør «What's new» til en datert utgave med tittel og versjon (ingen «Coming next» igjen). Oppdater dato og
+   antall utgaver i `scripts/check-browser.mjs` (public changelog). Bare arbeid som ikke er committet, står under «Coming next».
 3. **Testing via Vitest.** Ny eller endret logikk i `src/core`, `src/gen` og den rene
    delen av `src/world` skal ha tester i `test/`. Kjør `npm test` før du sier deg ferdig.
 4. **Ren logikk holdes fri for DOM og three.js** (`src/core`, `src/gen`,
