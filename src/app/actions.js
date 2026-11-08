@@ -1,14 +1,14 @@
 // Fil-handlinger: nytt rom, eksempler, lagring, deling, import/eksport og generering.
-import { spotDialog, descentDialog, runResultDialog, noclipDialog } from '../ui/run-dialogs.js';
+import { spotDialog, descentDialog, runResultDialog, noclipDialog, noclipEndingDialog } from '../ui/run-dialogs.js';
 import { startRun } from '../view3d/game-mode.js';
-import { loadRuns } from '../core/storage.js';
+import { loadRuns, saveSettings } from '../core/storage.js';
 import { applySnapshot } from '../core/history.js';
 import { cloneLevel } from '../core/level.js';
 import { randomSeed, parseSeed } from '../core/rng.js';
 import { encodeLevel, levelFromJSON, levelToJSON } from '../core/serialize.js';
 import { listRooms, loadRoom, saveRoom, deleteRoom } from '../core/storage.js';
-import { generateLevel } from '../gen/index.js';
 import { generateBuilding, newBuilding } from '../gen/new-building.js';
+import { regenerateStorey } from '../gen/regen-floor.js';
 import { storeyCount } from '../core/storeys.js';
 import { newRoomDialog, examplesDialog, myRoomsDialog, shareDialog } from '../ui/dialogs.js';
 import { gameModeDialog } from '../ui/game-dialog.js';
@@ -77,15 +77,27 @@ export function playGame(app, mode = 'tapes', { back } = {}) {
   });
 }
 
-/** Spot the wrong og The Descent (menyene, app/#spot, app/#descent): side med rekorden, så rett inn. back: som playGame. */
-export function playRun(app, run, { back } = {}) {
+/**
+ * Spot the wrong og The Descent (menyene, app/#spot, app/#descent): side med rekorden, så rett inn. back: som playGame.
+ * jump (Noclip, app/#noclip=57): siden tilbyr en testtur rett til det nivået.
+ */
+export function playRun(app, run, { back, jump = null } = {}) {
   const again = () => playRun(app, run, { back });
   app.viewer.options.onRun = (result) => runResultDialog(result, { again, onBack: back });
+  app.viewer.options.onEnding = (info) => noclipEndingDialog(info, { onBack: back }); // slutten på Noclip (view3d/noclip-ending.js)
   const dialog = { spot: spotDialog, noclip: noclipDialog }[run] ?? descentDialog;
   dialog({
     records: loadRuns()[run],
+    mood: app.settings.noclipMood, // Noclip: den verste stemningen, sist valgt
+    jump,
     onBack: back,
-    onStart: (options) => startedGame(app, startRun(app.viewer, run, () => (app.walk(), app.viewer.mode === 'walk'), options), back),
+    onStart: (options) => {
+      if (options?.mood && options.mood !== app.settings.noclipMood) {
+        app.settings.noclipMood = options.mood;
+        saveSettings(app.settings);
+      }
+      startedGame(app, startRun(app.viewer, run, () => (app.walk(), app.viewer.mode === 'walk'), options), back);
+    },
   });
 }
 
@@ -224,11 +236,17 @@ export function generateInto(app, seed = null, floors = 'random') {
   const ed = app.editor;
   const s = parseSeed(seed) ?? randomSeed();
   if (floors === 'this') {
-    const fresh = generateLevel({ theme: ed.level.theme, w, h, seed: s }); // etasjen med sitt tema
-    ed.checkpoint();
-    applySnapshot(ed.level, fresh);
+    // Etasjen med sitt tema, bundet til etasjene under og over (de endres også: hele bygget angres samlet).
+    const multi = storeyCount(app.level) > 1;
+    ed.checkpoint(multi);
+    const used = regenerateStorey(app.level, ed.storey, s);
+    if (used === null) {
+      ed.settle();
+      toast('Couldn’t connect a new floor here to the floors around it – try another seed', { error: true });
+      return;
+    }
     app.mutated();
-    toast(`Generated from seed ${s} – Ctrl+Z to undo`);
+    toast(`${multi ? `Floor ${ed.storey + 1} generated` : 'Generated'} from seed ${used} – Ctrl+Z to undo`);
     return;
   }
   const wanted = floors === 'random' ? floors : +floors;

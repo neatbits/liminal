@@ -9,6 +9,7 @@
 // ligger i themes-more.js.
 import { MORE_THEMES } from './themes-more.js';
 import { AIRPORT_THEMES } from './themes-airport.js';
+import { OUTDOOR_THEMES } from './themes-outdoor.js';
 
 export const THEMES = {
   backrooms: {
@@ -148,10 +149,14 @@ export const THEMES = {
   },
   ...MORE_THEMES,
   ...AIRPORT_THEMES, // flyplassterminalen (themes-airport.js)
+  ...OUTDOOR_THEMES, // landskapet under åpen himmel (themes-outdoor.js)
 };
 
 // Skjulte temaer (hidden) finnes bare i den uendelige utforskingen: ikke i lister eller vanlige nivåer.
 export const THEME_IDS = Object.keys(THEMES).filter((id) => !THEMES[id].hidden);
+// Temaene nivåene i utforskingen, Daily og etasjene trekkes fra: ikke de utendørs (core/terrain.js) – de er store, har ingen
+// tak å stable etasjer under, og en strømbrudd i solskinn gir ingen mening.
+export const ROAM_THEMES = THEME_IDS.filter((id) => !THEMES[id].outdoor);
 export const DEFAULT_THEME = 'backrooms';
 
 export function getTheme(id) {

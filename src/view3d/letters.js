@@ -1,9 +1,10 @@
 // Brevene i Noclip (gen/letters.js) i gåmodus: E ved et brev på gulvet plukker det opp og viser det som et ark midt på
 // skjermen; E igjen (eller et par skritt unna) legger det bort. Hvilke man har plukket opp, lagres med en gang
 // (loadRuns().noclip.letters), så telleren («12 letters») gjelder alle forsøk. Den sier ikke hvor mange det er: det får
-// man vite av brevene selv, et godt stykke ut i historien. Hvert område spør hvilket brev det skal ha
-// (forZone), og brevet blir borte fra gulvet når man har tatt det – også om området bygges på nytt.
-import { LETTER, letterText, nextLetter, pickedLetters, withLetter } from '../gen/letters.js';
+// man vite av brevene selv, et godt stykke ut i historien. Brev nr. n hører til nivå n (forZone, gen/noclip-levels.js), og brevet
+// blir borte fra veggen når man har tatt det – også om området bygges på nytt – men bare på denne turen: en ny tur (reset)
+// henger alle brevene der igjen, så man kan lese dem i rekkefølge.
+import { LETTER, LETTERS, letterText, pickedLetters, withLetter } from '../gen/letters.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { objectPose } from '../core/objects.js';
 
@@ -12,9 +13,8 @@ const CLOSE_AFTER = 2.2; // m man kan gå fra der man leste før arket legges bo
 export class Letters {
   constructor(viewer) {
     this.v = viewer;
-    this.picked = pickedLetters(loadRuns().noclip);
-    this.placed = new Set(); // lagt ut i dette forsøket, ikke plukket opp
-    this.zones = new Map(); // områdets nummer → brevet (eller null)
+    this.picked = pickedLetters(loadRuns().noclip); // samlingen: alle man har funnet, på alle turer
+    this.taken = new Set(); // tatt på denne turen: henger ikke på veggen
     this.open = null; // { n, x, z } mens man leser
     this.el = document.createElement('div');
     this.el.className = 'hud-letter';
@@ -29,25 +29,24 @@ export class Letters {
     viewer.hud.root.append(this.el);
   }
 
+  /** Brevene man har, fra lagringen igjen (etter en testtur, view3d/noclip.js). */
+  reload() {
+    this.picked = pickedLetters(loadRuns().noclip);
+  }
+
   get count() {
     return this.picked.size;
   }
 
-  /** Nytt forsøk inn i områdene (gen/zones.js får nye frø): brevene som lå ute, kan legges ut igjen. */
+  /** Nytt forsøk inn i områdene: brevene henger der igjen. */
   reset() {
     this.close();
-    this.placed.clear();
-    this.zones.clear();
+    this.taken.clear();
   }
 
-  /** Brevet område i skal ha (view3d/zones.js spør én gang per område). */
+  /** Brevet område i (nivå i + 1) har, og om det er tatt på denne turen (view3d/zones.js, gen/zones.js makeZone). */
   forZone(i) {
-    if (!this.zones.has(i)) {
-      const n = nextLetter(Math.random, { picked: this.picked, placed: this.placed, first: i === 0 });
-      if (n !== null) this.placed.add(n);
-      this.zones.set(i, n);
-    }
-    return this.zones.get(i);
+    return i < LETTERS.length ? { letter: i, taken: this.taken.has(i) } : { letter: null };
   }
 
   /** Brevet innen rekkevidde i verdenen man går i: { o, index } eller null. */
@@ -67,7 +66,7 @@ export class Letters {
 
   prompt() {
     if (this.open) return `${this.v.walk.session.touch ? 'Tap Use to' : 'E –'} put the letter away`;
-    return this._near() ? `${this.v.walk.session.touch ? 'Tap Use to' : 'E –'} pick up the letter` : null;
+    return this._near() ? `${this.v.walk.session.touch ? 'Tap Use to' : 'E –'} take the letter` : null;
   }
 
   /** E: legger bort arket man leser, eller plukker opp brevet foran seg. Returnerer true når E ble brukt. */
@@ -80,10 +79,10 @@ export class Letters {
     const item = this.v.world?.objects?.items[index];
     if (item) item.visible = false;
     this.onTaken?.(o.n); // view3d/noclip.js: borte også om området bygges på nytt
+    this.taken.add(o.n);
     const isNew = !this.picked.has(o.n);
     this.picked.add(o.n);
-    this.placed.delete(o.n);
-    if (isNew) {
+    if (isNew && !this.noSave) { // noSave: testtur (app/#noclip=57)
       const runs = loadRuns();
       saveRuns({ ...runs, noclip: withLetter(runs.noclip, o.n) });
     }

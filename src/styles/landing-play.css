@@ -6,6 +6,33 @@
   gap: 18px;
 }
 
+/* Hovedspillet (Noclip) er større enn resten; de andre modusene står under «More ways to play». */
+.l-mode-main {
+  grid-column: span 2;
+  border-color: var(--l-yellow);
+}
+
+.l-mode-main h3 {
+  font-size: 24px;
+}
+
+.l-more-title {
+  margin: 34px 0 12px;
+  font-size: 17px;
+  color: #5b5240;
+}
+
+/* Fire mindre kort, så de får plass på én rad på en vanlig skjerm. */
+.l-modes-more {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+@media (max-width: 620px) {
+  .l-mode-main {
+    grid-column: auto;
+  }
+}
+
 .l-mode {
   position: relative;
   display: flex;

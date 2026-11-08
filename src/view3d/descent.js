@@ -103,6 +103,7 @@ export class DescentRun {
     const descent = recordDescent(runs.descent, result);
     const saved = saveRuns({ ...runs, descent });
     this._end();
+    ex.stats.skip(); // egen resultatside (onRun), ingen oppsummering
     ex.v.exitWalk(false);
     ex.v.options.onRun?.({ mode: 'descent', ...result, ...descent, record: result.depth > before, saved });
   }

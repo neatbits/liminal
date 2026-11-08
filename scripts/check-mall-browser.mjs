@@ -5,7 +5,7 @@ import { waitFor } from './browser-driver.mjs';
 import { checkShopfrontFloors } from './check-shopfront-floors.mjs';
 import { checkMallAtrium } from './check-mall-atrium.mjs';
 import { checkShopInteriors } from './check-shop-interiors.mjs';
-import { checkRoofEnds } from './check-roof-ends.mjs';
+import { checkMallDome } from './check-mall-dome.mjs';
 import { checkShopPanelBacks } from './check-shop-panel-backs.mjs';
 import { presetById } from '../src/gen/index.js';
 import { encodeLevel } from '../src/core/serialize.js';
@@ -80,7 +80,7 @@ export async function checkMall(browser, origin) {
   await checkShopfrontFloors(browser);
   await checkShopPanelBacks(browser);
   await checkMallAtrium(browser);
-  await checkRoofEnds(browser);
+  await checkMallDome(browser);
   await checkShopInteriors(browser);
   await evaluate(`liminal.viewer.updateSettings({effects:'reduced',vhs:false})`);
   assert.equal(await evaluate(`window.__mallFloorUniforms.uFloorMirrorOn.value`),0);

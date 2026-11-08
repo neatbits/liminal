@@ -1,0 +1,17 @@
+// Tingene brevene i Noclip snakker om (gen/story.js), bygget av enkle former og tegnede teksturer (world/props-story.js).
+// Del av katalogen i object-catalog.js. De hører bare hjemme i Noclip-områdene, så de står ikke i møbleringen (PLANS). Ren data.
+
+export const STORY_OBJECTS = {
+  // Kritt på veggen (Surveyorens merker og Ellis' egne); v = teksten i CHALK (gen/story.js). flat: ingen kontaktskygge.
+  chalk: { label: 'Chalk writing', build: 'chalk', size: [1.7, 0.95, 0.01], mount: 'wall', lift: 0.8 },
+  chalklow: { label: 'Chalk mark (low)', build: 'chalk', size: [0.5, 0.3, 0.01], mount: 'wall', lift: 0.06, small: true },
+  chalkfloor: { label: 'Chalk on the floor', build: 'chalkfloor', size: [1.6, 0.004, 0.8], flat: true },
+  peachtin: { label: 'Tin of peaches', build: 'peachtin', size: [0.2, 0.12, 0.12] },
+  blanket: { label: 'Folded blanket', build: 'blanket', size: [0.55, 0.09, 0.4] },
+  bellstand: { label: 'Bell on a stand', build: 'bellstand', size: [0.5, 0.86, 0.5], surface: 0.76 },
+  walldrawer: { label: 'Drawer in the wall', build: 'walldrawer', size: [0.54, 0.2, 0.05], mount: 'wall', lift: 0.85 },
+  drawing: { label: "Child's drawing", build: 'drawing', size: [0.32, 0.24, 0.01], mount: 'wall', lift: 1.0 },
+  receipt: { label: 'Receipt', build: 'receipt', size: [0.08, 0.01, 0.19], flat: true },
+  letterrows: { label: 'A hundred letters', build: 'letterrows', size: [2.1, 0.03, 2.9], flat: true },
+  tallone: { label: 'The tall one, sitting', build: 'tallone', size: [0.85, 1.2, 1.1] },
+};

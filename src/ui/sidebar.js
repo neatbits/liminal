@@ -17,6 +17,10 @@ const span = ([lo, hi]) => (Math.abs(hi - lo) < 1e-6 ? metres(lo) : `${+lo.toFix
 
 // Generate: hvor mye som lages (app/actions.js, generateInto).
 const GEN_FLOORS = [['random', 'Random (1–3)'], ['1', '1 floor'], ['2', '2 floors'], ['3', '3 floors'], ['this', 'This floor only']];
+const GEN_HINT = {
+  room: 'Replaces the room with a new one in the same theme and size. Ctrl+Z undoes it.',
+  floor: (k) => `Replaces floor ${k} with a new one in its theme, connected to the floors around it. Ctrl+Z undoes it.`,
+};
 
 export class Sidebar {
   /**
@@ -83,12 +87,12 @@ export class Sidebar {
     const generate = section(
       'Generate',
       true,
-      h('p', { class: 'side-hint', text: 'Replaces the room with a new one in the same theme and size. Ctrl+Z undoes it.' }),
+      (this.genHint = h('p', { class: 'side-hint', text: GEN_HINT.room })),
       h(
         'div',
         { class: 'row' },
         h('label', { text: 'Floors' }),
-        (this.genFloors = h('select', { class: 'field', title: 'How many floors to generate, joined by stairs or ladders' }, GEN_FLOORS.map(([value, text]) => h('option', { value, text })))),
+        (this.genFloors = h('select', { class: 'field', title: 'How many floors to generate, joined by stairs or ladders', onchange: () => this._genHint() }, GEN_FLOORS.map(([value, text]) => h('option', { value, text })))),
       ),
       // Generering: frøet bestemmer rommet (samme frø og tema = samme rom). Tomt felt = tilfeldig.
       h(
@@ -174,6 +178,20 @@ export class Sidebar {
   /** Med flere etasjer gjelder temaet etasjen som tegnes: «Theme · floor 2». */
   syncFloor(storey, count) {
     this.themeLabel.textContent = count > 1 ? `Theme · floor ${storey + 1}` : 'Theme';
+    // I et bygg med flere etasjer gjelder Generate/Random etasjen man tegner i – til man velger noe annet i den etasjen.
+    const was = this._genFloor;
+    if (!was || was.storey !== storey || was.count !== count) {
+      this._genFloor = { storey, count };
+      if (count > 1) this.genFloors.value = 'this';
+      else if (this.genFloors.value === 'this') this.genFloors.value = 'random';
+    }
+    this._genHint();
+  }
+
+  _genHint() {
+    const at = this._genFloor;
+    const floor = this.genFloors.value === 'this' && at?.count > 1;
+    this.genHint.textContent = floor ? GEN_HINT.floor(at.storey + 1) : GEN_HINT.room;
   }
 
   syncLevel(level) {

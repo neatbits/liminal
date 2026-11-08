@@ -106,8 +106,8 @@ lar spilleren gå gjennom vinduene. Ikke erstatt det med et bilde som følger ka
 
 ## Skjult byutsikt i Basement (og betongsalene)
 
-Det skjulte temaet `babbdi` (`gen/babbdi.js`) – sjeldne betongsaler i den uendelige utforskingen –
-bruker samme by (`WINDOW_VIEWS.babbdi`, gatene 64 m ned) bak vinduer fra gulvet nesten til
+Det skjulte temaet `concrete` (`gen/concrete-halls.js`) – sjeldne betongsaler i den uendelige utforskingen –
+bruker samme by (`WINDOW_VIEWS.concrete`, gatene 64 m ned) bak vinduer fra gulvet nesten til
 taket langs begge langveggene. Påskeegg: nevnes ikke i endringsloggene.
 
 
@@ -119,8 +119,8 @@ gangbroer, og omtrent 40 % runde tårn av to–tre stablede, smalere sylindre
 tårnet er det et helt antall vindusfag, og kantutjevningen regnes fra verdensposisjonen,
 så `atan`-skjøten ikke synes. Blokkene er massive med få, små, firkantede vinduer.
 Treffer testes analytisk; materialet beregnes bare for nærmeste flate. Støvete,
-rosa-beige betong og sandfarget dis gir Babbdi-inspirert stemning uten å bruke
-spillets modeller eller teksturer.
+rosa-beige betong og sandfarget dis gir stemningen; alt er laget her, uten andres modeller
+eller teksturer.
 
 I Uncanny og Nightmare (stemninger med monster) står spøkelset av og til helt stille
 ute i byen, 8–15 m fra veggen med midten omtrent i øyehøyde. Det er den samme modellen som

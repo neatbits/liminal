@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TILE } from '../src/core/level.js';
+import { TILE, LIGHT } from '../src/core/level.js';
 import { objectFits, OBJECTS } from '../src/core/objects.js';
 import { THEME_IDS, getTheme } from '../src/core/themes.js';
 import { canHoldWindow } from '../src/core/windows.js';
@@ -7,8 +7,9 @@ import { reachableCells } from '../src/gen/tapes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { nextLevel } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
-import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME } from '../src/gen/noclip.js';
-import { MOODS } from '../src/gen/moods.js';
+import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipLights, noclipBlackouts, NOCLIP_DARK } from '../src/gen/noclip.js';
+import { MOODS, moodLevel } from '../src/gen/moods.js';
+import { makeZone } from '../src/gen/zones.js';
 
 describe('butikken i Noclip', () => {
   const store = storeLevel();
@@ -22,6 +23,17 @@ describe('butikken i Noclip', () => {
     expect(store.sky).toBe('day');
     expect(store.meta.some((m, i) => store.tiles[i] === TILE.WALL && m & 1)).toBe(true); // vinduer
     expect(store.lights.some(Boolean)).toBe(true);
+  });
+
+  it('har teppe under utstillingene, men butikkgulv i gangene og på lageret', () => {
+    const at = (x, z) => store.finish[z * store.w + x];
+    for (const id of ['sofa', 'double_bed', 'classicsofa']) {
+      const o = store.objects.find((p) => p.id === id && p.z < 16);
+      expect(at(o.x, o.z), id).toBe(1);
+    }
+    expect(at(Math.floor(store.spawn.x), Math.floor(store.spawn.z))).toBe(0);
+    expect(store.finish.some((f, i) => f && Math.floor(i / store.w) > 16)).toBe(false);
+    expect(getTheme('store').tiles.floor.tex).toMatch(/carpet/i);
   });
 
   it('alt står der det får plass, og hele butikken og lageret kan nås', () => {
@@ -86,10 +98,31 @@ describe('innover', () => {
   });
 
   it('det blir rarere innover, men skikkelsen tar deg aldri', () => {
-    const moods = [1, 2, 3, 6, 10, 40].map(noclipMood);
-    expect(moods[0]).toBe('liminal');
+    const moods = [1, 2, 3, 6, 10, 15, 40].map(noclipMood);
+    expect(moods[0]).toBe('normal'); // helt vanlig ved butikken
     expect(new Set(moods).size).toBeGreaterThan(2);
     for (const m of moods) expect(MOODS[m].monster).not.toBe('hunt');
+  });
+
+  it('mørket kommer gradvis: ingen strømbrudd før brev 21, ingen mørke deler de første nivåene, færre døde lys først', () => {
+    expect(noclipBlackouts(NOCLIP_DARK.BLACKOUTS - 1)).toBe(false);
+    expect(noclipBlackouts(NOCLIP_DARK.BLACKOUTS)).toBe(true);
+    expect(noclipLights(NOCLIP_DARK.ZONES - 1).dark).toBe(false);
+    expect(noclipLights(NOCLIP_DARK.ZONES).dark).toBe(true);
+    expect(noclipLights(NOCLIP_DARK.BROKEN[0]).broken).toBe(0.5);
+    expect(noclipLights(NOCLIP_DARK.BROKEN[1]).broken).toBe(1);
+    // Level 0 i Liminal (nivå 8) fikk før en fjerdedel av gulvet helt mørkt (temaets mørke deler).
+    const { level } = makeZone({ index: 7 });
+    const lamps = [...level.lights].filter((v) => v !== LIGHT.NONE);
+    expect(lamps.filter((v) => v === LIGHT.BROKEN).length / lamps.length).toBeLessThan(0.1);
+  }, 30000);
+
+  it('moodLevel: uten mørke deler, og med færre døde lys', () => {
+    const base = generateLevel({ theme: 'backrooms', w: 40, h: 30, seed: 7 });
+    const count = (lights) => [...lights].filter((v) => v === LIGHT.BROKEN).length;
+    const broken = (o) => count(moodLevel(base, 'abandoned', mulberry32(3), o).lights);
+    expect(broken({ broken: 0.5, dark: false })).toBeLessThan(broken({}));
+    expect(broken({ broken: 0, dark: false })).toBeLessThanOrEqual(count(base.lights)); // bare de som var døde fra før (krypeganger tar noen)
   });
 
   it('rekorden er det lengste man har kommet', () => {
@@ -98,18 +131,20 @@ describe('innover', () => {
   });
 
   it('turen man kan fortsette, lagres sammen med rekordene og brevene, og ødelagte lagringer avvises', () => {
-    const resume = { seed: 12345, zone: 3, themes: ['backrooms', 'office', 'pool'], distance: 412.6 };
+    const resume = { zone: 3, distance: 412.6 };
     const records = withResume({ runs: 2, bestDepth: 5, letters: [0, 1] }, resume);
-    expect(noclipResume(records)).toEqual({ ...resume, distance: 413 });
+    expect(noclipResume(records)).toEqual({ zone: 3, distance: 413, maps: {} }); // nivåene er faste: nummeret er nok
     expect(recordNoclip(records, { depth: 4, distance: 10 }).resume).toEqual(resume); // følger med rekorden
     expect(withResume(records, null)).toEqual({ runs: 2, bestDepth: 5, letters: [0, 1] });
     expect(noclipResume({})).toBeNull();
-    expect(noclipResume({ resume: { ...resume, themes: ['backrooms'] } })).toBeNull(); // mangler temaene før
-    expect(noclipResume({ resume: { ...resume, seed: -1 } })).toBeNull();
     expect(noclipResume({ resume: { ...resume, zone: 1.5 } })).toBeNull();
-    expect(noclipResume({ resume: { seed: 1, zone: 0, themes: [] } })).toEqual({ seed: 1, zone: 0, themes: [], distance: 0 });
+    expect(noclipResume({ resume: { ...resume, zone: 100 } })).toBeNull(); // bare de hundre nivåene
+    expect(noclipResume({ resume: { zone: 0 } })).toEqual({ zone: 0, distance: 0, maps: {} });
+    // En tur lagret før nivåene ble faste (med frø og temaer), fortsetter på samme nivå.
+    expect(noclipResume({ resume: { seed: 12345, zone: 3, themes: ['backrooms', 'office', 'pool'], distance: 50 } })).toEqual({ zone: 3, distance: 50, maps: {} });
+    // Kartet (det man har sett per område) følger med; feil nøkler og verdier tas bort.
+    expect(noclipResume({ resume: { zone: 2, maps: { 0: '3.4', 2: 'a', x: '1', 150: '1', 1: 7 } } }).maps).toEqual({ 0: '3.4', 2: 'a' });
   });
-
   it('er ren til og med nivå 25, deretter er omtrent hvert tredje nivå skittent – likt hver gang', () => {
     for (let depth = 1; depth <= NOCLIP_GRIME.FROM; depth++) expect(noclipGrime(depth, 12345)).toBe(0);
     let dirty = 0;

@@ -3,9 +3,10 @@ import { writeFileSync } from 'node:fs';
 import { presetById } from '../src/gen/index.js';
 import { mallLayout } from '../src/gen/mall.js';
 import { TILE } from '../src/core/level.js';
+import { mallRoof } from '../src/core/mall-roof.js';
 
 export async function checkMallAtrium(browser) {
-  const level=presetById('mall').make({seed:7,layout:'gallery'}),front=mallLayout(level.w,level.h).shop+1;
+  const level=presetById('mall').make({seed:7,layout:'gallery'}),front=mallLayout(level.w,level.h).shop+1,roof=mallRoof(level);
   const court=[];for(let x=5;x<level.w-5;x++)if(level.tiles[front*level.w+x]===TILE.FLOOR&&!level.meta[front*level.w+x])court.push(x);
   const courtX=court[Math.floor(court.length/2)]+.5;
   const result=await browser.evaluate(`(async()=>{
@@ -13,13 +14,15 @@ export async function checkMallAtrium(browser) {
     const g=v.world.group,roof=g.getObjectByName('mallRoofGlass'),spray=v.world.spray;
     const gl=v.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
     const capture=()=>{v.postfx.render(0);const a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return a;};
-    const sum=a=>{let s=0;for(let i=0;i<a.length;i+=16)s+=a[i]+a[i+1]+a[i+2];return s;};
     v.world.floorReflection?.setEnabled(false);
     const positions=roof.geometry.attributes.position;
     let low=Infinity,high=-Infinity;for(let i=0;i<positions.count;i++){low=Math.min(low,positions.getY(i));high=Math.max(high,positions.getY(i));}
-    v.camera.position.set(23,5.8,20);v.camera.lookAt(36,9.3,20);
-    v.world.update(0,[1,1,1,1]);const day=sum(capture());
-    const sky=roof.material.uniforms.uDay;const originalDay=sky.value;sky.value=.08;const night=sum(capture());sky.value=originalDay;
+    v.camera.position.set(${roof.cx - roof.r - 3},5.8,${roof.cz});v.camera.lookAt(${roof.cx},${roof.base + roof.rise * 0.6},${roof.cz}); // glasskuppelen
+    v.world.update(0,[1,1,1,1]);const dayPx=capture();
+    const sky=roof.material.uniforms.uDay;const originalDay=sky.value;sky.value=.08;const nightPx=capture();sky.value=originalDay;
+    // Kuppelen er en del av bildet: tell pikslene som er tydelig lysere om dagen (andel av bildet).
+    let daylit=0;for(let i=0;i<dayPx.length;i+=4)if(dayPx[i]+dayPx[i+1]+dayPx[i+2]-nightPx[i]-nightPx[i+1]-nightPx[i+2]>40)daylit++;
+    const day=daylit/(dayPx.length/4),night=0;
     capture();const roofPng=v.renderer.domElement.toDataURL('image/png').split(',')[1];
     const jet=spray.jets[0];v.camera.position.set(jet.x+3,1.65,jet.z+3.8);v.camera.lookAt(jet.x,.85,jet.z);
     if(v.world.water)v.world.water.mesh.visible=false;
@@ -37,12 +40,12 @@ export async function checkMallAtrium(browser) {
     return {low,high,day,night,changed,thick,moved,unstable,count:spray.jets.length,particles:spray.group.getObjectByName('fountainDroplets').geometry.attributes.position.count,ms,calls,roofPng,sprayPng,courtPng,
       linked:v.renderer.info.programs.every(p=>p.diagnostics?.runnable!==false),lost:gl.isContextLost()};
   })()`);
-  assert.ok(result.high-result.low>1);assert.ok(result.day>result.night*1.05);
+  for(const [name,key] of [['mall-skylight','roofPng'],['mall-fountain','sprayPng'],['mall-side-arcade','courtPng']])writeFileSync('node_modules/.cache/'+name+'.png',Buffer.from(result[key],'base64'));
+  assert.ok(result.high-result.low>1,'the dome rises above the ceiling');assert.ok(result.day>0.05,`the dome shows the daytime sky (${(result.day*100).toFixed(1)} % of the frame)`);
   assert.equal(result.count,2);assert.ok(result.particles<4000);
   assert.ok(result.changed>15,'fountain spray is visible in GPU pixels');
   assert.ok(result.thick>30,'continuous water cores make the fountain visibly stronger');
   assert.ok(result.moved>15,'spray and rings animate');assert.equal(result.unstable,0,'unchanged simulation time freezes spray');
   assert.equal(result.linked,true);assert.equal(result.lost,false);
-  for(const [name,key] of [['mall-skylight','roofPng'],['mall-fountain','sprayPng'],['mall-side-arcade','courtPng']])writeFileSync('node_modules/.cache/'+name+'.png',Buffer.from(result[key],'base64'));
-  console.log('PASS Mall atrium: pitched daylight roof, animated fountain sprays, pause, shaders and GPU pixels', {ms:result.ms,calls:result.calls,particles:result.particles});
+  console.log('PASS Mall atrium: glass dome with daylight, animated fountain sprays, pause, shaders and GPU pixels', {ms:result.ms,calls:result.calls,particles:result.particles});
 }

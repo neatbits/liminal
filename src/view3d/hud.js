@@ -161,12 +161,17 @@ export class Hud {
     this.vhs.hidden = !on;
   }
 
-  setLoading(on) {
+  /** «Building the room …» øverst; text: en annen tekst, midt på skjermen (over svart, view3d/noclip.js venter på butikken). */
+  setLoading(on, text = null) {
     this.loading.hidden = !on;
+    this.loading.textContent = text ?? 'Building the room …';
+    this.loading.classList.toggle('center', !!text);
   }
 
-  flash(text, ms = 2200) {
+  /** En melding midt på skjermen i ms. big: stor og lett å lese (hintene første gang, view3d/noclip-intro.js). */
+  flash(text, ms = 2200, { big = false } = {}) {
     this.message.textContent = text;
+    this.message.classList.toggle('big', big);
     this.message.hidden = false;
     clearTimeout(this._msgTimer);
     this._msgTimer = setTimeout(() => (this.message.hidden = true), ms);

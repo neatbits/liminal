@@ -7,6 +7,7 @@ import { mulberry32 } from '../core/rng.js';
 import { autoLights } from '../core/ops.js';
 import { getTheme } from '../core/themes.js';
 import { looksOf } from '../core/looks.js';
+import { layoutPreference } from './variants.js';
 import { hangDoors } from './doors.js';
 import { joinRegions } from './floorplan.js';
 import { keepLargestRegion } from './util.js';
@@ -17,7 +18,7 @@ import { ballsea, softmaze, tower, blacklight } from './play-layouts.js';
 import { classrooms, gym, auditorium, library, cafeteria } from './school-layouts.js';
 import { nightingale, surgery, isolation, morgue } from './ward-layouts.js';
 import { bays, flooded, crypt } from './garage-layouts.js';
-import { maze, pillars, canyon, lowrooms, halls, slope } from './level0-layouts.js';
+import { rooms, maze, pillars, canyon, lowrooms, halls, slope } from './level0-layouts.js';
 import { foodcourt, promenade, service } from './mall-layouts.js';
 import { storage, boiler, shelter, laundry } from './basement-layouts.js';
 import { concourse, checkin, baggage } from './airport-layouts.js';
@@ -71,7 +72,8 @@ export const LAYOUTS = {
   },
   // weight: Level 0 skal oftest være de gule rommene man kjenner.
   backrooms: {
-    classic: { min: [0, 0], pairs: [], weight: 4 },
+    classic: { min: [0, 0], pairs: [], weight: 2 },
+    rooms: { build: rooms, min: [16, 12], weight: 4, pairs: ['pillars', 'halls'] }, // store, firkantede rom: det vanligste
     maze: { build: maze, min: [20, 14], pairs: ['pillars', 'lowrooms'] },
     pillars: { build: pillars, min: [24, 16], pairs: ['maze', 'canyon'] },
     canyon: { build: canyon, min: [24, 16], pairs: ['pillars', 'lowrooms'] },
@@ -125,8 +127,24 @@ function split(rect, rand) {
   return wide ? [{ ...rect, x1: cut - 1 }, { ...rect, x0: cut + 1 }] : [{ ...rect, z1: cut - 1 }, { ...rect, z0: cut + 1 }];
 }
 
-/** Planløsningene som skal bygges: [[navn, rektangel], …]. wanted: 'wing' eller 'lobby+wing' (tester). */
-function choose(table, rect, rand, wanted) {
+/** Et tilfeldig element med vekten weight(element). */
+function weighted(rand, list, weight) {
+  let r = rand() * list.reduce((s, x) => s + weight(x), 0);
+  for (const x of list) if ((r -= weight(x)) < 0) return x;
+  return list[list.length - 1];
+}
+
+/**
+ * Planløsningene som skal bygges: [[navn, rektangel], …]. wanted: 'wing' eller 'lobby+wing' (tester). prefer(navn):
+ * variantens og personlighetens ønsker (gen/variants.js), ganget med temaets vekt.
+ */
+function choose(table, rect, rand, wanted, prefer = () => 1) {
+  if (wanted?.prefer) { // foretrukket (Noclip, gen/noclip-levels.js): bare om den får plass, ellers trekkes det som vanlig
+    const names = wanted.prefer.split('+');
+    const parts = names.length > 1 ? split(rect, rand) : [rect];
+    if (names.every((name, k) => table[name] && fits(table[name], parts[k]))) return names.map((name, k) => [name, parts[k]]);
+    wanted = null;
+  }
   if (wanted) {
     const names = wanted.split('+');
     const parts = names.length > 1 ? split(rect, rand) : [rect];
@@ -140,11 +158,11 @@ function choose(table, rect, rand, wanted) {
     const [a, b] = split(rect, rand);
     const pairs = Object.keys(table).flatMap((id) => (fits(table[id], a) ? table[id].pairs.filter((p) => fits(table[p], b)).map((p) => [id, p]) : []));
     if (pairs.length) {
-      const [x, y] = pick(rand, pairs);
+      const [x, y] = weighted(rand, pairs, ([p, q]) => prefer(p) * prefer(q));
       return [[x, a], [y, b]];
     }
   }
-  return [[pick(rand, whole.flatMap((id) => Array(table[id].weight ?? 1).fill(id))), rect]];
+  return [[weighted(rand, whole, (id) => (table[id].weight ?? 1) * prefer(id)), rect]];
 }
 
 /** Slukker en andel av lysene i en del av bygget. */
@@ -175,14 +193,15 @@ function dimRooms(level, rand) {
 
 /**
  * Bygger rommet med planløsningene i temaet. Returnerer false når ingen får plass (da bruker
- * stilen det gamle oppsettet). wanted: bestemt planløsning.
+ * stilen det gamle oppsettet). wanted: bestemt planløsning, eller { prefer } – den når den får plass.
  */
 export function buildLayout(level, rand, { wanted = null, doors = {}, flicker = 0.05, broken = 0.05 } = {}) {
   const table = LAYOUTS[level.theme];
   const rect = { x0: 1, z0: 1, x1: level.w - 2, z1: level.h - 2 };
   // Eget frø til valget: de gamle oppsettene (classic) bruker rand akkurat som før.
   const pickRand = mulberry32((level.seed ?? 1) ^ 0x1a70);
-  const chosen = choose(table, rect, pickRand, wanted);
+  const prefer = (id) => layoutPreference(level.traits, level.theme, id); // level.traits: bare under genereringen
+  const chosen = choose(table, rect, pickRand, wanted, prefer);
   if (!chosen) return false;
   // Level 0 beholder det gule tapetet halvparten av gangene.
   const plain = level.theme === 'backrooms' && pickRand() < 0.5;

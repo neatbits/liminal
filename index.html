@@ -30,7 +30,8 @@
         <a href="#examples">Examples</a>
         <a href="#how">How it works</a>
         <button type="button" class="l-feedback-link" data-feedback>Suggestions</button>
-        <a class="l-btn l-btn-small" href="app/">Open the simulator</a>
+        <a href="app/">Build your own</a>
+        <a class="l-btn l-btn-small" href="app/#noclip">▶ Play</a>
       </nav>
     </header>
 
@@ -39,14 +40,14 @@
         <p class="l-kicker">REC ● 03:14 AM</p>
         <h1>Liminal Simulator</h1>
         <p class="l-lead">
-          Draw empty rooms on a grid, watch them appear in 3D, and walk through them.
-          Yellow rooms, still water, a ball pit nobody has used in years. The lights keep humming.
+          Lean against a wall in a furniture store's storeroom, and slip through into the yellow rooms.
+          Someone went in before you, and left a letter at the way into every new place. Or draw your own empty rooms and walk through them.
         </p>
         <div class="l-cta">
-          <a class="l-btn" href="app/">▶ Open the simulator</a>
-          <a class="l-btn l-btn-game" href="#play">📼 Play a game</a>
+          <a class="l-btn" href="app/#noclip">▶ Play</a>
+          <a class="l-btn l-btn-game" href="app/">✏️ Build your own</a>
         </div>
-        <p class="l-note">Free · runs in your browser · nothing to install · or <a href="#examples">step into an example ↓</a></p>
+        <p class="l-note">Free · runs in your browser · nothing to install · <a href="#play">more ways to play ↓</a></p>
       </div>
       <div class="l-hall" aria-hidden="true">
         <div class="l-hall-ceiling"></div>
@@ -65,8 +66,23 @@
 
     <section class="l-section" id="play">
       <h2>Play</h2>
-      <p class="l-sub">Generated levels behind doors that lead nowhere. Headphones on.</p>
+      <p class="l-sub">Headphones on. The lights keep humming.</p>
       <div class="l-modes">
+        <a class="l-mode l-mode-main" href="app/#noclip">
+          <span class="l-mode-icon" aria-hidden="true">✉️</span>
+          <h3>Noclip</h3>
+          <p>An ordinary store on a Saturday afternoon. A square drawn on the storeroom wall. Behind it, a hundred levels that go on and on – and a hundred letters from someone called Ellis, one pinned up at the way into each. Read them all, and find the door back.</p>
+          <span class="l-mode-go">Go to the store →</span>
+        </a>
+        <a class="l-mode l-mode-daily" href="app/#daily">
+          <span class="l-mode-icon" aria-hidden="true">📅</span>
+          <h3>Daily level <span class="l-mode-date" id="daily-date"></span></h3>
+          <p>One new level every day, the same for everyone. Find the tapes against the clock and share your time.</p>
+          <span class="l-mode-go" id="daily-go">Play today's level →</span>
+        </a>
+      </div>
+      <h3 class="l-more-title">More ways to play</h3>
+      <div class="l-modes l-modes-more">
         <a class="l-mode" href="app/#play">
           <span class="l-mode-icon" aria-hidden="true">📼</span>
           <h3>Tape hunt</h3>
@@ -79,11 +95,17 @@
           <p>The power is gone. Find the fuse boxes in the dark and switch the lights back on, one by one.</p>
           <span class="l-mode-go">Into the dark →</span>
         </a>
-        <a class="l-mode l-mode-daily" href="app/#daily">
-          <span class="l-mode-icon" aria-hidden="true">📅</span>
-          <h3>Daily level <span class="l-mode-date" id="daily-date"></span></h3>
-          <p>One new level every day, the same for everyone. Find the tapes against the clock and share your time.</p>
-          <span class="l-mode-go" id="daily-go">Play today's level →</span>
+        <a class="l-mode" href="app/#descent">
+          <span class="l-mode-icon" aria-hidden="true">🔦</span>
+          <h3>The Descent</h3>
+          <p>One life, one dying flashlight. Every level darker than the last.</p>
+          <span class="l-mode-go">Go down →</span>
+        </a>
+        <a class="l-mode" href="app/#spot">
+          <span class="l-mode-icon" aria-hidden="true">👁️</span>
+          <h3>Spot the wrong</h3>
+          <p>The same corridor, again and again. Is anything different this time?</p>
+          <span class="l-mode-go">Look closely →</span>
         </a>
       </div>
     </section>

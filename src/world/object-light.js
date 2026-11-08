@@ -69,9 +69,12 @@ export function bakeLight(geometry, matrix, field, doubleSided = false) {
   return b.done();
 }
 
-/** Som bakeLight, men i det felles tidsbudsjettet per bilde (world/frame-budget.js): en tung modell ga ellers ett langt bilde. */
-export async function bakeLightSliced(geometry, matrix, field, doubleSided = false) {
+/**
+ * Som bakeLight, men i det felles tidsbudsjettet per bilde (world/frame-budget.js): en tung modell ga ellers ett langt bilde.
+ * alive(): verdenen finnes fortsatt; blir den kastet, stopper bakingen (og resultatet er null).
+ */
+export async function bakeLightSliced(geometry, matrix, field, doubleSided = false, alive = () => true) {
   const b = baker(geometry, matrix, field, doubleSided);
-  await inBudget((ms) => b.run(ms));
-  return b.done();
+  await inBudget((ms) => b.run(ms), alive);
+  return alive() ? b.done() : null;
 }

@@ -53,6 +53,7 @@ export class DailyRun {
     const days = streak(records, key);
     const tapes = this.ex.total;
     this.stop();
+    this.ex.stats.skip(); // egen resultatside (onDaily), ingen oppsummering
     const v = this.ex.v;
     v.exitWalk(false);
     v.options.onDaily?.({ key, date: dailyLabel(key), label, time, tapes, saved, days, ...records[key], share: shareText(key, time, tapes, days) });

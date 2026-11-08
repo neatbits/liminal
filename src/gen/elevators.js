@@ -59,6 +59,8 @@ export function addElevator(room, { chance = true } = {}) {
         if (tile === TILE.WALL) walls++;
         // Sjakten går bare gjennom vegg og vanlig gulv; der den går forbi, bare gjennom vegg.
         else if (!stop || tile !== TILE.FLOOR || level.floors[i] || level.decks[i] || level.meta[i] || slidesAt(level, i % w, Math.floor(i / w)).length) ok = false;
+        // Ingen dør eller bue inntil sjakten: den ville åpnet seg rett mot sjaktveggen.
+        if (ok && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => level.tiles[i + dz * w + dx] === TILE.DOOR && !cells.includes(i + dz * w + dx))) ok = false;
       }
       if ([...cells, ...landing].some((i) => held[k].has(i) || (k === start && i === spawn))) ok = false;
       if (stop && landing.some((i) => taken[k].has(i))) ok = false;

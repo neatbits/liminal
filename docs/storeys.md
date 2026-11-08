@@ -22,7 +22,8 @@ virker uendret i hver etasje, i etasjens egne koordinater.
 - Velgeren over skissen (`ui/storey-bar.js`), Edit-menyen og Page Up/Down. Handlingene ligger i
   `app/storey-actions.js`. Etasjen under vises blekt med stiplet kant (`editor/render-storey.js`).
 - Takhøyde, vanndybde, frø, nøkkeltall, lys og «Make it wrong» gjelder etasjen som tegnes; størrelsen gjelder
-  hele bygget. Generate/Random lager hele bygget, eller med «This floor only» bare etasjen som tegnes.
+  hele bygget. Generate/Random lager hele bygget, eller med «This floor only» bare etasjen som tegnes – valget står der
+  av seg selv i et bygg med flere etasjer (`syncFloor` i `ui/sidebar.js`).
 - **Angre**: et bilde gjelder én etasje (`history.push(room, k)`, husker nummeret) eller hele
   bygget (`'all'`: størrelse og etasjelisten). `undo`/`redo` returnerer `{ storey }` eller
   `{ all: true }`, og editoren viser etasjen som ble endret. Gå via `editor.checkpoint(all)` og
@@ -94,6 +95,13 @@ trapp eller stige, eller tomme etasjer. I rom på minst `BIG_ROOM` ruter kan man
 eller 1–3 etasjer. Samme frø, tema, størrelse og etasjevalg gir samme bygg, og etasje 0 er den samme uansett antall
 etasjer (`FLOOR_SEED`). Takhøyden til rommet beholdes, så stigningen i trappene stemmer. Får ikke alle
 etasjene forbindelse, blir bygget lavere, og New room sier fra. Mall får etasjer bare når man ber om et antall.
+
+Med «This floor only» lager `regenerateStorey` (`gen/regen-floor.js`) etasjen på nytt i sitt tema og binder den til etasjen
+under og over med `connect` (`gen/mixed-floors.js`). Trappen opp og stigen fra etasjen under blir borte (den gikk til den
+gamle etasjen); sklier ned fra etasjen over tas bort. Rutene som binder etasjene under og over til resten av bygget
+(`linkCells`: repos, stiger, hull, heisrepos) holdes fri. Går det ikke etter fire frø, er rommet urørt og editoren sier fra.
+Etasjen under og over endres, så angre-punktet gjelder hele bygget. Sjaktveggene den gamle trappen laget i etasjen over, blir
+stående. Tester: `regen-floor.test.js`.
 
 ## Format
 
@@ -168,7 +176,7 @@ Heisen stopper i etasjene med vanlig gulv på begge reposrutene (`elevatorStops`
 sjakten vegg. `applyElevators` (fra `walkLevels`, sist): vognen og døråpningen får gulvet i høyde med reposet, vognen
 2,4 m tak og ett `LIGHT.FLICKER`-lys, døren 2,1 m; gjenstander i sjakten og på reposet fjernes; etasjene får `lifts`.
 
-- **Editoren**: verktøyet Elevator (Y, i Stairs-familien) legger heisen rundt ruten man klikker, med dørene dit flest
+- **Editoren**: verktøyet Elevator (Y, under knappen Up a floor sammen med Stairs up og Ladder) legger heisen rundt ruten man klikker, med dørene dit flest
   etasjer har gulv; klikk igjen snur, høyreklikk fjerner (`toggleElevator`, angre for hele bygget). Skissen viser vognen,
   døren med pil og etasjene den stopper i (`editor/render-elevators.js`), og en kryssert blokk der sjakten går forbi.
 - **Format**: `elevators: [[x, z, dir]]` i rommet (ingen ny versjon; gamle lesere ser bort fra feltet). Følger med i

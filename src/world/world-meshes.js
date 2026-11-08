@@ -11,6 +11,9 @@ import { buildRailings } from './railings.js';
 import { buildEscalators } from './escalators.js';
 import { buildFountains } from './fountains.js';
 import { buildMallRoof } from './mall-roof.js';
+import { buildHouseRoofs } from './house-roofs.js';
+import { buildOutdoorGround } from './outdoor-ground.js';
+import { buildOutdoorFence } from './outdoor-fence.js';
 import { buildSlides } from './slides.js';
 import { buildShopfronts } from './shopfronts.js';
 import { addGlassWalls } from './glass-walls.js';
@@ -30,6 +33,9 @@ export function buildWorldMeshes(level, field = createLightField(level, getTheme
     ...buildEscalators(level, field),
     ...buildFountains(level, field),
     ...buildMallRoof(level, field),
+    ...buildHouseRoofs(level, field),
+    ...buildOutdoorGround(level, field),
+    ...buildOutdoorFence(level, field),
     ...buildSlides(level, field),
     ...buildShopfronts(level, field),
   };

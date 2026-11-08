@@ -1,4 +1,4 @@
-// An original, analytic, Babbdi-like city visible only through hand-painted Basement windows:
+// An original, analytic concrete city visible only through hand-painted Basement windows:
 // massive concrete blocks and round towers of stacked drums with banded windows, in dusty haze.
 // Like other window views, it needs no exterior scene, downloaded art or render pass.
 import { LANDSCAPE_SHAPES } from './landscape-shapes.js';

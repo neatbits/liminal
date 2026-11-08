@@ -24,29 +24,70 @@ function mesh(data) {
   return m;
 }
 
-describe('pitched mall skylight', () => {
-  it('follows the open atrium and closes both slopes above the original ceiling', () => {
+describe('mall glass dome', () => {
+  it('sits in the middle of the atrium ceiling, with ordinary ceiling around it', () => {
     const l = presetById('mall').make({ seed: 7, layout: 'gallery' }),
-      r = mallRoof(l),
-      mid = (r.z0 + r.z1) / 2;
-    expect(roofHeight(r, r.z0)).toBe(r.base);
-    expect(roofHeight(r, r.z1)).toBe(r.base);
-    expect(roofHeight(r, mid)).toBeGreaterThan(r.base + 1);
+      r = mallRoof(l);
+    expect(r.r).toBeGreaterThanOrEqual(3);
+    expect(roofHeight(r, r.cx, r.cz)).toBeCloseTo(r.base + r.rise, 6);
+    expect(roofHeight(r, r.cx + r.r, r.cz)).toBeCloseTo(r.base, 6);
+    expect(roofHeight(r, r.cx + r.r + 0.5, r.cz)).toBeNull();
     const { mallRoofGlass: glass, mallRoofFrame: frame, mallRoofGlow: glow } = buildMallRoof(l, null);
     expect(frame.vertexCount).toBeGreaterThan(100);
     expect(glow.vertexCount).toBeGreaterThan(0);
     const roof = mesh(glass),
       ceiling = mesh(buildSurfaces(l, null).ceiling);
-    for (let z = r.z0 + 0.4; z < r.z1; z += 1.7) {
-      const x = r.x0 + 4.2,
-        ray = new THREE.Raycaster(new THREE.Vector3(x, 6, z), new THREE.Vector3(0, 1, 0));
-      expect(ray.intersectObject(roof)[0]?.point.y).toBeCloseTo(roofHeight(r, z), 4);
-      expect(ray.intersectObject(ceiling)).toHaveLength(0);
+    const up = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, 6, z), new THREE.Vector3(0, 1, 0));
+    // Under kuppelen: glasset og ikke noe tak; utenfor: vanlig tak og ikke noe glass.
+    for (const [dx, dz] of [[0, 0.1], [r.r * 0.5, 0.3], [-r.r * 0.8, 0.2], [0.2, r.r * 0.85]]) {
+      const [x, z] = [r.cx + dx, r.cz + dz];
+      expect(up(x, z).intersectObject(roof)[0]?.point.y).toBeCloseTo(roofHeight(r, x, z), 1);
+      expect(up(x, z).intersectObject(ceiling)).toHaveLength(0);
+    }
+    for (const [x, z] of [[r.cx + r.r + 0.4, r.cz], [r.cx - r.r - 2, r.cz + 0.3], [r.cx + 0.7 * r.r + 0.3, r.cz + 0.7 * r.r + 0.3]]) {
+      expect(up(x, z).intersectObject(roof)).toHaveLength(0);
+      expect(up(x, z).intersectObject(ceiling)[0]?.point.y).toBeCloseTo(r.base, 4);
     }
     expect(collectLights(l).some(light => light.rgb && light.y > 7)).toBe(true);
     for (const light of collectLights(l).filter(light => !light.object)) {
       if (r.mask[light.cz * l.w + light.cx]) expect(light.y).toBeLessThan(4.4);
     }
+  });
+
+  it('hides the cut edge of the ceiling under the crown moulding', () => {
+    const l = presetById('mall').make({ seed: 7, layout: 'gallery' }),
+      r = mallRoof(l),
+      frame = mesh(buildMallRoof(l, null).mallRoofFrame),
+      roof = mesh(buildMallRoof(l, null).mallRoofGlass),
+      ceiling = mesh(buildSurfaces(l, null).ceiling);
+    // Rett opp nær kanten: kranslisten først, aldri glasset eller et hull uten tak.
+    for (let a = 0.05; a < Math.PI * 2; a += 0.13) // ikke midt i en skjøt i lista
+      for (const d of [r.r - 0.08, r.r, r.r + 0.08]) {
+        const [x, z] = [r.cx + Math.cos(a) * d, r.cz + Math.sin(a) * d];
+        const ray = new THREE.Raycaster(new THREE.Vector3(x, 6, z), new THREE.Vector3(0, 1, 0));
+        const hit = ray.intersectObject(frame)[0];
+        expect(hit, `angle ${a.toFixed(2)}, d ${d}`).toBeTruthy();
+        const behind = [...ray.intersectObject(roof), ...ray.intersectObject(ceiling)].filter((h) => h.distance < hit.distance - 1e-6);
+        expect(behind.map((h) => [a.toFixed(2), d, h.point.y, hit.point.y]), 'nothing before the moulding').toEqual([]);
+      }
+    expect(buildMallRoof(l, null).mallRoofFrame.pos.every(Number.isFinite)).toBe(true);
+    // Glasset ligger aldri under taket (avrunding i kanten ga før høyde 0).
+    const glass = buildMallRoof(l, null).mallRoofGlass.pos;
+    for (let i = 1; i < glass.length; i += 3) expect(glass[i]).toBeGreaterThan(r.base - 1e-6);
+  });
+
+  it('shrinks to fit the atrium, or leaves a plain ceiling when there is no room', () => {
+    const hall = (w, h) => {
+      const l = createLevel({ theme: 'mall', w, h, height: 7.8 });
+      for (let z = 1; z < h - 1; z++) for (let x = 1; x < w - 1; x++) l.tiles[z * w + x] = TILE.FLOOR;
+      return l;
+    };
+    const l = hall(20, 12),
+      wide = mallRoof(l);
+    expect(wide.r).toBe(4); // 10 ruter innenfor ytterveggen, 1 m tak rundt
+    for (const [x, z] of [[wide.cx - wide.r + 0.01, wide.cz], [wide.cx, wide.cz + wide.r - 0.01]]) expect(wide.mask[Math.floor(z) * l.w + Math.floor(x)]).toBe(1);
+    expect(wide.mask[Math.floor(wide.cz) * l.w + Math.floor(wide.cx + wide.r + 0.5)]).toBe(0);
+    expect(mallRoof(hall(20, 6))).toBeNull();
   });
 
   it('preserves the roof across saving and avoids applying it to other themes or low rooms', () => {
@@ -59,27 +100,6 @@ describe('pitched mall skylight', () => {
     ).toBe(true);
   });
 
-  it('closes both gable bases with a continuous crossbeam under the glass', () => {
-    const l = presetById('mall').make({ seed: 7, layout: 'gallery' }),
-      r = mallRoof(l),
-      frame = mesh(buildMallRoof(l, null).mallRoofFrame);
-    for (const [end, dir] of [
-      [r.x0, -1],
-      [r.x1, 1],
-    ])
-      for (let z = r.z0 + 0.2; z < r.z1; z += 0.3) {
-        const ray = new THREE.Raycaster(
-          new THREE.Vector3(end - dir * 0.5, r.base - 0.04, z),
-          new THREE.Vector3(dir, 0, 0),
-          0,
-          1,
-        );
-        const hit = ray.intersectObject(frame)[0];
-        expect(hit, `end ${end}, z ${z}`).toBeTruthy();
-        expect(hit.point.x).toBeCloseTo(end - dir * 0.1, 4);
-      }
-    expect(buildMallRoof(l, null).mallRoofFrame.pos.every(Number.isFinite)).toBe(true);
-  });
 });
 
 describe('mall fountain trajectories', () => {

@@ -24,7 +24,7 @@ import { setAnisotropy } from '../textures/index.js';
 import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 
 export class Viewer {
-  /** @param options { settings, onModeChange(mode), onSettingsChange(settings) } */
+  /** @param options { settings, onModeChange(mode, summary – oppsummeringen av turen eller null), onSettingsChange(settings) } */
   constructor(container, options) {
     this.container = container;
     this.settings = options.settings;
@@ -182,7 +182,9 @@ export class Viewer {
     this.overview.lookFrom(this.camera.position.clone(), new THREE.Vector3(x, 0, z));
     if (tween) this.overview.go('perspective');
     this._applyLook();
-    this.options.onModeChange?.(this.mode);
+    const summary = this.explorer.lastSummary; // oppsummeringen av turen (view3d/run-summary.js), eller null
+    this.explorer.lastSummary = null;
+    this.options.onModeChange?.(this.mode, summary);
   }
 
   /**

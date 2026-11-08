@@ -19,6 +19,7 @@ const BASE = {
   garage: [48, 40],
   basement: [36, 28],
   airport: [56, 40], // lange ganger og store haller
+  meadow: [88, 72], // landskapet: et stort felt med åser og noen få hus
 };
 const FALLBACK = [40, 36];
 const MIN = 18; // mindre enn dette blir det knapt et rom igjen etter vegger og utganger

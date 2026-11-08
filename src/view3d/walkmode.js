@@ -18,6 +18,9 @@ import { staticLevel, humLevel } from './walk-sounds.js';
 import { crawlPrompt } from '../core/crawl.js';
 import { Flashlight } from './flashlight.js';
 
+// Input når noe annet har tatt tastene og musa (steer): man står stille.
+const STILL = { forward: 0, strafe: 0, running: false, jumping: false, consumeLook: () => [0, 0] };
+
 export class WalkMode {
   constructor({ canvas, hud, audio }) {
     this.canvas = canvas;
@@ -37,6 +40,7 @@ export class WalkMode {
     this.climb = null; // stiger mellom etasjer (view3d/climb.js, settes av view3d/storeys.js)
     this.lift = null; // heiser (view3d/lifts.js, settes av view3d/storeys.js)
     this.interact = null; // annet man bruker med E: { use(), prompt() } (sikringsskap, view3d/lights-out.js)
+    this.steer = null; // (dt, input) → true når noe annet bruker tastene og musa denne rammen (det store kartet, view3d/minimap.js)
     this.power = 1; // strømmen (0..1): settes under strømbrudd (view3d/explore.js)
     this.mood = null; // stemningen (gen/moods.js), settes av visningen
     this.play = new WaterPlay(this);
@@ -178,8 +182,8 @@ export class WalkMode {
     this.hud.setRiding(true);
   }
 
-  _ride(dt, camera) {
-    const landed = this.rider.update(dt, this.input);
+  _ride(dt, camera, input = this.input) {
+    const landed = this.rider.update(dt, input);
     if (this.sound) this.audio.slide(landed ? 0 : this.rider.v);
     if (!landed) return this.rider.applyToCamera(camera);
     this.walker.land(this.level, landed);
@@ -197,19 +201,22 @@ export class WalkMode {
 
   update(dt, camera, flickerValues, changedGroups) {
     if (!this.active || this.paused || !this.level) return;
+    // Det store kartet i Noclip (view3d/minimap.js) kan ta tastene og musa: da står man stille.
+    const held = this.steer?.(dt, this.input);
+    const input = held ? STILL : this.input;
     if (this.climb?.active) {
-      this.climb.update(dt, this.input, camera);
+      this.climb.update(dt, input, camera);
     } else if (this.rider.active) {
-      this._ride(dt, camera);
+      this._ride(dt, camera, input);
     } else {
       const [px, pz] = [this.walker.x, this.walker.z];
-      const surface = this.walker.update(dt, this.drift.input(dt) ?? this.input, this.level, this.theme);
+      const surface = this.walker.update(dt, (held ? null : this.drift.input(dt)) ?? input, this.level, this.theme);
       this.loops.update(px, pz, this.walker); // flyttes sømløst én periode tilbake i en uendelig gang
       if (surface && this.sound) this.audio.step(surface, this.walker.down ? 0.45 : 1);
       if (this.walker.splash) this._splash(this.walker.x, this.walker.z, this.walker.splash);
       this.walker.splash = 0;
       this.walker.applyToCamera(camera);
-      this._maybeSlide();
+      if (!held) this._maybeSlide();
     }
     this.lift?.update(dt, camera); // heisene: dører, turen og etasjebyttet (view3d/lifts.js)
     camera.position.y += this.base; // etasjen man går i (view3d/storeys.js)

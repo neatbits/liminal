@@ -25,13 +25,10 @@ function foodcourt(level, rand, r) {
   alongWalls(level, rand, edges(level, r, r.fronts), ['soda', 'soda', 'clock']);
 }
 
-/** Midt i gaten: benker og trær etter hverandre, og en kiosk som har stengt for godt. */
+/** Midt i gaten: benker og trær etter hverandre (kiosker står bare mot en hel vegg, core/objects.js backWall). */
 function promenade(level, rand, r) {
   const z = Math.floor((r.z0 + r.z1) / 2);
-  for (let x = r.x0 + 4, k = 0; x <= r.x1 - 4; x += 5, k++) {
-    if (k % 4 === 2 && put(level, 'kiosk', x, z, 0)) continue;
-    put(level, k % 2 ? 'mallbench' : 'pottedtree', x, z, k % 4 === 1 ? 0 : 2);
-  }
+  for (let x = r.x0 + 4, k = 0; x <= r.x1 - 4; x += 5, k++) put(level, k % 2 ? 'mallbench' : 'pottedtree', x, z, k % 4 === 1 ? 0 : 2);
 }
 
 /** Lager: rader med hyller på langs, med gang imellom. */

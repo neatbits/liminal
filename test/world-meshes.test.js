@@ -50,6 +50,14 @@ describe('arbeid i små biter', () => {
     expect(log.indexOf('b')).toBeGreaterThan(log.lastIndexOf('a'));
   });
 
+  it('det som kan vente (lyskartene), slipper gjenstandene foran seg', async () => {
+    const log = [];
+    const map = inBudget(() => (log.push('map'), true), undefined, { wait: true });
+    const obj = inBudget(() => (log.push('obj'), true));
+    await Promise.all([map, obj]);
+    expect(log).toEqual(['obj', 'map']); // gjenstanden først, selv om lyskartet kom før
+  });
+
   it('teksturene som males på forhånd, finnes for alle temaer', () => {
     const known = new Set(allTextures());
     for (const theme of THEME_IDS) {

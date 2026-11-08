@@ -60,22 +60,25 @@ og fottrinn. `check-shop-interiors.mjs` sammenligner faktiske GPU-piksler med al
 gulv-/veggkart, i fire butikker og øvre arkade. Bilder: `mall-shop-arcade.png`,
 `mall-shop-arcade-upper.png`, `mall-shop-tv.png`, `mall-shop-shelves.png`, `mall-shop-cafe.png`.
 
-## Glasstak, fontener og sidearkader
+## Glasskuppel, fontener og sidearkader
 
-`core/mall-roof.js` finner atriets åpne område fra rommets gulv/dekker. En høy Mall-hall
-med tilstrekkelig plass får et mønetak med opptil 1,6 m stigning over vanlig takhøyde.
-`world/mall-roof.js` bygger begge takfall, glassgavler, sprosser og rosa lyslister.
-`surfaces.js` utelater vanlig himling under dette feltet; resten av taket beholdes.
-`roof-glass.js` viser rommets himmelfarger med svak dis. `collectLights` erstatter øvre
-taklamper i feltet med sparsomme dagslyskilder; armaturer under dekket beholdes.
+`core/mall-roof.js` finner atriets åpne område fra rommets gulv/dekker (minst 6 m tak, uten
+dekke). Taket over atriet er vanlig himling med en rund glasskuppel i midten: radius så stor
+som atriet gir plass til (1,5–7 m, minst 1 m himling rundt), og alle rutene kuppelen dekker
+(`mask`) må ha samme flate tak, ellers krymper den eller blir borte. Kuppelen er en flat
+kulekalott (høyde = halve radien, `roofHeight`/`domeHeight`).
+`world/mall-roof.js` bygger glasset, tolv ribber, to ringer, ringen rundt toppen, en mørk
+kranslist (30 × 24 cm) der kuppelen møter taket og en rosa lysring utenfor. Himlingen i
+`mask`-rutene bygges av `domeCeiling` (småruter på 1/8 m utenfor sirkelen); den hakkete kanten
+ligger skjult under kranslisten (`mall-atrium.test.js` sjekker det rett nedenfra).
+`roof-glass.js` viser rommets himmelfarger med svak dis. `collectLights` gir dagslys midt under
+kuppelen (og en ring av seks i store kupler); taklamper under glasset utelates, de andre beholdes.
 Den vanlige takhøyden er fortsatt en konservativ øvre grense for gange/hopping.
 
-Begge trekantgavler har en mørk tverrbjelke langs underkanten, 20 × 24 cm, som
-overlapper skråsperrene og avslutter glasset mot vanlig himling. Takrammen bruker
-mørk antrasitt. Himmelen følger synsretningen på tvers av glassfeltene, med flere
-skylag fra en lokalt generert 128²-støytekstur, eksisterende døgnfarger og justert
-eksponering. Ingen HDRI lastes ned. Materialets støytekstur frigjøres ved dispose.
-`check-roof-ends.mjs` lagrer `mall-roof-end-full.png` og `mall-roof-end-reduced.png`.
+Himmelen følger synsretningen på tvers av glassfeltene, med flere skylag fra en lokalt
+generert 128²-støytekstur, eksisterende døgnfarger og justert eksponering. Ingen HDRI lastes
+ned. Materialets støytekstur frigjøres ved dispose.
+`check-mall-dome.mjs` lagrer `mall-dome-full.png` og `mall-dome-reduced.png`.
 
 `core/fountain-jets.js` finner sammenhengende Mall-vannflater og velger ett sentrum i
 vannet nær arealets tyngdepunkt. Nedslagsradius testes rundt hele sirkelen mot basseng

@@ -30,9 +30,9 @@ export async function checkBackdrop({ evaluate }) {
     const down = now();
     key('ArrowUp'); key('ArrowUp');
     const wrap = now();
-    key('ArrowDown');
+    key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); // Play → Daily level → More ways to play
     document.activeElement.click();
-    const play = labels();
+    const more = labels();
     const first = [now(), document.querySelector('.start-hint').textContent];
     key('Escape');
     const back = now();
@@ -40,12 +40,12 @@ export async function checkBackdrop({ evaluate }) {
     const create = labels();
     key('ArrowLeft');
     const left = now();
-    document.activeElement.previousElementSibling.focus();
-    return { down, wrap, play, first, back, create, left };
+    document.querySelector('.start-item').focus(); // Play
+    return { down, wrap, more, first, back, create, left };
   })()`);
   assert.deepEqual(keys, {
-    down: 'Create', wrap: 'Quit', play: ['Tape hunt', 'Noclip', 'The Descent', 'Spot the wrong', 'Lights out', 'Daily level', '← Back'],
-    first: ['Tape hunt', 'Endless levels – find every tape to open the door'], back: 'Play',
+    down: 'Daily level', wrap: 'Quit', more: ['Tape hunt', 'The Descent', 'Spot the wrong', 'Lights out', '← Back'],
+    first: ['Tape hunt', 'Endless levels – find every tape to open the door'], back: 'More ways to play',
     create: ['Continue', 'New room …', 'Examples …', 'My rooms …', '← Back'], left: 'Create',
   });
   // Lukket: alt slippes, og editorens visning tegner igjen.

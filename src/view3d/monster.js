@@ -1,7 +1,7 @@
 // Den sorte skikkelsen i 3D: én flate som vender mot den som ser (core/figure.js), med kroppen i en
 // shader (view3d/figure-material.js). Posisjonen kommer fra AI-en (world/monster-ai.js).
 import * as THREE from 'three';
-import { FIGURE, figurePose } from '../core/figure.js';
+import { FIGURE, figurePose, figureHeight } from '../core/figure.js';
 import { figureMaterial } from './figure-material.js';
 
 export class Monster3D {
@@ -57,6 +57,7 @@ export class Monster3D {
     this.group.visible = ai.visible;
     if (!ai.visible) {
       this.rush = 0;
+      this.shown = false; // neste gang den viser seg: rett i riktig høyde
       return;
     }
     const step = Math.max(0, dt);
@@ -72,6 +73,10 @@ export class Monster3D {
     u.uSway.value = p.sway;
     u.uStride.value = Math.sin(this.phase);
     u.uDark.value = 1 - Math.max(0, Math.min(1, power ?? 1));
+    // room: takhøyden der den står (view3d/scary.js); høyden følger mykt, så den bøyer seg under lave tak.
+    const target = figureHeight(this.room ?? Infinity);
+    u.uHeight.value += (target - u.uHeight.value) * (this.shown ? Math.min(1, step * 3) : 1);
+    this.shown = true;
   }
 
   dispose() {

@@ -1,20 +1,22 @@
 // Uendelige nivåer: når man går gjennom en dør til ingensteds i gåmodus, havner man i et
 // nytt, generert rom med et annet tema – «Level 1», «Level 2» … Av og til er det en lang korridor
 // som er lengre innenfra enn utenfra. Aldri det samme rommet igjen, og ingen vei tilbake. Ren logikk.
-import { THEME_IDS, getTheme } from '../core/themes.js';
+import { ROAM_THEMES, getTheme } from '../core/themes.js';
 import { generateLevel } from './index.js';
 import { corridorLevel, CORRIDOR_THEMES } from './corridors.js';
-import { babbdiLevel, BABBDI_THEME } from './babbdi.js';
+import { hallsLevel, HALLS_THEME } from './concrete-halls.js';
 import { variedDims } from './sizes.js';
 import { pickTint } from '../core/tints.js';
 import { addFloors } from './mixed-floors.js';
+import { levelTraits, levelName } from './variants.js';
+import { mulberry32 } from '../core/rng.js';
 
 const TINT_CHANCE = 0.25; // så ofte et nytt rom får en egen lysfarge (core/tints.js)
-const HALLS_CHANCE = 0.05; // betongsalene (gen/babbdi.js): sjeldne, fra Level 2, aldri to ganger på rad
+const HALLS_CHANCE = 0.05; // betongsalene (gen/concrete-halls.js): sjeldne, fra Level 2, aldri to ganger på rad
 
 /** Neste tema: et annet enn det forrige, tilfeldig blant resten. */
 export function nextTheme(prev, rand) {
-  const options = THEME_IDS.filter((id) => id !== prev);
+  const options = ROAM_THEMES.filter((id) => id !== prev);
   return options[Math.floor(rand() * options.length)];
 }
 
@@ -33,14 +35,16 @@ export function nextLevel(depth, prevTheme, rand, odds = { corridor: 0.2 }, scal
     const theme = options[Math.floor(rand() * options.length)];
     return { level: corridorLevel(theme, rand, `Level ${depth}`, scale), label: getTheme(theme).label, kind: 'corridor' };
   }
-  if (!forced && depth >= 2 && prevTheme !== BABBDI_THEME && r >= 1 - HALLS_CHANCE) {
-    return { level: babbdiLevel(rand, `Level ${depth}`, scale), label: getTheme(BABBDI_THEME).label, kind: 'halls' };
+  if (!forced && depth >= 2 && prevTheme !== HALLS_THEME && r >= 1 - HALLS_CHANCE) {
+    return { level: hallsLevel(rand, `Level ${depth}`, scale), label: getTheme(HALLS_THEME).label, kind: 'halls' };
   }
   const theme = forced ?? nextTheme(prevTheme, rand); // forced: et bestemt tema (Noclip: Level 0 først)
-  const [w, h] = variedDims(theme, scale, rand);
   const seed = 1 + Math.floor(rand() * 1e9);
-  const level = generateLevel({ theme, w, h, seed, name: `Level ${depth}` });
-  if (rand() < TINT_CHANCE) level.tint = pickTint(rand);
+  // Varianten og personligheten (gen/variants.js) bestemmes først: de kan gjøre nivået mye større eller mindre.
+  const traits = levelTraits(theme, mulberry32(seed ^ 0x7a17));
+  const [w, h] = variedDims(theme, scale * traits.scale, rand);
+  const level = generateLevel({ theme, w, h, seed, name: `Level ${depth}`, traits });
+  if (rand() < TINT_CHANCE && !level.tint) level.tint = pickTint(rand); // varianten kan ha valgt en selv
   addFloors(level, rand); // opptil tre etasjer, oftest med hvert sitt tema (gen/mixed-floors.js)
-  return { level, label: getTheme(theme).label, kind: 'room' };
+  return { level, label: levelName(level), kind: 'room' }; // variantens navn («The Grotto»), ellers temaets
 }

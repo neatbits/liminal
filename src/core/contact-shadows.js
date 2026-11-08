@@ -55,7 +55,7 @@ const valid = b => b[2] - b[0] > 0.001 && b[3] - b[1] > 0.001;
 
 export function contactShadowPlan(level, o, poseOf) {
   const def = OBJECTS[o.id];
-  if (!def || def.mount || getTile(level, o.x, o.z) === TILE.WATER) return null;
+  if (!def || def.mount || def.flat || getTile(level, o.x, o.z) === TILE.WATER) return null; // flat: ligger på gulvet (kritt, papir)
   const p = poseOf(o);
   const box = [p.x - p.w * 0.65, p.z - p.d * 0.65, p.x + p.w * 0.65, p.z + p.d * 0.65];
   let y = floorAt(level, o.x, o.z),

@@ -62,6 +62,33 @@ describe('mall display windows and identities', () => {
     expect(buildShopfronts(empty,null).shopGlass.vertexCount).toBe(0);
   });
 
+  it('the fascia over a shop door has no sides in the plane of the window ends beside it (they flickered)', () => {
+    const l = generateLevel({ theme: 'mall', seed: 3, layout: 'classic' });
+    const doors = shopfronts(l).flatMap((s) => Array.from({ length: s.x1 - s.x0 + 1 }, (_, i) => s.x0 + i).filter((x) => l.tiles[s.z * l.w + x] === TILE.DOOR).map((x) => [x, s.z]));
+    expect(doors.length).toBeGreaterThan(0);
+    const { shopFascia, shopReveal } = buildShopfronts(l, null);
+    // Loddrette flater med normal langs x i planet x = k: [k, retning, lavest y, høyest y] innenfor døra.
+    const sides = (m, [dx, dz]) => {
+      const out = [];
+      for (let t = 0; t < m.index.length; t += 6) {
+        const p = [0, 1, 2].map((k) => m.pos.slice(m.index[t + k] * 3, m.index[t + k] * 3 + 3));
+        if (Math.abs(p[0][0] - p[1][0]) > 1e-6 || Math.abs(p[0][0] - p[2][0]) > 1e-6) continue;
+        const z = (p[0][2] + p[1][2] + p[2][2]) / 3;
+        if (z < dz || z > dz + 1 || (p[0][0] !== dx && p[0][0] !== dx + 1)) continue;
+        // Normalens retning langs x: kryssproduktet av kantene (y- og z-delene).
+        const [a, b] = [[p[1][1] - p[0][1], p[1][2] - p[0][2]], [p[2][1] - p[0][1], p[2][2] - p[0][2]]];
+        out.push([p[0][0], Math.sign(a[0] * b[1] - a[1] * b[0]), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))]);
+      }
+      return out;
+    };
+    for (const door of doors) {
+      const reveals = sides(shopReveal, door);
+      for (const [x, dir, lo, hi] of sides(shopFascia, door)) {
+        expect(reveals.some(([rx, rdir, rlo, rhi]) => rx === x && rdir === dir && rlo < hi - 1e-3 && rhi > lo + 1e-3), `door ${door}`).toBe(false);
+      }
+    }
+  });
+
   it('replaces the opaque window face while retaining the ordinary walls', () => {
     const l = presetById('mall').make({seed:7,layout:'gallery'});
     const glass = buildSurfaces(l,null).wall.vertexCount;

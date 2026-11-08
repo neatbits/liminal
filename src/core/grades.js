@@ -21,7 +21,8 @@ export const GRADES = {
   ward: { lift: [0, 0.013, 0.011], gain: [0.95, 1.02, 1], sat: 0.74, contrast: 1.05 },
   airport: { lift: [0, 0.006, 0.018], gain: [0.97, 1, 1.05], sat: 0.92, contrast: 1.06 },
   store: { lift: [0.004, 0.004, 0], gain: [1.02, 1, 0.97], sat: 1.03, contrast: 1.03 },
-  babbdi: { lift: [0.011, 0.011, 0.015], gain: [0.98, 1, 1.03], sat: 0.7, contrast: 1.08 },
+  concrete: { lift: [0.011, 0.011, 0.015], gain: [0.98, 1, 1.03], sat: 0.7, contrast: 1.08 },
+  meadow: { lift: [0.006, 0.006, 0.01], gain: [1.02, 1.01, 0.98], sat: 0.96, contrast: 1.03 }, // landskapet: varm sommerdag, litt dempet
 };
 
 /** Stemningen: metningen og kontrasten ganges, skyggene løftes (forlatt: melkete) eller presses (Nightmare). */

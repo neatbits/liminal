@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { LETTERS, LETTER, nextLetter, placeLetter, pickedLetters, withLetter, letterText } from '../src/gen/letters.js';
-import { makeZone, SEAM } from '../src/gen/zones.js';
+import { LETTERS, LETTER, pinLetter, pickedLetters, withLetter, letterText } from '../src/gen/letters.js';
+import { makeZone, SEAM, seamWest } from '../src/gen/zones.js';
 import { recordNoclip } from '../src/gen/noclip.js';
 import { reachableCells } from '../src/gen/tapes.js';
-import { objectFits, OBJECTS } from '../src/core/objects.js';
-import { mulberry32 } from '../src/core/rng.js';
+import { objectFits, objectPose, OBJECTS } from '../src/core/objects.js';
 
 describe('brevene i Noclip: tekstene', () => {
   it('er hundre korte, ulike brev på engelsk', () => {
@@ -26,90 +25,59 @@ describe('brevene i Noclip: tekstene', () => {
     }
     expect(LETTERS[32]).toMatch(/number 31/); // svarer på brev 31
     expect(LETTERS[42]).toMatch(/41/);
-    expect(LETTERS[99]).toMatch(/all hundred/);
+    expect(LETTERS[87]).toMatch(/door/); // kanten: døren på nivå 100, tolv rom lenger inn
+    expect(LETTERS[87]).toMatch(/twelve rooms/);
+    expect(LETTERS[99]).toMatch(/door at the end of this corridor/);
+    for (const n of [88, 90, 93, 97, 98]) expect(LETTERS[n], `letter ${n + 1}`).not.toMatch(/square/); // døren, ikke firkanten
   });
 });
 
 describe('brevene i Noclip: hvilket og hvor', () => {
-  const none = new Set();
-
-  it('kommer i rekkefølge, hopper over det man har eller som ligger ute, og er sjeldne', () => {
-    expect(nextLetter(() => 0.99, { picked: none, placed: none, first: true })).toBe(0); // det første ligger alltid i det første området
-    expect(nextLetter(() => 0.99, { picked: new Set([0]), placed: none, first: true })).toBeNull();
-    expect(nextLetter(() => 0, { picked: new Set([0, 1, 3]), placed: new Set([2]) })).toBe(4);
-    expect(nextLetter(() => 0, { picked: new Set(LETTERS.keys()), placed: none })).toBeNull();
-    const rand = mulberry32(5);
-    let got = 0;
-    for (let k = 0; k < 2000; k++) if (nextLetter(rand, { picked: new Set([0]), placed: none }) !== null) got++;
-    expect(got / 2000).toBeGreaterThan(LETTER.CHANCE - 0.05);
-    expect(got / 2000).toBeLessThan(LETTER.CHANCE + 0.05);
-  });
-
-  it('ligger på gulvet et stykke inn i området, der man når til fots, utenfor gangene', () => {
-    for (const index of [0, 1, 2, 3, 5]) {
-      const zone = makeZone({ index, seed: 77, mood: 'liminal', letter: 7 });
-      const { level } = zone;
+  it('brev nr. n henger på nivå n, på veggen i gangen inn, så nær at man kan ta den ned fra midt i gangen', () => {
+    for (const index of [1, 2, 3, 5, 10, 20]) {
+      const zone = makeZone({ index, letter: index });
+      const { level, entry } = zone;
       const letters = level.objects.filter((o) => o.id === LETTER.ID);
-      expect(letters, `zone ${index}`).toHaveLength(1);
+      expect(letters, `nivå ${index + 1}`).toHaveLength(1);
       const [o] = letters;
-      expect(o.n).toBe(7);
+      expect(o.n).toBe(index);
       expect(objectFits(level, o)).toBe(true);
-      expect(o.x).toBeGreaterThan(SEAM.S);
-      expect(o.x).toBeLessThan(level.w - SEAM.S - 1);
-      const from = zone.entry !== null ? [1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
-      expect(reachableCells(level, Math.floor(from[0]), Math.floor(from[1]))[o.z * level.w + o.x]).toBe(1);
-    }
-  }, 60000);
-
-  it('ligger like innenfor, rett etter at man er kommet inn i området, og nær veien videre', () => {
-    for (const seed of [77, 78, 79]) {
-      for (const [index, n] of [[0, 0], [1, 5], [3, 5]]) {
-        const zone = makeZone({ index, seed, mood: 'liminal', letter: n });
-        const { level } = zone;
-        const o = level.objects.find((q) => q.id === LETTER.ID);
-        const from = zone.entry !== null ? [1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
-        const d = Math.hypot(o.x + 0.5 - from[0], o.z + 0.5 - from[1]);
-        expect(d, `seed ${seed} zone ${index}`).toBeGreaterThanOrEqual(LETTER.NEAR[0]);
-        expect(d, `seed ${seed} zone ${index}`).toBeLessThanOrEqual(LETTER.NEAR[1]);
-        // Omveien innom brevet er kort: avstanden langs gulvet fra inngangen via brevet til gangen ut.
-        const reach = reachableCells(level, Math.floor(from[0]), Math.floor(from[1]));
-        const walk = (sx, sz) => {
-          const out = new Int32Array(level.w * level.h).fill(-1);
-          const q = [sz * level.w + sx];
-          out[q[0]] = 0;
-          for (let k = 0; k < q.length; k++) {
-            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-              const [x, z] = [(q[k] % level.w) + dx, Math.floor(q[k] / level.w) + dz];
-              const j = z * level.w + x;
-              if (x >= 0 && z >= 0 && x < level.w && z < level.h && reach[j] && out[j] < 0) { out[j] = out[q[k]] + 1; q.push(j); }
-            }
-          }
-          return out;
-        };
-        const a = walk(Math.floor(from[0]), Math.floor(from[1]));
-        const b = walk(level.w - 2, zone.exit + 1);
-        const best = a[(zone.exit + 1) * level.w + level.w - 2];
-        expect(a[o.z * level.w + o.x] + b[o.z * level.w + o.x], `seed ${seed} zone ${index}`).toBeLessThanOrEqual(best + LETTER.ROUTE);
-      }
+      // I gangen inn, mellom skjøten og åpningen inn i området, på nord- eller sørveggen.
+      expect(o.x).toBeGreaterThan(seamWest());
+      expect(o.x).toBeLessThan(SEAM.S);
+      expect([entry, entry + SEAM.ROWS - 1]).toContain(o.z);
+      const p = objectPose(level, o);
+      expect(p.y, 'i øyehøyde').toBeGreaterThan(1.2);
+      expect(p.y + p.h).toBeLessThan(1.75);
+      expect(Math.hypot(p.x - (o.x + 0.5), p.z - (entry + 1.5)), 'fra midt i gangen').toBeLessThan(LETTER.REACH);
     }
   }, 120000);
 
-  it('et område med brev er ellers likt et uten', () => {
-    const plain = makeZone({ index: 2, seed: 9, mood: 'abandoned' });
-    const withOne = makeZone({ index: 2, seed: 9, mood: 'abandoned', letter: 3 });
-    expect(Array.from(withOne.level.tiles)).toEqual(Array.from(plain.level.tiles));
-    expect(withOne.level.objects.filter((o) => o.id !== LETTER.ID)).toEqual(plain.level.objects);
-    expect(plain.level.objects.some((o) => o.id === LETTER.ID)).toBe(false);
+  it('i det første området (uten gang inn): på nærmeste vegg fra der man står', () => {
+    const { level } = makeZone({ index: 0, letter: 0 });
+    const o = level.objects.find((q) => q.id === LETTER.ID);
+    expect(o?.n).toBe(0);
+    expect(objectFits(level, o)).toBe(true);
+    expect(Math.hypot(o.x + 0.5 - level.spawn.x, o.z + 0.5 - level.spawn.z)).toBeLessThan(8);
+    expect(reachableCells(level, Math.floor(level.spawn.x), Math.floor(level.spawn.z))[o.z * level.w + o.x]).toBe(1);
   }, 60000);
 
-  it('er et flatt ark man går over og kan plukke opp', () => {
-    expect(OBJECTS.letter.pickup).toBe(true);
-    expect(OBJECTS.letter.size[1]).toBeLessThan(0.02);
-    const { level, entry } = makeZone({ index: 1, seed: 3, mood: 'liminal' });
-    expect(placeLetter(level, mulberry32(1), 4, [1.5, entry + 1.5], SEAM.S + 1)?.n).toBe(4);
+  it('et brev man har tatt, henger ikke der igjen – men nivået er ellers helt likt', () => {
+    const fresh = makeZone({ index: 30, letter: 30 });
+    const taken = makeZone({ index: 30, letter: 30, taken: true });
+    expect(Array.from(taken.level.tiles)).toEqual(Array.from(fresh.level.tiles));
+    expect(taken.level.objects).toEqual(fresh.level.objects.filter((o) => o.id !== LETTER.ID));
+    expect(taken.level.objects.some((o) => o.id === 'peachtin')).toBe(true); // tingene fra brevet er der fortsatt
+  }, 60000);
+
+  it('er en lapp stiftet på veggen, som man kan ta ned', () => {
+    expect(OBJECTS.letter).toMatchObject({ pickup: true, mount: 'wall' });
+    const { level, entry } = makeZone({ index: 1 });
+    expect(pinLetter(level, 4, { entry: { row: entry, rows: SEAM.ROWS, x0: seamWest() + 1, x1: SEAM.S - 2 } })?.n).toBe(4);
+    const first = makeZone({ index: 0 }).level; // uten gang inn: på veggen nærmest der man står
+    expect(pinLetter(first, 5, { from: [first.spawn.x, first.spawn.z] })?.n).toBe(5);
   }, 30000);
 });
-
 describe('brevene i Noclip: lagret', () => {
   it('husker hvilke man har plukket opp, sortert og uten dubletter, sammen med rekordene', () => {
     let records = recordNoclip({}, { depth: 3, distance: 120 });

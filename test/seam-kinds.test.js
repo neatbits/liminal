@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { SEAM_KINDS, SAME_UNTIL, seamKind, seamSpec, seamLift, LIFT, LIFT_RUNS } from '../src/gen/seam-kinds.js';
+import { makeZone, zoneOffset, SEAM, seamWest } from '../src/gen/zones.js';
+import { TILE, DOOR_ARCH, LIGHT } from '../src/core/level.js';
+import { groundAt } from '../src/core/heights.js';
+import { walkReach } from '../src/gen/zone-paths.js';
+import { noclipMood } from '../src/gen/noclip.js';
+import { LETTERS } from '../src/gen/letters.js';
+
+const kinds = Array.from({ length: 100 }, (_, t) => seamKind(t + 1)); // uten trappene
+const built = Array.from({ length: 100 }, (_, t) => seamSpec(t + 1, 100).kind); // slik de bygges (trappene overstyrer)
+
+describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
+  it('er like de første gangene (brev 7), og ved døren på nivå 100; ellers varierer de, aldri den samme to ganger på rad', () => {
+    expect(LETTERS[6]).toMatch(/always exactly the same\. Three wide, eight long, two lights/);
+    for (let t = 1; t < SAME_UNTIL; t++) expect(seamKind(t), `overgang ${t}`).toBe('classic');
+    expect(seamKind(99)).toBe('classic'); // inn til nivå 100
+    expect(seamKind(100)).toBe('classic'); // gangen med døren (brev 88: «three wide, two lights»)
+    expect(new Set(kinds)).toEqual(new Set(Object.keys(SEAM_KINDS).filter((k) => k !== 'stairs')));
+    expect(new Set(built)).toEqual(new Set(Object.keys(SEAM_KINDS)));
+    for (let t = SAME_UNTIL; t < 99; t++) expect(kinds[t - 1], `overgang ${t}`).not.toBe(kinds[t - 2] === 'classic' ? '-' : kinds[t - 2]);
+  });
+
+  it('de mørke og blinkende først når lysene begynner å dø (Abandoned)', () => {
+    kinds.forEach((kind, k) => {
+      if (SEAM_KINDS[kind].from) expect(noclipMood(k + 1), `overgang ${k + 1}`).not.toMatch(/normal|liminal/);
+    });
+    for (const spec of Object.values(SEAM_KINDS)) {
+      expect(spec.rows).toBeGreaterThanOrEqual(2); // lappen nås fra midt i gangen (letters.test.js)
+      expect(spec.rows).toBeLessThanOrEqual(3);
+      expect(spec.ceil).toBeGreaterThanOrEqual(21); // HEADROOM
+      if (spec.doorway) expect(spec.rows).toBe(3);
+    }
+  });
+
+  it('begge sider bygger den samme gangen: bredde, tak, lys og døråpningen på samme sted', () => {
+    const t = built.findIndex((k, i) => k === 'doorway' && i > 10) + 1; // overgang nr. t: fra nivå t til t + 1
+    const a = makeZone({ index: t - 1 });
+    const b = makeZone({ index: t });
+    expect([a.seams.out, b.seams.inn]).toEqual(['doorway', 'doorway']);
+    const [dx, dz] = zoneOffset(a, b);
+    for (let x = 0; x < SEAM.S; x++) {
+      for (let r = -1; r <= SEAM_KINDS.doorway.rows; r++) {
+        const ia = (b.entry + r + dz) * a.level.w + x + dx;
+        const ib = (b.entry + r) * b.level.w + x;
+        expect(a.level.tiles[ia], `${x},${r}`).toBe(b.level.tiles[ib]);
+        expect(a.level.lights[ia], `${x},${r} lys`).toBe(b.level.lights[ib]);
+        if (a.level.tiles[ia] === TILE.FLOOR) expect(a.level.ceilings[ia]).toBe(b.level.ceilings[ib]);
+      }
+    }
+    const door = (b.entry + 1) * b.level.w + seamWest() - 2;
+    expect(b.level.tiles[door]).toBe(TILE.DOOR); // to ruter vest for skjøten: det vestre området tegner den og flatene rundt
+    // En bue og et mørkt, blinkende eller lavt sted finnes også.
+    const arch = makeZone({ index: built.indexOf('arch') + 1 });
+    expect(arch.level.meta[(arch.entry + 1) * arch.level.w + seamWest() - 2] & DOOR_ARCH).toBeTruthy();
+    const dark = makeZone({ index: built.indexOf('dark') + 1 });
+    for (let x = 0; x < SEAM.S; x++) for (let r = 0; r < 3; r++) expect(dark.level.lights[(dark.entry + r) * dark.level.w + x]).toBe(LIGHT.NONE);
+  }, 60000);
+  it('noen overganger er trapper: man klatrer over en rekke nivåer og går ned igjen, og høydene stemmer over skjøten', () => {
+    expect(LIFT_RUNS.some(([, n, dir]) => dir > 0 && n >= 3)).toBe(true); // flere nivåer oppover på rad
+    expect(LIFT_RUNS.some(([, , dir]) => dir < 0)).toBe(true); // og ned igjen
+    for (let t = 1; t < SAME_UNTIL; t++) expect(seamLift(t)).toBe(0); // en rolig start
+    expect(seamSpec(99, 100).lift).toBe(0); // ikke inn til døren
+    const up = LIFT_RUNS.find(([, , dir]) => dir > 0)[0];
+    const down = LIFT_RUNS.find(([, , dir]) => dir < 0)[0];
+    for (const t of [up, down]) {
+      const a = makeZone({ index: t - 1 });
+      const b = makeZone({ index: t });
+      expect(a.lift).toBe(seamLift(t) * LIFT); // neste område ligger så mye høyere (view3d/zones.js)
+      // Gulvet ved skjøten: høyden i a (rett vest for skjøten) er lik høyden i b (rett øst for den) pluss løftet.
+      const ya = groundAt(a.level, a.level.w - SEAM.S / 2 - 0.05, a.exit + 1.5);
+      const yb = groundAt(b.level, SEAM.S / 2 + 0.05, b.entry + 1.5);
+      expect(ya, `overgang ${t}`).toBeCloseTo(yb + a.lift, 1);
+      // Og man kommer gjennom til fots, også opp og ned trappen.
+      expect(walkReach(a.level, 1.5, a.entry + 1.5)[(a.exit + 1) * a.level.w + a.level.w - 2], `nivå ${t}`).toBe(1);
+      expect(walkReach(b.level, 1.5, b.entry + 1.5)[(b.exit + 1) * b.level.w + b.level.w - 2], `nivå ${t + 1}`).toBe(1);
+      const stairs = [a.level, b.level].flatMap((l) => [...l.tiles].filter((x) => x === TILE.STAIRS)).length;
+      expect(stairs).toBeGreaterThanOrEqual(9); // tre trinn, tre ruter brede
+    }
+  }, 60000);
+});

@@ -37,7 +37,14 @@ export function buildShopfronts(level, field) {
         }
         const head = Math.min(sp.lo + 2.65, sp.hi - 0.3);
         if (head < sp.lo + 0.5) continue;
-        box(out.shopFascia, x, x + 1, z, z + 1, head, sp.hi);
+        // Over en dør i fasaden går fasaden helt ned til døra (world/surfaces.js bygger ingen vegg der, ellers lå de i samme plan og
+        // flimret), litt over taket i døråpningen så de ikke flimrer der heller.
+        // Sidene bygges ikke der: avslutningen mot vinduene ved siden av (shopReveal over) ligger i samme plan og vender samme vei.
+        if (door) {
+          const lintel = storey ? head : Math.min(head, ceilingAt(level, x, z) + 0.01);
+          for (const fz of [z, z + 1]) faceQuad(out.shopFascia, [[x, lintel, fz], [x + 1, lintel, fz], [x + 1, sp.hi, fz], [x, sp.hi, fz]], [0, 0, fz === z ? -1 : 1]);
+          faceQuad(out.shopFascia, [[x, lintel, z], [x + 1, lintel, z], [x + 1, lintel, z + 1], [x, lintel, z + 1]], [0, -1, 0]);
+        } else box(out.shopFascia, x, x + 1, z, z + 1, head, sp.hi);
         box(out.shopFrame, x, x + 1, fz - 0.035, fz + 0.035, head - 0.045, head + 0.025);
         // Ordinary door cells have no deck. Bridge the upper threshold explicitly;
         // ground-level door geometry and open floor entrances keep their own floor.

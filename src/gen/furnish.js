@@ -40,7 +40,7 @@ const PLANS = {
   office: [{ set: 'desk', every: 110 }, { id: 'wallboard', every: 600 }, { id: 'whiteboard', every: 1000 }, { id: 'armchair', every: 1200 }, { id: 'sofa', every: 1600 }, { id: 'soda', every: 1500 }, { id: 'clock', every: 300 }, { id: 'tv', every: 1500 }, { set: 'table', open: true, every: 1500 }, { id: 'pottedplant', every: 650 }, { id: 'yucca', every: 900 }, { id: 'slimplant', every: 1300 }, { id: 'pothos', every: 1500 }, { id: 'minifridge', every: 1600, rooms: true }],
   basement: [{ set: 'livingroom', every: 1000, min: 1, rooms: true }, { id: 'sofa', every: 1400, rooms: true }, { id: 'fan', ceiling: true, every: 300, rooms: true }, { id: 'clock', every: 500 }, { set: 'tvstand', every: 1600, rooms: true }, { id: 'boombox', every: 900 }, { set: 'desk', every: 700, rooms: true }, { id: 'woodenchair', every: 1600, rooms: true }, { id: 'bunkbed', every: 2400, rooms: true }, { id: 'armchair', every: 1400, rooms: true }, { id: 'hifi', every: 1800, rooms: true }, { id: 'minifridge', every: 1400, rooms: true }, { id: 'pothos', every: 2200, rooms: true }],
   pool: [{ set: 'diving' }, { id: 'flamingo', water: true, every: 260 }, { id: 'donut', water: true, every: 300 }, { set: 'poolside', shore: true, every: 150 }, { id: 'duck', water: true, every: 70 }, { id: 'soda', every: 1500 }, { id: 'boombox', every: 1000 }, { id: 'pottedpalm', open: true, every: 550 }, { id: 'palmplant', every: 900 }, { id: 'leafyplant', every: 1600 }],
-  playroom: [{ set: 'softplay', open: true, every: 110 }, { id: 'playground', open: true, every: 650 }, { id: 'plasticchair', every: 700 }, { set: 'gaming', every: 900 }, { id: 'clock', every: 600 }, { id: 'duck', water: true, every: 110 }, { id: 'tv', every: 700 }, { id: 'boombox', every: 900 }, { set: 'playballs' }],
+  playroom: [{ set: 'softplay', open: true, every: 110, fixed: true }, { id: 'playground', open: true, every: 650 }, { id: 'plasticchair', every: 700 }, { set: 'gaming', every: 900 }, { id: 'clock', every: 600 }, { id: 'duck', water: true, every: 110 }, { id: 'tv', every: 700 }, { id: 'boombox', every: 900 }, { set: 'playballs' }],
   hotel: [{ id: 'armchair', every: 700 }, { id: 'sofa', every: 900 }, { set: 'chairs', every: 1200 }, { id: 'fan', ceiling: true, every: 600 }, { id: 'soda', every: 1500 }, { id: 'clock', every: 700 }, { id: 'cassette', every: 1500 }, { set: 'tvstand', every: 1000 }, { id: 'tv', every: 1400 }, { set: 'desk', every: 1500 }, { set: 'table', open: true, every: 1600 }, { id: 'pottedplant', every: 850 }, { id: 'palmplant', every: 1000 }, { id: 'yucca', every: 1300 }, { id: 'leafyplant', every: 1500 }, { id: 'pothos', every: 1600 }, { id: 'minifridge', every: 1800, rooms: true }],
   garage: [{ id: 'plasticchair', open: true, every: 1500 }, { id: 'soda', every: 2000 }, { id: 'boombox', every: 1500 }, { id: 'tv', every: 2200 }],
   // Flyplassen møbleres mest etter rommene (gen/furnish-airport.js); dette er resten (og salen når planløsningene ikke får plass).
@@ -122,7 +122,8 @@ export function furnishStructure(level, rand) {
 // Med planløsning (gen/layouts.js) møbleres rommene etter funksjonen; av de vanlige listene bare småting.
 const LOOSE = ['clock', 'soda', 'pottedplant', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'wallboard'];
 
-export function furnish(level, rand, spawn = level.spawn, { deepEnds = true } = {}) {
+/** density: hvor mye av temaets vanlige liste som møbleres (variantene, gen/variants.js); 1 = som før. */
+export function furnish(level, rand, spawn = level.spawn, { deepEnds = true, density = 1 } = {}) {
   const planned = !!level.plan;
   const plan = planned ? PLANS[level.theme]?.filter((p) => LOOSE.includes(p.id)).map((p) => (['clock', 'soda', 'wallboard'].includes(p.id) ? { ...p, every: p.every * 3 } : p)) : PLANS[level.theme];
   if (!plan) return 0;
@@ -150,7 +151,7 @@ export function furnish(level, rand, spawn = level.spawn, { deepEnds = true } = 
       addDivingBoards(level, rand, { deepEnds });
       continue;
     }
-    const n = count(rand, item.water ? water.length : floor, item.every, item.min);
+    const n = count(rand, item.water ? water.length : floor, item.every / (item.fixed ? 1 : density), item.min); // fixed: temaets kjerne
     for (let k = 0, tries = 0; k < n && tries < n * 20; tries++) {
       if (level.theme === 'playroom' && level.objects.length >= MAX_OBJECTS - PLAY_BALL_LIMIT) break;
       const list = item.water ? water : item.shore ? shore : item.open || item.ceiling ? open : spots;

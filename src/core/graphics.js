@@ -1,5 +1,5 @@
 // Grafikkinnstillingene (ui/settings-dialog.js) gjort om til det visningen bruker: kantutjevning, teksturskarphet,
-// lysdetaljer (lyskart) og av/på for lysstråler, struktur, fargebehandling og slitasje. Effects: Reduced er fortsatt den raske snarveien: uten
+// lysdetaljer (lyskart), filmkorn og av/på for lysstråler, struktur, fargebehandling og slitasje. Effects: Reduced er fortsatt den raske snarveien: uten
 // glød, og «Auto» betyr da ingen kantutjevning og ingen struktur. Ren logikk.
 
 export const ANTIALIAS = [
@@ -14,6 +14,18 @@ export const LIGHTING = [
   ['detailed', 'Detailed – sharper light and shadows (worked out in the background)'],
 ];
 
+/** Filmkornet over bildet i gåmodus (view3d/look.js): valget og styrken. Eldre innstillinger var av/på (true = Normal). */
+export const GRAIN = [
+  ['off', 'Off'],
+  ['light', 'Light'],
+  ['normal', 'Normal (default)'],
+  ['strong', 'Strong – old VHS tape'],
+];
+const GRAIN_AMOUNT = { off: 0, light: 0.025, normal: 0.055, strong: 0.1 };
+
+/** Hvor sterkt kornet er (0 = av). */
+export const grainAmount = (value) => GRAIN_AMOUNT[value === true ? 'normal' : value === false ? 'off' : value] ?? GRAIN_AMOUNT.normal;
+
 export const TEXTURE_FILTER = [
   [4, 'Standard'],
   [8, 'High (default)'],
@@ -23,7 +35,7 @@ export const TEXTURE_FILTER = [
 /**
  * @param settings innstillingene (core/storage.js)
  * @param maxAnisotropy det skjermkortet klarer
- * @returns {{ bloom, msaa, smaa, anisotropy, detail, grading, wear, shafts, lightmaps, realWater }}
+ * @returns {{ bloom, msaa, smaa, anisotropy, detail, grading, wear, shafts, lightmaps, realWater, grain }}
  */
 export function graphicsOptions(settings, maxAnisotropy = 16) {
   const full = settings.effects !== 'reduced';
@@ -41,5 +53,6 @@ export function graphicsOptions(settings, maxAnisotropy = 16) {
     shafts: settings.lightShafts !== false,
     lightmaps: settings.lighting === 'detailed', // lyskart (world/lightmapper.js)
     realWater: settings.waterRealism === true && settings.waterReflections !== false, // world/water/realism.js
+    grain: grainAmount(settings.grain), // filmkornet (view3d/look.js)
   };
 }

@@ -4,7 +4,7 @@ import { mulberry32 } from '../core/rng.js';
 import { wallpaperYellow, carpetDamp, ceilingTiles, levelZeroCeiling } from './yellow.js';
 import { poolTiles, poolTilesBlue, officeWall, officeCarpet, tileWallWhite, tileFloorGrey } from './tiles.js';
 import { concreteWall, concreteFloor, garagePaint } from './concrete.js';
-import { concretePink, concretePinkFloor } from './babbdi.js';
+import { concretePink, concretePinkFloor } from './concrete-halls.js';
 import { hotelCarpet, hotelWallpaper, hotelWood, plaster } from './hotel.js';
 import { carpetClean, paintBeige } from './basement.js';
 import { doorPanel, doorLouver, doorFlat } from './doors.js';
@@ -18,11 +18,13 @@ import { arcadeCarpet, arcadeWall, arcadePanel } from './arcade-room.js';
 import { retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles } from './retail-room.js';
 import { LOOK_PAINTERS } from './looks.js';
 import { airportCarpet, airportWall, airportCeiling, airportSigns } from './airport.js';
+import { meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome } from './meadow.js';
 import { reliefStrength, reliefCanvas, isGlazed } from './relief.js';
 
 const PAINTERS = {
   ...LOOK_PAINTERS,
   airportCarpet, airportWall, airportCeiling, airportSigns,
+  meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome, // landskapet (textures/meadow.js)
   arcadeCarpet, arcadeWall, arcadePanel,
   retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles,
   shopSigns,

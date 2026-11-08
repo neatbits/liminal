@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createLevel, TILE } from '../src/core/level.js';
 import { fillRect } from '../src/gen/util.js';
 import { cellHeights } from '../src/world/lighting.js';
-import { reveal, seenWall, SIGHT } from '../src/world/discover.js';
+import { reveal, seenWall, SIGHT, packSeen, unpackSeen } from '../src/world/discover.js';
 
 /** To rom med en vegg imellom (x = 10) og en åpning nederst (z = 8). */
 function rooms() {
@@ -46,5 +46,32 @@ describe('det man har sett (kartet)', () => {
     expect(seenWall(level, seen, 10, 4)).toBe(true);
     expect(seenWall(level, seen, 21, 4)).toBe(false);
     expect(seenWall(level, seen, 5, 4)).toBe(false); // gulv, ikke vegg
+  });
+});
+
+describe('kartet lagres med turen (packSeen/unpackSeen)', () => {
+  it('gir det samme tilbake, også for rekker lengre enn 36 og sett helt i starten eller slutten', () => {
+    const seen = new Uint8Array(6000);
+    seen.fill(1, 0, 3);
+    seen.fill(1, 100, 1400);
+    seen.fill(1, 5990);
+    const text = packSeen(seen);
+    expect(text.length).toBeLessThan(30);
+    expect(unpackSeen(text, seen.length)).toEqual(seen);
+    const level = createLevel({ w: 20, h: 20 });
+    fillRect(level, 1, 1, 18, 18, TILE.FLOOR);
+    const real = new Uint8Array(400);
+    reveal(level, real, 10, 10, cellHeights(level));
+    expect(unpackSeen(packSeen(real), 400)).toEqual(real);
+  });
+
+  it('ingenting sett gir null, og tekst som ikke passer avvises', () => {
+    expect(packSeen(new Uint8Array(50))).toBeNull();
+    expect(packSeen(null)).toBeNull();
+    const text = packSeen(Uint8Array.from([0, 1, 1, 0]));
+    expect(unpackSeen(text, 5)).toBeNull(); // et nivå med en annen størrelse
+    expect(unpackSeen(text, 3)).toBeNull();
+    expect(unpackSeen('1.x!', 4)).toBeNull();
+    expect(unpackSeen(undefined, 4)).toBeNull();
   });
 });

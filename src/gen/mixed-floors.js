@@ -10,7 +10,7 @@ import { LADDER, isLadder } from '../core/ladders.js';
 import { footprintCells } from '../core/object-pose.js';
 import { slidesAt } from '../core/slides.js';
 import { doorInfo } from '../core/doors.js';
-import { THEME_IDS } from '../core/themes.js';
+import { ROAM_THEMES } from '../core/themes.js';
 import { reachableCells } from './tapes.js';
 import { makeWrong } from './wrong.js';
 import { FLOOR_THEMES } from './floors.js';
@@ -18,7 +18,7 @@ import { generateLevel } from './index.js';
 import { addElevator } from './elevators.js';
 
 /** Temaene som kan stå i et blandet bygg. Kjøpesenteret er for høyt og har sin egen struktur. */
-export const MIX_THEMES = THEME_IDS.filter((id) => id !== 'mall');
+export const MIX_THEMES = ROAM_THEMES.filter((id) => id !== 'mall');
 /** Rom med minst så mange ruter får høyst to etasjer (bakingen tar lang tid per etasje). */
 export const BIG_ROOM = 4096;
 export const STAIR_MAX = 4.5; // m: høyere etasjer får stige
@@ -29,7 +29,7 @@ const SAME_CHANCE = 1 / 3; // så ofte et bygg i FLOOR_THEMES får nesten like e
 const MAIN = 0.5; // man må komme inn i minst denne andelen av etasjen
 const TRIES = 400;
 const CHECKS = 10; // så mange plasser som prøves med flomfylling (den er dyr i store rom)
-const FLOOR_TRIES = 4; // så mange ulike etasjer som prøves før bygget blir lavere
+export const FLOOR_TRIES = 4; // så mange ulike etasjer som prøves før bygget blir lavere
 
 /** Hvor mange etasjer et nytt nivå får: 1 (55 %), 2 (30 %) eller 3 (15 %). */
 export function floorCount(rand, cells = 0) {
@@ -153,7 +153,7 @@ function buildLadder(lower, upper, { d, i, exit }) {
  * Binder `upper` til etasjen under. from: der man kommer inn i `lower` (rute), held: ruter der ingenting
  * skal legges, blocked: de av dem man ikke kan gå på. Returnerer det samme for `upper`, eller null.
  */
-function connect(lower, upper, rand, { from, held, blocked }) {
+export function connect(lower, upper, rand, { from, held, blocked }) {
   const s = site(lower, upper, from, held, blocked);
   const gap = storeyGap(lower, upper);
   const fits = gap <= STAIR_MAX;

@@ -48,9 +48,9 @@ function candidates(level, want, taken) {
   return out;
 }
 
-/** Gjør noen åpninger om til buer. @returns antall buer. */
-export function archways(level, rand) {
-  if (!ARCH_THEMES.includes(level.theme)) return 0;
+/** Gjør noen åpninger om til buer. any: også i andre temaer (motivet, gen/motifs.js). @returns antall buer. */
+export function archways(level, rand, { any = false } = {}) {
+  if (!any && !ARCH_THEMES.includes(level.theme)) return 0;
   const taken = new Set(); // ruter som er i bruk: gjenstander, start, buer og naboene deres
   for (const o of level.objects) taken.add(Math.floor(o.z) * level.w + Math.floor(o.x));
   if (level.spawn) taken.add(Math.floor(level.spawn.z) * level.w + Math.floor(level.spawn.x));

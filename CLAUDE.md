@@ -9,6 +9,10 @@ Rom kan lagres lokalt, eksporteres som JSON og deles som lenke (`#room=...`; gam
 Vanlig oppstart viser New room; med et utkast er «Continue “navn”» hovedknappen (ellers «Continue current room»).
 Delte rom og eksempellenker åpnes direkte uten oppstartsdialog.
 
+**Steam gjelder fremover**: produktet er programmet (Electron, `desktop/`) på Steam. Nettleserversjonen trenger ingen egne
+hensyn lenger (ikke tilpass, test eller hold bakoverkompatibilitet for den alene); nettlesersjekken brukes fortsatt, siden
+programmet kjører de samme sidene.
+
 Tre sider (Vite multi-page): forsiden `index.html` (`src/landing.js`, eksempelkort og
 reklameplass `#ad-slot`), simulatoren `app/index.html` (`src/main.js`) og
 `about/index.html` (`src/about.js`, personvern og kreditering). Forhåndsbildet for lenker er
@@ -46,11 +50,11 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
 
 ## Faste regler
 
-1. **Små filer: mål under 250 linjer, tak 300.** Nærmer en fil seg taket, del den opp etter ansvar
+1. **Små filer: tak 300 linjer.** Nærmer en fil seg taket, del den opp etter ansvar
    (der det naturlig skiller lag), ikke bare for å komme under grensen – og ikke press kode sammen
    (énlinjere, tette uttrykk) for å få plass. Gjelder også CSS og tester.
    **Unntak opp til 400** bare når en deling ville gjort koden vanskeligere å følge: én sammenhengende
-   shader, en tilstandsmaskin, en stor datatabell eller katalog. Skriv i toppkommentaren hvorfor filen er større.
+   shader, en tilstandsmaskin, en stor datatabell eller katalog. En fil over 300 linjer skal begrunne det i toppkommentaren.
 2. **Endringslogger skal vedlikeholdes.** Bruker- og arkitekturendringer føres detaljert i
    `CHANGELOG.md` under `[Ukommet]`; ved versjonsbump flyttes de til en datert versjonsseksjon.
    Offentlig «What's new» i `about/index.html#changelog` får bare store nyheter og vesentlige
@@ -65,7 +69,7 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
    `src/view3d/events.js`, `src/audio/acoustics.js`, `src/audio/director.js`,
    `src/world/softphysics.js`, `src/world/anomalies.js`, `src/world/lamp-map.js`,
    `src/world/shifts.js`, `src/world/ripples.js`, `src/world/light-grid.js`, `src/world/wayfinding.js`, `src/world/chunks.js`,
-   `src/world/sightline.js`, `src/world/window-ghost.js`, `src/world/edge-shade.js`, `src/world/light-shafts.js`, `src/world/lightmap.js`, `src/world/parking.js`, `src/gen/letters.js`, `src/world/monster-trail.js`, `src/world/flash-hint.js`, `src/world/discover.js`, `src/gen/zone-paths.js`) slik at den
+   `src/world/sightline.js`, `src/world/window-ghost.js`, `src/world/edge-shade.js`, `src/world/light-shafts.js`, `src/world/lightmap.js`, `src/world/parking.js`, `src/gen/letters.js`, `src/world/monster-trail.js`, `src/world/flash-hint.js`, `src/world/discover.js`, `src/gen/zone-paths.js`, `src/world/daylight.js`, `src/world/outdoor-surfaces.js`, `src/world/terrain-floor.js`, `src/world/house-roofs.js`, `src/world/outdoor-ground.js`) slik at den
    kan testes i Node.
 5. Brukergrensesnittet er på **engelsk** (all tekst brukeren ser: knapper, menyer,
    dialoger, feilmeldinger, temanavn og eksempler). Kode, identifikatorer og kommentarer
@@ -117,7 +121,7 @@ src/
   core/      romdata (level), serialisering, lagring, historikk, verktøyoperasjoner, temaer
   gen/       prosedyregenerering av rom og ferdige eksempler
   world/     bygger 3D-verden fra et rom: geometri, bakt lys, materialer, armaturer, kollisjon
-  textures/  prosedyrelle canvas-teksturer per tema (ingen eksterne bildefiler)
+  textures/  prosedyrelle canvas-teksturer per tema (ingen eksterne bildefiler; unntak: himmelbildet i assets/sky/)
   view3d/    renderer, kamera (oversikt/topp/gå), etterbehandling, input, HUD
   audio/     prosedyrell lyd (lysrørsurr, ventilasjon, fottrinn, romklang som følger rommet,
              bakgrunnslyder over tid: director.js bestemmer når, ambient.js lager lydene;
@@ -183,10 +187,11 @@ src/
   `tipFrame` er felles for pose, 3D og fysikk. Stolhauger i Level 0: `gen/chair-piles.js` – prøv nye
   oppsett i fysikken (`chair-piles.test.js`); øverst på en liggende stol er det bare beina.
 - **Hovedmenyen** (`app/start-menu.js`, bare i programmet): sidene Play/Create er data i `pages`. 3D-bakgrunnen er egen kontekst: `view3d/menu-scene.js` tegner `gen/menu-room.js`, og `app/menu-backdrop.js` holder den i live så lenge en `.start-screen`-side er åpen, hviler viewer (`resting`) og slipper konteksten etterpå. Uten 3D: gul tapet (`start-screen.css`).
-- **Spot the wrong, The Descent og Noclip** (`gen/spot.js`, `gen/descent.js`, `gen/noclip.js` og `view3d/`-filene med samme navn): moduser med egen tilstand i `Explorer` (`runs`; den aktive kan gripe inn i `goDeeper`; Noclip har én sammenhengende verden av områder uten dører: `gen/zones.js`, `view3d/zones.js`, `world/clip.js`), stemning via `quietMood` og rekorder i `loadRuns`. Se `docs/game-modes.md`.
+- **Spot the wrong, The Descent og Noclip** (`gen/spot.js`, `gen/descent.js`, `gen/noclip.js` og `view3d/`-filene med samme navn): moduser med egen tilstand i `Explorer` (`runs`; den aktive kan gripe inn i `goDeeper`; Noclip har én sammenhengende verden av områder uten dører: `gen/zones.js`, `view3d/zones.js`, `world/clip.js`), stemning via `quietMood` og rekorder i `loadRuns`. Noclip er hovedspillet (Play i hovedmenyen og på forsiden): hundre faste nivåer, like for alle (`gen/noclip-levels.js`; et feil nivå får nytt frø i `SEEDS`; planløsninger på rundgang, spesialrommene fordelt av `scripts/plan-noclip-specials.mjs`, rolig start), og på nivå 100 en dør tilbake til en forandret butikk; `app/#noclip=57` er en testtur til et nivå (PageDown/PageUp, lagrer ingenting). Noclip-brevene (`gen/letters.js`, brev n henger ved inngangen til nivå n) har ting i verden (`gen/story.js`, `world/props-story.js`) og en slutt (`gen/noclip-ending.js`); prestasjoner i `core/achievements.js`, første tur i `gen/noclip-intro.js`. Oppsummering når man går ut av en tur: `view3d/run-summary.js`. Se `docs/game-modes.md`.
 - **Spesialrom** (`gen/specials.js`, katalog i `gen/special-rooms.js`): omtrent to av tre genererte nivåer får et rom som er noe uventet (oversvømt, klokker, LED, TV-ring …); endringen angres om noe stenges inne. Se `docs/specials.md`.
+- **Under åpen himmel** (temaer med `outdoor`, `isOutdoor` i `core/terrain.js`; landskapet `meadow`, `core/themes-outdoor.js`): terreng med jevn bakke mellom rutene (`groundAt`), hus som finnes av seg selv (lukkede vegger med dør, `core/houses.js`) med tak, tapet og saltak, usynlig yttervegg, himmelkuppel fra et CC0-panorama og bakt dagslys med skygger (`world/daylight.js`). Ikke blant nivåene i utforskingen, Daily eller etasjene (`ROAM_THEMES`); eget generatorløp (`gen/meadow.js`). I Noclip nivå 12, 36, 59 og 82: gangene er skur med dør, og naboene vises bare inne i skuret (`view3d/zones.js`). Se `docs/outdoor.md`.
 - **Flyplassterminalen** (`airport`, `core/themes-airport.js`, `gen/airport.js`, `gen/airport-layouts.js`, `gen/furnish-airport.js`, gjenstander i `world/props-airport.js`): oftest natt i vinduene; ingen krypeganger.
-- **Planløsninger** (`gen/layouts.js`): hotell, kontor, Poolrooms, lekerom, skole, sykehus, parkering, Level 0, kjøpesenter, kjeller og flyplass bygges etter tre til fem planløsninger hver (`LAYOUTS`, med `classic` for de gamle oppsettene unntatt i hotell og kontor), eller to side om side; tester av det gamle kjøpesenteret/kjelleren må be om `layout: 'classic'`; rommene møbleres etter funksjon (`level.plan`, `gen/furnish-rooms.js`, finnes bare under genereringen). `level.look` gir egen tapet og teppefarge (`core/looks.js`). Eksemplene bruker `layout: 'gallery'` (de gamle oppsettene). Se `docs/layouts.md`.
+- **Planløsninger** (`gen/layouts.js`): hotell, kontor, Poolrooms, lekerom, skole, sykehus, parkering, Level 0, kjøpesenter, kjeller og flyplass bygges etter tre til fem planløsninger hver (`LAYOUTS`, med `classic` for de gamle oppsettene unntatt i hotell og kontor), eller to side om side; tester av det gamle kjøpesenteret/kjelleren må be om `layout: 'classic'`; rommene møbleres etter funksjon (`level.plan`, `gen/furnish-rooms.js`, finnes bare under genereringen). `level.look` gir egen tapet og teppefarge (`core/looks.js`). Eksemplene bruker `layout: 'gallery'` (de gamle oppsettene). Varianter og personlighet per generert nivå: `gen/variants.js` (data: utseende, lys, takhøyde, tåke, planløsningsvekter, tetthet, størrelse) og `gen/apply-traits.js`; Level 0 er alltid gul. Motiver (søyleskog, lang gang, lave/høye partier, glassvegg, plattform, buer): `gen/motifs.js`, trygt via `gen/safe-change.js` (delt med spesialrommene). Se `docs/layouts.md`.
 - **Lommelykt** (`world/flashlight.js`, `view3d/flashlight.js`, F): sitter ved øyet, så den trenger ingen skygger. Nye shadere for flater må legge inn `flashlight(vWorld)` utenom `uBoost`, ellers er de svarte under strømbrudd; `withFlash` for enkle materialer. Se `docs/flashlight.md`.
 - **Krypeganger** (`TILE.CRAWL`, `core/crawl.js`, `gen/crawlways.js`): tak 0,9 m, aldri lys. C i gåmodus; `moveCircle` tar kroppshøyden. Generatoren bygger en massiv blokk rundt gangen og stenger aldri noe man når uten å krype; skikkelsen stopper ved åpningen og gir opp. Se `docs/crawlways.md`.
 - **Rekkverk** (`core/railings.js`): reglene for hvilke kanter som får vern/håndlist brukes
@@ -212,7 +217,7 @@ src/
   Kassettjakt (`view3d/tape-hunt.js`): på genererte nivåer er dørene til ingensteds låst til alle
   kassettene er funnet (`exitsLocked`), kassettene summer (`audio/tape-hum.js`), og kassetter legges
   bare der man kan gå (`reachableCells`). Fremgang: `loadProgress`/`saveProgress`.
-  Påskeegg: sjeldne betongsaler (`gen/babbdi.js`, nivåtype `halls`, skjult tema `babbdi` utenfor
+  Påskeegg: sjeldne betongsaler (`gen/concrete-halls.js`, nivåtype `halls`, skjult tema `concrete` utenfor
   `THEME_IDS`; massive brystninger med `railing.solid`). Skal ikke stå i endringsloggene.
 - **Vinduer** (`core/windows.js`): en veggrute med `meta & 1` er et vindu – fortsatt vegg for
   kollisjon, lys og dører. `level.sky` (SKIES) gir himmel, dagslys (lyskilder med egen farge,
@@ -241,7 +246,7 @@ src/
   dem i `KINDS` – subtile, aldri skumle hver for seg.
 - **Monsteret** (Uncanny/Nightmare) er den sorte skikkelsen (`docs/figure.md`): `view3d/scary.js` styrer det (`world/monster-ai.js`,
   ren logikk: avstandskart over rutenettet, lukkede dører stenger; lister seg på avstand, raske utfall når det er nær; i Nightmare går det etter sporet, `world/monster-trail.js`; `view3d/monster.js` og `figure-material.js` tegner
-  det, uten modellfil) og lydene (`audio/scary.js`). Det jakter når strømmen er borte (`Blackout`); stemningens
+  det, uten modellfil) og lydene (`audio/scary.js`). Det jakter når strømmen er borte (`Blackout`), unntatt i Noclip, der det er sky (`beShy`: et sjeldent glimt langt unna, aldri mot en); stemningens
   `chase` (Nightmare) gir fart/avstand, jakt i mørke deler og «tatt = tilbake til start med
   kassettene spredt» (`view3d/nightmare.js`) i stedet for noclip, og et brøl fra monsteret når
   jakten begynner (`chase.roar`). Stemningens egne skumle lyder: `sounds` (`audio/eerie-night.js`).

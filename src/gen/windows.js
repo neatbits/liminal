@@ -30,7 +30,7 @@ export function pickSky(rand, odds = SKY_ODDS) {
 }
 
 /** Ytterveggen: rom på den ene siden og bare vegg ut til kanten av kartet på den andre. */
-function exterior(level, x, z) {
+export function exterior(level, x, z) {
   if (!canHoldWindow(level, x, z)) return null;
   for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
     if (getTile(level, x + dx, z + dz) === TILE.WALL) continue;
@@ -48,7 +48,7 @@ function exterior(level, x, z) {
  * Rekker av ytterveggruter i rekkefølge langs veggen: rader for vinduer mot nord/sør og
  * kolonner for vinduer mot øst/vest, så mønsteret (vindu, vindu, vegg …) følger veggen.
  */
-function edgeRuns(level) {
+export function edgeRuns(level) {
   const { w, h } = level;
   const rows = Array.from({ length: h }, () => []);
   const cols = Array.from({ length: w }, () => []);

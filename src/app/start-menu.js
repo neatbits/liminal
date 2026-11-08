@@ -1,6 +1,6 @@
 // Startmenyen i programmet (Electron, desktop/): vises ved oppstart i stedet for «New room», og når
-// man trykker på logoen. På nettsiden er forsiden startmenyen. Fem valg, med spillene og det å lage rom
-// på hver sin side, foran et Level 0 i 3D (app/menu-backdrop.js). Esc går en side tilbake og lukker til slutt.
+// man trykker på logoen. På nettsiden er forsiden startmenyen. Play er Noclip (hovedspillet), så Daily level, de andre
+// modusene og det å lage rom på egne sider, foran et Level 0 i 3D (app/menu-backdrop.js). Esc går en side tilbake og lukker til slutt.
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { newRoom, openExamples, openMine, playGame, playDaily, playRun } from './actions.js';
@@ -12,24 +12,28 @@ const BACK = '← Back';
 /** Kjører i programmet? (desktop/preload.cjs) */
 export const desktop = () => typeof window !== 'undefined' && !!window.liminalDesktop;
 
-/** Sidene: { label, sub, to (en annen side) | run }. */
+/**
+ * Sidene: { label, sub, to (en annen side) | run }. Play er hovedspillet (Noclip: butikken, brevene og slutten); Daily level står
+ * ved siden av, og de andre modusene er samlet under More ways to play.
+ */
 function pages(app) {
-  const from = { back: () => startMenu(app, 'play') }; // spillene: Back, Esc og Exit kommer hit igjen
+  const home = { back: () => startMenu(app) }; // Back, Esc og Exit kommer hit igjen
+  const more = { back: () => startMenu(app, 'more') };
   return {
     main: [
-      { label: 'Play', sub: 'Six ways to get lost', to: 'play' },
-      { label: 'Create', sub: `Continue “${app.level.name}”, or draw something new`, to: 'create' },
-      { label: 'Settings', sub: 'Graphics, controls, sound', run: () => openSettings(app, { back: () => startMenu(app) }) },
+      { label: 'Play', sub: 'An ordinary store. A wall in the back that isn’t', run: () => playRun(app, 'noclip', home) },
+      { label: 'Daily level', sub: 'A new level every day, on the clock', run: () => playDaily(app, home) },
+      { label: 'More ways to play', sub: 'Tape hunt, The Descent, Spot the wrong, Lights out', to: 'more' },
+      { label: 'Create', sub: `Build your own – continue “${app.level.name}”, or draw something new`, to: 'create' },
+      { label: 'Settings', sub: 'Graphics, controls, sound', run: () => openSettings(app, home) },
       { label: 'About & credits', sub: 'Who made what', run: () => (location.href = '../about/') },
       { label: 'Quit', sub: 'The lights stay on without you', run: () => window.liminalDesktop.quit() },
     ],
-    play: [
-      { label: 'Tape hunt', sub: 'Endless levels – find every tape to open the door', run: () => playGame(app, 'tapes', from) },
-      { label: 'Noclip', sub: 'An ordinary store. A wall in the back that isn’t', run: () => playRun(app, 'noclip', from) },
-      { label: 'The Descent', sub: 'One life, one battery, ever deeper', run: () => playRun(app, 'descent', from) },
-      { label: 'Spot the wrong', sub: 'The same corridor. Is anything different?', run: () => playRun(app, 'spot', from) },
-      { label: 'Lights out', sub: 'The power is gone – find the fuse boxes', run: () => playGame(app, 'lights', from) },
-      { label: 'Daily level', sub: 'A new level every day, on the clock', run: () => playDaily(app, from) },
+    more: [
+      { label: 'Tape hunt', sub: 'Endless levels – find every tape to open the door', run: () => playGame(app, 'tapes', more) },
+      { label: 'The Descent', sub: 'One life, one battery, ever deeper', run: () => playRun(app, 'descent', more) },
+      { label: 'Spot the wrong', sub: 'The same corridor. Is anything different?', run: () => playRun(app, 'spot', more) },
+      { label: 'Lights out', sub: 'The power is gone – find the fuse boxes', run: () => playGame(app, 'lights', more) },
       { label: BACK, to: 'main' },
     ],
     create: [

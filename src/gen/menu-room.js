@@ -1,5 +1,5 @@
 // Rommet bak hovedmenyen: en lang hall i Level 0 som blir mørkere innover, med lysrør som blinker og en gang
-// helt innerst der ett lys fortsatt prøver. Fast oppsett, så det ser likt ut hver gang. Ren logikk.
+// helt innerst der ett lys fortsatt prøver – over firkanten på veggen. Fast oppsett, så det ser likt ut hver gang. Ren logikk.
 import { TILE, LIGHT, createLevel } from '../core/level.js';
 import { placeObject } from '../core/objects.js';
 import { yawFromDir } from '../core/spawn.js';
@@ -35,6 +35,8 @@ export function menuRoom() {
   }
   lamp(level, 41, 10);
   placeObject(level, 15, 8, 'woodenchair'); // én stol, midt i ingenting
+  // Innerst i gangen, under lyset som prøver: firkanten tegnet på veggen (Noclip, brev 88) – kroken man ser først.
+  level.objects.push({ id: 'noclipmark', x: W - 2, z: 10, rot: 1 });
   level.spawn = { x: START, z: 10.5, a: yawFromDir(1, 0) };
   return level;
 }

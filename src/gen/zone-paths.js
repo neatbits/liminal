@@ -4,7 +4,7 @@
 import { TILE, getTile } from '../core/level.js';
 import { edgeHeight, STAIR_DIRS } from '../core/heights.js';
 import { doorInfo } from '../core/doors.js';
-import { OBJECTS } from '../core/objects.js';
+import { OBJECTS, stepOver } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
 import { pillarContains } from '../core/pillars.js';
 import { halfWallContains } from '../core/half-walls.js';
@@ -13,9 +13,12 @@ import { railSides } from '../core/railings.js';
 export const STEP = 0.4; // m: høyeste kant man går opp (STEP_UP i world/collision.js er 0,45; litt margin)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-/** Rutene man ikke går gjennom: krypeganger og faste gjenstander (løse og flytende dyttes unna, det som henger, er ikke i veien). */
+/**
+ * Rutene man ikke går gjennom: krypeganger og faste gjenstander (løse og flytende dyttes unna, det som henger, er ikke i veien,
+ * og det som er lavere enn STEP_OVER, går man over).
+ */
 export function blocked(level) {
-  const solid = level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && !d.loose && !d.soft && !d.floats && !d.mount; });
+  const solid = level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && !d.loose && !d.soft && !d.floats && !d.mount && !stepOver(d); });
   const out = footprintCells({ ...level, objects: solid });
   level.tiles.forEach((t, i) => t === TILE.CRAWL && out.add(i));
   return out;

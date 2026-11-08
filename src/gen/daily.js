@@ -2,9 +2,10 @@
 // tilfeldighetene videre (kassettene, view3d/daily.js) kommer fra et frø laget av datoen. Stemningen
 // og størrelsen er faste, så alle har de samme vilkårene. Rekordene (beste tid per dag) lagres lokalt
 // (core/storage.js); her er bare regnestykkene. Ren logikk.
-import { THEME_IDS, getTheme } from '../core/themes.js';
+import { ROAM_THEMES } from '../core/themes.js';
 import { mulberry32 } from '../core/rng.js';
 import { generateLevel } from './index.js';
+import { levelName } from './variants.js';
 import { levelDims } from './sizes.js';
 import { moodLevel } from './moods.js';
 
@@ -33,11 +34,11 @@ export function dailyRand(key) {
 /** Nivået for datoen: { level, rand (videre, til kassettene), theme, label }. */
 export function dailyLevel(key) {
   const rand = dailyRand(key);
-  const theme = THEME_IDS[Math.floor(rand() * THEME_IDS.length)];
+  const theme = ROAM_THEMES[Math.floor(rand() * ROAM_THEMES.length)];
   const [w, h] = levelDims(theme, 1);
   const generated = generateLevel({ theme, w, h, seed: 1 + Math.floor(rand() * 1e9), name: `Daily ${key}` });
   const level = moodLevel(generated, DAILY_MOOD, rand) || generated;
-  return { level, rand, theme, label: getTheme(theme).label };
+  return { level, rand, theme, label: levelName(generated) }; // variantens navn, ellers temaets (gen/variants.js)
 }
 
 /** «4:07» (eller «1:02:07»). */

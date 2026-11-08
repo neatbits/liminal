@@ -7,6 +7,7 @@ import { createViewer } from '../view3d/create-viewer.js';
 import { TouchControls } from '../view3d/touch-controls.js';
 import { settingsDialog } from '../ui/settings-dialog.js';
 import { startGame } from '../view3d/game-mode.js';
+import { runSummaryDialog } from '../ui/run-dialogs.js';
 
 export class MobilePlayer {
   /** game: kom fra Game mode-knappen på forsiden (#play) – den knappen får fokus. */
@@ -24,7 +25,10 @@ export class MobilePlayer {
     this.root.append(this.home);
     this.viewer = createViewer(this.viewport, {
       settings: this.settings,
-      onModeChange: mode => this._mode(mode),
+      onModeChange: (mode, summary) => {
+        this._mode(mode);
+        if (summary) runSummaryDialog(summary); // hvor langt man kom (view3d/run-summary.js)
+      },
       onSettingsChange: () => saveSettings(this.settings),
     });
     if (!this.viewer.unavailable) {

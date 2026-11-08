@@ -10,6 +10,7 @@ import { getTheme } from '../core/themes.js';
 import { darkZones } from './darkness.js';
 import { walkLevels, storeyEntry, linkCells } from '../core/stairwells.js';
 import { addCrawlways } from './crawlways.js';
+import { OBJECTS, objectFits } from '../core/objects.js';
 
 /**
  * fog, exposure: ganges med temaets verdier. broken, flicker: andel av de tente lysene som er
@@ -137,14 +138,15 @@ export function decayLights(level, broken, flicker, rand, patches = false) {
  * stemningen ikke endrer noe. home = rommet fra editoren (endres mindre enn genererte nivåer).
  * Gjelder alle etasjene, men der trapper og stiger går av og på, får «Make it wrong» ikke endre noe, og
  * bassenger i øvre etasjer blir ikke dypere (de henger ned i rommet under og ville endret etasjehøyden).
+ * dark: false gir ingen mørke deler; broken ganges med stemningens andel døde lys (Noclip: gen/noclip.js noclipLights).
  */
-export function moodLevel(level, moodId, rand, { home = false } = {}) {
+export function moodLevel(level, moodId, rand, { home = false, dark: darkOk = true, broken = 1 } = {}) {
   const mood = getMood(moodId);
   const wrong = home ? mood.wrong.home : mood.wrong.gen;
   // Lys brytes bare i egne rom når stemningen er sterkere enn Liminal (ellers er rommet ditt).
   const lights = !home || mood.wrong.home || moodId === 'abandoned';
   const deep = home || getTheme(level.theme).pit ? 0 : mood.deep ?? 0; // ikke ballbinger
-  const dark = home ? null : mood.dark; // aldri i rommet fra editoren
+  const dark = home || !darkOk ? null : mood.dark; // aldri i rommet fra editoren
   const crawl = home ? 0 : mood.crawl ?? 0; // heller ikke nye ganger
   if (!wrong && !deep && !dark && !crawl && !(lights && (mood.broken || mood.flicker))) return null;
   const out = cloneLevel(level);
@@ -152,7 +154,7 @@ export function moodLevel(level, moodId, rand, { home = false } = {}) {
   const keep = walked && linkCells(walked.levels, walked.wells);
   [out, ...(out.storeys ?? [])].forEach((floor, k) => {
     floor.objects = [...(floor.objects ?? [])];
-    if (lights) decayLights(floor, mood.broken, mood.flicker, rand, mood.patches);
+    if (lights) decayLights(floor, mood.broken * broken, mood.flicker, rand, mood.patches);
     // Noen bassenger blir dype (2,4–3 m) – man ser ikke bunnen.
     if (deep && !k) for (const cells of basins(out)) if (rand() < deep) fillZone(out, 'depth', cells, 2.4 + Math.round(rand() * 6) / 10);
     if (wrong) makeWrong(floor, wrong, rand, keep?.[k]);
@@ -162,6 +164,8 @@ export function moodLevel(level, moodId, rand, { home = false } = {}) {
     const start = k ? storeyEntry(walked.levels, walked.wells, k) : out.spawn; // aldri mørkt der man kommer inn
     if (dark && rand() < (themed?.chance ?? dark.chance)) darkZones(floor, rand, dark.zones, start, themed?.share);
     if (crawl && !k) addCrawlways(floor, rand, crawl, keep?.[0]); // bare nederst: sjakter fra etasjen under går opp i de andre
+    // Det som henger på en vegg eller i taket og ikke lenger får plass (feilene kan senke taket), tas ned.
+    if (wrong || crawl) floor.objects = floor.objects.filter((o) => !OBJECTS[o.id]?.mount || objectFits(floor, o));
   });
   return out;
 }

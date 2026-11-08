@@ -3,6 +3,7 @@
 import { MonsterAI, heardFrom } from '../world/monster-ai.js';
 import { Monster3D } from './monster.js';
 import { getMood } from '../gen/moods.js';
+import { headAt } from '../core/heights.js';
 import { heartbeat, breath, caught, roarAt, warmScary } from '../audio/scary.js';
 
 const ROAR_AGAIN = 20; // s: tidligst neste brøl
@@ -20,6 +21,8 @@ export class Scary {
     this.roarIn = null;
     this.roarAgain = 0;
     this.calm = 0; // s det holder seg borte i det neste rommet (etter at man våkner, view3d/nightmare.js)
+    this.shy = false; // Noclip: bare et sjeldent glimt langt unna (MonsterAI.beShy); settes av view3d/explore.js
+    this.shyClock = null; // s til neste glimt, tatt med fra område til område
   }
 
   /** Av: monsteret forsvinner. */
@@ -33,6 +36,7 @@ export class Scary {
    * lastes og tegnes usynlig én gang mens skjermen er svart (Monster3D.warm), ikke midt i gåingen.
    */
   reset(prepare = false) {
+    this._keepClock();
     this.ai = null;
     this.follow = null;
     this.roarIn = null;
@@ -51,7 +55,7 @@ export class Scary {
     this.monster.load(); // Prefetch while hidden; first appearance needs no download pause.
     const v = this.v;
     const w = v.walk.walker;
-    if (!this.ai || this.ai.level !== v.walk.level) this._newFloor(w);
+    if (!this.ai || this.ai.level !== v.walk.level || this.ai.shy !== this.shy) this._newFloor(w);
     if (this.follow && (this.follow.t -= dt) <= 0) {
       // Det kommer etter: dukker opp på reposet der man gikk inn, og jakter videre.
       this.ai._place([Math.floor(this.follow.x), Math.floor(this.follow.z)]);
@@ -63,6 +67,7 @@ export class Scary {
     const player = { x: w.x, z: w.z, y: w.floorY, yaw: w.yaw };
     const event = this.ai.update(dt, player, dark);
     this.monster.base = v.walk.base;
+    if (this.ai.visible) this.monster.room = headAt(this.ai.level, this.ai.x, this.ai.z, this.ai.y) - this.ai.y;
     this.monster.update(dt, this.ai, player, power);
     // Alt det første gangen koster, gjøres på forhånd: tegningen (GPU) og lydene (i små biter).
     if (!this.ai.visible) this.monster.warm(v.renderer, v.camera, v.scene);
@@ -99,11 +104,19 @@ export class Scary {
     const v = this.v;
     const climbed = this.ai && this.floor !== v.storeys.current;
     const hunting = this.ai?.state === 'hunt';
+    this._keepClock();
     this.ai = new MonsterAI(v.walk.level);
     this.ai.away = this.calm;
     this.calm = 0;
+    if (this.shy) this.ai.beShy(this.shyClock);
     this.floor = v.storeys.current;
     this.follow = climbed && hunting ? { t: FOLLOW, x: w.x, z: w.z } : null;
+  }
+
+  /** Sky: hvor lenge det er til neste glimt, så et nytt område ikke starter klokka på nytt. Utenfor Noclip glemmes den. */
+  _keepClock() {
+    if (!this.shy) this.shyClock = null;
+    else if (this.ai?.shy) this.shyClock = this.ai.visible ? null : this.ai.lurkIn;
   }
 
   /** Nightmare: et brøl like etter at jakten begynner, fra der monsteret er – en advarsel om å løpe. */

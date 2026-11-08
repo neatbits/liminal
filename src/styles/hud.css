@@ -81,8 +81,32 @@
   top: 50%;
 }
 
+/* Hintene første gang i Noclip: store, under midten, og de bryter linjen i stedet for å kuttes. */
+.hud-message.big {
+  top: 60%;
+  padding: 14px 26px;
+  border-radius: 14px;
+  font-size: clamp(18px, 2.4vw, 26px);
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+  max-width: min(760px, calc(100% - 40px));
+  background: rgba(20, 19, 16, 0.78);
+}
+
 .hud-loading {
   top: 12px;
+}
+
+/* Over svart skjerm mens butikken lastes (view3d/noclip.js): midt på, i VHS-skrift. */
+.hud-loading.center {
+  top: 50%;
+  z-index: 3;
+  background: none;
+  font: 26px/1 'VT323', var(--mono);
+  letter-spacing: 0.06em;
+  color: rgba(242, 239, 230, 0.85);
 }
 
 .hud-vhs {
@@ -233,5 +257,6 @@
     width: 128px;
     height: 128px;
     pointer-events: auto; /* et trykk gjør det stort */
+    touch-action: none; /* på det store kartet drar og zoomer fingrene kartet (view3d/minimap.js) */
   }
 }

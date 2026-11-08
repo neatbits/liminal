@@ -53,7 +53,7 @@ describe('salen med bakke ned i Level 0', () => {
   it('ikke i Noclip: gangene der går på gulvhøyde 0 og måtte gravd seg gjennom salen', async () => {
     const { zoneLevel } = await import('../src/gen/zones.js');
     const { mulberry32 } = await import('../src/core/rng.js');
-    for (let seed = 1; seed <= 40; seed++) expect(zoneLevel(1, null, mulberry32(seed)).layout, `seed ${seed}`).not.toBe('slope');
+    for (let seed = 1; seed <= 40; seed++) expect(zoneLevel(1, mulberry32(seed)).layout, `seed ${seed}`).not.toBe('slope');
   }, 120000);
 
   it('døren ut står i bunnen', () => {

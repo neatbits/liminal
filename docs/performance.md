@@ -197,7 +197,9 @@ bare 19–32 av dem:
 ## Måling 3. november 2026: lyskart (Lighting detail: Detailed)
 
 Lyskartene (`world/lightmap.js`, `world/lightmapper.js`) regnes ut etter at verdenen er bygget, i det felles
-tidsbudsjettet (6 ms per bilde, `world/frame-budget.js`), og byttes inn når de er ferdige. Målt på ekte GPU
+tidsbudsjettet (6 ms per bilde, `world/frame-budget.js`), og byttes inn når de er ferdige. De venter bak bakingen av
+gjenstandene (`{ wait: true }`): et Noclip-område vises først når gjenstandene er bakt, så de må ikke stå bak et lyskart
+(7. november: neste område klart etter 1–4 s i stedet for 4 s til over 9 s med Detailed). Målt på ekte GPU
 (Intel, ANGLE D3D11) med `generateLevel`, frø 3, tid fra bygget til byttet og det lengste bildet etter de fem første:
 
 | Nivå | Firkanter | Atlas (teksler) | Utregning | Lengste bilde, Standard → Detailed |

@@ -8,6 +8,9 @@ export const LOOKS = {
     { label: 'Pale', wall: 'wallpaperYellowPale', floor: 'carpetDampPale' },
     { label: 'Mustard', wall: 'wallpaperYellowMustard', floor: 'carpetDampMustard' },
     { label: 'Dingy', wall: 'wallpaperYellowDingy', floor: 'carpetDampDingy' },
+    { label: 'Olive', wall: 'wallpaperYellowOlive', floor: 'carpetDampOlive' },
+    { label: 'Amber', wall: 'wallpaperYellowAmber', floor: 'carpetDampAmber' },
+    { label: 'Lemon', wall: 'wallpaperYellowLemon', floor: 'carpetDampLemon' },
   ],
   hotel: [
     { label: 'Burgundy' },
@@ -22,6 +25,9 @@ export const LOOKS = {
     { label: 'Green', wall: 'officeWallGreen', floor: 'officeCarpetGreen' },
     { label: 'Beige', wall: 'officeWallBeige', floor: 'officeCarpetBrown' },
     { label: 'Dark', wall: 'officeWallDark', floor: 'officeCarpetCharcoal' },
+    { label: 'Retro', wall: 'officeWallRetro', floor: 'officeCarpetRust' },
+    // Under ombygging: himlingen og teppet er revet ut, bare betong igjen.
+    { label: 'Bare concrete', wall: 'concreteWall', floor: 'concreteFloor', ceiling: 'concreteWall' },
   ],
   pool: [
     { label: 'White' },
@@ -31,6 +37,9 @@ export const LOOKS = {
     { label: 'Black', wall: 'poolTilesBlack', floor: 'poolTilesBlack', ceiling: 'poolTilesBlack', basin: 'poolTilesBlack' },
     // Cyan over og under, et rosa bånd imellom (0,75–1,125 m over gulvet): båndet ligger i den nedre delen av veggen (split).
     { label: 'Pink & cyan', wall: 'poolTilesCyan', wall2: 'poolTilesCyanPink', split: 1.25, floor: 'poolTilesCyan', ceiling: 'poolTiles', basin: 'poolTilesBlue' },
+    { label: 'Navy', wall: 'poolTilesNavy', floor: 'poolTilesNavy', ceiling: 'poolTilesNavy', basin: 'poolTilesNavy' },
+    { label: 'Terracotta', wall: 'poolTilesTerracotta', floor: 'poolTilesTerracotta', ceiling: 'poolTilesSand', basin: 'poolTilesSeafoam' },
+    { label: 'Mint', wall: 'poolTilesMint', floor: 'poolTilesMint', ceiling: 'poolTiles', basin: 'poolTilesBlue' },
   ],
   school: [
     { label: 'Green' },

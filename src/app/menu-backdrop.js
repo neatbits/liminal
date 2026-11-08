@@ -3,7 +3,7 @@
 import { MenuScene } from '../view3d/menu-scene.js';
 
 const LEAVE = 250; // ms: bytte mellom sider skal ikke bygge scenen på nytt
-const TURN = { main: 0, play: 0.1, create: -0.14 };
+const TURN = { main: 0, more: 0.1, create: -0.14 };
 
 export function bindMenuBackdrop(app) {
   const root = document.getElementById('modal-root');

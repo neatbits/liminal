@@ -2,6 +2,7 @@
 import { h } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { MOODS } from '../gen/moods.js';
+import { setChosenMood } from '../core/storage.js';
 
 export class UnavailableViewer {
   constructor(container, options, error) {
@@ -32,7 +33,7 @@ export class UnavailableViewer {
 
   setMood(id) {
     if (!MOODS[id]) return;
-    this.settings.mood = id;
+    setChosenMood(this.settings, id);
     this.options.onMoodChange?.(this.settings.mood);
     this.options.onSettingsChange?.(this.settings);
   }

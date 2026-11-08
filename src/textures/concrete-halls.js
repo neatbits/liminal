@@ -1,4 +1,4 @@
-// Rosa betong til betongsalene (et sjeldent nivå i den uendelige utforskingen, gen/babbdi.js):
+// Rosa betong til betongsalene (et sjeldent nivå i den uendelige utforskingen, gen/concrete-halls.js):
 // støvete, rosa-beige forskalingsbetong med bordstruktur, skjøter og stagjernshull, og et glatt,
 // litt flekkete gulv. Samme oppskrift som parkeringskjellerens betong (concrete.js).
 import { fbm, periodicNoise, smoothstep } from './noise.js';

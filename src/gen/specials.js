@@ -3,11 +3,8 @@
 // dem, så omtrent hvert annet nivå har ett. Rommene er områder mellom vegger og dører (eller et ledig felt midt i en stor
 // flate); det som stod der, fjernes først. Blir noe stengt inne eller står noe i veien, angres endringen. Ren logikk.
 import { TILE } from '../core/level.js';
-import { snapshot, applySnapshot } from '../core/history.js';
-import { objectFits, MAX_OBJECTS } from '../core/objects.js';
-import { footprintCells } from '../core/object-pose.js';
-import { reachableCells } from './tapes.js';
 import { SPECIALS } from './special-rooms.js';
+import { tryChange } from './safe-change.js';
 
 export const SPECIAL_CHANCE = 0.8; // så ofte et nivå prøver å få et spesialrom (det får ett når noe passer)
 const BIG = 2500; // ruter: store nivåer kan få ett til
@@ -59,11 +56,11 @@ export function findRooms(level) {
   return out;
 }
 
-/** Et ledig rektangel av gulv midt i et stort område (der det ikke er rom å ta): opptil `tries` forsøk. */
-function openPatch(level, rand, region, tries = 40) {
+/** Et ledig rektangel av gulv midt i et stort område (der det ikke er rom å ta): opptil `tries` forsøk. side: [min, maks]. */
+export function openPatch(level, rand, region, tries = 40, [lo, hi] = [5, 10]) {
   const inside = new Set(region.cells);
   for (let t = 0; t < tries; t++) {
-    const [pw, ph] = [5 + Math.floor(rand() * 6), 5 + Math.floor(rand() * 6)];
+    const [pw, ph] = [lo + Math.floor(rand() * (hi - lo + 1)), lo + Math.floor(rand() * (hi - lo + 1))];
     const x = region.x0 + Math.floor(rand() * Math.max(1, region.x1 - region.x0 - pw));
     const z = region.z0 + Math.floor(rand() * Math.max(1, region.z1 - region.z0 - ph));
     const cells = [];
@@ -87,8 +84,6 @@ function candidates(level, rand) {
   return out;
 }
 
-const reachCount = (level) => reachableCells(level, level.spawn.x, level.spawn.z);
-
 /** Prøver ett spesialrom (only: bare denne typen). Returnerer id-en, eller null. */
 function tryOne(level, rand, used, only = null) {
   const rooms = shuffled(rand, candidates(level, rand));
@@ -96,24 +91,11 @@ function tryOne(level, rand, used, only = null) {
   for (const s of kinds) {
     const room = rooms.find((r) => s.fits(level, r));
     if (!room) continue;
-    const snap = snapshot(level);
-    const before = reachCount(level);
-    const inside = new Set(room.cells);
-    // Det som stod i rommet, fjernes (også gjenstander som stikker inn i det) – og det som stod oppå dem (samme rute).
-    const gone = level.objects.filter((o) => [...footprintCells({ ...level, objects: [o] })].some((i) => inside.has(i)));
-    const anchors = new Set(gone.map((o) => o.z * level.w + o.x));
-    level.objects = level.objects.filter((o) => !gone.includes(o) && !anchors.has(o.z * level.w + o.x));
-    const done = s.apply(level, rand, room) !== false;
-    const after = done && reachCount(level);
-    const lost = done && [...before.keys()].some((i) => before[i] && !after[i] && !inside.has(i));
-    // Bare det som kom til: stolhaugene i Level 0 ligger oppå hverandre med vilje og ville aldri bestått.
-    const added = done ? level.objects.filter((o) => !snap.objects.includes(o)) : [];
-    const fits = done && level.objects.length <= MAX_OBJECTS && added.every((o) => objectFits(level, o));
-    if (done && !lost && fits) {
+    // Det som stod i rommet, fjernes først; blir noe stengt inne eller står noe i veien, angres det (gen/safe-change.js).
+    if (tryChange(level, rand, room, s.apply)) {
       (level.specialRooms ??= []).push({ id: s.id, x0: room.x0, z0: room.z0, x1: room.x1, z1: room.z1 }); // til sjekker; lagres ikke
       return s.id;
     }
-    applySnapshot(level, snap);
   }
   return null;
 }
@@ -121,10 +103,20 @@ function tryOne(level, rand, used, only = null) {
 /** Ett bestemt spesialrom i et rom som passer (tester). Returnerer id-en, eller null. */
 export const applySpecial = (level, rand, id) => tryOne(level, rand, new Set(), id);
 
-/** Legger inn spesialrom i et generert nivå (gen/index.js, bare med vary). Returnerer id-ene. */
-export function addSpecials(level, rand) {
+/**
+ * Legger inn spesialrom i et generert nivå (gen/index.js, bare med vary). Returnerer id-ene. only: undefined = trukket som vanlig,
+ * null = ingen, en liste med id-er = det første av dem som får plass (de faste nivåene i Noclip, gen/noclip-levels.js).
+ */
+export function addSpecials(level, rand, only) {
   const used = new Set();
-  if (NO_SPECIALS.includes(level.theme)) return [];
+  if (NO_SPECIALS.includes(level.theme) || only === null) return [];
+  if (only) {
+    for (const want of [only].flat()) {
+      const id = tryOne(level, rand, used, want);
+      if (id) return (level.specials = [id]);
+    }
+    return [];
+  }
   if (rand() < SPECIAL_CHANCE) { const id = tryOne(level, rand, used); if (id) used.add(id); }
   if (level.w * level.h >= BIG && rand() < SECOND) { const id = tryOne(level, rand, used); if (id) used.add(id); }
   if (used.size) level.specials = [...used]; // til tester og sjekker; lagres ikke

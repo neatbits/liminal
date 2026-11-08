@@ -24,6 +24,9 @@ import { skyOf } from '../core/windows.js';
 import { worldMaterials } from './world-materials.js';
 import { buildWaterData } from './water/geometry.js';
 import { createWater } from './water/water.js';
+import { createSkyDome } from './sky-dome.js';
+
+const OUTDOOR_VIEW = ['roof', 'gable', 'groundFar']; // bare i gåmodus (setOutdoorView)
 
 const DEFAULT_RAILING = { rail: '#8c8a84', bars: '#8c8a84' };
 // Flislagte rom: flisgulv, og fliser på veggene opp til `height` med en list øverst.
@@ -122,6 +125,12 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   if (shafts.mesh) group.add(shafts.mesh);
   floorReflection?.attach(group);
   const lightmap = createLightmapper(group, field); // lyskart for de store flatene, når valgt (world/lightmapper.js)
+  const skyDome = createSkyDome(level, theme); // landskapet: himmelen (world/sky-dome.js), ellers null
+  if (skyDome) group.add(skyDome.mesh);
+  const outdoorParts = group.children.filter((o) => OUTDOOR_VIEW.includes(o.name));
+  // Bakken utenfor kartet klippes ikke i Noclip (world/clip.js): den skal gå forbi skjøtene, ut til horisonten.
+  const outerGround = group.children.filter((o) => o.name === 'groundFar');
+  for (const o of outerGround) o.traverse((m) => (m.userData.noClip = true));
 
   let lastTime = null;
   let boost = 1;
@@ -178,6 +187,18 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       tint = rgb;
       shared.uTint.value.set(rgb[0], rgb[1], rgb[2]);
     },
+    /**
+     * Landskapet i gåmodus: himmelen, bakken utenfor kartet og takene på husene. Oversikten viser husene uten tak, så man ser
+     * inn i dem mens man tegner (view3d/look.js).
+     */
+    setOutdoorView(walking) {
+      skyDome?.setVisible(walking);
+      for (const o of outdoorParts) o.visible = walking;
+    },
+    /** Noclip (view3d/zones.js): bakken utenfor kartet bare i området man er i – den går under naboene. */
+    setOuterGround(on) {
+      for (const o of outerGround) o.visible = on;
+    },
     /** Verdenens egen slitasje (Noclip-områdene, gen/noclip.js noclipGrime), i tillegg til stemningens. */
     setGrime(v) {
       shared.uGrimeZone.value = v;
@@ -201,6 +222,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       panels.dispose();
       shafts.dispose();
       lightmap.dispose();
+      skyDome?.dispose();
     },
   };
 }

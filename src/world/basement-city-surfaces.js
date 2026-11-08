@@ -1,4 +1,4 @@
-// Original weathered concrete for the hidden, Babbdi-like city: dusty pink-beige blocks with few,
+// Original weathered concrete for the hidden concrete city: dusty pink-beige blocks with few,
 // small windows, and round towers ringed by deep window bands under pale parapets.
 export const CITY_SURFACES = /* glsl */ `
 vec3 cityConcrete(vec2 uv, vec3 normal, float id, float row) {

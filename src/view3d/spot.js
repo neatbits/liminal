@@ -84,6 +84,7 @@ export class SpotRun {
     const spot = recordSpot(runs.spot, { streak: SPOT.GOAL, time });
     const saved = saveRuns({ ...runs, spot });
     this.stop();
+    this.ex.stats.skip(); // egen resultatside (onRun), ingen oppsummering
     const v = this.ex.v;
     v.exitWalk(false);
     v.options.onRun?.({ mode: 'spot', won: true, time, turns, saved, ...spot });

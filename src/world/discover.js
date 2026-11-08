@@ -28,6 +28,39 @@ export function reveal(level, seen, x, z, heights = null, radius = SIGHT) {
   return fresh;
 }
 
+/**
+ * Det man har sett, som kort tekst til lagringen (turen i Noclip, gen/noclip.js): lengden på hver rekke av like ruter, vekselvis
+ * usett og sett (først usett), i base 36 skilt med punktum. Null når ingenting er sett.
+ */
+export function packSeen(seen) {
+  if (!seen?.some((s) => s)) return null;
+  const runs = [];
+  let value = 0;
+  let n = 0;
+  for (const s of seen) {
+    if ((s ? 1 : 0) === value) n++;
+    else (runs.push(n), (value ^= 1), (n = 1));
+  }
+  runs.push(n);
+  return runs.map((r) => r.toString(36)).join('.');
+}
+
+/** Tilbake fra packSeen til size ruter; null når teksten ikke passer (et annet nivå, ødelagt). */
+export function unpackSeen(text, size) {
+  if (typeof text !== 'string' || !/^[0-9a-z]+(\.[0-9a-z]+)*$/.test(text)) return null;
+  const seen = new Uint8Array(size);
+  let at = 0;
+  let value = 0;
+  for (const part of text.split('.')) {
+    const n = parseInt(part, 36);
+    if (at + n > size) return null;
+    if (value) seen.fill(1, at, at + n);
+    at += n;
+    value ^= 1;
+  }
+  return at === size ? seen : null;
+}
+
 /** Skal ruten tegnes som vegg på kartet? En vegg ved siden av noe man har sett. */
 export function seenWall(level, seen, x, z) {
   if (getTile(level, x, z) !== TILE.WALL) return false;

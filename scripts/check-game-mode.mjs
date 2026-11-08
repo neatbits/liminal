@@ -16,8 +16,9 @@ export async function checkGameMode(browser, origin) {
   await call('Page.navigate', { url: `${origin}/` });
   await waitFor(() => evaluate('document.readyState === "complete"').catch(() => false), 'landing');
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('#play .l-mode')].map((a) => [a.getAttribute('href'), a.querySelector('h3').firstChild.textContent.trim()])`),
-    [['app/#play', 'Tape hunt'], ['app/#lights', 'Lights out'], ['app/#daily', 'Daily level']], 'landing has the three game modes');
-  assert.equal(await evaluate(`document.querySelector('.l-hero a[href="#play"]')?.textContent.includes('Play')`), true, 'the hero leads to them');
+    [['app/#noclip', 'Noclip'], ['app/#daily', 'Daily level'], ['app/#play', 'Tape hunt'], ['app/#lights', 'Lights out'], ['app/#descent', 'The Descent'], ['app/#spot', 'Spot the wrong']],
+    'landing: Noclip first, then Daily level and the other modes');
+  assert.equal(await evaluate(`document.querySelector('.l-hero .l-cta a')?.getAttribute('href')`), 'app/#noclip', 'Play in the hero goes straight to Noclip');
 
   await open('#play', 'Boolean(window.liminal?.viewer.world) && Boolean(document.querySelector(\'.modal[aria-label="Game mode"]\'))');
   const dialog = await evaluate(`(() => {

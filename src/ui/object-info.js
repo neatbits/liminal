@@ -8,9 +8,11 @@ export const OBJECT_GROUPS = [
   ['Hotel', ['double_bed', 'nightstand', 'toilet', 'sink', 'mirror', 'washer']],
   ['Hospital', ['hospitalbed', 'waitingchairs', 'medicalscreen', 'medicalcabinet', 'medicaltrolley', 'ortable', 'surgicallamp', 'morguewall', 'gurney']],
   ['Parking', ['coveredcar', 'sedan', 'smallcar']],
+  ['Outdoors', ['picketfence', 'picketfence3', 'housewindow']], // landskapet (gen/meadow.js)
   ['Airport', ['fids', 'checkin', 'carousel', 'stanchion', 'luggagecart']],
   ['Basement', ['boiler', 'bunkbed']],
-  ['Markings', ['noclipmark', 'floorvent', 'darkwindow', 'letter']],
+  ['Markings', ['noclipmark', 'floorvent', 'darkwindow', 'letter', 'chalk', 'chalklow', 'chalkfloor']],
+  ['From the letters', ['peachtin', 'blanket', 'bellstand', 'walldrawer', 'drawing', 'receipt', 'letterrows', 'tallone']], // Noclip (gen/story.js)
   ['People', ['cashier']],
   ['Electronics', ['tv', 'pc', 'retropcdesktop', 'retropctower', 'retropccompact', 'retropcterminal', 'laptop', 'console', 'gamepad', 'boombox', 'hifi', 'walkman', 'vhsplayer', 'cassette', 'arcade2', 'register', 'soda', 'clock', 'fan']],
   ['Pool & water', ['divingboard', 'flamingo', 'donut', 'duck']],
@@ -22,6 +24,8 @@ export const OBJECT_GROUPS = [
 export const OBJECT_ICONS = {
   halfwall: '▰', glasswall: '🪟', copier: '🖨️', archiveshelf: '🗄️', elevator: '🛗',
   bookshelf: '📚', hoop: '🏀', ortable: '🏥', surgicallamp: '💡', morguewall: '🗄️', gurney: '🛏️', coveredcar: '🚗', boiler: '🔥', bunkbed: '🛏️',
+  chalk: '🖍️', chalklow: '🖍️', chalkfloor: '🖍️', peachtin: '🥫', blanket: '🧣', bellstand: '🛎️', walldrawer: '🗄️', drawing: '🖼️',
+  receipt: '🧾', letterrows: '✉️', tallone: '👤',
   double_bed: '🛏️', nightstand: '🗄️', toilet: '🚽', sink: '🚰', mirror: '🪞', noclipmark: '⬚', letter: '✉️', floorvent: '▦', darkwindow: '⬛', cashier: '🧍', washer: '🧺',
   sedan: '🚘', smallcar: '🚙', classicsofa: '🛋️', classicarmchair: '🛋️', classictable: '🪵',
   table: '🗄️', fids: '🛫', checkin: '🛄', carousel: '🧳', stanchion: '🚧', luggagecart: '🛒',
@@ -30,6 +34,7 @@ export const OBJECT_ICONS = {
   mallbench: '🪑', pottedpalm: '🌴', pottedplant: '🪴', pottedtree: '🌳', yucca: '🪴', palmplant: '🌿', slimplant: '🌱', leafyplant: '🌿', pothos: '🪴',
   armchair: '🛋️', moderndesk: '🗄️', mug: '☕', desklamp: '💡', schoolcabinet: '🗃️', whiteboard: '📋', wallboard: '📋',
   hospitalbed: '🛏️', waitingchairs: '💺', medicalscreen: '🏥', medicalcabinet: '🗄️', medicaltrolley: '🏥',
+  picketfence: '🏡', picketfence3: '🏡', housewindow: '🪟',
   playball: '🔴',
   sofa: '🛋️', desk: '🗄️', desk2: '🗄️', officechair: '💺', dinerchair: '🪑', dinerset: '🍽️', plasticchair: '🪑', woodenchair: '🪑',
   deckchair: '🏖️', tvbench: '📺', cafe: '☕', tv: '📺', pc: '🖥️', laptop: '💻', console: '🎮', gamepad: '🕹️',

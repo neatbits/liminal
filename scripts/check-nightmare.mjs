@@ -31,7 +31,8 @@ export async function checkNightmare(browser, origin) {
     ex.update(0.016);
     const warm = { warmed: m.warmed, pending: m._warming, colorWrite: m.material.colorWrite };
     const level = v.walk.level, spawn = { ...level.spawn }, total = ex.total;
-    const tape = ex.tapes.items[0], base = ex.hunt.progress.tapes; // fremgangen fra sjekkene før
+    // En kassett i etasjen man står i: skikkelsen jakter der (ellers står man plutselig 4 m over den).
+    const tape = ex.tapes.items.find((t) => t.storey === v.storeys.current) ?? ex.tapes.items[0], base = ex.hunt.progress.tapes; // fremgangen fra sjekkene før
     Object.assign(w, { x: tape.x, z: tape.z, floorY: tape.y });
     ex.update(0.016);
     const picked = { found: ex.found, saved: JSON.parse(localStorage.getItem('liminal.progress.v1')).tapes - base };
@@ -44,9 +45,11 @@ export async function checkNightmare(browser, origin) {
     for (let i = 0; i < 4; i++) ex.update(0.5);
     const roar = { roared: ex.scary.roarAgain > 15, pending: ex.scary.roarIn !== null, sound: v.walk.sound };
     // … og så står det rett ved siden av.
-    Object.assign(ai, { state: 'hunt', x: w.x + 0.2, z: w.z });
+    Object.assign(ai, { state: 'hunt', x: w.x + 0.2, z: w.z, y: w.floorY }); // samme høyde (ellers av og til i et basseng under)
     ex.update(0.016);
     const busy = ex.busy;
+    const near = { same: ex.scary.ai === ai, state: ai.state, ai: [ai.x, ai.y, ai.z].map((n) => +n.toFixed(2)), me: [w.x, w.floorY, w.z].map((n) => +n.toFixed(2)),
+      storey: v.storeys.current, shy: ex.scary.shy };
     await new Promise((r) => setTimeout(r, 1600));
     const progress = JSON.parse(localStorage.getItem('liminal.progress.v1'));
     const after = { depth: ex.depth, same: v.walk.level === level, found: ex.found, total: ex.total, left: ex.tapes.left,
@@ -54,14 +57,14 @@ export async function checkNightmare(browser, origin) {
       title: document.querySelector('.hud-title')?.textContent ?? '', saved: progress.tapes - base };
     v.exitWalk(false);
     v.updateSettings({ mood: 'normal' });
-    return { total, warm, picked, hunting, roar, busy, after };
+    return { total, warm, picked, hunting, roar, busy, near, after };
   })()`);
   assert.ok(result.total >= 1, `level 1 has tapes: ${JSON.stringify(result)}`);
   assert.deepEqual(result.warm, { warmed: true, pending: false, colorWrite: true }, 'the figure was prepared during the transition');
   assert.deepEqual(result.picked, { found: 1, saved: 1 });
   assert.deepEqual(result.hunting, { state: 'hunt', pending: true }, 'the hunt begins with a roar on the way');
   assert.deepEqual(result.roar, { roared: true, pending: false, sound: true }, 'the roar plays shortly after');
-  assert.equal(result.busy, true, 'being caught starts the wake-up');
+  assert.equal(result.busy, true, `being caught starts the wake-up: ${JSON.stringify(result.near)}`);
   const a = result.after;
   assert.equal(a.depth, 1, 'no noclip to the next level');
   assert.equal(a.same, true);

@@ -118,9 +118,10 @@ export function loadDraft() {
 export const DEFAULT_SETTINGS = Object.freeze({
   vhs: false,
   mood: 'liminal', // stemningen i gåmodus (gen/moods.js): normal … nightmare
+  noclipMood: 'uncanny', // den verste stemningen i Noclip, valgt før turen (gen/noclip.js NOCLIP_MOOD_CHOICES)
   light: 'room', // lysfargen i visningen (core/tints.js): 'room' = rommets, ellers overstyrt
   levelSize: 'medium', // størrelsen på de uendelige nivåene (gen/sizes.js): small … huge
-  grain: true,
+  grain: 'normal', // filmkornet i gåmodus: off, light, normal eller strong (core/graphics.js; eldre: true/false)
   sound: true,
   music: false, // musikken (audio/music.js)
   volume: 0.8,
@@ -150,6 +151,7 @@ export function loadSettings() {
   const s = readJSON(SETTINGS_KEY, {});
   const out = { ...DEFAULT_SETTINGS, ...(s && typeof s === 'object' ? s : {}) };
   out.waterWaves = waveStrength(out.waterWaves);
+  if (typeof out.grain === 'boolean') out.grain = out.grain ? 'normal' : 'off'; // fra før kornet hadde flere nivåer
   // Fra før stemningsskalaen: Scary mode → Nightmare, Scary · mild → Uncanny.
   if (s?.mood === undefined && s?.scary) out.mood = s.scaryMild ? 'uncanny' : 'nightmare';
   delete out.scary;
@@ -157,8 +159,27 @@ export function loadSettings() {
   return out;
 }
 
+const CHOSEN = Symbol('chosen mood'); // spillerens eget valg mens en spillmodus har sin egen stemning (lagres ikke selv)
+
+/**
+ * En spillmodus' stemning (view3d/mood.js quietMood): gjelder mens man spiller, men det er spillerens eget valg som lagres.
+ * Settes valget tilbake, er det spillerens igjen. Før ble Noclip-stemningen (Uncanny fra nivå 21) lagret når man endret en
+ * annen innstilling underveis.
+ */
+export function setQuietMood(settings, id) {
+  if (!(CHOSEN in settings)) settings[CHOSEN] = settings.mood;
+  settings.mood = id;
+  if (id === settings[CHOSEN]) delete settings[CHOSEN];
+}
+
+/** Spilleren velger stemning selv (view3d/mood.js setMood): det valget lagres. */
+export function setChosenMood(settings, id) {
+  delete settings[CHOSEN];
+  settings.mood = id;
+}
+
 export function saveSettings(settings) {
-  return writeJSON(SETTINGS_KEY, settings);
+  return writeJSON(SETTINGS_KEY, CHOSEN in settings ? { ...settings, mood: settings[CHOSEN] } : settings);
 }
 
 /** Fremgangen i den uendelige utforskingen: dypeste nivå og kassetter funnet i alt. */

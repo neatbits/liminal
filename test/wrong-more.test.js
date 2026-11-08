@@ -10,9 +10,21 @@ import { objectFits } from '../src/core/objects.js';
 
 const NEW = Object.keys(MORE_CHANGES);
 // Rom der hver av endringene har noe å virke på: møbler, vinduer, søyler, fliser, dører og lys.
+// Variantene (gen/variants.js) gjør rommene ulike fra frø til frø, så det er to av hotellet og sykehuset (bad med fliser).
 const ROOMS = [
   ['office', 1], ['hotel', 3], ['backrooms', 5], ['garage', 2], ['basement', 4], ['ward', 6], ['school', 7], ['mall', 8],
+  ['hotel', 13], ['ward', 16],
 ].map(([theme, seed]) => () => generateLevel({ theme, w: 40, h: 32, seed }));
+
+/** Den første av rommene (frø fra og med `seed`) der endringen virker. */
+function firstWorking(theme, seed, name, k) {
+  for (let s = seed; s < seed + 12; s++) {
+    const level = generateLevel({ theme, w: 40, h: 32, seed: s });
+    const done = applyChange(level, name, mulberry32(k));
+    if (done) return { level, done };
+  }
+  throw new Error(`${name} never worked in ${theme}`);
+}
 
 /** Rutene man når fra start, som en mengde. */
 const reach = (l) => {
@@ -44,12 +56,10 @@ describe('ten more ways to make it wrong', () => {
   }, 60000);
 
   it('the changes are small: a raised floor is a step, not a wall, and an extra light sits next to another', () => {
-    const level = generateLevel({ theme: 'office', w: 40, h: 32, seed: 1 });
-    const done = applyChange(level, 'floorRaised', mulberry32(2));
+    const { level, done } = firstWorking('office', 1, 'floorRaised', 2);
     for (const [x, z] of done.cells) expect(floorAt(level, x, z)).toBeGreaterThan(0.05);
     for (const [x, z] of done.cells) expect(floorAt(level, x, z)).toBeLessThanOrEqual(0.15);
-    const lit = generateLevel({ theme: 'backrooms', w: 40, h: 32, seed: 5 });
-    const pair = applyChange(lit, 'lightPair', mulberry32(3));
+    const { level: lit, done: pair } = firstWorking('backrooms', 5, 'lightPair', 3);
     expect(pair.cells).toHaveLength(2);
     for (const [x, z] of pair.cells) expect(lit.lights[z * lit.w + x]).toBe(LIGHT.ON);
   });

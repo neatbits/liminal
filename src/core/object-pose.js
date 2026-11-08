@@ -7,6 +7,7 @@ import { floorAt, ceilingAt } from './heights.js';
 import { OBJECTS } from './object-catalog.js';
 import { playBallOffset, pitBallSupport } from './play-balls.js';
 import { tipFrame } from './object-tip.js';
+import { onTerrain, terrainAt } from './terrain.js';
 
 const WALL_GAP = 0.03; // avstand fra veggen bak
 const FLOAT_DEPTH = 0.06; // hvor dypt en flytende gjenstand ligger i vannet
@@ -34,14 +35,18 @@ function basePose(level, o) {
   let z = o.z + 0.5;
   // Gjenstander i en haug (tip/lift/off) ligger der haugen la dem, ikke inntil veggen.
   const placed = o.tip || o.lift || o.off;
-  if (!placed && !OBJECTS[o.id].structural && !OBJECTS[o.id].loose?.radius && getTile(level, o.x - fx, o.z - fz) === TILE.WALL) {
+  const def = OBJECTS[o.id];
+  if (def.edge) {
+    // Gjerder (edge): står på kanten bak ruten, som en vegg mellom rutene – aldri skjøvet mot en vegg.
+    x -= fx * 0.5;
+    z -= fz * 0.5;
+  } else if (!placed && !def.structural && !def.loose?.radius && getTile(level, o.x - fx, o.z - fz) === TILE.WALL) {
     // Negativ: dypere enn ruten, skyves fram fra veggen. Veggklokker henger helt inntil; gap
     // trekker gjenstanden ut fra veggen (TV-benken, så et dypt TV står med forkanten i flukt).
     const back = 0.5 - d / 2 - (OBJECTS[o.id].mount === 'wall' ? 0.005 : WALL_GAP + (OBJECTS[o.id].gap ?? 0));
     x -= fx * back;
     z -= fz * back;
   }
-  const def = OBJECTS[o.id];
   if (def.loose?.radius) {
     const [dx, dz] = playBallOffset(o); x += dx; z += dz;
   }
@@ -49,7 +54,8 @@ function basePose(level, o) {
   x += fx * (def.shift ?? 0) + (o.off?.[0] ?? 0); // off: flyttet innenfor ruten (haugene)
   z += fz * (def.shift ?? 0) + (o.off?.[1] ?? 0);
   const water = getTile(level, o.x, o.z) === TILE.WATER;
-  const floor = floorAt(level, o.x, o.z);
+  // I landskapet står det som står på bakken, på terrenget der midten er (core/terrain.js); det som henger på en vegg følger ruten.
+  const floor = !def.mount && onTerrain(level, o.x, o.z) ? terrainAt(level, x, z) : floorAt(level, o.x, o.z);
   const y = water ? (def.pit ? pitBallSupport(x, z) : WATER_SURFACE - FLOAT_DEPTH) :
     def.mount === 'ceiling' ? ceilingAt(level, o.x, o.z) - h - 0.01 : floor + (def.lift ?? 0) + (o.lift ?? 0);
   const across = fx === 0; // forsiden mot ±z: bredden ligger langs x
@@ -135,15 +141,25 @@ export function objectPose(level, o) {
   return { ...poser(level)(o) };
 }
 
+/** Rutene én gjenstand dekker. En gjenstand på kanten av ruten (edge, gjerdene) hører til sin egen rad av ruter langs bredden. */
+export function objectCells(level, p, o) {
+  const [x0, z0, x1, z1] = objectBox(p);
+  if (OBJECTS[o.id]?.edge) {
+    const across = FACING[o.rot & 3][0] === 0; // forsiden mot ±z: bredden langs x
+    const [a, b] = across ? [Math.floor(x0 + 0.02), Math.floor(x1 - 0.02)] : [Math.floor(z0 + 0.02), Math.floor(z1 - 0.02)];
+    return Array.from({ length: b - a + 1 }, (_, k) => (across ? o.z * level.w + a + k : (a + k) * level.w + o.x));
+  }
+  const out = [];
+  for (let z = Math.floor(z0); z < Math.ceil(z1); z++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) out.push(z * level.w + x);
+  return out;
+}
+
 /** Rutene gjenstandene dekker (hele fotavtrykket, ikke bare ruten de står i): Set av indekser. */
 export function footprintCells(level) {
   const out = new Set();
   if (!level.objects?.length) return out;
   const pose = poser(level);
-  for (const o of level.objects) {
-    const [x0, z0, x1, z1] = objectBox(pose(o));
-    for (let z = Math.floor(z0); z < Math.ceil(z1); z++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) out.add(z * level.w + x);
-  }
+  for (const o of level.objects) for (const i of objectCells(level, pose(o), o)) out.add(i);
   return out;
 }
 
@@ -152,9 +168,5 @@ export function clearObjects(level, cells) {
   const set = new Set(cells);
   if (!set.size || !level.objects?.length) return;
   const pose = poser(level);
-  level.objects = level.objects.filter((o) => {
-    const [x0, z0, x1, z1] = objectBox(pose(o));
-    for (let z = Math.floor(z0); z < Math.ceil(z1); z++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) if (set.has(z * level.w + x)) return false;
-    return true;
-  });
+  level.objects = level.objects.filter((o) => !objectCells(level, pose(o), o).some((i) => set.has(i)));
 }

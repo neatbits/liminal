@@ -1,12 +1,27 @@
 // Sidene før og etter Spot the wrong og The Descent, i samme stil som de andre spillsidene (ui/game-dialog.js).
 import { h } from './dom.js';
-import { startPage } from './game-dialog.js';
+import { startPage, moodCards } from './game-dialog.js';
 import { formatTime } from '../gen/daily.js';
 import { SPOT } from '../gen/spot.js';
-import { noclipResume } from '../gen/noclip.js';
+import { noclipResume, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../gen/noclip.js';
+import { openModal } from './modal.js';
+import { pickedLetters } from '../gen/letters.js';
+import { lettersDialog } from './letters-dialog.js';
+import { ENDING_TEXT } from '../gen/noclip-ending.js';
+import { ACHIEVEMENTS } from '../core/achievements.js';
+import { achievementsDialog } from './achievements-dialog.js';
+import { loadRuns } from '../core/storage.js';
 
 const page = (title, ...rest) => h('div', { class: 'daily start-body' },
   h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }), h('h1', { class: 'start-title', text: title }), ...rest);
+
+// Stemningene i Noclip er et tak: turen begynner vanlig ved butikken og blir verre innover, men ikke verre enn valget.
+const NOCLIP_HINTS = {
+  normal: 'Lights on all the way in. Just empty rooms, and the letters.',
+  liminal: 'Something is not quite right – but the lights stay on.',
+  abandoned: 'Further in, many of the lights are dead.',
+  uncanny: 'The whole walk: the lights fail, the rooms go wrong, and something tall keeps its distance.',
+};
 
 /** @param o { records ({ wins, bestTime, bestStreak }), onStart, onBack } */
 export function spotDialog({ records = {}, onStart, onBack }) {
@@ -29,19 +44,68 @@ export function descentDialog({ records = {}, onStart, onBack }) {
 
 /**
  * Med en tur man kan fortsette (gen/noclip.js, noclipResume) er Continue hovedknappen, og New run starter i butikken.
- * onStart({ resume }) eller onStart({}).
- * @param o { records ({ runs, bestDepth, bestDistance, resume }), onStart, onBack }
+ * onStart({ resume, mood }) eller onStart({ mood }). mood: den verste stemningen turen får (gen/noclip.js noclipMood), valgt her.
+ * @param o { records ({ runs, bestDepth, bestDistance, resume }), mood (sist valgt), onStart, onBack }
  */
-export function noclipDialog({ records = {}, onStart, onBack }) {
+export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart, onBack, jump = null }) {
+  // For testing (app/#noclip=57): en tur rett til nivået, som ikke lagrer noe (view3d/noclip.js, test).
+  if (jump) return void startPage({ title: 'Noclip', body: page('Noclip', h('p', { text: `Test run: straight to level ${jump}. Nothing is saved – no letters, records or achievements.` }),
+    h('p', { class: 'daily-best', text: 'PageDown – next level · PageUp – previous level' })),
+  start: `Test – level ${jump}`, onStart: () => onStart({ resume: { zone: jump - 1, distance: 0 }, test: true, mood }), onBack });
   const resume = noclipResume(records);
+  const moods = moodCards(NOCLIP_MOOD_CHOICES.includes(mood) ? mood : NOCLIP_DEFAULT_MOOD, NOCLIP_MOOD_CHOICES, NOCLIP_HINTS);
   const body = page('Noclip',
     h('p', { text: 'A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – lean against it.' }),
-    h('p', { text: 'Behind it the yellow rooms begin, and they never end – no doors out, just further in. Go as far as you can, or find your way back. The further you go, the stranger it gets.' }),
+    h('p', { text: 'Behind it the yellow rooms begin: a hundred levels, one after another, with no doors out – just further in. The further you go, the stranger it gets.' }),
+    h('p', { text: 'Someone called Ellis went in before you, and pinned a letter at the way into every level. At the very end, there is a door.' }),
     resume ? h('p', { class: 'daily-best', text: `You left off on level ${resume.zone + 1}, ${resume.distance} m in.` }) : null,
-    records.bestDepth ? h('p', { class: 'daily-best', text: `Furthest so far: ${records.bestDistance ?? 0} m, level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null);
-  const store = () => onStart({});
-  if (!resume) return void startPage({ title: 'Noclip', body, start: 'Go to the store', onStart: store, onBack });
-  startPage({ title: 'Noclip', body, start: `Continue – level ${resume.zone + 1}`, onStart: () => onStart({ resume }), onBack, other: { label: 'New run', onStart: store } });
+    records.bestDepth ? h('p', { class: 'daily-best', text: `Furthest so far: ${records.bestDistance ?? 0} m, level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null,
+    records.finished ? h('p', { class: 'daily-best', text: 'You found the door back. The store is still Saturday.' }) : null,
+    h('div', { class: 'side-label', text: 'Mood – it starts ordinary and gets stranger, up to the one you pick' }),
+    moods.list);
+  const store = () => onStart({ mood: moods.value() });
+  // Brevene man har funnet, til å lese igjen (ui/letters-dialog.js); Back der går hit igjen.
+  const picked = pickedLetters(records);
+  const again = () => noclipDialog({ records, mood: moods.value(), onStart, onBack });
+  const earned = loadRuns().achievements ?? {}; // prestasjonene (core/achievements.js, ui/achievements-dialog.js)
+  const links = [
+    ...(picked.size ? [{ label: `Letters (${picked.size})`, onClick: () => lettersDialog({ picked, onBack: again }) }] : []),
+    { label: `Achievements (${ACHIEVEMENTS.filter((a) => earned[a.id]).length}/${ACHIEVEMENTS.length})`, onClick: () => achievementsDialog({ earned, onBack: again }) },
+  ];
+  if (!resume) return void startPage({ title: 'Noclip', body, start: 'Go to the store', onStart: store, onBack, links });
+  startPage({ title: 'Noclip', body, start: `Continue – level ${resume.zone + 1}`, onStart: () => onStart({ resume, mood: moods.value() }), onBack, other: { label: 'New run', onStart: store }, links });
+}
+
+/**
+ * Oppsummeringen når man går ut av en tur (view3d/run-summary.js): hvor dypt, hvor langt, hvor lenge, kassetter eller brev, og
+ * rekorden. Én knapp; onBack: dit man skal etterpå (hovedmenyen), også med Esc.
+ */
+export function runSummaryDialog(s, { onBack } = {}) {
+  const walked = s.walked >= 1000 ? `${(s.walked / 1000).toFixed(1)} km` : `${s.walked} m`;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const facts = [`🚶 ${walked} walked`, `⏱ ${formatTime(s.time)}`,
+    s.mode === 'tapes' ? `📼 ${plural(s.tapes, 'tape', 'tapes')}` : null,
+    s.mode === 'noclip' && s.letters ? `✉ ${plural(s.letters, 'new letter', 'new letters')}` : null].filter(Boolean).join(' · ');
+  const title = { noclip: 'Noclip', lights: 'Lights out' }[s.mode] ?? 'Your walk';
+  const noclip = s.mode === 'noclip';
+  const best = s.record ? (noclip ? 'Further in than ever before!' : 'Deeper than ever before!') : noclip ? `Your furthest: ${s.best} m` : `Your deepest: level ${s.best}`;
+  const body = page(title,
+    h('p', { class: 'daily-time', text: noclip ? `Level ${s.depth} · ${s.distance} m in` : `Level ${s.depth}` }),
+    h('p', { text: facts }),
+    h('p', { class: 'daily-best', text: best }));
+  openModal({ title: `${title} – how far you got`, body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Done', primary: true }] });
+}
+
+/**
+ * Slutten på Noclip (view3d/noclip-ending.js): man har sagt til ekspeditøren at Ellis sier hei. info: { letters, runs,
+ * bestDistance, finished }. onBack: dit man skal etterpå (hovedmenyen).
+ */
+export function noclipEndingDialog(info, { onBack } = {}) {
+  const runs = info.runs === 1 ? '1 walk' : `${info.runs} walks`;
+  const body = page('Ellis says hello',
+    ...ENDING_TEXT.map((text) => h('p', { text })),
+    h('p', { class: 'daily-best', text: `${info.letters} of 100 letters · ${runs} · furthest ${info.bestDistance} m${info.finished > 1 ? ` · finished ${info.finished} times` : ''}` }));
+  openModal({ title: 'Ellis says hello', body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Done', primary: true }] });
 }
 
 /** Resultatet (view3d/spot.js, view3d/descent.js). again: spill på nytt; onBack: Close. */

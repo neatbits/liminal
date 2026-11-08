@@ -5,13 +5,16 @@ import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
 import { shelf, wallshelf, counter } from './props-shop.js';
 import { soft, SOFT_COLORS } from './props-soft.js';
-import { kiosk, SIGNS, THEME_SIGNS } from './props-kiosk.js';
+import { kiosk, SIGNS, THEME_SIGNS, KIOSK } from './props-kiosk.js';
+import { ceilingAt, floorAt } from '../core/heights.js';
 import { playball } from './props-ball.js';
 import { halfwall } from './props-half-wall.js';
 import { nightstand, mirror, noclipmark, letter, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall } from './props-rooms.js';
 import { bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar } from './props-institution.js';
 import { boiler } from './props-cellar.js';
+import { picketfence, picketfence3, housewindow } from './props-meadow.js';
 import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport.js';
+import { chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, tallone } from './props-story.js';
 
 /** Hvilken variant en gjenstand får (fast for samme rute): nøkkel til bufferet av ferdige deler. */
 export function propKey(def, level, o) {
@@ -19,10 +22,17 @@ export function propKey(def, level, o) {
   if (def.build === 'coveredcar') return `coveredcar:${o.v ?? (o.x * 7 + o.z * 13) % 3}`;
   if (def.build === 'playball') return `playball:${(o.v ?? (o.x * 7 + o.z * 13)) % 4}`;
   if (def.build === 'soft') return `soft:${o.id}:${(o.v ?? (o.x * 7 + o.z * 13)) % SOFT_COLORS.length}`;
+  if (def.build === 'chalk') return `chalk:${o.v ?? 0}:${def.small ? 1 : 0}`; // teksten (gen/story.js CHALK)
+  if (def.build === 'chalkfloor') return `chalkfloor:${o.v ?? 10}`;
   if (def.build !== 'kiosk') return def.build;
-  if (THEME_SIGNS[level.theme]) return `kiosk:${level.theme}`;
+  // Kiosken er bygget inn i veggen (props-kiosk.js): skiltet, temaets tapet, høyden opp til taket der den står og tilstanden
+  // (gitteret oppe halvparten av gangene, halvveis nede eller nede ellers; ett dødt lysrør hver tredje gang).
   const h = ((o.x * 73856093) ^ (o.z * 19349663)) >>> 0;
-  return `kiosk:${h % SIGNS.length}`;
+  const sign = THEME_SIGNS[level.theme] ? level.theme : h % SIGNS.length;
+  const room = Math.round(Math.min(KIOSK.HIGH, Math.max(KIOSK.LOW, ceilingAt(level, o.x, o.z) - floorAt(level, o.x, o.z))) * 10);
+  const roll = (h >>> 5) % 10;
+  const state = (roll < 5 ? 0 : roll < 8 ? 1 : 2) + ((h >>> 9) % 3 === 0 ? 3 : 0);
+  return `kiosk:${sign}:${level.theme}:${level.look ?? 0}:${room}:${state}`;
 }
 
 /** Rør (stålramme) fra a til b: [x, y, z]. */
@@ -81,7 +91,8 @@ function cafe() {
 }
 
 const BUILDERS = { kiosk, cafe, shelf, wallshelf, counter, soft, playball, halfwall, nightstand, mirror, noclipmark, letter, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall, bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar, boiler,
-  fids, carousel, stanchion, checkin, luggagecart };
+  fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, tallone,
+  picketfence, picketfence3, housewindow };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

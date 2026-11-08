@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SIZE, TILE } from '../src/core/level.js';
-import { THEME_IDS } from '../src/core/themes.js';
+import { THEME_IDS, ROAM_THEMES } from '../src/core/themes.js';
 import { doorInfo } from '../src/core/doors.js';
 import { mulberry32 } from '../src/core/rng.js';
 import { generateLevel } from '../src/gen/index.js';
@@ -36,7 +36,7 @@ describe('størrelsen på de uendelige nivåene', () => {
         const [w, h] = levelDims(theme, LEVEL_SIZES[id].scale);
         const level = generateLevel({ theme, w, h, seed: 11 });
         expect(level.tiles.filter((t) => t === TILE.FLOOR).length, `${theme} ${id}`).toBeGreaterThan(40);
-        expect(exits(level), `${theme} ${id}`).toBeGreaterThan(0);
+        if (ROAM_THEMES.includes(theme)) expect(exits(level), `${theme} ${id}`).toBeGreaterThan(0); // landskapet har ingen utganger
       }
     }
   }, 30_000); // mange store nivåer: ca. 4 s alene, mer under full testkjøring

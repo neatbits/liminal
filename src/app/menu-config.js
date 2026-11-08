@@ -77,6 +77,7 @@ export function menuConfig(app) {
         '-',
         { label: 'Walk the room', action: () => app.walk() },
         { label: 'Dream walk (drift)', action: () => app.walk({ drift: true }) },
+        { label: 'Noclip …', action: () => playRun(app, 'noclip') }, // hovedspillet
         { label: 'Tape hunt …', action: () => playGame(app) },
         { label: 'Lights out …', action: () => playGame(app, 'lights') },
         { label: 'Daily level …', action: () => playDaily(app) },

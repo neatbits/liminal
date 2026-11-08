@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLevel } from '../src/core/level.js';
-import { saveRoom, loadRoom, listRooms, deleteRoom, saveDraft, loadDraft, saveSettings, loadSettings, loadDaily, saveDaily } from '../src/core/storage.js';
+import { saveRoom, loadRoom, listRooms, deleteRoom, saveDraft, loadDraft, saveSettings, loadSettings, setQuietMood, setChosenMood, loadDaily, saveDaily } from '../src/core/storage.js';
 
 const ROOMS = 'liminal.rooms.v1';
 let data;
@@ -89,6 +89,21 @@ describe('lokal lagring', () => {
     }
     saveSettings({ waterWaves: 'invalid' });
     expect(loadSettings().waterWaves).toBe(1);
+  });
+
+  it('en spillmodus sin stemning lagres ikke: endrer man en annen innstilling underveis, beholdes spillerens valg', () => {
+    const settings = loadSettings();
+    setChosenMood(settings, 'normal');
+    setQuietMood(settings, 'uncanny'); // Noclip fra nivå 21
+    settings.music = true;
+    saveSettings(settings);
+    expect(settings.mood).toBe('uncanny');
+    expect(loadSettings()).toMatchObject({ mood: 'normal', music: true });
+    setQuietMood(settings, 'abandoned');
+    setQuietMood(settings, 'normal'); // tilbake: spillerens igjen
+    setChosenMood(settings, 'nightmare'); // valgt selv underveis: det lagres
+    saveSettings(settings);
+    expect(loadSettings().mood).toBe('nightmare');
   });
 
   it('Daily level: rekordene lagres, og ødelagte oppføringer leses ikke', () => {

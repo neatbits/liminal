@@ -79,5 +79,5 @@ describe('PC support footprints', () => {
         found++;
       }
     expect(found).toBeGreaterThan(10);
-  });
+  }, 20000); // 25 hele nivåer
 });

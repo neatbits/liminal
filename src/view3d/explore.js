@@ -20,6 +20,11 @@ import { DescentRun } from './descent.js';
 import { NoclipRun } from './noclip.js';
 import { placeLevelTapes } from './tape-placing.js';
 import { DESCENT } from '../gen/descent.js';
+import { RunStats } from './run-summary.js';
+import { noteAchievements } from './achievements.js';
+import { loadRuns } from '../core/storage.js';
+import { noclipBlackouts } from '../gen/noclip.js';
+import { isOutdoor } from '../core/terrain.js';
 
 const NEVER = { first: [1e9, 1e9], every: [1e9, 1e9] };
 
@@ -39,10 +44,11 @@ export class Explorer {
     this.spot = new SpotRun(this); // samme gang igjen og igjen (gen/spot.js)
     this.descent = new DescentRun(this); // ett forsøk, stadig dypere (gen/descent.js)
     this.noclip = new NoclipRun(this); // fra en butikk gjennom veggen og innover (gen/noclip.js)
-    // E ved et sikringsskap (Lights out) eller et brev (Noclip); bare én av modusene er aktiv om gangen.
+    // E ved et sikringsskap (Lights out), et brev eller ekspeditøren i slutten (Noclip); bare én av modusene er aktiv om gangen.
+    const noclip = this.noclip;
     viewer.walk.interact = {
-      use: () => this.lightsOut.use() || (this.noclip.active && this.noclip.letters.use()),
-      prompt: () => this.lightsOut.prompt() ?? (this.noclip.active ? this.noclip.letters.prompt() : null),
+      use: () => this.lightsOut.use() || (noclip.active && (noclip.letters.use() || noclip.ending.use())),
+      prompt: () => this.lightsOut.prompt() ?? (noclip.active ? noclip.letters.prompt() ?? noclip.ending.prompt() : null),
     };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();
@@ -52,6 +58,8 @@ export class Explorer {
     this.total = 0;
     this.busy = false;
     this._hinted = false;
+    this.stats = new RunStats(); // til oppsummeringen når man går ut (view3d/run-summary.js)
+    this.lastSummary = null;
   }
 
   get mood() {
@@ -78,6 +86,7 @@ export class Explorer {
     this._moodId = v.settings.mood;
     this.depth = 0;
     this.found = this.total = 0;
+    this.stats.reset({ noclip: loadRuns().noclip ?? {}, deepest: this.hunt.progress.deepest, letters: this.noclip.letters.count });
     this.blackout = this._newBlackout();
     this.scary.reset(true); // true: lastes og forberedes nå (view3d/scary.js)
     this.shifts.reset();
@@ -92,6 +101,7 @@ export class Explorer {
   /** Ut av gåmodus: tilbake til rommet fra editoren. */
   exit() {
     this._cancelTransition();
+    this.lastSummary = this._summary(); // før modusene stopper: de har tallene
     for (const r of [...this.runs, this.lightsOut]) r.stop();
     this.tapes.clear();
     this.hunt.stop();
@@ -118,6 +128,7 @@ export class Explorer {
   update(dt) {
     const v = this.v;
     if (v.walk.paused) return;
+    this.stats.update(dt, this.depth);
     if (this._moodId !== v.settings.mood) {
       // Ny stemning: nye tider for strømbruddene, og monsteret forsvinner om det ikke hører hjemme.
       this._moodId = v.settings.mood;
@@ -136,6 +147,7 @@ export class Explorer {
       const { chase } = this.mood;
       const dark = this.blackout.phase === 'dark' || this.lightsOut.dark || (!!chase?.inDarkness && this.darkness.update());
       const caught = this.descent.active ? () => this.descent.die() : chase?.caught === 'restart' ? () => wakeAtStart(this) : () => this.noclip();
+      this.scary.shy = this.noclip.active; // Noclip: bare et sjeldent glimt langt unna, aldri på vei mot en
       this.scary.update(dt, p, dark, monster === 'lurk' && !this.descent.lethal, caught, chase);
     }
     if (!this.busy && !this.noclip.active) this.shifts.update(dt); // Noclip: ombygging ville brutt skjøtene
@@ -173,6 +185,7 @@ export class Explorer {
     if (this.busy || v.walk.paused) return;
     if (this.daily.active) return this.daily.leave(door); // Daily level: døren er målet
     if (this.spot.active) return this.spot.leave(door); // Spot the wrong: døren er svaret
+    if (this.noclip.active) return door ? this.noclip.leave(door) : undefined; // Noclip: bare døren på nivå 100, tilbake til butikken
     if (door && !this.hunt.tryExit()) return; // låst til kassettene er funnet (noclip slipper gjennom)
     const transition = {};
     this._transition = transition;
@@ -195,6 +208,7 @@ export class Explorer {
       const level = ((kind === 'room' || kind === 'halls') && moodLevel(next.level, v.settings.mood, Math.random)) || next.level;
       run?.prepare?.(level, this.depth);
       this.arrive(level);
+      if (next.level.variant) noteAchievements(v, { seen: `${level.theme}:${next.level.variant}` }); // variantene teller i alle moduser
       this.hunt.reached(this.depth);
       v.hud.title(title ?? `LEVEL ${this.depth}`, title ? `Level ${this.depth} – ${label}` : label);
       await waitWhileWalking(v, 250, current);
@@ -209,6 +223,7 @@ export class Explorer {
    */
   arrive(level, rand = Math.random, { loops = true } = {}) {
     const v = this.v;
+    this.stats.leaving(v.walk.walker); // avstanden på nivået man forlater (walk.enter nullstiller den)
     v.setLevel(level, { explorer: true });
     v.walk.enter();
     this.blackout = this._newBlackout();
@@ -230,6 +245,17 @@ export class Explorer {
     this._run()?.arrive?.();
   }
 
+  /** Oppsummeringen av turen (view3d/run-summary.js), eller null: modusene med egen resultatside får ingen. */
+  _summary() {
+    if (this.spot.active || this.descent.active || this.daily.active) return null; // (de som slutter selv, kaller stats.skip)
+    const walker = this.v.walk.walker;
+    if (this.noclip.active) {
+      const { best, far } = this.noclip.run;
+      return this.stats.summary({ mode: 'noclip', walker, depth: best, distance: far, letters: this.noclip.letters.count - this.stats.before.letters });
+    }
+    return this.stats.summary({ mode: this.lightsOut.active ? 'lights' : 'tapes', walker, tapes: this.found });
+  }
+
   _cancelTransition() {
     this._transition = null;
     this.busy = false;
@@ -238,7 +264,12 @@ export class Explorer {
   }
 
   _newBlackout() {
-    return new Blackout(Math.random, this.lightsOut?.active ? NEVER : this.mood.blackout ?? NEVER); // Lights out styrer strømmen selv
+    // Lights out styrer strømmen selv; i Noclip kommer strømbruddene først når brevene forteller om dem (gen/noclip.js).
+    // Under åpen himmel (landskapet, core/terrain.js) går ikke sola ut.
+    const zones = this.noclip?.active && this.noclip.zones;
+    const outdoor = this.v.level && isOutdoor(this.v.level);
+    const off = outdoor || this.lightsOut?.active || (zones && !(zones.active && noclipBlackouts(zones.c + 1)));
+    return new Blackout(Math.random, off ? NEVER : this.mood.blackout ?? NEVER);
   }
 
   _placeTapes(rand = Math.random, avoidLoops = true) {

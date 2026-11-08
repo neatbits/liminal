@@ -15,6 +15,8 @@ import { mallRoof } from '../core/mall-roof.js';
 import { pillarContains } from '../core/pillars.js';
 import { cellHeights, lineOfSight, settle } from './sightline.js';
 import { CRAWL } from '../core/crawl.js';
+import { outdoorMask } from '../core/houses.js';
+import { createDaylight } from './daylight.js';
 
 export { cellHeights, lineOfSight }; // samlet her for de mange som allerede importerer dem fra lighting.js
 
@@ -35,11 +37,12 @@ export function collectLights(level) {
   const out = [];
   const roof = mallRoof(level);
   const bare = new Set((level.lifts ?? []).map(({ lamp: [x, z] }) => z * level.w + x)); // heisens egen lampe (world/lift-doors.js)
+  const open = outdoorMask(level); // under åpen himmel er det ikke noe tak å henge en lampe i (core/houses.js)
   for (let z = 0; z < level.h; z++) {
     for (let x = 0; x < level.w; x++) {
       const i = z * level.w + x;
       const state = level.lights[i];
-      if (state === LIGHT.NONE || !canHaveLight(level.tiles[i]) || pillarContains(level, x + .5, z + .5)) continue;
+      if (state === LIGHT.NONE || open?.[i] || !canHaveLight(level.tiles[i]) || pillarContains(level, x + .5, z + .5)) continue;
       const group = flickerGroup(x, z);
       const d = deckAt(level, x, z);
       // Med dekke: én armatur under dekket og én under taket over det. Armaturen sitter alltid i taket
@@ -59,9 +62,13 @@ export function collectLights(level) {
   }
   const sky = skyOf(level);
   const rgb = hexToLinear(sky.light);
-  if (roof) for (let z = roof.z0 + 1; z < roof.z1; z += 3) for (let x = roof.x0 + 1; x < roof.x1; x += 4) {
-    if(!roof.mask[z*level.w+x])continue;
-    out.push({ cx: x, cz: z, x: x + .5, z: z + .5, y: roof.base - .18, ceil: roof.base, state: LIGHT.ON, group: 0, object: true, power: sky.power * .9, rgb });
+  // Dagslys gjennom glasskuppelen i kjøpesenteret (core/mall-roof.js): midt under og en ring rundt i store kupler.
+  if (roof) {
+    const ring = roof.r >= 3 ? 6 : 0;
+    for (let k = -1; k < ring; k++) {
+      const [x, z] = k < 0 ? [roof.cx, roof.cz] : [roof.cx + Math.cos(k * Math.PI / 3) * roof.r * 0.6, roof.cz + Math.sin(k * Math.PI / 3) * roof.r * 0.6];
+      out.push({ cx: Math.floor(x), cz: Math.floor(z), x, z, y: roof.base - .18, ceil: roof.base, state: LIGHT.ON, group: 0, object: true, power: sky.power * 1.2, rgb });
+    }
   }
   // Vinduer som sitter tett deler på dagslyset (ellers summeres de, og med taklyset blir det
   // hvitt): hvert vindu får styrken delt på hvor mange vinduer som er innen 3 m.
@@ -108,6 +115,7 @@ export function createLightField(level, theme, lights = collectLights(level)) {
   const R2 = R * R;
   const near = lightGrid(level, lights);
   const heights = cellHeights(level);
+  const daylight = createDaylight(level); // utendørs temaer: himmel og sol (world/daylight.js), ellers null
 
   /** Startpunkt, lyskandidater og kjente siktlinjer (0 = ukjent, 1 = fri, 2 = stengt). */
   function origin(x, y, z, toward = false) {
@@ -159,6 +167,13 @@ export function createLightField(level, theme, lights = collectLights(level)) {
         }
       }
     }
+    // Under åpen himmel: himmellys og sol, som direkte lys (så omgivelseslyset er fullt der).
+    if (daylight) signs.forEach((sign, j) => {
+      const d = daylight(sx, y, sz, nx * sign, ny * sign, nz * sign);
+      if (!d) return;
+      for (let c = 0; c < 3; c++) outs[j][c] += d[c];
+      direct[j] += (d[0] + d[1] + d[2]) / 3;
+    });
     // Dagslyset legges til mindre jo lysere det allerede er (ellers blir lyse rom med mange
     // vinduer helt hvite): et mørkt rom får nesten alt, et opplyst rom en liten del.
     outs.forEach((out, j) => {

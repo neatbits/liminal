@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { graphicsOptions, ANTIALIAS, TEXTURE_FILTER } from '../src/core/graphics.js';
+import { graphicsOptions, ANTIALIAS, TEXTURE_FILTER, GRAIN, grainAmount } from '../src/core/graphics.js';
 import { DEFAULT_SETTINGS } from '../src/core/storage.js';
 import { createLevel, TILE } from '../src/core/level.js';
 import { paintWindows, skyOf } from '../src/core/windows.js';
 import { shaftQuads } from '../src/world/light-shafts.js';
 import { WATER_QUALITY, waterQuality, waterPatch } from '../src/core/water.js';
+
+describe('filmkornet (core/graphics.js)', () => {
+  it('har fire nivåer, standarden er Normal, og eldre av/på leses som Normal/Off', () => {
+    expect(GRAIN.map(([v]) => v)).toEqual(['off', 'light', 'normal', 'strong']);
+    expect(DEFAULT_SETTINGS.grain).toBe('normal');
+    const amounts = GRAIN.map(([v]) => grainAmount(v));
+    expect(amounts[0]).toBe(0);
+    for (let k = 1; k < amounts.length; k++) expect(amounts[k]).toBeGreaterThan(amounts[k - 1]);
+    expect(grainAmount(true)).toBe(grainAmount('normal'));
+    expect(grainAmount(false)).toBe(0);
+    expect(graphicsOptions({ ...DEFAULT_SETTINGS, grain: 'strong' }).grain).toBe(grainAmount('strong'));
+  });
+});
 
 describe('vannvalgene (core/water.js)', () => {
   it('hvert valg lagres som av/på-verdier og leses tilbake som det samme valget', () => {
@@ -22,7 +35,7 @@ describe('vannvalgene (core/water.js)', () => {
 
 describe('grafikkvalgene (core/graphics.js)', () => {
   it('standardinnstillingene gir alt på, med MSAA og høy teksturskarphet', () => {
-    expect(graphicsOptions(DEFAULT_SETTINGS)).toEqual({ bloom: true, msaa: true, smaa: false, anisotropy: 8, detail: true, grading: true, wear: true, shafts: true, lightmaps: false, realWater: false });
+    expect(graphicsOptions(DEFAULT_SETTINGS)).toEqual({ bloom: true, msaa: true, smaa: false, anisotropy: 8, detail: true, grading: true, wear: true, shafts: true, lightmaps: false, realWater: false, grain: grainAmount('normal') });
     expect(graphicsOptions({ ...DEFAULT_SETTINGS, lighting: 'detailed' }).lightmaps).toBe(true);
   });
 

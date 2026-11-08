@@ -24,6 +24,11 @@ describe('half-wall surfaces', () => {
     expect(cap.object).toBe(meshes[1]);
     expect(cap.point.y).toBeCloseTo(1.1);
     expect(parts[0].geometry.attributes.position.count).toBeGreaterThan(200);
+    // Gulvlisten ender innenfor veggens ende (samme plan flimret), uten å stikke ut i skjøten mot neste halvvegg.
+    parts[2].geometry.computeBoundingBox();
+    const skirting = parts[2].geometry.boundingBox;
+    expect(skirting.max.x).toBeLessThan(HALF_WALL.width / 2 - 0.001);
+    expect(skirting.max.x).toBeGreaterThan(HALF_WALL.width / 2 - 0.01);
     for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); }
   });
 });

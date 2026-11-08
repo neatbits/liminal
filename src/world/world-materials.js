@@ -86,6 +86,14 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
         polygonOffset: true,
         polygonOffsetFactor: -2,
       }),
+    // Husene i landskapet (world/outdoor-surfaces.js, house-roofs.js): inne, taket og gavlene i kledningen.
+    houseFloor: () => surfaceMaterial(s.house.floor, shared, anisotropy),
+    houseWall: () => surfaceMaterial({ ...s.house.wall, base: s.house.base }, shared, anisotropy),
+    houseCeiling: () => surfaceMaterial(s.house.ceiling, shared, anisotropy),
+    roof: () => surfaceMaterial(s.roof, shared, anisotropy),
+    gable: () => surfaceMaterial(s.wall, shared, anisotropy),
+    groundFar: () => surfaceMaterial(s.floor, shared, anisotropy), // bakken utenfor kartet (world/outdoor-ground.js)
+    fence: () => surfaceMaterial({ color: '#f3f1ea' }, shared, anisotropy), // gjerdet langs kanten (world/outdoor-fence.js)
     tileFloor: () => surfaceMaterial(tiles.floor, shared, anisotropy),
     tileWall: () => {
       const wainscot = { ...tiles.wall, split: tiles.height, trim: { h: 0.03, color: tiles.trim } };

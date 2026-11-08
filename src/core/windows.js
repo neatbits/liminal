@@ -5,6 +5,7 @@
 import { TILE, getTile, inBounds } from './level.js';
 import { topFloorAt, ceilingAt } from './heights.js';
 import { getTheme } from './themes.js';
+import { outdoorMask } from './houses.js';
 
 export const SILL = 0.9;
 export const HEAD = 2.2;
@@ -33,10 +34,17 @@ export function skyOf(level) {
   return SKIES[level.sky] ?? SKIES[DEFAULT_SKY];
 }
 
-/** Den åpne siden: [dx, dz] mot rommet, eller null når ruten ikke har nøyaktig én åpen side. */
+/**
+ * Den åpne siden: [dx, dz] mot rommet, eller null når ruten ikke har nøyaktig én åpen side. I landskapet (core/houses.js) er
+ * en husvegg åpen på begge sider – ute og inne: da vender vinduet inn i huset.
+ */
 function openSide(level, x, z) {
   const open = SIDES.filter(([dx, dz]) => getTile(level, x + dx, z + dz) !== TILE.WALL);
-  return open.length === 1 ? open[0] : null;
+  if (open.length === 1) return open[0];
+  if (open.length !== 2 || open[0][0] !== -open[1][0] || open[0][1] !== -open[1][1]) return null;
+  const mask = outdoorMask(level);
+  const inside = mask ? open.filter(([dx, dz]) => !mask[(z + dz) * level.w + x + dx]) : [];
+  return inside.length === 1 ? inside[0] : null;
 }
 
 /** Kan veggruten få et vindu? Vegg med rom på nøyaktig én side (vinduet vender mot det). */

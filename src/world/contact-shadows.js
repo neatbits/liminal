@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SHADOW_KINDS, shadowAlpha, contactShadowPlan } from '../core/contact-shadows.js';
+import { onTerrain, terrainAt } from '../core/terrain.js';
 
 // One small shared atlas for solid bases, round pots and furniture legs.
 let atlas;
@@ -42,6 +43,13 @@ export function contactShadows(level, poseOf, owned) {
       uv = [],
       indices = [];
     const row = SHADOW_KINDS.indexOf(kind);
+    // I landskapet følger skyggen bakken (core/terrain.js) – flat ville skråningen stukket gjennom den og flimret. Bare for det som
+    // står på bakken, ikke oppå noe.
+    const ground = (px, pz) => {
+      if (!onTerrain(level, Math.floor(px), Math.floor(pz))) return y;
+      const g = terrainAt(level, px, pz);
+      return Math.abs(g - y) < 0.3 ? g : y;
+    };
     for (const [x0, z0, x1, z1] of patches) {
       const base = pos.length / 3;
       for (const [px, pz] of [
@@ -50,7 +58,7 @@ export function contactShadows(level, poseOf, owned) {
         [x1, z1],
         [x1, z0],
       ]) {
-        pos.push(px - x, 0, pz - z);
+        pos.push(px - x, ground(px, pz) - y, pz - z);
         uv.push((px - box[0]) / (box[2] - box[0]), (row + (pz - box[1]) / (box[3] - box[1])) / 3);
       }
       indices.push(base, base + 1, base + 2, base, base + 2, base + 3);

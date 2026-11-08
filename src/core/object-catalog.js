@@ -8,6 +8,7 @@ import { MALL_OBJECTS } from './object-catalog-mall.js';
 import { CHAIR_OBJECTS } from './object-catalog-chairs.js';
 import { ROOM_OBJECTS } from './object-catalog-rooms.js';
 import { STORE_OBJECTS } from './object-catalog-store.js';
+import { STORY_OBJECTS } from './object-catalog-story.js';
 
 /**
  * Katalogen. size = [bredde, høyde, dybde] i meter slik gjenstanden står i rommet (selve filen
@@ -15,6 +16,7 @@ import { STORE_OBJECTS } from './object-catalog-store.js';
  * file = models/<file>.glb, build = bygges av enkle former (world/props.js) i stedet for fil.
  * surface = høyden på en flate andre gjenstander kan stå på. fullSupport krever hele fotavtrykket på flaten.
  * structural = et fast bygningsstykke, sentrert i ruten og uten automatisk stabling.
+ * edge = står på kanten bak ruten, som en vegg mellom to ruter (gjerdene i landskapet), og skyves aldri mot en vegg.
  * screen = området i teksturen
  * [u0, v0, u1, v1] der en skjerm viser sne-støy, glow = hvor sterkt den lyser opp rundt seg
  * (andel av et taklys). soft = myke lekeklosser: kan stables, og i gåmodus har de fysikk (de
@@ -205,6 +207,7 @@ export const OBJECTS = {
   ...BUILT_OBJECTS, // bygget av enkle former (object-catalog-built.js)
   ...AIRPORT_OBJECTS, // flyplassterminalen (object-catalog-airport.js)
   ...STORE_OBJECTS, // bilene og det klassiske møbelsettet (object-catalog-store.js)
+  ...STORY_OBJECTS, // tingene brevene i Noclip snakker om (object-catalog-story.js)
 };
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

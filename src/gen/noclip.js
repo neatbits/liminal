@@ -2,13 +2,15 @@
 // kan gå gjennom – inn i Level 0. Derfra går det bare innover, og det blir rarere jo lenger inn man kommer. Butikken er
 // fast oppsatt, så den er lik hver gang. Ren logikk.
 import { TILE, LIGHT, getTile, createLevel } from '../core/level.js';
-import { autoLights } from '../core/ops.js';
+import { autoLights, rectIndices } from '../core/ops.js';
+import { fillZone, FINISH } from '../core/zones.js';
 import { DOOR, setDoor } from '../core/doors.js';
 import { yawFromDir } from '../core/spawn.js';
 import { paintWindows } from '../core/windows.js';
-import { objectsAt } from '../core/objects.js';
+import { objectsAt, objectFits } from '../core/objects.js';
 import { fillRect } from './util.js';
 import { mulberry32 } from '../core/rng.js';
+import { LAST_LEVEL } from './noclip-levels.js';
 
 export const NOCLIP = {
   PUSH: 0.6, // s man må lene seg mot veggen før man glir gjennom
@@ -31,6 +33,8 @@ const SHOWROOM = [
   // Det klassiske settet ved vinduene: sofa, salongbord og to lenestoler som vender mot bordet.
   ['classicsofa', 20, 3, 0], ['classictable', 20, 5, 0], ['classicarmchair', 18, 5, 3], ['classicarmchair', 22, 5, 1],
 ];
+/** Teppe under utstillingene (temaets `tiles`): stua, soverommet og det klassiske settet ved vinduene. Gangene har butikkgulv. */
+const CARPETS = [{ x0: 2, z0: 9, x1: 9, z1: 14 }, { x0: 11, z0: 12, x1: 15, z1: 15 }, { x0: 18, z0: 2, x1: 22, z1: 6 }];
 const STAFFROOM = [['toilet', 2, 24, 2], ['sink', 4, 24, 2], ['mirror', 4, 24, 2]];
 /**
  * Lageret (x 8–32, z 17–24): møbler som venter på å komme ut i butikken, langs veggene og i en rekke på midten. Ganger
@@ -61,6 +65,7 @@ export function storeLevel() {
     fillRect(level, x, z, x, z, TILE.DOOR);
     setDoor(level, x, z, DOOR.CLOSED);
   }
+  for (const rect of CARPETS) fillZone(level, 'finish', rectIndices(level, rect), FINISH.TILES);
   paintWindows(level, Array.from({ length: W - 4 }, (_, k) => [k + 2, 0]), true);
   level.sky = 'day';
   autoLights(level, { spacing: 3, state: LIGHT.ON });
@@ -91,9 +96,12 @@ export function markWall(level) {
     if (getTile(level, x, z) !== TILE.FLOOR) continue;
     for (const [dx, dz] of DIRS) {
       const i = (z + dz) * level.w + x + dx;
-      if (getTile(level, x + dx, z + dz) !== TILE.WALL || level.meta[i] || level.floors[z * level.w + x] || objectsAt(level, x, z).length) continue;
-      if (getTile(level, x - dx, z - dz) !== TILE.FLOOR) continue; // plass til å stå foran
-      level.objects = [...level.objects, { id: NOCLIP.MARK, x, z, rot: ROT[`${-dx},${-dz}`] }];
+      if (getTile(level, x + dx, z + dz) !== TILE.WALL || level.meta[i] || objectsAt(level, x, z).length) continue;
+      // Plass til å stå foran, på samme høyde (et hevet gulv er greit, som i salene med bakke ned, men ikke et trinn).
+      if (getTile(level, x - dx, z - dz) !== TILE.FLOOR || level.floors[z * level.w + x] !== level.floors[(z - dz) * level.w + x - dx]) continue;
+      const mark = { id: NOCLIP.MARK, x, z, rot: ROT[`${-dx},${-dz}`] };
+      if (!objectFits(level, mark, [...level.objects, mark])) continue; // søyler eller gjenstander i naboruten
+      level.objects = [...level.objects, mark];
       level.noclip = { x, z, dx, dz };
       level.spawn = { x: x + 0.5 - dx * 0.1, z: z + 0.5 - dz * 0.1, a: yawFromDir(-dx, -dz) };
       return true;
@@ -117,23 +125,57 @@ export function againstMark(mark, { x, z, yaw }) {
   return gap >= 0 && gap < NOCLIP.REACH && side < 0.45 && facing > 0.7;
 }
 
-/** Stemningen etter hvor langt inn man er: stille først, så forlatt, så feil. Skikkelsen viser seg, men tar deg aldri. */
-export function noclipMood(depth) {
-  return depth <= 2 ? 'liminal' : depth <= 5 ? 'abandoned' : 'uncanny';
+/**
+ * Stemningen etter hvor langt inn man er, i takt med brevene: helt vanlig de første nivåene, så noe som ikke stemmer, så lys som
+ * dør (brev 19–21), og fra nivå 21 Uncanny, der den høye viser seg (brev 22) – men den tar deg aldri (MOODS, gen/moods.js).
+ */
+export const NOCLIP_MOODS = [[5, 'normal'], [12, 'liminal'], [20, 'abandoned'], [Infinity, 'uncanny']];
+
+/**
+ * Stemningene man kan velge før turen (ui/run-dialogs.js), i den rekkefølgen Noclip går gjennom dem: valget er den verste
+ * turen blir. Ikke Nightmare – i Noclip tar skikkelsen deg aldri.
+ */
+export const NOCLIP_MOOD_CHOICES = NOCLIP_MOODS.map(([, id]) => id);
+export const NOCLIP_DEFAULT_MOOD = 'uncanny';
+
+/** Stemningen på nivå depth: etter dybden, men aldri verre enn det man valgte (cap). */
+export function noclipMood(depth, cap = NOCLIP_DEFAULT_MOOD) {
+  const id = NOCLIP_MOODS.find(([last]) => depth <= last)[1];
+  const top = NOCLIP_MOOD_CHOICES.indexOf(cap);
+  return top < 0 ? id : NOCLIP_MOOD_CHOICES[Math.min(top, NOCLIP_MOOD_CHOICES.indexOf(id))];
 }
 
 /**
- * Turen man kan fortsette (Continue): { seed, zone (0 = Level 0), themes (temaene i områdene før), distance (m inn ved
- * inngangen til området) }, eller null når den mangler eller er ødelagt. Områdene lages på nytt fra frøet (gen/zones.js),
- * og temaene trengs fordi hvert område velger et annet tema enn det før.
+ * Mørket kommer gradvis, uansett stemning: ingen strømbrudd før brev 21 forteller om det første («The lights went out today»),
+ * ingen helt mørke deler (gen/darkness.js) før nivå ZONES, og de døde lysene i Abandoned øker fra halvparten på nivå BROKEN[0]
+ * til fullt på BROKEN[1]. Ellers var nivå 6–20 til dels kullsvarte.
+ */
+export const NOCLIP_DARK = { BLACKOUTS: 21, ZONES: 16, BROKEN: [13, 21] };
+
+/** Det stemningen får gjøre med lyset på nivå depth (gen/moods.js moodLevel: { dark, broken }). */
+export function noclipLights(depth) {
+  const [from, to] = NOCLIP_DARK.BROKEN;
+  const ramp = Math.max(0, Math.min(1, (depth - from) / (to - from)));
+  return { dark: depth >= NOCLIP_DARK.ZONES, broken: 0.5 + 0.5 * ramp };
+}
+
+/** Om stemningens strømbrudd gjelder på nivå depth. */
+export const noclipBlackouts = (depth) => depth >= NOCLIP_DARK.BLACKOUTS;
+
+/**
+ * Turen man kan fortsette (Continue): { zone (0 = Level 0), distance (m inn ved inngangen til området), maps }, eller null når
+ * den mangler eller er ødelagt. Nivåene er faste (gen/noclip-levels.js), så nummeret er nok; en lagret tur fra før de ble faste
+ * (med frø og temaer) fortsetter på samme nivå. maps: det man har sett på kartet per område, { [område]: tekst } (packSeen i
+ * world/discover.js; leses inn når området lages, view3d/zones.js).
  */
 export function noclipResume(records) {
   const r = records?.resume;
   if (!r || typeof r !== 'object') return null;
-  const { seed, zone, themes, distance } = r;
-  if (!Number.isInteger(seed) || seed < 0 || !Number.isInteger(zone) || zone < 0 || zone > 9999) return null;
-  if (!Array.isArray(themes) || themes.length < zone || !themes.slice(0, zone).every((t) => typeof t === 'string')) return null;
-  return { seed, zone, themes: themes.slice(0, zone), distance: Number.isFinite(distance) && distance > 0 ? Math.round(distance) : 0 };
+  const { zone, distance } = r;
+  if (!Number.isInteger(zone) || zone < 0 || zone >= LAST_LEVEL) return null;
+  const maps = Object.fromEntries(Object.entries(r.maps && typeof r.maps === 'object' ? r.maps : {})
+    .filter(([k, text]) => /^\d+$/.test(k) && +k < LAST_LEVEL && typeof text === 'string'));
+  return { zone, distance: Number.isFinite(distance) && distance > 0 ? Math.round(distance) : 0, maps };
 }
 
 /** Rekordene med turen lagret (resume = null: ingen tur å fortsette). */

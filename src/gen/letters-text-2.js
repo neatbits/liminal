@@ -1,11 +1,11 @@
 // Brevene i Noclip, 51–100 (fra letters-text-1.js; reglene i gen/letters.js). Ellis går forbi der the Surveyor stoppet,
 // merker veien selv (E og et tall), finner rommet med hundre brev og forstår at det er den som plukker dem opp, som gjør
-// det viktige. Til slutt firkanten ved kanten – og det siste brevet til den som har fulgt sporet. UI-tekst: engelsk.
+// det viktige. Til slutt døren ved kanten, på nivå 100 – og det siste brevet til den som har fulgt sporet. UI-tekst: engelsk.
 export const LETTERS_2 = [
   `Red chalk, right under my feet: "ELLIS. YOU'RE LEAVING A TRAIL. GOOD. SO DID I." How does the Surveyor know my name? Then I remembered letter 42.`,
   `A pool again, deeper. The water reaches the ceiling in places, and the lights are underneath it. I watched my reflection for a long time. It finished blinking a little after I did.`,
   `A thought: maybe everyone who leans on that wall ends up here, and the letters are how we talk. Not to the people back home. To each other. To whoever's next.`,
-  `A desk with a typewriter. On the paper: "June – I'm writing this on the back of the receipt for the lamp." My first letter, word for word. Typed. I didn't type it.`,
+  `A check-in desk with a typewriter on it. On the paper: "June – I'm writing this on the back of the receipt for the lamp." My first letter, word for word. Typed. I didn't type it.`,
   `I'm not frightened of the copy. I'm frightened that it's better spelled than mine.`,
   `The lights went out for a long time. I sat with my back to a wall and counted. At four hundred, a hand that wasn't mine tapped the floor beside me, twice, gently, like "it's alright". Then the lights.`,
   `June, I've decided that was you. Not really you. The bit of you I brought in with me, which I think has been walking a step ahead, checking the corners.`,
@@ -31,7 +31,7 @@ export const LETTERS_2 = [
   `Hello, whoever is behind me. I can't wait for you. But I'll mark the good rooms, the ones where the lights work. Look for a small E in the corner, down by the floor.`,
   `The music has stopped. For the first time since the store, nothing is humming. The silence is so complete I can hear my watch ticking, and I'm not wearing a watch.`,
   `I've decided what this place is, June. It's the gap between rooms. Every time anyone walks out of one room and into another, there's a moment when they're nowhere. All those moments, joined up. We're walking in the in-between.`,
-  `Eighty. My shoes have holes in them. The carpet doesn't mind. I'm not hungry the way I should be, or tired the way I should be. I feel like a long sentence that hasn't found its full stop.`,
+  `Eighty. My shoes have holes in them. The floor doesn't mind. I'm not hungry the way I should be, or tired the way I should be. I feel like a long sentence that hasn't found its full stop.`,
   `A room with a hundred letters on the floor, all folded, all white, in rows. I didn't read them. I counted them. A hundred, all in my handwriting. Some yellowed. Some not written yet – the paper still crisp.`,
   `I think I understand the numbers now. There are always a hundred. I write the ones I'm meant to write, and someone, someday, carries them in the right order. That's the only way out that has ever worked.`,
   `June, if I'm right, then the person reading this is doing the important part. Not me. I only have to walk and write. They have to pick them up.`,
@@ -39,20 +39,20 @@ export const LETTERS_2 = [
   `I didn't go back. I'm sorry. I'm too far in to be sure the way back still leads to the store. I'd rather keep going and leave a better trail.`,
   `E-86. A shallow pool, and my reflection in it, older than me by years, with a beard I don't have. It nodded as if we'd agreed on something. I nodded back. I suppose we have.`,
   `For the next person: the deep levels are kind if you don't hurry. Walk down the middle of corridors. Don't open doors that hum. If you find the peaches, leave the tin.`,
-  `I found the edge the Surveyor wrote about. A corridor, three wide, two lights. At the far end, instead of another room, a wall with a square drawn on it. White chalk, slightly crooked. Exactly like the storeroom.`,
-  `I didn't lean on it. Not yet. I've still got letters to write, and I think if I lean on it now, I'll come out somewhere in the middle of my own trail and spoil it.`,
+  `I found the edge the Surveyor wrote about, and it doesn't go on after all. A corridor, three wide, two lights, and at the far end, instead of another room, a door. Grey, with a push bar, exactly like the one to our storeroom. It's twelve rooms past this letter. I walked back to leave this here, in its turn.`,
+  `I didn't open it. Not yet. I've still got letters to write, and I think if I go through now, I'll come out somewhere in the middle of my own trail and spoil it.`,
   `Ninety. June, whatever happens, this wasn't a sad thing. It's very strange, and sometimes very frightening, but most of all it has been quiet, and I've had time to think about you properly, in order, every day.`,
-  `I'm sitting by the square. I write the last ones here and walk each one back a few rooms, to leave it where someone will find it in its turn. My feet know the way now.`,
+  `I'm sitting by the door. I write the last ones here and walk each one back a few rooms, to leave it where someone will find it in its turn. My feet know the way now.`,
   `Things I'd tell you if you were here: the lamp was the right choice. The blue one would have looked cheap by spring. Leave the kitchen drawer squeaky. Don't wait at the tills.`,
   `The round, careful handwriting has reached my letters again. "I'm coming. Don't lean yet." Whoever you are, I'll wait a little longer. I've got seven letters left in me. That's seven rooms of time.`,
-  `The tall one sat down beside the square, folded up like a closed umbrella. I think it's been waiting too – for everyone who walks this far. I'm not afraid of it now. It looks tired.`,
+  `The tall one sat down beside the door, folded up like a closed umbrella. I think it's been waiting too – for everyone who walks this far. I'm not afraid of it now. It looks tired.`,
   `E-95. I wrote all the E numbers on the back of my hand so I wouldn't forget them. I forgot them anyway. It doesn't matter. The letters remember.`,
   `June, I'm leaving the receipt here, under this letter. Blank. Proof that I bought something on a Saturday, once, with you. Take it back if they'll let you. Ask for a refund on the time.`,
   `If you're the round, careful handwriting, and you've followed all of these: thank you. Carry them out. Read them to someone in a bright kitchen. That's how a place like this ends – by being told about, somewhere with a window.`,
-  `I can hear the store. Through the square, very faint: the chime before an announcement, a trolley wheel, someone laughing at the tills. It's Saturday afternoon on the other side. It always was.`,
-  `I'm going to lean on the wall. Whatever is on the other side, I'll get there before you and hold the door. If the store is empty, wait by the lamps. If it's full, look for the one smiling for no reason.
+  `I can hear the store. Through the door, very faint: the chime before an announcement, a trolley wheel, someone laughing at the tills. It's Saturday afternoon on the other side. It always was.`,
+  `I'm going through the door. Whatever is on the other side, I'll get there before you and hold the door. If the store is empty, wait by the lamps. If it's full, look for the one smiling for no reason.
 – E.`,
   `This one is for you, not June.
-You've picked up all hundred. That means the trail is finished, and so am I. Go back through the corridors, past the peaches, past the bell, to the square in the first room. Lean on it. Tell them Ellis says hello.
+This is the end of the trail, and so am I. The door at the end of this corridor goes back to the store. Go through it. Tell them Ellis says hello.
 You were never lost. You were just reading.`,
 ];

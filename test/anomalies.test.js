@@ -99,9 +99,9 @@ describe('flytting som går opp i teksturene', () => {
 });
 
 describe('neste nivå', () => {
-  it('bytter alltid tema til neste nivå – også i korridorene og betongsalene', { timeout: 30000 }, () => {
+  it('bytter alltid tema til neste nivå – også i korridorene og betongsalene', { timeout: 60000 }, () => {
     const odds = { corridor: 0.25 };
-    for (const prev of ['backrooms', 'pool', 'office', 'hotel', 'basement', 'school', 'mall', 'babbdi']) {
+    for (const prev of ['backrooms', 'pool', 'office', 'hotel', 'basement', 'school', 'mall', 'concrete']) {
       for (let s = 1; s <= 30; s++) {
         const { level, kind } = nextLevel(3, prev, mulberry32(s), odds);
         expect(level.theme, `${prev} → ${kind} (seed ${s})`).not.toBe(prev);
@@ -109,7 +109,7 @@ describe('neste nivå', () => {
     }
   });
 
-  it('aldri det samme rommet igjen og ingen dør tilbake, i noen stemning', { timeout: 30000 }, () => {
+  it('aldri det samme rommet igjen og ingen dør tilbake, i noen stemning', { timeout: 60000 }, () => {
     for (const [id, mood] of Object.entries(MOODS)) {
       expect(Object.keys(mood.anomalies).sort(), id).toEqual(['corridor', 'loops']);
       const kinds = new Set();

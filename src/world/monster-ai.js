@@ -3,7 +3,8 @@
 // ikke gjennom lukkede dører: langsomt på avstand, og med korte, raske utfall når den er nær og ser
 // en. Den forsvinner når lyset kommer tilbake. Tar den en igjen, «noclipper» man videre. Med gentle
 // («no jumpscares») tar den en aldri: den trekker seg unna når den kommer for nær. I krypeganger kommer
-// den ikke inn: den går til åpningen, blir stående en stund, og er så borte. Ren logikk.
+// den ikke inn: den går til åpningen, blir stående en stund, og er så borte. Sky (Noclip) viser den seg bare
+// sjelden, langt unna og stille, og er borte lenge før man er nær. Ren logikk.
 import { TILE, getTile } from '../core/level.js';
 import { groundAt } from '../core/heights.js';
 import { lineOfSight } from './lighting.js';
@@ -28,6 +29,8 @@ export const MONSTER = {
   HUNT: [12, 24], // veilengde unna der det dukker opp når lyset går
   PATIENCE: 10, // s den står ved åpningen til en krypegang man er inne i
   AWAY: [12, 25], // s før den kommer igjen etter det
+  // Sky (Noclip): sjelden, langt unna og stille; borte lenge før man er nær, og aldri på vei mot en – heller ikke i mørket.
+  SHY: { first: [120, 240], every: [240, 480], lurk: [16, 28], stay: [4, 8], vanish: 12, closer: 5 },
 };
 
 const between = (rand, [a, b]) => a + rand() * (b - a);
@@ -47,6 +50,8 @@ export class MonsterAI {
     this.rand = rand;
     this.state = 'hidden'; // 'hidden' | 'lurk' | 'hunt'
     this.gentle = false; // «no jumpscares»: tar deg aldri
+    this.shy = false; // Noclip: bare et glimt langt unna (MONSTER.SHY, _shy)
+    this.near = 0; // sky: så nær man kan komme før den er borte
     this.chase = {}; // stemningens chase (gen/moods.js): speed, rush og near overstyrer MONSTER
     this.x = this.z = this.y = 0;
     this.t = 0;
@@ -100,11 +105,11 @@ export class MonsterAI {
     this.y = groundAt(this.level, this.x, this.z);
   }
 
-  /** Viser seg i lyset: et sted man ser rett fram, et stykke unna. */
-  _lurk(player) {
+  /** Viser seg i lyset: et sted man ser rett fram, et stykke unna. still: blir stående (sky), ellers lister den seg bort. */
+  _lurk(player, band = MONSTER.LURK, still = false) {
     const fx = -Math.sin(player.yaw);
     const fz = -Math.cos(player.yaw);
-    const seen = this._cellsAround(player, MONSTER.LURK, false).filter(([x, z]) => {
+    const seen = this._cellsAround(player, band, false).filter(([x, z]) => {
       const dx = x + 0.5 - player.x;
       const dz = z + 0.5 - player.z;
       const d = Math.hypot(dx, dz);
@@ -114,6 +119,7 @@ export class MonsterAI {
     this._place(seen[Math.floor(this.rand() * seen.length)]);
     this.state = 'lurk';
     this.t = between(this.rand, [5, 9]);
+    if (still) return true;
     this.goal = this._hideout(player);
     if (this.goal) this.t = this.goal.way / MONSTER.SLINK + 2; // tid nok til å nå fram
     return true;
@@ -152,8 +158,29 @@ export class MonsterAI {
     this.rush = this.rest = this.waited = 0;
     this.goal = null;
     this.trail.clear();
-    this.lurkIn = between(this.rand, [30, 70]);
+    this.lurkIn = between(this.rand, this.shy ? MONSTER.SHY.every : [30, 70]);
     return 'vanish';
+  }
+
+  /** Sky: tiden til første glimt, eller klokka fra forrige område (clock), så den ikke viser seg oftere av at man går videre. */
+  beShy(clock = null) {
+    this.shy = true;
+    this.lurkIn = clock ?? between(this.rand, MONSTER.SHY.first);
+  }
+
+  /** Sky: står stille langt unna en liten stund, og er borte når man nærmer seg, når tiden er ute eller lyset går. */
+  _shy(dt, player, dark) {
+    const S = MONSTER.SHY;
+    const dist = Math.hypot(this.x - player.x, this.z - player.z);
+    if (this.state !== 'hidden') return dark || (this.t -= dt) <= 0 || dist < this.near ? this._vanish() : null;
+    if (dark || (this.lurkIn -= dt) > 0) return null;
+    if (!this._lurk(player, S.lurk, true)) {
+      this.lurkIn = 5; // ingen fri sikt så langt – prøv igjen litt senere
+      return null;
+    }
+    this.t = between(this.rand, S.stay);
+    this.near = Math.max(S.vanish, Math.hypot(this.x - player.x, this.z - player.z) - S.closer);
+    return 'appear';
   }
 
   /** Farten i mørket: lister seg på avstand, utfall når den er nær og ser en, og så en pause. */
@@ -219,6 +246,7 @@ export class MonsterAI {
   update(dt, player, dark) {
     const dist = () => Math.hypot(this.x - player.x, this.z - player.z);
     this.away = Math.max(0, this.away - dt);
+    if (this.shy) return this._shy(dt, player, dark);
     if (dark && this.state !== 'hunt') return !this.away && this._hunt(player) ? 'hunt' : null;
     if (!dark && this.state === 'hunt') return this._vanish();
     if (this.state === 'hunt') {

@@ -6,7 +6,7 @@ import { openModal } from './modal.js';
 import { range } from './fields.js';
 import { waveStrength, WATER_QUALITY, waterQuality, waterPatch } from '../core/water.js';
 import { LEVEL_SIZES } from '../gen/sizes.js';
-import { ANTIALIAS, TEXTURE_FILTER, LIGHTING } from '../core/graphics.js';
+import { ANTIALIAS, TEXTURE_FILTER, LIGHTING, GRAIN } from '../core/graphics.js';
 
 const ON_OFF = [[true, 'On'], [false, 'Off']];
 
@@ -22,6 +22,7 @@ const GRAPHICS = [
   { key: 'surfaceDetail', label: 'Surface detail', options: ON_OFF, hint: 'Depth in tiles, carpet and ceiling panels. Off with reduced effects.' },
   { key: 'colorGrading', label: 'Colour grading', options: ON_OFF, hint: 'A colour tone of its own for each kind of place and mood.' },
   { key: 'wear', label: 'Wear and dirt', options: ON_OFF, hint: 'Stains and grime that grow with the mood. Normal always stays clean.' },
+  { key: 'grain', label: 'Film grain', options: GRAIN, hint: 'The fine noise over the picture while you walk.' },
 ];
 
 function select(options, value, onChange) {

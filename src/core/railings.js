@@ -5,6 +5,7 @@
 import { TILE, getTile } from './level.js';
 import { isRamp } from './ramps.js';
 import { stairSpan, floorAt, topFloorAt, deckAt, ceilingAt, edgeHeight, HEADROOM } from './heights.js';
+import { onTerrain } from './terrain.js';
 import { SLIDE, slidePath } from './slides.js';
 
 export const GUARD_DROP = 0.45;
@@ -126,6 +127,7 @@ export function railSides(level, x, z) {
     const n = getTile(level, x + dx, z + dz);
     if (n === TILE.WALL || n === TILE.STAIRS) continue;
     if (edges?.has(`${x},${z},${dx},${dz}`)) continue;
+    if (onTerrain(level, x, z) && onTerrain(level, x + dx, z + dz)) continue; // landskapet: bakken går jevnt over (core/terrain.js)
     if (fy - surface(level, x + dx, z + dz) > GUARD_DROP) out.push({ dx, dz, kind: 'guard' });
   }
   const d = deckAt(level, x, z);

@@ -19,5 +19,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['test/**/*.test.js'],
+    // Mange tester genererer hele nivåer (varianter og motiver, gen/variants.js og gen/motifs.js); med alle filene i
+    // parallell og en travel maskin går de over standardgrensen på 5 s uten at noe er galt.
+    testTimeout: 20000,
   },
 });

@@ -20,6 +20,7 @@ vec3 floorReflection(vec3 p, vec3 N, vec3 V, float mask) {
   return clamp(reflected, vec3(0.0), vec3(16.0)) * mask * fres;
 }`;
 
+const HIDDEN = ['floor', 'shopFloor', 'escalatorFloor', 'water', 'mallRoofGlass', 'mallRoofFrame', 'mallRoofGlow'];
 const MIRROR_OBJECTS = 12; // m: furniture farther away than this is not drawn into the floor mirror
 const sphere = new THREE.Sphere();
 
@@ -57,12 +58,14 @@ export function createFloorReflection(level, shared) {
       camera.updateMatrixWorld(true);
       // Hide reflecting surfaces together so water and floors never reflect recursively. Contact
       // shadows lie on the mirror plane itself, and distant furniture is a few dim pixels at half
-      // resolution: leaving both out roughly halves the draw calls of this pass.
+      // resolution: leaving both out roughly halves the draw calls of this pass. The glass roof is
+      // left out too: its bright sky made the frame beams blurred dark bands on the tiles, which
+      // slid across the floor while walking (the roof is far up) and read as moving shadows.
       const hidden = [];
       group.traverse(o => {
         if (!o.visible) return;
         const shadow = o.name === 'contactShadow' || o.userData.source === 'contactShadow';
-        if (shadow || ['floor', 'shopFloor', 'escalatorFloor', 'water'].includes(o.name) || o.name.startsWith('shopFloor_') || farObject(o, camera)) {
+        if (shadow || HIDDEN.includes(o.name) || o.name.startsWith('shopFloor_') || farObject(o, camera)) {
           hidden.push(o);
           o.visible = false;
         }

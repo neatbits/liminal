@@ -19,6 +19,38 @@ function pockets(ctx, f, n, [lo, hi]) {
   }
 }
 
+const ROOM = { MIN: 7, MAX: 16, MERGE: 0.15 }; // rommene i rooms: minst MIN, deles alltid når de er større enn MAX
+
+/**
+ * Store rom: gulvet delt opp med rette, gjennomgående vegger i firkantede rom på 7–16 m, med brede åpninger (2–4 ruter)
+ * mellom dem – og av og til ingen vegg, så to rom går i ett. Det mest vanlige Level 0: store, gule rom, ikke en labyrint.
+ */
+export function rooms(ctx, rect) {
+  const { level, rand } = ctx;
+  carve(ctx, rect);
+  const set = (x, z, tile) => fillRect(level, x, z, x, z, tile);
+  const split = (r) => {
+    const [w, h] = [r.x1 - r.x0 + 1, r.z1 - r.z0 + 1];
+    const big = Math.max(w, h);
+    if (big < ROOM.MIN * 2 + 1 || (big <= ROOM.MAX && rand() < 0.4)) return;
+    const alongX = w >= h; // veggen går på tvers av den lengste siden
+    const cut = (alongX ? r.x0 : r.z0) + randInt(rand, ROOM.MIN, big - ROOM.MIN - 1);
+    if (rand() >= ROOM.MERGE) {
+      const [a0, a1] = alongX ? [r.z0, r.z1] : [r.x0, r.x1];
+      for (let k = a0; k <= a1; k++) set(alongX ? cut : k, alongX ? k : cut, TILE.WALL);
+      const span = a1 - a0 + 1;
+      for (let n = span > 10 ? 2 : 1; n > 0; n--) { // åpningene, et stykke fra hjørnene
+        const wide = randInt(rand, 2, 4);
+        const s = a0 + randInt(rand, 1, Math.max(1, span - wide - 1));
+        for (let k = s; k < Math.min(a1, s + wide); k++) set(alongX ? cut : k, alongX ? k : cut, TILE.FLOOR);
+      }
+    }
+    split(alongX ? { ...r, x1: cut - 1 } : { ...r, z1: cut - 1 });
+    split(alongX ? { ...r, x0: cut + 1 } : { ...r, z0: cut + 1 });
+  };
+  split(rect);
+}
+
 /** Labyrint: trange ganger som svinger hele tiden, og små rom man havner i. */
 export function maze(ctx, rect) {
   const f = frame(rect);

@@ -11,6 +11,7 @@ import './styles/panes.css';
 import './styles/hud.css';
 import './styles/hud-fx.css';
 import './styles/hud-letter.css';
+import './styles/letters-reader.css';
 import './styles/hud-pause.css';
 import './styles/overlays.css';
 import './styles/mobile-player.css';
@@ -58,8 +59,17 @@ function gameFromHash() {
   return game;
 }
 
+/** For testing: #noclip=57 starter Noclip på nivå 57 (1–100) som en testtur som ikke lagrer noe (view3d/noclip.js). Ellers null. */
+function noclipJump() {
+  const m = /^#noclip=(\d{1,3})$/.exec(location.hash);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  return Math.max(1, Math.min(100, Number(m[1])));
+}
+
 async function start() {
-  const game = gameFromHash();
+  const jump = noclipJump();
+  const game = jump ? 'noclip' : gameFromHash();
   const shared = await levelFromHash();
   const preset = shared ? null : presetFromHash();
   const phone = phoneLayout({ coarse: matchMedia('(pointer: coarse)').matches,
@@ -73,7 +83,7 @@ async function start() {
   if (shared) toast(`Shared room: “${shared.name}”. Press “Walk the room” to explore.`, { ms: 5000 });
   if (desktop()) bindStartMenu(app); // programmet: logoen åpner startmenyen
   if (game === 'daily') playDaily(app);
-  else if (game === 'spot' || game === 'descent' || game === 'noclip') playRun(app, game);
+  else if (game === 'spot' || game === 'descent' || game === 'noclip') playRun(app, game, { jump });
   else if (game) playGame(app, game === 'lights' ? 'lights' : 'tapes');
   else if (!shared && !preset) desktop() ? startMenu(app) : newRoom(app, { startup: true, draft: !!draft });
 }

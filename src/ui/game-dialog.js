@@ -14,9 +14,10 @@ const COVER = 400; // ms: siden blir stående til fullskjermen har tatt over, s�
 /**
  * En side i hele vinduet med én hovedknapp. onBack: Back og Esc går dit (ellers lukkes siden).
  * @param o { title (for skjermlesere), body, start (knappen), onStart, onBack, cancel (teksten på den andre knappen),
- *   other ({ label, onStart }: en knapp til som også starter, f.eks. New run ved siden av Continue) }
+ *   other ({ label, onStart }: en knapp til som også starter, f.eks. New run ved siden av Continue),
+ *   links ([{ label, onClick }]: knapper til en annen side, f.eks. brevene; som de andre går de videre, ikke tilbake) }
  */
-export function startPage({ title, body, start, onStart, onBack, cancel = onBack ? 'Back' : 'Cancel', other = null }) {
+export function startPage({ title, body, start, onStart, onBack, cancel = onBack ? 'Back' : 'Cancel', other = null, links = [] }) {
   let leaving = false;
   const go = (run) => () => {
     leaving = true;
@@ -32,17 +33,20 @@ export function startPage({ title, body, start, onStart, onBack, cancel = onBack
     onClose: () => !leaving && onBack?.(),
     actions: [
       { label: cancel },
+      ...links.map((l) => ({ label: l.label, onClick: go(l.onClick) })),
       other && { label: other.label, onClick: go(other.onStart) },
       { label: start, primary: true, onClick: go(onStart) },
     ].filter(Boolean),
   });
 }
 
-/** Stemningene som kort. Returnerer { list, value() }. */
-function moodCards(first) {
+/** Stemningene som kort (ids: hvilke, i den rekkefølgen; hints: egne forklaringer per id). Returnerer { list, value() }. */
+export function moodCards(first, ids = Object.keys(MOODS), hints = {}) {
   let chosen = first;
   const list = h('div', { class: 'card-list' });
-  for (const [id, { label, hint }] of Object.entries(MOODS)) {
+  for (const id of ids) {
+    const { label } = MOODS[id];
+    const hint = hints[id] ?? MOODS[id].hint;
     list.append(h(
       'button',
       {

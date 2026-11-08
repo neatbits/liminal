@@ -22,8 +22,10 @@ import { buildCorner } from './corners.js';
 import { archShape, buildArch } from './arches.js';
 import { wallTextureMap } from './wall-textures.js';
 import { mallRoof } from '../core/mall-roof.js';
-import { isShopfront, shopfrontNormal } from '../core/shopfronts.js';
+import { domeCeiling } from './mall-roof.js';
+import { isShopfront, shopfrontNormal, shopfronts } from '../core/shopfronts.js';
 import { SHOP_INTERIORS, shopInteriorMap } from '../core/shop-interiors.js';
+import { outdoorSurfaces } from './outdoor-surfaces.js';
 
 const UP = [0, 1, 0];
 const DOWN = [0, -1, 0];
@@ -94,7 +96,10 @@ function cliffs(mesh, level, cx, cz, s, L, R) {
  */
 export function buildSurfaces(level, field, { subdivide } = {}) {
   const roof = mallRoof(level);
+  const sky = outdoorSurfaces(level); // utendørs temaer (world/outdoor-surfaces.js), ellers null
   const shops = shopInteriorMap(level);
+  // Dører i en butikkfasade: fasaden over døra bygges av world/shopfronts.js, så her bygges ingen vegg over dem.
+  const shopDoors = new Set(shopfronts(level).flatMap((s) => Array.from({ length: s.x1 - s.x0 + 1 }, (_, k) => s.z * level.w + s.x0 + k)));
   const wallUV = wallTextureMap(level);
   const { wall2, base } = getTheme(level.theme).surfaces;
   const look = { split: !!wall2, skirt: base?.h ?? 0 }; // vegg langs trapper (stairWallSpans)
@@ -106,6 +111,9 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
     wall: new MeshData(field),
     tileFloor: new MeshData(field),
     tileWall: new MeshData(field),
+    houseFloor: new MeshData(field), // inne i husene i landskapet
+    houseWall: new MeshData(field),
+    houseCeiling: new MeshData(field),
     basin: new MeshData(field),
     caps: new MeshData(null),
     mass: new MeshData(null),
@@ -142,6 +150,7 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       if (hatch) (holeRing(out.ceiling, cx, cz, hatch.y0, hatch.r, false), holeShaft(out.wall, cx, cz, hatch.r, hatch.y0, hatch.y1));
       if (t === TILE.WALL) {
         if (shape) buildCorner(shape, { floor: out.floor, ceiling: out.ceiling, wall: out.wall }, [{ lo: shape.fy, hi: shape.cy, base: shape.fy }], wallUV, cornerShade(shape));
+        sky?.ghostFaces(out.wall, cx, cz); // skuret rundt gangen i Noclip, sett utenfra (world/outdoor-surfaces.js)
         continue;
       }
       const fy = floorAt(level, cx, cz);
@@ -151,9 +160,12 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       // Flislagte ruter (bad o.l.) får egne gulv- og veggflater med flismaterialene.
       const tiled = t !== TILE.WATER && level.finish[cz * level.w + cx] === FINISH.TILES;
       const style = shops[cz * level.w + cx] - 1;
-      const floorMesh = style>=0 ? out[`shopFloor_${style}`] : tiled ? out.tileFloor : out.floor;
-      const wallMesh = style>=0 ? out[`shopWall_${style}`] : tiled ? out.tileWall : out.wall;
-      const ceilingMesh = style>=0 ? out[`shopCeiling_${style}`] : out.ceiling;
+      // Landskapet: inne i et hus egne flater; utendørs er belegget stien, og veggene er husenes kledning.
+      const outside = sky?.open(cz * level.w + cx);
+      const inside = sky && !outside;
+      const floorMesh = inside ? out.houseFloor : style>=0 ? out[`shopFloor_${style}`] : tiled ? out.tileFloor : out.floor;
+      const wallMesh = inside ? out.houseWall : sky ? out.wall : style>=0 ? out[`shopWall_${style}`] : tiled ? out.tileWall : out.wall;
+      const ceilingMesh = inside ? out.houseCeiling : style>=0 ? out[`shopCeiling_${style}`] : out.ceiling;
       if (wet) {
         // Bunnen mørkner mot bassengkanten og mot trinn opp til grunnere vann.
         horizontal(out.basin, cx, cz, fy, S, true, (x, z) => floorAt(level, x, z) > fy + STEP, EDGE.BASIN);
@@ -161,13 +173,16 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
         if (!isEscalator(level, cx, cz)) buildSteps(floorMesh, level, cx, cz);
       } else if (!shape && hasFloor(level, cz * level.w + cx)) {
         const closes = (x, z) => shades(x, z) || topFloorAt(level, x, z) > fy + 0.01;
-        horizontal(floorMesh, cx, cz, fy, S, true, closes, EDGE.FLOOR);
+        if (outside && t === TILE.FLOOR) sky.terrainFloor({ grass: out.floor, gravel: out.tileFloor }, cx, cz, (x, z) => shades(x, z) && !sky.border(x, z), EDGE.FLOOR);
+        else horizontal(floorMesh, cx, cz, fy, S, true, closes, EDGE.FLOOR);
       }
       // Taket får mindre direkte lys – ellers blir det overeksponert rundt armaturene.
       const lower = (x, z) => isWall(x, z) || ceilingAt(level, x, z) < cy - STEP;
       // En bue har ikke flatt tak: det ville ligget skjult inne i buen og flimret mot toppen av den.
       const arch = t === TILE.DOOR && archShape(level, cx, cz);
-      if (!shape && !arch && !roof?.mask[cz*level.w+cx] && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, EDGE.CEILING, CEILING_GAIN);
+      // Under glasskuppelen i kjøpesenteret: taket rundt hullet (world/mall-roof.js).
+      if (roof?.mask[cz * level.w + cx]) domeCeiling(ceilingMesh, roof, cx, cz, cy, CEILING_GAIN);
+      else if (!shape && !arch && !outside && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, EDGE.CEILING, CEILING_GAIN);
       if (arch) buildArch(wallMesh, arch);
       const cellSpans = stairWallSpans(level, cx, cz, openSpans(level, cx, cz, vBase), look);
       buildEntrance(wallMesh, level, cx, cz); // inngangen til en sjakt i etasjen over
@@ -185,8 +200,10 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
         const R = [cx + s.R[0], cz + s.R[1]];
         const originalU = L[0] * s.ux + L[1] * s.uz;
         const [uL, uR] = wallUV(L, R) ?? [originalU, originalU + 1];
-        const spans = seamSpans(level, cz * level.w + cx, s, cellSpans); // trapperom mellom etasjer
+        const seamed = seamSpans(level, cz * level.w + cx, s, cellSpans); // trapperom mellom etasjer
         if (isWall(nx, nz)) {
+          if (sky?.border(nx, nz)) continue; // landskapet fortsetter forbi kanten
+          const spans = outside ? sky.wallSpans(seamed, nx, nz, L, R, fy) : seamed;
           if (isShopfront(level, nx, nz) && shopfrontNormal(level, nx, nz)) continue;
           if (level.seams?.hole.has(nz * level.w + nx)) continue; // hullet til en stige (core/ladders.js)
           // Siden ligger i veggkilen, eller naboveggen er åpnet mot oss: ingen vegg her.
@@ -215,10 +232,13 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
           for (const sp of spans) wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [left, right], undefined, sp.base);
           continue;
         }
-        // Lavere tak hos naboen (døråpning, annen takhøyde): vegg fra deres tak opp til vårt.
+        // Lavere tak hos naboen (døråpning, annen takhøyde): vegg fra deres tak opp til vårt. Utendørs er det ikke noe tak:
+        // bare veggen over døra i et hus, opp til takfoten.
+        const spans = seamed;
         const ncy = ceilingAt(level, nx, nz);
-        if (ncy < cy - STEP) {
-          for (const sp of clipSpans(spans, ncy, cy)) {
+        const header = outside ? sky.headerTop(nx, nz) : cy;
+        if (header !== null && ncy < header - STEP && !shopDoors.has(nz * level.w + nx)) {
+          for (const sp of clipSpans(outside ? sky.wallSpans(spans, nx, nz, L, R, fy) : spans, ncy, header)) {
             wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [1, 1], { bottom: false, top: true }, sp.base);
           }
         }
@@ -227,7 +247,7 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
           const nfy = waterCell(level, nx, nz) ? floorAt(level, nx, nz) : Math.min(0, edgeHeight(level, nx, nz, -s.dx, -s.dz));
           if (nfy > fy + STEP) out.basin.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, fy, nfy, [1, 1], { bottom: true, top: false });
         }
-        if (!isEscalator(level, cx, cz)) cliffs(wallMesh, level, cx, cz, s, L, R);
+        if (!isEscalator(level, cx, cz) && !sky?.smooth(cx, cz, nx, nz)) cliffs(wallMesh, level, cx, cz, s, L, R);
       }
     }
   }

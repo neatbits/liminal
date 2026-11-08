@@ -66,7 +66,7 @@ classic er atriet med gallerier, med sine egne varianter (`gallery`, `cross-cour
 - `corridorRows` (`gen/floorplan.js`) lager parallelle ganger med rader av rom imellom og to ganger i endene: bodene, tilfluktsrommet,
   vaskeriet og bakgangene. Butikkradene i kjøpesenteret er `shops` fra `gen/mall-shop-layout.js`, alltid langs x fordi fasadene leses slik
   (`core/shopfronts.js`); de møbleres i `ctx.after` med `furnishShops`. Høyst 16 butikker får innredning (`MAX_OPEN`), resten står tomme.
-  Møbleringen av de nye rommene ligger i `gen/furnish-cellar.js`. Over 6 m takhøyde i kjøpesenteret blir det glasstak (`core/mall-roof.js`).
+  Møbleringen av de nye rommene ligger i `gen/furnish-cellar.js`. Over 6 m takhøyde i kjøpesenteret får atriet en glasskuppel i taket (`core/mall-roof.js`).
 
 ## Grenser i Poolrooms og lekerommet
 
@@ -86,6 +86,37 @@ av dem koster lysbakingen. De settes inn før startpunktet; pultene kommer med m
 
 `level.look` (`core/looks.js`) gir bygningen egen tapet og teppefarge, per etasje. 0 er temaets eget. Maleriene er varianter med egen palett
 (`textures/looks.js`). Feltet lagres bare når det ikke er 0, så eldre rom er uendret. Det velges i romfanen (Style).
+Nye utseender legges alltid sist i listen, så indeksene i lagrede rom fortsatt peker på det samme.
+
+## Varianter og personlighet
+
+Genererte nivåer (`vary`, ikke eksemplene) trekker en variant av temaet og en personlighet (`gen/variants.js`, `levelTraits`, eget frø
+`seed ^ 0x7a17`). Varianten er håndlaget: utseender (bare navn fra `LOOKS`), takhøyde, lysstyrke, tåke, lysfarge, himmel, lys som fjernes
+(`thin`), dør eller blinker, vekter for planløsningene, møbleringstetthet, størrelse og bassengdybde. Personligheten er brede, trekte
+knotter oppå (skala 0,7–1,5, tetthet, lys, tåke, «åpenhet» som foretrekker åpne eller trange planløsninger etter `OPENNESS`).
+Alt blir vanlige egenskaper i rommet (`gen/apply-traits.js`), så romformatet og delingslenkene er uendret. `level.traits` finnes bare
+under genereringen (planløsningene leser den i `buildLayout`) og fjernes til slutt.
+
+- Level 0 er alltid gul: bare de gule tapetene (`test/variants.test.js` sjekker det). Varianter: classic, damp (lavt og fuktig), vast
+  (saler på 4,5–7 m), maze, dim og harsh. Poolrooms kan drive langt: classic, pastel, night, grotto (lav, terrakotta), cathedral (6–9 m)
+  og deep. Kontoret: classic, daylight, cubicles, retro, night og gutted (bare betong).
+- Temaer uten varianter får bare personligheten. Størrelsen (`scale`) brukes bare i de uendelige nivåene (`gen/endless.js`), der
+  egenskapene bestemmes før målene; et rom man lager i editoren beholder størrelsen man valgte.
+- En planløsning med eget utseende (avgrunnen, hallene i Level 0) beholder det.
+
+## Motiver
+
+`gen/motifs.js` legger ett til tre strukturelle innslag inn i hvert genererte nivå (etter møbleringen, før spesialrommene): søyleskog,
+søyler i vannet (Poolrooms), lavt parti (taket ned til 2,25–2,45 m, bare der alt som står får plass), skyhøyt parti (4,5–7,5 m), en lang
+gang to ruter bred tvers gjennom bygget, en glassvegg i ytterveggen og buer (`gen/arches.js` med `any`). Genererte nivåer får ingen
+ramper eller hevede plattformer (Ramp-verktøyet i editoren finnes fortsatt, `core/ramps.js`). Utvalget og vektene står i `MOTIF_POOLS` per tema (`gen/motif-pools.js`, som også trekker); variantene kan gjøre noen mer sannsynlige (`motifs`), og
+personlighetens åpenhet foretrekker søyler og høye partier eller lave partier. Level 0 får aldri vinduer, kjøpesenteret ingen motiver.
+
+- Hver endring går gjennom `tryChange` (`gen/safe-change.js`, delt med spesialrommene): den angres hvis en rute man nådde blir borte
+  eller noe som kom til ikke får plass. Motivene lar møblene stå: søyler settes ikke der noe står, og den lange gangen graver aldri i
+  vegger noe står inntil (posituren regnes fra veggen bak, så møbelet ville flyttet seg), inntil dører eller nær krypeganger.
+- Ingen søyler eller lave tak der en vannsklie går (`nearSlide`); heisen legges ikke inntil en dør eller bue (`gen/elevators.js`).
+- `level.motifs` (id-ene) er til tester og sjekker og lagres ikke. Tester: `motifs.test.js`.
 
 ## Modellen
 

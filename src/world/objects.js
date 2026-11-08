@@ -151,9 +151,10 @@ export function createObjects(level, field, shared) {
     item.quaternion.copy(turn);
     item.scale.setScalar(s);
     for (const part of parts) {
-      const geometry = await bakeLightSliced(part.geometry, matrix, field, part.side === THREE.DoubleSide); // litt om gangen
+      const geometry = await bakeLightSliced(part.geometry, matrix, field, part.side === THREE.DoubleSide, () => !disposed); // litt om gangen
+      if (!geometry) return; // verdenen ble kastet midt i bakingen
+      if (disposed) return void geometry.dispose();
       owned.push(geometry);
-      if (disposed) return;
       item.add(new THREE.Mesh(geometry, materialFor(part, def)));
     }
     items[index] = item;

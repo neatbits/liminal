@@ -18,6 +18,10 @@ export { FACING, objectBox, objectPose, poser } from './object-pose.js';
 export { objectGround, walkBlockers } from './object-walk.js';
 
 export const MAX_OBJECTS = 400;
+export const STEP_OVER = 0.15; // m: gjenstander på gulvet som er lavere enn dette (et teppe, en boks, papir), går man over
+
+/** Går man over gjenstanden (lav, på gulvet), i stedet for rundt? Kollisjonen (world/collision.js) og veisjekken (gen/zone-paths.js). */
+export const stepOver = (def) => !!def && !def.mount && (def.size?.[1] ?? 1) < STEP_OVER;
 
 const list = (level) => level.objects ?? [];
 const covers = (b, x, z) => x > b[0] && x < b[2] && z > b[1] && z < b[3];
@@ -45,6 +49,7 @@ export function objectFits(level, o, objects = list(level)) {
   const p = pose(o);
   const box = objectBox(p);
   if (pillarsTouchBox(level, box)) return false;
+  if (def.backWall && !wallBehind(level, box, o.rot)) return false;
   if(def.fullSupport)for(const q of objects) {
     const surface = OBJECTS[q.id]?.surface;
     if(!surface)continue;
@@ -52,9 +57,12 @@ export function objectFits(level, o, objects = list(level)) {
     if(Math.abs(p.y-support.y-surface)>.01||p.x<b[0]||p.x>b[2]||p.z<b[1]||p.z>b[3])continue;
     if(box[0]<b[0]-.01||box[1]<b[1]-.01||box[2]>b[2]+.01||box[3]>b[3]+.01)return false;
   }
-  // Alle ruter fotavtrykket dekker må være åpne (ikke vegg eller søyle).
-  for (let z = Math.floor(box[1] + 0.02); z <= Math.floor(box[3] - 0.02); z++) {
-    for (let x = Math.floor(box[0] + 0.02); x <= Math.floor(box[2] - 0.02); x++) {
+  // Alle ruter fotavtrykket dekker må være åpne (ikke vegg eller søyle). Et gjerde på kanten (edge) hører til sin egen rad av ruter.
+  const across = FACING[o.rot & 3][0] === 0;
+  const [zA, zB] = def.edge && across ? [o.z, o.z] : [Math.floor(box[1] + 0.02), Math.floor(box[3] - 0.02)];
+  const [xA, xB] = def.edge && !across ? [o.x, o.x] : [Math.floor(box[0] + 0.02), Math.floor(box[2] - 0.02)];
+  for (let z = zA; z <= zB; z++) {
+    for (let x = xA; x <= xB; x++) {
       const t = getTile(level, x, z);
       if (t === TILE.WALL || t === TILE.PILLAR || (def.floats && t !== TILE.WATER)) return false;
       if (def.structural && (t !== TILE.FLOOR || Math.abs(floorAt(level, x, z) - p.y) > 0.01 || ceilingAt(level, x, z) < p.y + p.h + 0.05)) return false;
@@ -67,6 +75,23 @@ export function objectFits(level, o, objects = list(level)) {
     if (!overlaps(box, objectBox(qp))) continue;
     // Den ene oppå den andre (på en flate eller en stabel) er greit; ellers står de i hverandre.
     if (p.y < qp.y + qp.h - 0.01 && qp.y < p.y + p.h - 0.01) return false;
+  }
+  return true;
+}
+
+/**
+ * backWall (kiosken, som er bygget inn i veggen): ryggen står inntil vanlig vegg langs hele bredden – ikke et vindu, ikke en
+ * åpning eller en vegg som slutter halvveis.
+ */
+function wallBehind(level, box, rot) {
+  const [fx, fz] = FACING[rot & 3];
+  const edge = fx ? (fx > 0 ? box[0] : box[2]) : (fz > 0 ? box[1] : box[3]); // ryggen
+  if (Math.abs(edge - Math.round(edge)) > 0.05) return false; // står ikke inntil
+  const line = Math.round(edge) - ((fx || fz) > 0 ? 1 : 0); // ruten bak
+  const [a, b] = fx ? [box[1], box[3]] : [box[0], box[2]];
+  for (let k = Math.floor(a + 0.02); k <= Math.floor(b - 0.02); k++) {
+    const [x, z] = fx ? [line, k] : [k, line];
+    if (getTile(level, x, z) !== TILE.WALL || level.meta[z * level.w + x] & 1) return false;
   }
   return true;
 }

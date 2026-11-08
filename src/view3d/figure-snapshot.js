@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Monster3D } from './monster.js';
 import { FIGURE } from '../core/figure.js';
 
-const SIZE = [256, 384]; // piksler: rundt 30–60 px på skjermen, så mipmaps gir glatte kanter
+const SIZE = [224, 384]; // samme forhold som FIGURE.plane // piksler: rundt 30–60 px på skjermen, så mipmaps gir glatte kanter
 
 export class FigureSnapshot {
   constructor(renderer) {

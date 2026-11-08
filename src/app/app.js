@@ -20,6 +20,7 @@ import { sidebarActions, bindButtons } from './wiring.js';
 import { DraftSaver } from './draft.js';
 import { toolMethods } from './tool-methods.js';
 import { storeyCount } from '../core/storeys.js';
+import { runSummaryDialog } from '../ui/run-dialogs.js';
 
 export class App {
   constructor() {
@@ -37,10 +38,12 @@ export class App {
     this.editor.rulers = this.settings.rulers;
     this.viewer = createViewer($('#viewport3d'), {
       settings: this.settings,
-      onModeChange: (mode) => {
+      onModeChange: (mode, summary) => {
         if (mode !== 'walk') {
-          this.afterGame?.(); // spill startet fra hovedmenyen: tilbake dit (app/actions.js)
+          const back = this.afterGame; // spill startet fra hovedmenyen: tilbake dit (app/actions.js)
           this.afterGame = null;
+          back?.();
+          if (summary) runSummaryDialog(summary, { onBack: back }); // hvor langt man kom (view3d/run-summary.js)
         }
         $('#btn-walk-top').classList.toggle('active', mode === 'walk');
         $('#view-settings').hidden = mode === 'walk'; // gåmodus har egne knapper i HUD-en

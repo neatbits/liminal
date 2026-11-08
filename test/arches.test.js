@@ -127,7 +127,7 @@ describe('buede døråpninger', () => {
         if (l.tiles[i] === TILE.FLOOR && passable(l, x, z)) expect(map[i], `seed ${seed} (${x}, ${z})`).toBeLessThan(Infinity);
       }
     }
-    expect(total).toBeGreaterThan(6 * 3);
+    expect(total).toBeGreaterThan(6 * 2); // store rom (rooms) har færre smale åpninger enn de gamle veggstykkene
   });
 
   it('buen overlever JSON og delingslenke (meta-biten ble før klemt ned til en åpen dør)', async () => {

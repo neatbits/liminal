@@ -34,7 +34,7 @@ describe('school, ward, garage and Level 0 layouts', () => {
     }
   });
 
-  it('new levels vary, and Level 0 is still mostly the yellow rooms you know', () => {
+  it('new levels vary, and Level 0 is mostly big, square yellow rooms', () => {
     for (const theme of THEMES) {
       const seen = {};
       for (let seed = 1; seed <= 80; seed++) {
@@ -42,7 +42,8 @@ describe('school, ward, garage and Level 0 layouts', () => {
         seen[name] = (seen[name] ?? 0) + 1;
       }
       for (const id of Object.keys(LAYOUTS[theme])) expect(Object.keys(seen).join(), `${theme}: ${id}`).toContain(id);
-      if (theme === 'backrooms') expect(seen.classic).toBeGreaterThan(25);
+      if (theme === 'backrooms') expect((seen.rooms ?? 0) + (seen.classic ?? 0)).toBeGreaterThan(30); // store rom og de gamle gule rommene
+      if (theme === 'backrooms') expect(seen.rooms).toBeGreaterThan(seen.maze ?? 0);
     }
   }, 60000);
 

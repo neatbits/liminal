@@ -102,41 +102,15 @@ describe('ramper', () => {
   });
 });
 
-describe('ramper i Level 0', () => {
-  // Salen med bakke ned (gen/level0-layouts.js) er hevet med vilje og har egne tester (level0-slope.test.js).
-  const levels = Array.from({ length: 30 }, (_, k) => generateLevel({ theme: 'backrooms', w: 48, h: 48, seed: k + 1 })).filter((l) => l.layout !== 'slope');
+describe('ramper i genererte rom', () => {
+  // Pukler og lave, hevede flater i Level 0 ble fjernet: de så ut som kasser med en skrå kant. Rampeverktøyet (G) er der fortsatt.
   const ramps = (l) => [...l.tiles.keys()].filter((i) => isRamp(l, i % l.w, Math.floor(i / l.w)));
 
-  it('mange nivåer får dem, og de er slake og lave', () => {
-    expect(levels.filter((l) => ramps(l).length).length).toBeGreaterThan(12);
-    for (const l of levels) {
-      for (const i of ramps(l)) {
-        const { bottom, top } = stairSpan(l, i % l.w, Math.floor(i / l.w));
-        expect(top - bottom).toBeLessThanOrEqual(0.2 + 1e-6);
-      }
-      for (let i = 0; i < l.tiles.length; i++) if (l.tiles[i] === TILE.FLOOR) expect(l.floors[i] / 10).toBeLessThanOrEqual(0.5);
+  it('ingen genererte rom får ramper (unntatt den skrå salen, planløsningen slope)', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const l = generateLevel({ theme: 'backrooms', w: 48, h: 48, seed });
+      if (l.layout !== 'slope') expect(ramps(l), `seed ${seed}`).toEqual([]);
     }
-  });
-
-  it('stenger ingenting ute: alt som er hevet eller skrår, kan nås fra start', () => {
-    for (const l of levels) {
-      const reach = reachableCells(l, l.spawn.x, l.spawn.z);
-      for (let i = 0; i < l.tiles.length; i++) {
-        if ((l.tiles[i] === TILE.FLOOR && l.floors[i]) || isRamp(l, i % l.w, Math.floor(i / l.w))) expect(reach[i], `seed ${l.seed}`).toBe(1);
-      }
-    }
-  });
-
-  it('de hevede flatene er lave nok til å gå opp kanten, så ingen kant får rekkverk', () => {
-    for (const l of levels) {
-      for (let i = 0; i < l.tiles.length; i++) {
-        if (l.tiles[i] === TILE.FLOOR && l.floors[i] && !l.decks[i]) expect(l.floors[i] / 10).toBeLessThanOrEqual(GUARD_DROP + 0.05);
-      }
-    }
-  });
-
-  it('bare i Level 0 og ikke i eksemplene', () => {
     expect(ramps(presetById('level0').make())).toEqual([]);
-    for (const theme of ['office', 'hotel', 'pool']) expect(ramps(generateLevel({ theme, w: 48, h: 48, seed: 3 }))).toEqual([]);
   });
 });

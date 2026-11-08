@@ -33,7 +33,7 @@ describe('kassetter i flere etasjer', () => {
 });
 
 describe('monsteret og trappene', () => {
-  const scary = (current, ai) => ({ v: { storeys: { current }, walk: { level: hall() } }, ai, floor: 0 });
+  const scary = (current, ai) => Object.assign(Object.create(Scary.prototype), { v: { storeys: { current }, walk: { level: hall() } }, ai, floor: 0, shy: false });
 
   it('kommer etter opp trappen når det jaktet, men ikke ellers', () => {
     const hunting = new MonsterAI(hall());

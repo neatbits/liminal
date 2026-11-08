@@ -24,7 +24,7 @@ describe('løse lekeballer', () => {
         expect(Math.abs(p.z - o.z - 0.5)).toBeLessThanOrEqual(0.28);
       }
       expect(generateLevel({ theme: 'playroom', w, h, seed }).objects).toEqual(level.objects);
-  }, 15000);
+  }, 30000);
 
   it('lagrer type, farge og plassering gjennom JSON og delingslenker', async () => {
     const level = presetById('playroom').make();

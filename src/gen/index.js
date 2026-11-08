@@ -20,9 +20,12 @@ import { shapeCorners } from './corners.js';
 import { archways } from './arches.js';
 import { stackFloors } from './floors.js';
 import { addCrawlways } from './crawlways.js';
-import { addRamps } from './ramps.js';
 import { addSpecials } from './specials.js';
 import { rectIndices } from '../core/ops.js';
+import { levelTraits } from './variants.js';
+import { applyLights, applyAtmosphere } from './apply-traits.js';
+import { addMotifs } from './motif-pools.js';
+import { generateMeadow } from './meadow.js';
 
 const BY_THEME = {
   backrooms: styles.backrooms,
@@ -49,18 +52,24 @@ function roomCells(level) {
  * (dører til ingensteds i ytterveggen) – i gåmodus fører de videre til et nytt nivå – og
  * gjenstander som passer til temaet (gen/furnish.js). Med vary varierer takhøyden og
  * bassengdybdene (gen/variety.js) – eksemplene bruker det ikke, så de er som de alltid har vært. onPlan(rommene):
- * rommene fra planløsningen (hotell og kontor), for tester og sjekker.
+ * rommene fra planløsningen (hotell og kontor), for tester og sjekker. special: undefined = av og til et spesialrom (trukket),
+ * null = ingen, en id = bare det (når det får plass) – de faste nivåene i Noclip (gen/noclip-levels.js).
  */
-export function generateLevel({ theme = 'backrooms', w = 48, h = 48, seed = 1, name, vary = true, layout, onPlan = null } = {}) {
+export function generateLevel({ theme = 'backrooms', w = 48, h = 48, seed = 1, name, vary = true, layout, onPlan = null, traits = null, special } = {}) {
+  if (getTheme(theme).outdoor) return generateMeadow({ theme, w, h, seed, name }); // landskapet har sitt eget løp (gen/meadow.js)
   const rand = mulberry32(seed ^ 0x4e16); // eget frø: romoppsettet er det samme som uten variasjon
-  const height = vary ? levelHeight(theme, rand) : undefined;
+  // Variant og personlighet (gen/variants.js): bare med vary, så eksemplene er som før. traits: valgt av den som kaller.
+  const t = vary ? traits ?? levelTraits(theme, mulberry32(seed ^ 0x7a17)) : null;
+  const height = vary ? t.height ?? levelHeight(theme, rand) : undefined;
   const level = createLevel({ theme, w, h, height, name: name ?? getTheme(theme).label });
   level.seed = seed; // vises i sidepanelet, så rommet kan lages igjen
+  level.traits = t; // planløsningene leser variantens ønsker (gen/layouts.js); fjernes til slutt
   (BY_THEME[level.theme] ?? styles.backrooms)(level, mulberry32(seed),{layout:layout??(vary?undefined:'gallery')});
+  if (t) applyLights(level, t.lights, mulberry32(seed ^ 0x11e7));
   furnishStructure(level, mulberry32(seed ^ 0x1a1f));
   if (vary && !getTheme(level.theme).pit) {
-    poolDepths(level, rand);
-    if (level.theme === 'pool' && !level.layout) tallHalls(level, rand);
+    poolDepths(level, rand, { deep: t.deep });
+    if (level.theme === 'pool' && !level.layout) tallHalls(level, rand, t.tallHalls);
   }
   level.spawn = autoSpawn(level, level.start); // start: planløsningens ønskede startsted (salen med bakke ned)
   delete level.start;
@@ -68,15 +77,18 @@ export function generateLevel({ theme = 'backrooms', w = 48, h = 48, seed = 1, n
   addExits(level, mulberry32(seed ^ 0x5eed), 3, level.spawn);
   untangleDoors(level); // dørblad som slår inn i hverandre
   if (vary) archways(level, mulberry32(seed ^ 0xa4c4)); // buede åpninger i Level 0 (ikke i eksemplene)
-  if (vary) addRamps(level, mulberry32(seed ^ 0x5a3e)); // skrånende gulv i Level 0 (gen/ramps.js)
   if (vary) addCrawlways(level, mulberry32(seed ^ 0x7c0d), undefined, roomCells(level)); // krypeganger (ikke i eksemplene)
-  furnish(level, mulberry32(seed ^ 0xf00d), level.spawn, { deepEnds: vary });
-  if (vary) addSpecials(level, mulberry32(seed ^ 0x5bec)); // av og til et spesialrom (gen/specials.js, ikke i eksemplene)
+  furnish(level, mulberry32(seed ^ 0xf00d), level.spawn, { deepEnds: vary, density: t?.density ?? 1 });
+  if (t) addMotifs(level, mulberry32(seed ^ 0x3071), t); // søyleskog, lang gang, lave/høye partier … (gen/motifs.js)
+  if (vary) addSpecials(level, mulberry32(seed ^ 0x5bec), special); // av og til et spesialrom (gen/specials.js, ikke i eksemplene)
   clearDoorways(level); // ingen gjenstander foran døråpningene eller krypegangene
   addWindows(level, mulberry32(seed ^ 0x51de));
   if (vary) shapeCorners(level, mulberry32(seed ^ 0xc0e2)); // skrå og avrundede hjørner (ikke i eksemplene)
+  if (t) applyAtmosphere(level, t, mulberry32(seed ^ 0xa7a5)); // utseende, lys, tåke, lysfarge og himmel
+  if (t) level.variant = t.variant; // til navnet i tittelkortet (gen/variants.js levelName); lagres ikke
   if (level.plan) onPlan?.(level.plan);
   delete level.plan; // rommene fra planløsningen trengs bare her
+  delete level.traits;
   return level;
 }
 
@@ -91,7 +103,8 @@ export function levelFromTemplate(template, { theme, w, h, seed, name }) {
   const level = createLevel({ theme, w, h, name });
   if (template === 'hall') {
     fillInterior(level, TILE.FLOOR);
-    autoLights(level, { spacing: getTheme(level.theme).lightSpacing, state: 1 });
+    // Under åpen himmel er det ikke noe tak å henge lampene i (core/terrain.js).
+    if (!getTheme(level.theme).outdoor) autoLights(level, { spacing: getTheme(level.theme).lightSpacing, state: 1 });
   }
   level.spawn = autoSpawn(level);
   return level;

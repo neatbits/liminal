@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/level.js';
-import { THEME_IDS } from '../src/core/themes.js';
+import { THEME_IDS, ROAM_THEMES } from '../src/core/themes.js';
 import { isWalkableCell } from '../src/core/spawn.js';
 import { generateLevel, levelFromTemplate, PRESETS, TEMPLATES } from '../src/gen/index.js';
 import { labelRegions } from '../src/gen/util.js';
@@ -58,7 +58,8 @@ describe('generatorer', () => {
   });
 
   it('genererte rom får utganger (dører til ingensteds) et stykke fra startpunktet', () => {
-    for (const theme of THEME_IDS) {
+    // Landskapet har ingen (stakittgjerdet er kanten, og det er ikke blant nivåene i utforskingen): bare ROAM_THEMES.
+    for (const theme of ROAM_THEMES) {
       const level = generateLevel({ theme, w: 40, h: 36, seed: 3 });
       const exits = [];
       for (let i = 0; i < level.tiles.length; i++) {

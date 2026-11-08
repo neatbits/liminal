@@ -42,12 +42,13 @@ export function applyLook(viewer) {
   SHAFTS.uShafts.value = walking && g.shafts ? 1 : 0;
   REAL_WATER.uRealWater.value = g.realWater ? 1 : 0; // vannet og kaustikkene (world/water/realism.js)
   camera.updateProjectionMatrix();
+  world.setOutdoorView?.(walking); // landskapet: himmel, bakken utenfor og takene bare i gåmodus (world/build.js)
   world.water?.setMirror(walking);
   world.floorReflection?.setEnabled(walking && settings.effects !== 'reduced');
   viewer.postfx.setBeforeRender(() => world.floorReflection?.render(renderer, scene, camera));
   viewer.postfx.setLook({
     bloom: walking ? theme.bloom : theme.bloom * 0.5,
-    grain: walking && settings.grain ? 0.055 : 0,
+    grain: walking ? g.grain : 0, // filmkornet: Off … Strong (core/graphics.js)
     vignette: walking ? 0.65 : 0.1,
     aberration: walking ? 0.0025 : 0,
     vhs: walking && settings.vhs,

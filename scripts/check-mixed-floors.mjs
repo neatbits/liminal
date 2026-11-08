@@ -63,16 +63,24 @@ async function checkEditor(browser, origin) {
   await evaluate(`document.querySelector('#btn-undo').click()`);
   assert.equal(await floors(), 3, 'Ctrl+Z brings the old building back');
   assert.equal(await seed(), before);
+  // I et bygg med flere etasjer står valget på etasjen man tegner i (ui/sidebar.js syncFloor).
+  assert.equal(await evaluate(`document.querySelector('select[title^="How many floors"]').value`), 'this', 'Random means this floor in a building with floors');
   // Samme frø: samme bygg.
-  await evaluate(`(() => { const input = document.querySelector('.seed-row input'); input.value = ${JSON.stringify(String(first[0]))}; })()`);
+  await evaluate(`(() => { const input = document.querySelector('.seed-row input'); input.value = ${JSON.stringify(String(first[0]))};
+    document.querySelector('select[title^="How many floors"]').value = '2'; })()`);
   await click('Generate');
   assert.deepEqual(await evaluate(`[liminal.level.seed, Array.from(liminal.level.storeys[0].tiles).join('')]`), first, 'same seed, same building');
-  // Bare etasjen man tegner: resten av bygget står.
-  await evaluate(`liminal.editor.setStorey(1); document.querySelector('select[title^="How many floors"]').value = 'this'`);
-  const ground = await evaluate(`Array.from(liminal.level.tiles).join('')`);
+  // Bare etasjen man tegner (gen/regen-floor.js): etasjen under får bare en ny trapp eller stige opp, temaene står.
+  await evaluate(`liminal.editor.setStorey(1)`);
+  assert.equal(await evaluate(`document.querySelector('select[title^="How many floors"]').value`), 'this', 'switching floor picks This floor only');
+  const ground = await evaluate(`Array.from(liminal.level.tiles)`);
+  const themes = await evaluate(`[liminal.level.theme, liminal.level.storeys[0].theme]`);
   await click('🎲 Random');
   assert.equal(await floors(), 2);
-  assert.equal(await evaluate(`Array.from(liminal.level.tiles).join('')`), ground, 'This floor only leaves the floor below');
+  assert.equal(await evaluate('liminal.editor.storey'), 1, 'stays on the floor you generated');
+  const changed = await evaluate(`Array.from(liminal.level.tiles).filter((t, i) => t !== ${JSON.stringify(ground)}[i]).length`);
+  assert.ok(changed < 30, `This floor only leaves the floor below, apart from the way up (${changed} cells)`);
+  assert.deepEqual(await evaluate(`[liminal.level.theme, liminal.level.storeys[0].theme]`), themes);
   assert.notEqual(await evaluate(`Array.from(liminal.level.storeys[0].tiles).join('')`), first[1]);
   console.log('PASS editor floors: New room with three themed floors, Random, undo, same seed, This floor only');
 }

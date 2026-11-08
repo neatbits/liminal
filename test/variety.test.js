@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TILE } from '../src/core/level.js';
+import { TILE, DOOR_ARCH } from '../src/core/level.js';
 import { mulberry32 } from '../src/core/rng.js';
 import { ceilingAt, depthAt } from '../src/core/heights.js';
 import { generateLevel, presetById } from '../src/gen/index.js';
@@ -21,10 +21,16 @@ describe('takhøyden varierer fra nivå til nivå', () => {
   });
 
   it('romoppsettet er det samme med og uten variasjon, og eksemplene er urørt', () => {
-    // Temaene i LAYOUTS har egne planløsninger; ellers kan bare krypegangene (massive blokker) skille dem.
+    // Temaene i LAYOUTS har egne planløsninger; ellers kan bare krypegangene (massive blokker) og motivene (gen/motifs.js:
+    // søyler i en søyleskog, gulv i en lang gang gjennom veggene, buer i åpningene) skille dem.
     const a = generateLevel({ theme: 'basement', seed: 8, layout: 'classic' });
     const b = generateLevel({ theme: 'basement', seed: 8, vary: false });
-    for (let i = 0; i < a.tiles.length; i++) if (a.tiles[i] !== b.tiles[i]) expect([TILE.WALL, TILE.CRAWL]).toContain(a.tiles[i]);
+    for (let i = 0; i < a.tiles.length; i++) {
+      if (a.tiles[i] === b.tiles[i]) continue;
+      if (a.tiles[i] === TILE.FLOOR) expect(b.tiles[i]).toBe(TILE.WALL);
+      else if (a.tiles[i] === TILE.DOOR) expect(a.meta[i] & DOOR_ARCH).toBeTruthy();
+      else expect([TILE.WALL, TILE.CRAWL, TILE.PILLAR]).toContain(a.tiles[i]);
+    }
     expect(generateLevel({ theme: 'office', seed: 8, vary: false }).height).toBe(2.7);
     const pools = presetById('pools').make();
     expect(pools.height).toBe(3.4);

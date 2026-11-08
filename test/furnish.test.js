@@ -2,7 +2,7 @@ import { LAYOUTS } from '../src/gen/layouts.js';
 import { ROOM_ITEMS } from '../src/gen/furnish-rooms.js';
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/level.js';
-import { THEME_IDS } from '../src/core/themes.js';
+import { THEME_IDS, ROAM_THEMES } from '../src/core/themes.js';
 import { objectPose, objectBox, OBJECTS } from '../src/core/objects.js';
 import { generateLevel } from '../src/gen/index.js';
 import { PLANS } from '../src/gen/furnish.js';
@@ -13,7 +13,8 @@ const ids = (level) => new Set(level.objects.map((o) => o.id));
 
 describe('gjenstander i genererte rom', () => {
   it('hvert tema får bare gjenstander som hører hjemme der', () => {
-    for (const theme of THEME_IDS) {
+    // Landskapet møbleres av gen/meadow-houses.js (husene og hagene), ikke etter PLANS: test/meadow.test.js.
+    for (const theme of ROAM_THEMES) {
       const desk = ['table', 'moderndesk', 'mug', 'desklamp', 'desk', 'desk2', 'officechair', 'laptop', 'pc', 'retropcdesktop', 'retropctower', 'retropccompact', 'retropcterminal', 'tv', 'boombox', 'cassette', 'walkman', 'vhsplayer', 'console'];
       const sets = { halfwalls: ['halfwall'], desk, patient: ['hospitalbed', 'medicalscreen', 'medicaltrolley'], tvrow: ['tv'], table: ['cafe', 'dinerset'], foodspot: ['kiosk', 'cafe', 'dinerset'], chairs: ['dinerchair', 'waitingchairs'], arcades: ['arcade2'], poolside: ['plasticchair', 'deckchair'], gaming: ['tv', 'tvbench', 'console', 'gamepad'], livingroom: ['tv', 'tvbench', 'console', 'gamepad', 'sofa'], tvstand: ['tv', 'tvbench'], softplay: Object.keys(OBJECTS).filter(id => OBJECTS[id].soft), diving: ['divingboard'] };
       const allowed = new Set(PLANS[theme].flatMap((p) => p.set === 'playballs' ? ['playball'] : sets[p.set] ?? [p.id]).concat(theme === 'mall' ? SHOP_ITEMS : []).concat(LAYOUTS[theme] ? ROOM_ITEMS : []).concat(SPECIAL_ITEMS)); // spesialrommene (gen/specials.js)
@@ -53,7 +54,7 @@ describe('gjenstander i genererte rom', () => {
     const b = generateLevel({ theme: 'office', w: 40, h: 36, seed: 8 });
     expect(a.objects).toEqual(b.objects);
     for (const o of a.objects) {
-      if (OBJECTS[o.id].floats) continue;
+      if (OBJECTS[o.id].floats || OBJECTS[o.id].mount) continue; // på veggen eller i taket: ikke i veien
       expect(Math.hypot(o.x + 0.5 - a.spawn.x, o.z + 0.5 - a.spawn.z)).toBeGreaterThanOrEqual(2.9);
     }
   });

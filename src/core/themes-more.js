@@ -1,10 +1,10 @@
 // Flere temaer (samme format som i themes.js): kjelleren, lekerommet, kjøpesenteret, skolen og
 // sykehuset. `tiles` overstyrer belegget (FINISH.TILES): på skolen er det skapene i korridoren.
 export const MORE_THEMES = {
-  // Skjult tema: bare som et sjeldent nivå i den uendelige utforskingen (gen/babbdi.js), aldri i
+  // Skjult tema: bare som et sjeldent nivå i den uendelige utforskingen (gen/concrete-halls.js), aldri i
   // temalisten eller blant de vanlige nivåene (THEME_IDS). Vinduene viser betongbyen.
-  babbdi: {
-    id: 'babbdi',
+  concrete: {
+    id: 'concrete',
     label: 'The Concrete Halls',
     description: 'Pink concrete, tall windows and a city where nobody lives.',
     hidden: true,
@@ -189,6 +189,8 @@ export const MORE_THEMES = {
       ceiling: { tex: 'ceilingTiles', size: [1.2, 1.2] },
       basin: { tex: 'retailFloor', size: [2.4, 2.4] },
     },
+    // Teppe under utstillingene (finish = 1, gen/noclip.js): veggene er de samme, med bare en lav list.
+    tiles: { floor: { tex: 'carpetClean', size: [1.6, 1.6] }, wall: { tex: 'plaster', size: [2, 2] }, height: 0.1, trim: '#d9d6cf', step: 'carpet' },
     defaultHeight: 3.2,
     lightSpacing: 3,
     light: { color: '#fff6ea', intensity: 0.66, falloff: 3, radius: 10, ambient: '#4e4c47' },

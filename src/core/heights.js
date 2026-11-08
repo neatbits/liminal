@@ -10,6 +10,7 @@ import { TILE, DOOR_HEIGHT, DOOR_ARCH, ARCH_TOP, CRAWL_HEIGHT, getTile, inBounds
 import { fountainRimAt } from './fountains.js';
 import { submergedPillar, pillarPoolDepth, waterCell } from './pillar-water.js';
 import { pillarInfo, pillarTouchesBox } from './pillars.js';
+import { onTerrain, terrainAt, openSky, OPEN_SKY } from './terrain.js';
 
 export const HEADROOM = DOOR_HEIGHT;
 export const SLAB = 0.3; // tykkelsen på dekkeplaten
@@ -120,6 +121,8 @@ export function ceilingAt(level, x, z) {
 /** Taket over den som står i høyden y: undersiden av dekket for etasjen under, ellers taket. */
 export function headAt(level, x, z, y) {
   const [cx, cz] = [Math.floor(x), Math.floor(z)];
+  // Under åpen himmel (landskapet, core/terrain.js) er det ikke noe tak – ellers slo man hodet i et usynlig tak oppe på åsene.
+  if (onTerrain(level, cx, cz) && openSky(level, cx, cz)) return topFloorAt(level, cx, cz) + OPEN_SKY;
   const d = deckAt(level, cx, cz);
   return d && y < d - DECK_SNAP ? d - SLAB : ceilingAt(level, cx, cz);
 }
@@ -137,6 +140,7 @@ export function groundAt(level, x, z, y = null) {
     const d = deckAt(level, cx, cz);
     if (d && y >= d - DECK_SNAP) return d;
   }
+  if (onTerrain(level, cx, cz)) return terrainAt(level, x, z); // landskapet: jevn bakke mellom rutene (core/terrain.js)
   if (getTile(level, cx, cz) !== TILE.STAIRS) return floorAt(level, cx, cz);
   const { bottom, top, dir } = stairSpan(level, cx, cz);
   const fx = x - cx;

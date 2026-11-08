@@ -38,7 +38,9 @@ export const SWATCH = {
  */
 export const TOOL_FAMILIES = {
   lights: { label: 'Light', tools: [['light', 'On'], ['flicker', 'Flickering'], ['broken', 'Broken']] },
-  steps: { label: 'Stairs', tools: [['stairs', 'Stairs'], ['ramp', 'Ramp'], ['stairwell', 'Up a floor'], ['escalator', 'Escalator'], ['ladder', 'Ladder'], ['elevator', 'Elevator']] },
+  steps: { label: 'Stairs', tools: [['stairs', 'Stairs'], ['ramp', 'Ramp'], ['escalator', 'Escalator']] },
+  // Mellom etasjene: egen knapp, så heisen ikke gjemmer seg bakerst blant trappene.
+  floors: { label: 'Up a floor', tools: [['stairwell', 'Stairs'], ['ladder', 'Ladder'], ['elevator', 'Elevator']] },
   doors: { label: 'Door', tools: [['door', 'Doorway'], ['leaf', 'Door']] },
 };
 
@@ -48,7 +50,7 @@ export const familyOf = (toolId) => Object.keys(TOOL_FAMILIES).find((f) => TOOL_
 /** Knappene i sidepanelet, gruppert: [overskrift, [verktøy- eller familie-id, …]]. */
 export const TOOL_GROUPS = [
   ['Build', ['floor', 'wall', 'corner', 'water', 'pillar', 'window', 'crawl']],
-  ['Heights', ['ceiling', 'depth', 'raise', 'steps', 'deck', 'slide']],
+  ['Heights', ['ceiling', 'depth', 'raise', 'steps', 'floors', 'deck', 'slide']],
   ['Lights', ['lights', 'led', 'panel']],
   ['Details', ['doors', 'tiles', 'object', 'spawn']],
 ];

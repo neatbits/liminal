@@ -6,6 +6,8 @@ import { TILE, getTile, inBounds } from '../core/level.js';
 import { ceilingAt } from '../core/heights.js';
 import { cornerShape } from '../core/corners.js';
 import { cornerCap } from './corners.js';
+import { isOutdoor } from '../core/terrain.js';
+import { ghostWalls, outdoorMask } from '../core/houses.js';
 
 // Sidene til en rute, sett innenfra. Normalen peker inn i ruten, (ux, uz) er «høyre».
 export const SIDES = [
@@ -32,6 +34,18 @@ export function capHeight(level, x, z) {
   return y < 0 ? y : Math.min(y, level.capMax ?? Infinity);
 }
 
+/** Som capHeight, men bare fra naboer inne i et hus (open: core/houses.js outdoorMask); uten noen: som capHeight. */
+function insideCap(level, open, x, z) {
+  let y = -1;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!(dx || dz) || !inBounds(level, x + dx, z + dz) || open[(z + dz) * level.w + x + dx]) continue;
+      if (!solid(getTile(level, x + dx, z + dz))) y = Math.max(y, ceilingAt(level, x + dx, z + dz));
+    }
+  }
+  return y < 0 ? capHeight(level, x, z) : y;
+}
+
 /** Legger veggtopper (og sprang mellom ulike høyder) i out.caps / out.mass. */
 export function addCaps(level, out) {
   const { w, h } = level;
@@ -42,13 +56,18 @@ export function addCaps(level, out) {
       if (shape) cornerCap(out.caps, shape, shape.cy);
     }
   }
+  // Den usynlige kanten i landskapet (core/houses.js ghostWalls) har ingen topp: ellers lå den som en strek langs kanten.
+  const open = isOutdoor(level) ? outdoorMask(level) : null;
+  const ghost = open ? ghostWalls(level, open) : null;
   const top = new Float64Array(w * h);
   const touches = new Uint8Array(w * h);
   for (let z = 0; z < h; z++) {
     for (let x = 0; x < w; x++) {
       const i = z * w + x;
       if (!solid(level.tiles[i])) continue;
-      const y = capHeight(level, x, z);
+      // I landskapet: bare rommene inne bestemmer høyden (feltet under åpen himmel har ikke noe tak – toppen stakk opp over
+      // taket på et lavt skur).
+      const y = open ? insideCap(level, open, x, z) : capHeight(level, x, z);
       touches[i] = y >= 0 ? 1 : 0;
       top[i] = y >= 0 ? y : level.height;
     }
@@ -56,7 +75,7 @@ export function addCaps(level, out) {
   for (let z = 0; z < h; z++) {
     for (let x = 0; x < w; x++) {
       const i = z * w + x;
-      if (!solid(level.tiles[i])) continue;
+      if (!solid(level.tiles[i]) || ghost?.[i]) continue;
       const y = top[i];
       const mesh = touches[i] ? out.caps : out.mass;
       const shape = cornerShape(level, x, z); // åpnet hjørne: toppen bare over den massive delen
@@ -67,6 +86,8 @@ export function addCaps(level, out) {
         const nz = z + s.dz;
         if (!inBounds(level, nx, nz)) continue;
         const j = nz * w + nx;
+        // Mot en rute under åpen himmel (eller den usynlige kanten) går kledningen opp til takfoten: en sidekant her lå i samme plan.
+        if (open?.[j] || ghost?.[j]) continue;
         const ny = solid(level.tiles[j]) ? top[j] : ceilingAt(level, nx, nz);
         if (ny >= y - 1e-6) continue;
         // Vender ut mot naboen: motsatt omløp og normal av sidene sett innenfra.
