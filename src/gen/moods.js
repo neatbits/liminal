@@ -138,16 +138,19 @@ export function decayLights(level, broken, flicker, rand, patches = false) {
  * stemningen ikke endrer noe. home = rommet fra editoren (endres mindre enn genererte nivåer).
  * Gjelder alle etasjene, men der trapper og stiger går av og på, får «Make it wrong» ikke endre noe, og
  * bassenger i øvre etasjer blir ikke dypere (de henger ned i rommet under og ville endret etasjehøyden).
- * dark: false gir ingen mørke deler; broken ganges med stemningens andel døde lys (Noclip: gen/noclip.js noclipLights).
+ * dark: false gir ingen mørke deler; broken ganges med stemningens andel døde lys; wrong: «Make it wrong» i stedet for stemningens
+ * (Noclip: gen/noclip.js noclipChanges).
  */
-export function moodLevel(level, moodId, rand, { home = false, dark: darkOk = true, broken = 1 } = {}) {
+export function moodLevel(level, moodId, rand, { home = false, dark: darkOk = true, broken = 1, wrong: ownWrong } = {}) {
   const mood = getMood(moodId);
-  const wrong = home ? mood.wrong.home : mood.wrong.gen;
+  const wrong = home ? mood.wrong.home : ownWrong ?? mood.wrong.gen;
   // Lys brytes bare i egne rom når stemningen er sterkere enn Liminal (ellers er rommet ditt).
   const lights = !home || mood.wrong.home || moodId === 'abandoned';
   const deep = home || getTheme(level.theme).pit ? 0 : mood.deep ?? 0; // ikke ballbinger
   const dark = home || !darkOk ? null : mood.dark; // aldri i rommet fra editoren
-  const crawl = home ? 0 : mood.crawl ?? 0; // heller ikke nye ganger
+  // Heller ikke nye ganger – og ikke under åpen himmel: en krypegang er en massiv blokk rundt gangen, og ute på en plass (dynene,
+  // parkeringsplassen) sto den som et frittstående tårn uten tak.
+  const crawl = home || getTheme(level.theme).outdoor ? 0 : mood.crawl ?? 0;
   if (!wrong && !deep && !dark && !crawl && !(lights && (mood.broken || mood.flicker))) return null;
   const out = cloneLevel(level);
   const walked = out.storeys?.length ? walkLevels(out) : null;

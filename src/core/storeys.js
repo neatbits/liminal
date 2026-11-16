@@ -131,13 +131,17 @@ export function highestCeiling(level) {
   return top;
 }
 
-/** Rutene med vann i `upper` som ligger over et rom (ikke vegg eller søyle) i `lower`: [{ x, z, i, depth }]. */
-export function poolsOver(lower, upper) {
+/**
+ * Rutene med vann i `upper` som ligger over et rom (ikke vegg eller søyle) i `lower`: [{ x, z, i, depth }]. pillars: også over
+ * søylene – de trenger ikke takhøyde (storeyGap), men taket over dem senkes som resten (core/stairwells.js), ellers stakk søylen
+ * under opp i bassenget (z-fighting mot søylen i vannet over, eller en stump i bunnen).
+ */
+export function poolsOver(lower, upper, { pillars = false } = {}) {
   const out = [];
   for (let z = 0; z < upper.h; z++) {
     for (let x = 0; x < upper.w; x++) {
       const i = z * upper.w + x;
-      if (!waterCell(upper, x, z) || lower.tiles[i] === TILE.WALL || lower.tiles[i] === TILE.PILLAR) continue;
+      if (!waterCell(upper, x, z) || lower.tiles[i] === TILE.WALL || (lower.tiles[i] === TILE.PILLAR && !pillars)) continue;
       out.push({ x, z, i, depth: depthAt(upper, x, z) });
     }
   }

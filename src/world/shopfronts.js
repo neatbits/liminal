@@ -31,7 +31,8 @@ export function buildShopfronts(level, field) {
             lo, sp.hi, [1, 1], { bottom: false, top: false }, sp.base);
           // The recess end is a panel, visible from both sides of the projecting bay.
           // Give its backing real thickness and separately baked inward/outward light.
-          const back = entrance ? edge : edge + dx * .04;
+          // Mot en åpen inngang: 2 mm ut i inngangen, foran sideflatene på fasaden og den ytterste sprossen (ellers flimret de).
+          const back = entrance ? edge + dx * 0.002 : edge + dx * .04;
           out.shopReveal.wall(back, end, back, start, [dx, 0, 0], end, start,
             lo, sp.hi, [1, 1], { bottom: false, top: false }, sp.base);
         }
@@ -45,7 +46,9 @@ export function buildShopfronts(level, field) {
           for (const fz of [z, z + 1]) faceQuad(out.shopFascia, [[x, lintel, fz], [x + 1, lintel, fz], [x + 1, sp.hi, fz], [x, sp.hi, fz]], [0, 0, fz === z ? -1 : 1]);
           faceQuad(out.shopFascia, [[x, lintel, z], [x + 1, lintel, z], [x + 1, lintel, z + 1], [x, lintel, z + 1]], [0, -1, 0]);
         } else box(out.shopFascia, x, x + 1, z, z + 1, head, sp.hi);
-        box(out.shopFrame, x, x + 1, fz - 0.035, fz + 0.035, head - 0.045, head + 0.025);
+        // Listen over en dør stopper 2 mm før kantene: endene lå i samme plan som avslutningen av vinduet ved siden av.
+        const inset = door ? 0.002 : 0;
+        box(out.shopFrame, x + inset, x + 1 - inset, fz - 0.035, fz + 0.035, head - 0.045, head + 0.025);
         // Ordinary door cells have no deck. Bridge the upper threshold explicitly;
         // ground-level door geometry and open floor entrances keep their own floor.
         if (wall || door && storey) {

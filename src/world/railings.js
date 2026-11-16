@@ -7,7 +7,7 @@ import { railSides, RAIL_HEIGHT } from '../core/railings.js';
 import { MeshData, faceQuad } from './mesher.js';
 import { orientedBox } from './mesher.js';
 import { stepProfile, surfaceHeight } from './stairs.js';
-import { getTheme } from '../core/themes.js';
+import { getTheme, hasAtrium } from '../core/themes.js';
 import { buildLadders } from './ladders.js';
 import { buildLifts, neutralField } from './lifts.js';
 
@@ -86,7 +86,7 @@ function railing(out, level, x, z, side) {
   beam(out.rail, top(ends[0], RAIL_HEIGHT), top(ends[1], RAIL_HEIGHT), RAIL_W, RAIL_H);
   const stairs = getTile(level, x, z) === TILE.STAIRS ? stepProfile(level, x, z) : null;
   const count = stairs ? 2 * stairs.n : 4;
-  if (level.theme === 'mall' && side.kind === 'guard' && !stairs) {
+  if (hasAtrium(level) && side.kind === 'guard' && !stairs) {
     faceQuad(out.railGlass, [top(ends[0], 0.1), top(ends[1], 0.1), top(ends[1], RAIL_HEIGHT - RAIL_H / 2), top(ends[0], RAIL_HEIGHT - RAIL_H / 2)], [side.dx, 0, side.dz]);
   } else {
     for (let k = 0; k < count; k++) {
@@ -151,7 +151,7 @@ export function buildRailings(level, field) {
 /** Heisene i egne, faste materialer (ikke temaets rekkverk), så de er like i alle etasjer (world/lifts.js). */
 function liftMeshes(level, field) {
   const neutral = neutralField(field); // uten temaets lysfarge
-  const out = { lift: new MeshData(neutral), liftFloor: new MeshData(neutral) };
-  buildLifts(level, out.lift, out.liftFloor);
+  const out = { lift: new MeshData(neutral), liftFloor: new MeshData(neutral), liftTrim: new MeshData(neutral) };
+  buildLifts(level, out.lift, out.liftFloor, out.liftTrim);
   return out;
 }

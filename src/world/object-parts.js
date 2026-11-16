@@ -9,7 +9,7 @@ import { atlasParts } from './object-atlas.js';
 
 const merged = new WeakMap();
 
-const flags = (p) => [p.alphaTest, p.side, !!p.unlit, !!p.vinyl].join();
+const flags = (p) => [p.alphaTest, p.side, !!p.unlit, !!p.vinyl, !!p.decal].join();
 /** Alt ved utseendet unntatt teksturene: deler med samme stil kan dele atlas. */
 const style = (p) => `${p.color.r},${p.color.g},${p.color.b}|${flags(p)}`;
 

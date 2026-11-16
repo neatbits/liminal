@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEAM_KINDS, SAME_UNTIL, seamKind, seamSpec, seamLift, LIFT, LIFT_RUNS } from '../src/gen/seam-kinds.js';
-import { makeZone, zoneOffset, SEAM, seamWest } from '../src/gen/zones.js';
+import { makeZone, zoneOffset, SEAM, seamDoorX } from '../src/gen/zones.js';
 import { TILE, DOOR_ARCH, LIGHT } from '../src/core/level.js';
 import { groundAt } from '../src/core/heights.js';
 import { walkReach } from '../src/gen/zone-paths.js';
@@ -29,7 +29,6 @@ describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
       expect(spec.rows).toBeGreaterThanOrEqual(2); // lappen nås fra midt i gangen (letters.test.js)
       expect(spec.rows).toBeLessThanOrEqual(3);
       expect(spec.ceil).toBeGreaterThanOrEqual(21); // HEADROOM
-      if (spec.doorway) expect(spec.rows).toBe(3);
     }
   });
 
@@ -39,7 +38,8 @@ describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
     const b = makeZone({ index: t });
     expect([a.seams.out, b.seams.inn]).toEqual(['doorway', 'doorway']);
     const [dx, dz] = zoneOffset(a, b);
-    for (let x = 0; x < SEAM.S; x++) {
+    // Kolonne 0: den låste døren i vestenden av gangen ut (gen/noclip-gates.js) står bare i området før.
+    for (let x = 1; x < SEAM.S; x++) {
       for (let r = -1; r <= SEAM_KINDS.doorway.rows; r++) {
         const ia = (b.entry + r + dz) * a.level.w + x + dx;
         const ib = (b.entry + r) * b.level.w + x;
@@ -48,11 +48,11 @@ describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
         if (a.level.tiles[ia] === TILE.FLOOR) expect(a.level.ceilings[ia]).toBe(b.level.ceilings[ib]);
       }
     }
-    const door = (b.entry + 1) * b.level.w + seamWest() - 2;
-    expect(b.level.tiles[door]).toBe(TILE.DOOR); // to ruter vest for skjøten: det vestre området tegner den og flatene rundt
+    const door = (b.entry + 1) * b.level.w + seamDoorX(b.level, true);
+    expect(b.level.tiles[door]).toBe(TILE.DOOR); // rett vest for skjøten: karmen er grensen, og det vestre området tegner den
     // En bue og et mørkt, blinkende eller lavt sted finnes også.
     const arch = makeZone({ index: built.indexOf('arch') + 1 });
-    expect(arch.level.meta[(arch.entry + 1) * arch.level.w + seamWest() - 2] & DOOR_ARCH).toBeTruthy();
+    expect(arch.level.meta[(arch.entry + 1) * arch.level.w + seamDoorX(arch.level, true)] & DOOR_ARCH).toBeTruthy();
     const dark = makeZone({ index: built.indexOf('dark') + 1 });
     for (let x = 0; x < SEAM.S; x++) for (let r = 0; r < 3; r++) expect(dark.level.lights[(dark.entry + r) * dark.level.w + x]).toBe(LIGHT.NONE);
   }, 60000);
@@ -78,4 +78,24 @@ describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
       expect(stairs).toBeGreaterThanOrEqual(9); // tre trinn, tre ruter brede
     }
   }, 60000);
+
+  it('hver gang har en døråpning rett vest for skjøten, der temaet skifter – også smale, lave, høye og trappene (ikke krypegangen)', () => {
+    const kinds = ['narrow', 'low', 'tall', 'dark', 'door', 'stairs', 'crawl'];
+    for (const kind of kinds) {
+      const t = Array.from({ length: 98 }, (_, k) => k + 1).find((n) => seamSpec(n, 100).kind === kind);
+      const spec = seamSpec(t, 100);
+      for (const [zone, west] of [[makeZone({ index: t - 1 }), false], [makeZone({ index: t }), true]]) {
+        const { level } = zone;
+        const z = west ? zone.entry : zone.exit;
+        const x = seamDoorX(level, west);
+        const mid = z + Math.floor((spec.rows - 1) / 2);
+        const tiles = Array.from({ length: spec.rows }, (_, r) => level.tiles[(z + r) * level.w + x]);
+        if (kind === 'crawl') { expect(tiles, kind).not.toContain(TILE.DOOR); continue; }
+        expect(tiles, `${kind} (${t})`).toEqual(tiles.map((_, r) => (z + r === mid ? TILE.DOOR : TILE.WALL)));
+        expect(level.lights[mid * level.w + x], kind).toBe(LIGHT.NONE);
+        // Gulvet i døråpningen er gulvet i gangen ved siden av (toppen av trappen).
+        expect(groundAt(level, x + 0.5, mid + 0.5), kind).toBeCloseTo(groundAt(level, x + 1.5, mid + 0.5), 5);
+      }
+    }
+  }, 120000);
 });

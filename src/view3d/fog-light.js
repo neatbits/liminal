@@ -8,6 +8,7 @@ import { FlashHint } from '../world/flash-hint.js';
 const REF = 0.18; // lysstyrke i øyehøyde der tåken får full farge
 const MIN = 0.04; // så mye av fargen er igjen i bekmørke
 const EASE = 1.5; // per sekund
+const SKY_FOG = new THREE.Color(); // tåken i landskapet ved gyllen time, skumring og natt: ganget med tidens lys
 
 const lum = (s) => s[0] * 0.2126 + s[1] * 0.7152 + s[2] * 0.0722 + (s[3] + s[4] + s[5] + s[6]) * 0.5;
 
@@ -47,6 +48,8 @@ export class FogLight {
   apply() {
     const { scene } = this.v;
     scene.fog.color.copy(this.base).multiplyScalar(this.level);
+    const sky = this.v.world?.skyLight; // tiden på døgnet i landskapet (world/build.js setTime)
+    if (sky && this.v.mode === 'walk') scene.fog.color.multiply(SKY_FOG.setRGB(...sky));
     scene.background.copy(scene.fog.color);
   }
 }

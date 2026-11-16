@@ -2,6 +2,7 @@
 // skal spilles, tok opptil 100 ms midt i et bilde. take(name) gir en ferdig variant og bestiller en ny (så de fortsatt
 // varierer), eller null når ingen er klar ennå – da hoppes lyden over denne gangen. Uten bakgrunnstråd lages den her.
 import { eerieBuffer } from './eerie.js';
+import { radioBuffer } from './radio.js';
 
 export class EeriePool {
   constructor(ctx) {
@@ -29,7 +30,7 @@ export class EeriePool {
 
   /** En ferdig variant (og en ny bestilles), null når den ikke er klar – eller laget her, uten bakgrunnstråd. */
   take(name) {
-    if (!this.worker) return eerieBuffer(this.ctx, name);
+    if (!this.worker) return name === 'radio' ? radioBuffer(this.ctx) : eerieBuffer(this.ctx, name); // radioen: audio/radio.js
     const buffer = this.ready.get(name) ?? null;
     if (buffer) this.ready.delete(name);
     this.prepare([name]);

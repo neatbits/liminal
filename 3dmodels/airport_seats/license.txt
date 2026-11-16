@@ -1,0 +1,11 @@
+Model Information:
+* title:	Airport Seats
+* source:	https://sketchfab.com/3d-models/airport-seats-abf141b715274340bef239a1a9930641
+* author:	Bucks (https://sketchfab.com/Its_Bucks)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Airport Seats" (https://sketchfab.com/3d-models/airport-seats-abf141b715274340bef239a1a9930641) by Bucks (https://sketchfab.com/Its_Bucks) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

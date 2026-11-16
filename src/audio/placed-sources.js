@@ -9,6 +9,7 @@ export const PLACED_SOUNDS = {
   fountain: { range: 18, gain: 0.28, cutoff: 4200 },
   escalator: { range: 12, gain: 0.16, cutoff: 1700 },
   arcade: { range: 11, gain: 0.1, cutoff: 3200 },
+  radio: { range: 26, gain: 0.2, cutoff: 3000 }, // radioen i Noclip (gen/noclip-events.js, audio/radio.js); høres gjennom vegger
 };
 
 export function placedSources(level) {
@@ -25,6 +26,9 @@ export function placedSources(level) {
     if (o.id === 'arcade' || o.id === 'arcade2') {
       const p = pose(o);
       sources.push({ kind: 'arcade', x: p.x, y: p.y + 1.2, z: p.z });
+    } else if (o.id === 'radio') {
+      const p = pose(o);
+      sources.push({ kind: 'radio', x: p.x, y: p.y + 0.1, z: p.z, object: o }); // object.off: slått av (E, view3d/noclip-events.js)
     }
   return sources;
 }
@@ -55,7 +59,7 @@ export class PlacedSourceMap {
     return Object.keys(PLACED_SOUNDS).map(kind => {
       // Only raycast the two nearest audible candidates of each type, at 4 Hz.
       const candidates = this.sources
-        .filter(s => s.kind === kind)
+        .filter(s => s.kind === kind && !s.object?.off)
         .map(s => ({ s, m: sourceMix(s, listener, false, quiet) }))
         .filter(c => c.m.gain > 0.00001)
         .sort((a, b) => b.m.gain - a.m.gain)

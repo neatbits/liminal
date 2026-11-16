@@ -130,3 +130,20 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(47, 42, 28, 0.4) transparent;
 }
+
+/* Testturen i Noclip (ui/run-dialogs.js noclipTestPage): nivået i et tallfelt. */
+.jump-field {
+  font: 26px/1 'VT323', ui-monospace, monospace;
+  color: #3a2f10;
+}
+
+.jump-level {
+  width: 4.5ch;
+  margin: 0 0.3em;
+  padding: 2px 6px;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 250, 225, 0.85);
+  border: 2px solid #8a7a3a;
+  border-radius: 4px;
+}

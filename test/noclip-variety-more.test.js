@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { planRhythm, RHYTHM } from '../src/gen/noclip-rhythm.js';
+import { NOCLIP_LEVELS, LAST_LEVEL } from '../src/gen/noclip-levels.js';
+import { makeZone, SEAM, seamDoorX } from '../src/gen/zones.js';
+import { seamSpec } from '../src/gen/seam-kinds.js';
+import { STORY } from '../src/gen/story.js';
+import { PHONE_LEVELS, LOCK_LEVELS, THINGS } from '../src/gen/noclip-things.js';
+import { reachableCells } from '../src/gen/tapes.js';
+import { TILE } from '../src/core/level.js';
+import { DOOR, doorInfo } from '../src/core/doors.js';
+import { ceilingAt } from '../src/core/heights.js';
+import { withFact, achievementStats, newAchievements } from '../src/core/achievements.js';
+
+describe('rytmen i de hundre nivåene (gen/noclip-rhythm.js)', () => {
+  const plan = planRhythm(LAST_LEVEL);
+
+  it('små, vanlige, store og enorme nivåer, ingen like etter hverandre, og en pustepause etter de enorme', () => {
+    const count = (k) => plan.filter((r) => r.size === k).length;
+    for (const size of Object.keys(RHYTHM.SIZE)) expect(count(size), size).toBeGreaterThan(5);
+    plan.slice(0, RHYTHM.CALM).forEach((r) => expect(r).toEqual({ size: 'medium', density: 'normal' }));
+    for (let i = 1; i < plan.length; i++) {
+      const [a, b] = [plan[i - 1], plan[i]];
+      expect(a.size === 'small' && b.size === 'small', `nivå ${i + 1}`).toBe(false);
+      expect(['large', 'huge'].includes(a.size) && ['large', 'huge'].includes(b.size), `nivå ${i + 1}`).toBe(false);
+      expect(a.density === 'dense' && b.density === 'dense', `nivå ${i + 1}`).toBe(false);
+      expect(b.size === 'huge' && b.density === 'dense').toBe(false);
+    }
+    expect(NOCLIP_LEVELS.every((l, i) => l.size === plan[i].size && l.density === plan[i].density)).toBe(true);
+  });
+
+  it('de små nivåene er tydelig mindre enn de enorme', () => {
+    const area = (size) => {
+      const depths = NOCLIP_LEVELS.filter((l) => l.size === size && !['meadow', 'concrete'].includes(l.theme)).slice(0, 3).map((l) => l.depth);
+      return depths.reduce((n, d) => n + makeZone({ index: d - 1 }).level.w * makeZone({ index: d - 1 }).level.h, 0) / depths.length;
+    };
+    expect(area('huge')).toBeGreaterThan(area('small') * 2.5);
+  }, 120000);
+});
+
+describe('overgangene: en dør man må åpne og en krypegang (gen/seam-kinds.js, gen/zones.js)', () => {
+  const find = (kind) => Array.from({ length: LAST_LEVEL - 1 }, (_, k) => k + 1).find((t) => seamSpec(t, LAST_LEVEL).kind === kind);
+
+  it('krypegangen ligger over skjøten på samme sted i begge områdene, og man kommer ellers gjennom', () => {
+    const t = find('crawl');
+    expect(t).toBeTruthy();
+    const before = makeZone({ index: t - 1 });
+    const after = makeZone({ index: t });
+    for (let k = 0; k < 4; k++) {
+      expect(before.level.tiles[(before.exit + 1) * before.level.w + before.level.w - SEAM.S + 1 + k]).toBe(TILE.CRAWL);
+      expect(after.level.tiles[(after.entry + 1) * after.level.w + 1 + k]).toBe(TILE.CRAWL);
+      expect(after.level.tiles[after.entry * after.level.w + 1 + k]).toBe(TILE.WALL);
+    }
+  }, 60000);
+
+  it('døren er lukket, i døråpningen i gangen ut', () => {
+    const t = find('door');
+    const { level, exit } = makeZone({ index: t - 1 });
+    const x = seamDoorX(level, false);
+    expect(doorInfo(level, x, exit + 1)?.state).toBe(DOOR.CLOSED);
+    expect(doorInfo(level, x, exit + 1)?.oneSided).toBe(false);
+  }, 60000);
+});
+
+describe('den høye der brevene nevner ham (gen/story.js)', () => {
+  it('står på nivåene til brev 22, 45, 67 og 84, ikke i gangene, under taket, og blir borte (vanish)', () => {
+    const levels = Object.entries(STORY).filter(([, items]) => items.some((i) => i.id === 'tallone')).map(([n]) => +n);
+    expect(levels).toEqual([21, 44, 66, 83]);
+    for (const n of levels) {
+      const { level } = makeZone({ index: n, letter: n });
+      const tall = level.objects.find((o) => o.id === 'tallone');
+      expect(tall?.vanish, `nivå ${n + 1}`).toBe(true);
+      expect(tall.x >= SEAM.S && tall.x < level.w - SEAM.S).toBe(true);
+      expect(2.4 * (tall.scale ?? 1)).toBeLessThan(ceilingAt(level, tall.x, tall.z));
+    }
+  }, 60000);
+});
+
+describe('telefonene og de låste dørene (gen/noclip-things.js)', () => {
+  it('kommer på faste nivåer, med god avstand, i temaene der det finnes pulter og rom', () => {
+    for (const [list, themes] of [[PHONE_LEVELS, THINGS.PHONE_THEMES], [LOCK_LEVELS, THINGS.LOCK_THEMES]]) {
+      expect(list.length).toBeGreaterThan(5);
+      list.forEach((d, i) => {
+        expect(themes).toContain(NOCLIP_LEVELS[d - 1].theme);
+        if (i) expect(d - list[i - 1]).toBeGreaterThanOrEqual(THINGS.GAP);
+      });
+    }
+    expect(PHONE_LEVELS.some((d) => LOCK_LEVELS.includes(d))).toBe(false);
+  });
+
+  it('hver telefon står, og den låste døren er aldri på veien videre – nøkkelen ligger der man når uten den', () => {
+    for (const d of PHONE_LEVELS) expect(makeZone({ index: d - 1 }).level.objects.some((o) => o.id === 'deskphone' && o.ring), `nivå ${d}`).toBe(true);
+    for (const d of LOCK_LEVELS) {
+      const { level, entry, exit } = makeZone({ index: d - 1 });
+      expect(level.locks?.length, `nivå ${d}`).toBe(1);
+      const door = level.locks[0];
+      const shut = reachableCells(level, SEAM.S + 0.5, entry + 1.5, new Set([door]));
+      expect(shut[(exit + 1) * level.w + level.w - SEAM.S - 1], `nivå ${d}: veien videre`).toBe(1);
+      const key = level.objects.find((o) => o.id === 'key' && o.opens === door);
+      expect(shut[key.z * level.w + key.x], `nivå ${d}: nøkkelen`).toBe(1);
+    }
+  }, 120000);
+
+  it('svare, låse opp og se bort teller som fakta, og gir prestasjonene', () => {
+    let runs = withFact({}, { answered: 1 });
+    runs = withFact(runs, { answered: 1, unlocked: 1, vanished: 1 });
+    expect(achievementStats(runs)).toMatchObject({ answered: 2, unlocked: 1, vanished: 1 });
+    const got = newAchievements(runs).map((a) => a.id);
+    for (const id of ['ANSWERED', 'SPARE_KEY', 'IT_ONLY_ARRIVES']) expect(got).toContain(id);
+  });
+
+});

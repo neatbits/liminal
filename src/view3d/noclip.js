@@ -1,22 +1,26 @@
 // Noclip i gåmodus (gen/noclip.js): man starter i en vanlig møbelbutikk. Lener man seg mot firkanten på lagerveggen,
 // glir man gjennom og havner i Level 0 – og derfra er det én sammenhengende verden uten dører (view3d/zones.js): hundre faste
 // nivåer (gen/noclip-levels.js), og plutselig er man et annet sted. Man kan gå tilbake, og på det første nivået fører en firkant
-// til butikken. På nivå 100 fører en dør tilbake dit – men butikken har forandret seg (view3d/noclip-ending.js).
+// til butikken. På nivå 100 fører en dør rett inn i butikken (gen/end-store.js) – men den har forandret seg (view3d/noclip-ending.js).
 // Stemningen blir verre jo lenger inn man er, uten å røre spillerens valg (quietMood).
 import { NOCLIP, storeLevel, storeReturn, againstMark, recordNoclip, withResume } from '../gen/noclip.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { waitWhileWalking } from './walk-session.js';
-import { quietMood } from './mood.js';
+import { quietMood, lockMood } from './mood.js';
 import { Zones } from './zones.js';
 import { Minimap } from './minimap.js';
 import { Letters } from './letters.js';
 import { LETTER } from '../gen/letters.js';
 import { levelName } from '../gen/variants.js';
+import { noclipName } from '../gen/noclip-names.js';
 import { NoclipEnding } from './noclip-ending.js';
 import { noteAchievements } from './achievements.js';
 import { NoclipIntro } from './noclip-intro.js';
 import { LAST_LEVEL } from '../gen/noclip-levels.js';
 import { objectsReady } from './objects-ready.js';
+import { DOOR } from '../core/doors.js';
+import { updateTallOne } from './tall-one.js';
+import { NoclipThings } from './noclip-things.js';
 
 const STORE_HINT = 'Just a furniture store. Have a look around – the storeroom is at the back.'; // hver ny tur (ikke første gang)
 
@@ -30,6 +34,8 @@ export class NoclipRun {
     this.letters = new Letters(explorer.v); // brevene på veggene (gen/letters.js)
     this.ending = new NoclipEnding(this); // døren på nivå 100, tilbake i butikken: slutten (view3d/noclip-ending.js)
     this.intro = new NoclipIntro(this); // første tur: hintene i butikken (view3d/noclip-intro.js)
+    this.things = new NoclipThings(this); // telefonen som ringer og den låste døren (view3d/noclip-things.js)
+    explorer.v.walk.doorLock = (i) => this.things.doorLock(i);
     this.zones.letterFor = (i) => (this.run ? this.letters.forZone(i) : null);
     // Et brev man har tatt, er borte fra området, også om det bygges på nytt når man går tilbake.
     this.letters.onTaken = (n) => {
@@ -52,14 +58,15 @@ export class NoclipRun {
     const ex = this.ex;
     this.run = { store: storeLevel(), push: 0, best: 0, far: 0, flash: false, test }; // flash: lommelykten har vært på (In the dark)
     this.zones.cap = mood;
+    lockMood(ex.v, true); // stemningen følger dybden, opp til valget (view3d/mood.js)
     this.letters.noSave = test;
     if (test) this._testKeys();
     ex.home ??= ex.v.level;
     ex.tapeCount = () => 0; // ingen kassetter: målet er å komme langt
     ex.v.walk.noDrift = true;
     clearTimeout(this._hint);
-    clearTimeout(ex._hint); // utforskingens hint om dører til ingensteds (fra rommet i editoren) ville ellers erstattet hintene her
     this.ending.reset();
+    this.things.reset();
     if (test) setTimeout(() => this.run && ex.v.hud.flash('Test run – PageDown: next level · PageUp: previous · nothing is saved', 6000), 1800);
     if (resume) {
       this._resume(resume, test ? null : undefined);
@@ -100,7 +107,7 @@ export class NoclipRun {
     this.zones.begin(this.ex, resume);
     this.run.best = this.ex.depth;
     this.run.far = this.zones.distance;
-    v.hud.title(`LEVEL ${this.ex.depth}`, title ?? levelName(this.zones.zone.level));
+    v.hud.title(`LEVEL ${this.ex.depth}`, title ?? noclipName(this.ex.depth) ?? levelName(this.zones.zone.level));
   }
 
   /** For testing (også fra konsollen: liminal.viewer.explorer.noclip.jump(57)): rett til nivå depth (1–100), med svart skjerm imellom. */
@@ -160,16 +167,20 @@ export class NoclipRun {
     if (v.walk.flashlight?.on) run.flash = true;
     this.intro.update(dt);
     this.zones.update(dt, (depth) => {
+      if (depth > LAST_LEVEL) return this._endStore(); // gjennom døren på nivå 100
       this.ex.depth = depth;
       const deeper = depth > run.best;
-      // Første gang man kommer så dypt på turen: tittelkortet over bildet, med nivåets navn (gen/variants.js levelName).
-      if (deeper && this.zones.zone) v.hud.title(`LEVEL ${depth}`, levelName(this.zones.zone.level));
+      // Første gang man kommer så dypt på turen: tittelkortet over bildet, med nivåets navn (gen/noclip-names.js).
+      if (deeper && this.zones.zone) v.hud.title(`LEVEL ${depth}`, noclipName(depth) ?? levelName(this.zones.zone.level));
       run.best = Math.max(run.best, depth);
       this._save(this.zones.resume);
       if (deeper) this._noteLevel();
     });
     this.letters.update();
+    this.ending.update(dt);
+    this.things.update(dt);
     if (this.zones.active) {
+      updateTallOne(v, this.zones.zone); // den høye der brevene nevner ham (view3d/tall-one.js)
       run.far = Math.max(run.far, this.zones.distance);
       this.map.update(dt, this.zones, { depth: this.ex.depth, best: run.best, distance: this.zones.distance });
     } else this.map.show(false);
@@ -181,15 +192,26 @@ export class NoclipRun {
     }
   }
 
-  /** Døren på nivå 100 (gen/zones.js endDoor; view3d/explore.js goDeeper): tilbake til butikken, som har forandret seg. */
-  leave() {
-    if (this.zones.zone?.last && !this.ex.busy) this.through({ end: true });
+  /**
+   * Gjennom døren på nivå 100 og inn i butikken, som er et område (gen/end-store.js): tom, lørdag ettermiddag. Døren går igjen
+   * bak deg, og slutten venter ved lampen (view3d/noclip-ending.js). Turen lagres ikke her: Continue går til nivå 100.
+   */
+  _endStore() {
+    const v = this.ex.v;
+    this.ex.depth = 0; // i butikken igjen (extra(): THE STORE)
+    this.ending.arrive();
+    quietMood(v, 'normal'); // ingen strømbrudd, monster eller endringer bak ryggen: det er tomheten som er rar her
+    noteAchievements(v, { returnedFrom: this.run.best }, this._live()); // Saturday, still
+    v.hud.title('THE STORE', 'Saturday afternoon. It always was.');
+    const back = this.zones.list[LAST_LEVEL - 1];
+    const door = back?.level.endDoor;
+    if (!door || !back.world) return;
+    back.world.doors?.set(door.z * back.level.w + door.x, DOOR.CLOSED);
+    if (v.walk.sound) v.audio.door(false);
   }
 
-  /**
-   * Gjennom veggen: fra butikken inn i Level 0, eller fra det første nivået tilbake til butikken. end: gjennom døren på nivå 100.
-   */
-  async through({ end = false } = {}) {
+  /** Gjennom veggen: fra butikken inn i Level 0, eller fra det første nivået tilbake til butikken. */
+  async through() {
     const ex = this.ex;
     const v = ex.v;
     const inside = this.zones.active;
@@ -203,14 +225,13 @@ export class NoclipRun {
       if (!(await waitWhileWalking(v, inside ? 700 : 900, current))) return;
       if (inside) {
         this.run.store.spawn = storeReturn(this.run.store);
-        this.ending.arrived = end;
+        this.ending.arrived = false;
         noteAchievements(v, { returnedFrom: this.run.best }, this._live()); // Saturday, still
         this._toStore();
         this._save(null); // tilbake der alt er normalt: ingen tur å fortsette
         await objectsReady(v, 'Loading the store …'); // svart til møblene er på plass
         if (!current()) return;
-        if (this.ending.active) v.hud.title('THE STORE', 'Saturday afternoon. It always was.');
-        else v.hud.title('THE STORE', 'Back where everything is normal');
+        v.hud.title('THE STORE', 'Back where everything is normal');
       } else {
         this.letters.reset(); // nye områder: brevene som lå ute, kan legges ut igjen
         this.intro.finish(); // man har funnet ut av det viktigste
@@ -250,6 +271,7 @@ export class NoclipRun {
   /** Ut av modusen: rekorden lagres, områdene kastes, og stemningen spilleren hadde, kommer tilbake. */
   stop() {
     const ex = this.ex;
+    lockMood(ex.v, false);
     if (this.run) {
       if (this.zones.active) this._save(this.zones.resume);
       if (this.run.best && !this.run.test) {

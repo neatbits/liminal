@@ -52,6 +52,8 @@ uniform float uAlphaTest;
 uniform float uBoost;
 uniform float uTime;
 uniform vec4 uScreen;
+uniform sampler2D uFeed; // et kamerabilde i stedet for sne-støyen (uFeedOn: Night Shift, view3d/shift-run.js)
+uniform float uFeedOn;
 uniform float uUnlit;
 varying vec2 vUv;
 varying vec3 vLight;
@@ -97,6 +99,15 @@ void main() {
     float band = 0.85 + 0.15 * sin((s.y * 1.5 - uTime * 0.35) * 6.2832);
     float edge = smoothstep(0.0, 0.06, s.x) * smoothstep(1.0, 0.94, s.x) * smoothstep(0.0, 0.08, s.y) * smoothstep(1.0, 0.92, s.y);
     vec3 noise = vec3(0.35 + 0.65 * n) * vec3(0.82, 0.88, 1.0) * scan * band * 1.15;
+    if (uFeedOn > 0.0) {
+      // Kamerabildet, med linjene og litt korn. uFeedOn under 1: forstyrrelse (Night Shift, gen/shift-gaze.js) – linjer som forskyves
+      // sidelengs og hele striper med sne, mer jo lavere den er; 0 er bare sne.
+      float g = 1.0 - uFeedOn;
+      float r = fract(sin(floor(s.y * 90.0) * 91.7 + t * 13.1) * 43758.5453);
+      vec2 f = vec2(s.x + (r - 0.5) * g * g * 0.14, s.y);
+      vec3 img = texture2D(uFeed, vec2(f.x, 1.0 - f.y)).rgb * scan * (0.92 + 0.08 * n);
+      noise = mix(img, noise, clamp(g * 0.25 + step(1.0 - g * g * 0.6, r), 0.0, 1.0));
+    }
     col = mix(col, noise, edge);
   }
   gl_FragColor = vec4(col, 1.0);

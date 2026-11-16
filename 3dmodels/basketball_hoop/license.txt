@@ -1,0 +1,11 @@
+Model Information:
+* title:	Basketball Hoop
+* source:	https://sketchfab.com/3d-models/basketball-hoop-957fbe6ae01147a092ce778dcac9c3ae
+* author:	Thomas Weeden (https://sketchfab.com/thomasweeden)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Basketball Hoop" (https://sketchfab.com/3d-models/basketball-hoop-957fbe6ae01147a092ce778dcac9c3ae) by Thomas Weeden (https://sketchfab.com/thomasweeden) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

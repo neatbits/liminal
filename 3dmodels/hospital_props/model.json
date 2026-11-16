@@ -1,0 +1,23 @@
+{
+  "split": {
+    "ventilator": [
+      "anesthesiaVentilator$"
+    ],
+    "extinguisher_box": [
+      "fireExtinguisherBox$"
+    ],
+    "mop_bucket": [
+      "mopBucket$"
+    ],
+    "hospital_bench": [
+      "hospitalBench$"
+    ],
+    "computer_cart": [
+      "computerCart$"
+    ],
+    "reception_desk": [
+      "reseptionDesk_geo$"
+    ]
+  },
+  "textureSize": 512
+}

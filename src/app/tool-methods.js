@@ -26,8 +26,8 @@ export const toolMethods = {
     this._syncTool();
   },
 
-  setSlideTube(tube) {
-    this.editor.setSlideTube(tube);
+  setSlideShape(shape) {
+    this.editor.setSlideShape(shape);
     this._syncTool();
   },
 

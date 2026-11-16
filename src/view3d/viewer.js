@@ -9,6 +9,7 @@ import { OverviewCamera } from './cameras.js';
 import { FlickerController } from './flicker.js';
 import { Hud } from './hud.js';
 import { WalkMode } from './walkmode.js';
+import { HEAD_BOB } from './walker.js';
 import { shootPhoto } from './photo.js';
 import { Explorer } from './explore.js';
 import { getMood, nextMood } from '../gen/moods.js';
@@ -19,7 +20,9 @@ import { resizeView, frameDue } from './display.js';
 import { Music } from '../audio/music.js';
 import { activeTint, tintFactor } from '../core/tints.js';
 import { FogLight } from './fog-light.js';
-import { graphicsOptions } from '../core/graphics.js';
+import { PlayerBody } from './player-body.js';
+import { LookEase } from './look-ease.js';
+import { graphicsOptions, grassDensity } from '../core/graphics.js';
 import { setAnisotropy } from '../textures/index.js';
 import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 
@@ -46,8 +49,11 @@ export class Viewer {
     this.scene.fog = new THREE.FogExp2(0x000000, 0);
     this.scene.background = OVERVIEW_BG.clone();
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
-    this.fogLight = new FogLight(this); // tåken følger lyset der man står
+    this.fogLight = new FogLight(this);
+    this.body = new PlayerBody(); // kroppen man går i: i speilene og kamerabildene (view3d/player-body.js)
+    this.scene.add(this.body.group); // tåken følger lyset der man står
     this.postfx = createPostFX(renderer, this.scene, this.camera);
+    this.lookEase = new LookEase(this); // eksponering og sluttpass, glir over ved skjøtene i Noclip
     // Lyskartene (world/lightmapper.js) kompileres mot etterbehandlingens buffer: der tegnes verdenen, uten tonemapping
     // (den kommer i sluttpasset) – mot skjermen ble det en annen variant, og et hakk ved byttet.
     setLightmapGpu({
@@ -88,6 +94,7 @@ export class Viewer {
     this.storeys = new Storeys(this); // etasjene og trapperommene mellom dem
     this.walk.onExit = (door) => this.explorer.goDeeper({ door });
     this.walk.exitLock = () => this.explorer.hunt.lockText();
+    this.walk.exitsOff = () => this.explorer.homeWalk; // et eget rom: ingen dører ut (view3d/explore.js)
     this.hud.setToggles(this.settings);
 
     // Pause: Esc slipper musa (og i Firefox/Safari også fullskjermen) – menyen står da midt på
@@ -111,6 +118,11 @@ export class Viewer {
     renderer.setAnimationLoop((t) => this._tick(t));
   }
 
+  /** Tettheten av gress og blomster i landskapet (core/graphics.js), også for Noclip-områdene (view3d/zones.js). */
+  get grassDensity() {
+    return grassDensity(this.settings);
+  }
+
   /**
    * Bygger verdenen på nytt fra rommet. Beholder kamera og posisjon. explorer: rommet er et
    * generert nivå i gåmodus (eller rommet fra editoren igjen etterpå), ikke en endring i editoren.
@@ -122,7 +134,7 @@ export class Viewer {
     this._w = level.w;
     this._h = level.h;
     this.level = level;
-    const options = { anisotropy: this.anisotropy, waterQuality: this.settings.waterReflections, waterDetail: this.settings.waterDetail, waterWaves: this.settings.waterWaves };
+    const options = { anisotropy: this.anisotropy, waterQuality: this.settings.waterReflections, waterDetail: this.settings.waterDetail, waterWaves: this.settings.waterWaves, grass: this.grassDensity };
     const storeys = this.storeys.build(level, options); // alle etasjene (view3d/storeys.js)
     this.world = storeys.world;
     this.world.water?.setSize(this._rtW, this._rtH);
@@ -156,6 +168,7 @@ export class Viewer {
     if (!this.level) return false;
     if (this.mode !== 'walk') {
       this.walk.walker.sensitivity = this.settings.sensitivity;
+      this.walk.walker.headBob = HEAD_BOB[this.settings.headBob] ?? 1;
       if (!this.walk.enter()) {
         this.hud.flash('This room has no floor to stand on yet. Draw some floor first.');
         return false;
@@ -225,6 +238,7 @@ export class Viewer {
   updateSettings(patch) {
     Object.assign(this.settings, patch);
     this.walk.walker.sensitivity = this.settings.sensitivity;
+    this.walk.walker.headBob = HEAD_BOB[this.settings.headBob] ?? 1;
     this.audio.setVolume(this.settings.volume);
     this.music.setVolume(this.settings.volume);
     this.music.setOn(this.settings.music);
@@ -264,17 +278,20 @@ export class Viewer {
     if (!this.world) return;
     const changed = this.flicker.update(dt);
     // Lysfargen: visningsinnstillingen eller rommets (core/tints.js).
-    const tint = tintFactor(activeTint(this.settings.light, this.level), this.time, this.world.field.color);
+    const sky = this.mode === 'walk' ? this.world.skyLight : null; // tiden på døgnet i landskapet (world/build.js setTime); oversikten er lys, så man ser hva man tegner
+    const tint = tintFactor(activeTint(this.settings.light, this.level), this.time, this.world.field.color).map((v, i) => v * (sky?.[i] ?? 1));
     this.world.setTint(tint);
     this.world.update(this.time, this.flicker.values, this.camera);
     this.storeys.update(this.time, this.flicker.values, this.camera, tint);
     if (this.mode === 'walk') {
       this.walk.update(dt, this.camera, this.flicker.values, changed);
+      this.body.update(dt, this.walk.walker, this.walk.base ?? 0, this.world.field, this.walk.flashlight?.level ?? 0); // med lykten løftes armen
       this.fogLight.update(dt);
       this.storeys.follow(); // trapperom: bytt etasje midt på reposet
       if (!this.walk.paused) this.explorer.update(dt);
     }
     else this.overview.update(dt);
+    this.lookEase.update(dt);
     this.hud.tick(dt);
     this.postfx.render(this.time);
   }

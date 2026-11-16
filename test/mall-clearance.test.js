@@ -21,7 +21,7 @@ describe('fontener og ferdsel i Mall', () => {
         expect(level.objects.some((o) => o.id === 'plasticpalm')).toBe(false);
       }
     },
-    30000, // 114 × 84 genererer seks store rom: over standardgrensen når alt kjører samtidig
+    120000, // 114 × 84 genererer seks store rom: over standardgrensen (og 30 s) når alt kjører samtidig
   );
 
   it('beholder fontener i eksempelet og romslige atrier', () => {

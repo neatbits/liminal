@@ -1,6 +1,7 @@
 // Hvilke motiver (gen/motifs.js) et nivå får: utvalget per tema med vekter, variantens ønsker og personlighetens åpenhet
 // (gen/variants.js), og trekningen av ett til tre. Kalles av generateLevel (gen/index.js). Ren logikk.
 import { MOTIFS } from './motifs.js';
+import { LAYOUTS } from './layouts.js';
 
 // Utvalget per tema med vekter. Level 0 får aldri vinduer; kjøpesenteret har sin egen struktur. Glassveggen og buene
 // lykkes nesten alltid når de trekkes, så de har lavere vekt enn de som ofte ikke finner plass.
@@ -33,7 +34,9 @@ export function motifWeight(theme, id, traits = null) {
 export function addMotifs(level, rand, traits = null) {
   if (!MOTIF_POOLS[level.theme] || traits?.maxMotifs === 0) return [];
   const want = Math.min(traits?.maxMotifs ?? 3, 1 + (rand() < 0.45 ? 1 : 0) + (rand() < 0.15 ? 1 : 0));
-  let ids = Object.keys(MOTIF_POOLS[level.theme]).filter((id) => motifWeight(level.theme, id, traits) > 0);
+  // Planløsningene kan si fra om motiver som ikke passer der (noMotifs i gen/layouts.js: søyler midt i konkurransebassenget).
+  const blocked = new Set((level.layout ?? '').split('+').flatMap((name) => LAYOUTS[level.theme]?.[name]?.noMotifs ?? []));
+  let ids = Object.keys(MOTIF_POOLS[level.theme]).filter((id) => motifWeight(level.theme, id, traits) > 0 && !blocked.has(id));
   const done = [];
   while (done.length < want && ids.length) {
     let r = rand() * ids.reduce((s, id) => s + motifWeight(level.theme, id, traits), 0);

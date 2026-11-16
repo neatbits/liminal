@@ -15,9 +15,10 @@ const COVER = 400; // ms: siden blir stående til fullskjermen har tatt over, s�
  * En side i hele vinduet med én hovedknapp. onBack: Back og Esc går dit (ellers lukkes siden).
  * @param o { title (for skjermlesere), body, start (knappen), onStart, onBack, cancel (teksten på den andre knappen),
  *   other ({ label, onStart }: en knapp til som også starter, f.eks. New run ved siden av Continue),
- *   links ([{ label, onClick }]: knapper til en annen side, f.eks. brevene; som de andre går de videre, ikke tilbake) }
+ *   links ([{ label, onClick }]: knapper til en annen side, f.eks. brevene; som de andre går de videre, ikke tilbake),
+ *   hotkey ({ code, onClick }: Ctrl/Cmd + tasten går til en annen side, som en lenke; f.eks. testturen i Noclip) }
  */
-export function startPage({ title, body, start, onStart, onBack, cancel = onBack ? 'Back' : 'Cancel', other = null, links = [] }) {
+export function startPage({ title, body, start, onStart, onBack, cancel = onBack ? 'Back' : 'Cancel', other = null, links = [], hotkey = null }) {
   let leaving = false;
   const go = (run) => () => {
     leaving = true;
@@ -37,6 +38,12 @@ export function startPage({ title, body, start, onStart, onBack, cancel = onBack
       other && { label: other.label, onClick: go(other.onStart) },
       { label: start, primary: true, onClick: go(onStart) },
     ].filter(Boolean),
+  });
+  // Hurtigtasten (Ctrl/Cmd + hotkey.code): som en lenke, til en annen side.
+  if (hotkey) modal.backdrop.addEventListener('keydown', (e) => {
+    if (e.code !== hotkey.code || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    go(hotkey.onClick)();
   });
 }
 

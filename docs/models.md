@@ -32,6 +32,14 @@ vesentlig; teksturer reduseres til 512–1024 px WebP og geometrien bruker Mesho
 | bunkbed | bunk_bed | Sovesalene i tilfluktsrommet (`gen/furnish-cellar.js`), sjelden i kjellerens soverom (`PLANS`) | 12 | 896 |
 | washer | washing_machine_2 | Vaskerom, tørkerom, vaskerier og hotellets personalrom | 77 | 12 278 |
 | cashier | man_behind_desk | Ekspeditøren bak kassen i Noclip-butikken (`gen/noclip.js`), animert; ikke i `PLANS` | 260 | 4 780 |
+| tallone | long_man_standing | Den høye ved døren på nivå 100 i Noclip (`gen/zones.js`), 2,4 m; skannet skulptur, malt svart (`color`), står (uten skjelett); ikke i `PLANS` | 40 | 11 074 |
+| pinball | pinball_machine | Spillehallene i kjøpesenteret (`gen/mall-shops.js`), lekerommet, Level 0 og kjellerens rom; glasset og kula er fjernet (`drop`) | 512 | 21 776 |
+| luggage | three_luggage_models | Tre kofferter i én gjenstand: flyplassen og hotellet | 256 | 18 142 |
+| cardbox, cardboxbig | cardboard_box, cardboard_box_big | Kjelleren, parkeringshuset, kontorets rom og glissent i Level 0; to av fire kasser (`split`, stabelen i kilden svevde) | 13 / 15 | 20 / 60 |
+| wheelchair | wheel_chair | Sykehusets rom og (sjelden) flyplassen | 84 | 12 792 |
+| cafeteriatable | school_cafeteria_table | Langbord med benker i skolens kantine (`gen/furnish-institutions.js`) | 122 | 8 056 |
+| chalkboard | chalk_board | Klasserommene, én av tre tavler (`gen/furnish-institutions.js`); på veggen | 77 | 100 |
+| watercooler, filecabinet, drawerunit, stool, deskphone, cactus | water_cooler, file_cabinet, drawer_unit, office_stool, desk_phone, desk_cactus | Kontorpakken (seenoise), delt med `split` og nøyaktige nodenavn (`Object_3$`); kontoret, sykehuset, skolen, kjøpesenteret og flyplassen. Telefonen og kaktusen står på pultene (`ON_DESK`) | 17–88 | 196–4 856 |
 | sedan | car_1 | Parkert utenfor butikken i Noclip (`world/parked-cars.js`), uten presenning på en av tre opptatte plasser i parkeringshuset | 249 | 7 586 |
 | smallcar | car_2 | Samme steder; setene, rattet og bremsene inni er fjernet (`drop`) | 405 | 13 242 |
 | classicsofa | classic_furniture_set (`split`) | Utstillingen i Noclip-butikken, hotellets lobby (halvparten av sittegruppene) og salonger | 146 | 9 080 |
@@ -41,6 +49,8 @@ vesentlig; teksturer reduseres til 512–1024 px WebP og geometrien bruker Mesho
 | slimplant | potted_plant_05 | Kontor, flyplass, sykehus; rom etter funksjon og spesialrom | 58 | 1 132 |
 | leafyplant | potted_plant_06 | Hotell, Mall, Poolrooms; rom etter funksjon og spesialrom | 369 | 15 568 |
 | pothos | potted_plant_07 | Kontor, hotell, kjellerens stuer; rom etter funksjon og spesialrom | 342 | 15 744 |
+| hoopstand | basketball_hoop | Gymsalen (`gen/furnish-gym.js`): to på stolpe, ringen (3,05 m) rett over kurvene i baneoppmerkingen (`basketSpots` i `core/court.js`; `rim` = ringen foran midten av fotavtrykket, flyttet med `off`) | 165 | 16 696 |
+| scoreboard | school_score_board | Gymsalen, på langveggen uten tribune (ellers en endevegg); `keepWall`: det blir ikke vindu bak den (`gen/windows.js`). Festene bak er fjernet (`dropMaterials`), sifrene har fått lysfargen (`glow`); dreid −90° | 216 | 14 103 |
 | sink | simple_sink | Samme rom, kjøkken, vaskeri og vaskerom ved operasjonsstuene; henger på veggen (`mount`, `lift` 0,51 m) | 36 | ca. 2 700 |
 
 Smultringen (Holly_Climpson) er et par centimeter i kilden og skalert 50× til 1,1 m. Strøsselet er 26 like sylindere, som
@@ -68,9 +78,13 @@ men med eget materiale uten bakt lys (dagslyset og disen fra utsikten) og som in
 modeller stillestående, og ellers står en animert figur i grunnstillingen. `animate: true` i katalogen spiller i stedet den første animasjonen i løkke (`world/animated-objects.js`): skjelettet beholdes, lyset hentes
 fra lysfeltet der gjenstanden står (ikke per vertex), og lommelykten lyser den opp. Ekspeditøren (360SMS) er animert slik.
 
+`model.json.color: "#rrggbb"` erstatter teksturen med én matt farge (metall 0, ruhet 1) – for skannede kunstverk der teksturen er
+kunstnerens maling. Den høye (`long_man_standing`, skannet skulptur) er malt svart, uten ansikt, som i brevene.
 `model.json.matte: true` nullstiller metall/ruhet i materialer uten tekstur før optimaliseringen. Ellers kan paletten
 (`gltf-transform optimize` slår fargede materialer sammen) få en metall/ruhet-tekstur, og den røde kanalen der leses som skygge i
 `world/objects.js` (`arm`): modellen blir mørk. Gjelder `simple_sink` og `whiteboard_standing` (tavla var mørkegrå før).
+`model.json.glow: ["materialnavn"]` gir materialer som bare lyser (emissiv farge, svart grunnfarge) lysfargen som grunnfarge: spillet
+tegner ikke emissive farger, så sifrene på resultattavla (`LIGHT_ON`) ble svarte. De lyser ikke selv, men har fargen.
 `model.json.vertexColors: k` er for modeller som har fargene i hjørnene (`COLOR_0`) i stedet for teksturer, ofte skannede
 modeller delt i biter på 65k hjørner. Spillet bruker bare posisjon, normal og uv (`world/object-parts.js`), så de ble hvite.
 `scripts/model-colors.mjs` samler trekantene i k fargegrupper (k-means) og gir hver et ensfarget materiale; med `join` blir det
@@ -79,6 +93,45 @@ k deler. Det skjer etter `simplify` (kantene mellom fargegruppene ville ellers l
 Skapet og skjermbrettet har skjeve lokale akser; behold deres korrigerte dreining.
 Småting står ett om gangen på en pult, så automatisk møblering ikke plasserer dem i hverandre.
 Dette er statiske møbler; de nye modellene har ikke løs fysikk eller animasjon.
+
+## Glass og speil
+
+Gjenstandene tegnes uten gjennomsiktighet, så glass foran noe (klokkeglasset) blir en tett flate. `model.json.dropMaterials` fjerner
+delene med de materialene (`wall_clock`: `wall_clock_glass`, ellers var viserne skjult). Speilet over vaskene (`mirror`, bygget) får
+en ekte speiling i gåmodus når man står nær (`world/mirrors.js`, én om gangen); se `test/mirrors.test.js`.
+
+## Kroppen man går i
+
+`male_rigged` («Michael – LOD Man character», Egunoff, CC BY 4.0) har tre detaljnivåer i én fil; `model.json dropMeshes` fjerner de to
+grovere (meshnavn med `001_`/`002_`, nodene heter bare Object_n), og skjelettet beholdes (ingen `join`/`simplify`). Ingen animasjoner:
+`view3d/player-body.js` bøyer leddene selv (aksene i `AXES`, funnet ved å se på dem: lår/knær om x, armene ned fra T-stillingen om x med
+samme fortegn, armsving og albuer om z, albuene speilvendt). Synlig bare i speilene (`world/mirrors.js`), gulvspeilingen og kamerabildene
+(`view3d/shift-monitor.js`, `body.showFor`); ikke i vannets speiling (den tegnes midt i hovedbildet). Kreditering: `core/player-credit.js`.
+Med lommelykten på løftes høyrearmen (`_rightArm`, glidende `flash`), fingrene knyttes om grepet, og lykten (enkle former) henger i
+`RightHand`, skalert tilbake til meter og rettet langs blikket hver ramme (`_aimTorch`), uansett hvordan hånden står.
+
+## Modellpakkene
+
+Pakker med flere modeller i én fil deles med `model.json split` og nøyaktige nodenavn (`"Bell$"`); katalogen er
+`core/object-catalog-packs.js` (sykehus, hotell, kontor, butikk, flyplass, kafé, gatelykter, baderinger, iskiosk) og
+`core/object-catalog-home.js` («Trailer Park Props»: kjøkken, stue og bakgård). Alle er CC BY 4.0 og krediteres med `ccBy`.
+
+| Kilde | Gjenstander | Merknad |
+| --- | --- | --- |
+| hospital_props | ventilator, extinguisher, mopbucket, hospitalbench, computercart, receptiondesk | i meter; brannskapet på veggen |
+| hotel_props | deskbell, bellcart, suitcase, tablelamp, sidetable, tubchair | forenklet (bjella er 51 000 trekanter i kilden) |
+| office_props | corkboard, typewriter, rolodex, coffeebrewer, binder, exitsign, papers | uten teksturer (`matte`) |
+| trailer_park_props | fusebox, alarmclock, kettle, stove, fridge, trashcan, garbagebag, clothesline, vase, figurine, plaidarmchair, foldingchair, homelamp | frokostblanding, kaffe, salt og brødrister med andres merker er ikke tatt med; mikrobølgeovnen og TV-en var for grove |
+| store_shelves | gondola (én av tre) | tosidig, dreid 90°; to og to i butikkene |
+| street_lamps | streetlamp, streetlampsign | landskapet, langs stien |
+| various_inflatable_rings | ringpink, ringyellow, ringorange, ringmelon | to av seks (smultringene) er like den gamle `donut` |
+| ice_cream_kiosk | icecream | isbøttene (480 000 trekanter hver) fjernet (`drop`), forenklet til 25 000 trekanter |
+| rack, metal_shelf | wallshelf (erstatter den bygde), metalshelf | |
+| airport_seats, cafe_table, cafe_chair, fax_machine, store_three_tier_stand, book_shelf_2 | airportseats, cafetable, cafechair, fax, displaytable, smallbookshelf | kafébordet står med 2–4 stoler (`cafeSet`) |
+| night_stand, copy_machine, book_shelf_3 | nightstand, copier, bookshelf | erstatter de bygde formene med samme id |
+
+`test/pack-models.test.js` sjekker kreditering, mål etter `scale`/`turn`, filstørrelse, trekanter, objektvelgeren og at hver gjenstand
+møbleres inn et sted. Sjekk retningen visuelt (kontaktark) – flere av kildene vender mot ±x.
 
 ## Butikkreoler
 
@@ -148,8 +201,11 @@ omtales som CC BY 4.0. Eventuell senere bruk krever at prosjektets lisensvalg vu
 ## Bygg og kontroll
 
 - `npm run models -- arm_chair coffee_mug` bygger bare navngitte kildemapper.
+- `3dmodels/ice_cream_kiosk/scene.bin` (160 MB) er over GitHubs grense og ligger ikke i git (`.gitignore`); den ferdige
+  `models/ice_cream_kiosk.glb` gjør det. Hent kilden fra Sketchfab (lenken står i lisensfilen) for å bygge modellen på nytt.
 - `npm run models` bygger nye/endrede kilder; `--all` tvinger ombygging av tillatte kilder.
   `model.json.disabled` gjelder også ved `--all`.
+- `model.json.split`: et navn som slutter på `$` er nøyaktig det nodenavnet (`Object_3$` tar ikke med `Object_30`), ellers prefiks.
 - `model.json`: `textureSize`, `simplify` og `simplifyError` styrer komprimeringen. `join: true` slår
   sammen delene først – nødvendig når en modell er kuttet i biter på 65k hjørner (låste kanter
   stopper ellers forenklingen; yuccaen `potted_plant_03` gikk fra 2,67 mill. til 16k trekanter).

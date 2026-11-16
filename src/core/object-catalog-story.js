@@ -1,6 +1,8 @@
 // Tingene brevene i Noclip snakker om (gen/story.js), bygget av enkle former og tegnede teksturer (world/props-story.js).
 // Del av katalogen i object-catalog.js. De hører bare hjemme i Noclip-områdene, så de står ikke i møbleringen (PLANS). Ren data.
 
+import { ccBy } from './object-credit.js';
+
 export const STORY_OBJECTS = {
   // Kritt på veggen (Surveyorens merker og Ellis' egne); v = teksten i CHALK (gen/story.js). flat: ingen kontaktskygge.
   chalk: { label: 'Chalk writing', build: 'chalk', size: [1.7, 0.95, 0.01], mount: 'wall', lift: 0.8 },
@@ -13,5 +15,18 @@ export const STORY_OBJECTS = {
   drawing: { label: "Child's drawing", build: 'drawing', size: [0.32, 0.24, 0.01], mount: 'wall', lift: 1.0 },
   receipt: { label: 'Receipt', build: 'receipt', size: [0.08, 0.01, 0.19], flat: true },
   letterrows: { label: 'A hundred letters', build: 'letterrows', size: [2.1, 0.03, 2.9], flat: true },
-  tallone: { label: 'The tall one, sitting', build: 'tallone', size: [0.85, 1.2, 1.1] },
+  // Nøkkelen til en låst dør i Noclip (gen/noclip-things.js): pickup, så den tegnes for seg og kan tas (view3d/noclip-things.js).
+  key: { label: 'Key', build: 'doorkey', size: [0.08, 0.008, 0.032], flat: true, pickup: true },
+  // Radioen som spiller langt borte i noen nivåer (gen/noclip-events.js); E slår den av og på (view3d/noclip-events.js).
+  radio: { label: 'Old radio', build: 'radio', size: [0.34, 0.2, 0.12] },
+  // Den høye ved døren på nivå 100 (gen/zones.js): en skannet skulptur, malt svart i modellsteget (model.json color) – uten
+  // kunstnerens maling og uten ansikt, som i brevene. Står (ingen skjelett å forme). Så høy at den nesten når taket i gangen (2,6 m).
+  tallone: {
+    label: 'The tall one',
+    file: 'long_man_standing',
+    scale: 1.135, // modellen er 2,11 m høy
+    size: [0.66, 2.4, 0.69],
+    ...ccBy('Me Man by Viola Frey', 'alban', 'https://sketchfab.com/3d-models/me-man-by-viola-frey-3ce9887d389e430da7389d24c6e90aec', 'https://sketchfab.com/alban',
+      'painted solid black (texture removed), simplified and optimized for real-time rendering'),
+  },
 };

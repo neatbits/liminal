@@ -1,0 +1,11 @@
+Model Information:
+* title:	Metal Shelf
+* source:	https://sketchfab.com/3d-models/metal-shelf-71680ac1a99d41efb115dbf18b625012
+* author:	Cabopitus (https://sketchfab.com/alaincasanovas)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Metal Shelf" (https://sketchfab.com/3d-models/metal-shelf-71680ac1a99d41efb115dbf18b625012) by Cabopitus (https://sketchfab.com/alaincasanovas) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

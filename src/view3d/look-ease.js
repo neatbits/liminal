@@ -1,0 +1,60 @@
+// Eksponeringen, tåketettheten, fargebehandlingen og bloomen (view3d/look.js) gjelder hele bildet. Krysser man en skjøt i Noclip,
+// bytter temaet dem – før i ett bilde, så alt blinket. Mens `easing` er på (view3d/zones.js _cross), glir de over i stedet;
+// alt annet (og ellers alltid) settes med en gang.
+import { NEUTRAL } from '../core/grades.js';
+
+const TAU = 0.45; // s: tidskonstanten – nesten fremme etter tre ganger så lang tid
+
+const mix = (a, b, k) => a + (b - a) * k;
+const copy = (look) => ({ ...look, grade: { ...look.grade, lift: [...look.grade.lift], gain: [...look.grade.gain] } });
+
+export class LookEase {
+  constructor(viewer) {
+    this.v = viewer;
+    this.easing = false;
+    this.cur = null;
+    this.target = null;
+  }
+
+  /** Nytt utseende: { exposure, fog (tetthet), bloom, grade, … } – resten som postfx.setLook tar. Glir bare om easing er på. */
+  set(look) {
+    const ease = this.easing && this.cur;
+    this.target = copy({ ...look, grade: look.grade ?? NEUTRAL });
+    if (ease) {
+      // Det som ikke glir (korn, vignett, VHS …), byttes med en gang.
+      this.cur = { ...this.target, exposure: this.cur.exposure, fog: this.cur.fog, bloom: this.cur.bloom, grade: this.cur.grade };
+      this.moving = true;
+    } else {
+      this.cur = copy(this.target);
+      this.moving = false;
+    }
+    this._apply();
+  }
+
+  update(dt) {
+    if (!this.moving || dt <= 0) return;
+    const k = 1 - Math.exp(-dt / TAU);
+    const { cur, target } = this;
+    cur.exposure = mix(cur.exposure, target.exposure, k);
+    cur.bloom = mix(cur.bloom, target.bloom, k);
+    cur.fog = mix(cur.fog, target.fog, k);
+    const g = cur.grade, t = target.grade;
+    for (let i = 0; i < 3; i++) {
+      g.lift[i] = mix(g.lift[i], t.lift[i], k);
+      g.gain[i] = mix(g.gain[i], t.gain[i], k);
+    }
+    g.sat = mix(g.sat, t.sat, k);
+    g.contrast = mix(g.contrast, t.contrast, k);
+    if (Math.abs(cur.exposure - target.exposure) < 1e-3 && Math.abs(cur.fog - target.fog) < 1e-5 && Math.abs(g.sat - t.sat) < 1e-3) {
+      this.cur = copy(target);
+      this.moving = false;
+    }
+    this._apply();
+  }
+
+  _apply() {
+    this.v.renderer.toneMappingExposure = this.cur.exposure;
+    this.v.scene.fog.density = this.cur.fog;
+    this.v.postfx.setLook(this.cur);
+  }
+}

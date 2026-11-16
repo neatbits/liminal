@@ -6,6 +6,382 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+## [0.7.0] – 2026-11-16
+
+### Lagt til
+- Varianter for kjøpesenteret og skolen (`gen/variants.js`), med mer enn farger: kjøpesenteret får Golden Hour (gyllent lys gjennom
+  kuppelen), After Hours (natt, de fleste butikkene stengt, halve lyset av), The Dead Mall (tomme, stengte butikker, døde og blinkende
+  lysrør, tung luft), Neon Nights (mørkt, fargede lysstriper langs veggene) og Grand Opening (alt åpent, lyst og fullt). Skolen får
+  Night School, Summer Break (sol, klar luft, nesten tomt), Exam Day (gymsalen full av pultrader), The Old Wing (grønn maling, lavt
+  tak, døde lysrør) og A Grey Day (overskyet). Nye knotter i variantene: `closed` (andelen stengte butikker, `gen/mall-shop-layout.js`),
+  `neon` (`paintNeon` i `gen/apply-traits.js`), `exam` (`gen/furnish-institutions.js`) og `hang` (lyset i gymsalen bakes lavere, så
+  gulvet ikke blir mørkt). Ny himmel: Overcast (`SKIES` i `core/windows.js`, også i sidepanelet). I Noclip har hvert kjøpesenter og
+  hver skole sin variant (de første er vanlige; det døde kjøpesenteret er nivå 48, der brevet om møbelbutikken i et dødt senter
+  henger). Test: `mall-school-variants.test.js`.
+- Idrettsgulv i gymsalen: nytt belegg «Sports floor» (`FINISH.COURT` i `core/finishes.js`, også i Floor finish-verktøyet) med lyst
+  lønnetre i smale staver og svak lakkglans (`textures/court.js`, egen gulvflate i `world/surfaces.js`, med i lyskartet),
+  lagt foran tribunen i gymsalen (`gen/school-layouts.js`). Midt på ligger baneoppmerkingen (ny gjenstand `courtlines`,
+  `world/props-court.js`): basketballbane i full størrelse når salen har plass (ellers skalert ned), malte felt under kurvene og
+  volleyballbane i rødt, i tre fargesett. Den måler idrettsgulvet rundt seg (`core/court.js`), så den passer salen uten lagrede mål;
+  står den på vanlig gulv, fyller den det åpne gulvet. Gjenstander der alle delene er `overhang`, sentreres ikke lenger
+  (`world/objects.js center`). Test: `court.test.js`.
+- Basketkurv på stolpe og resultattavle i gymsalen (CC BY 4.0: «Basketball Hoop» av Thomas Weeden og «School Score Board Sign» av
+  Fezy, i `core/object-catalog-props.js`, kreditert på About-siden). Kurvene står med ringen 3,05 m over gulvet rett over kurvene
+  i baneoppmerkingen (`basketSpots` i `core/court.js`, `rim` i katalogen og `off` innenfor ruten); er banen for liten til felt,
+  brukes de gamle veggkurvene. Også på eksamensdagen (Noclip nivå 56) blir kurvene og tavla stående, med pultradene rundt. Tavla henger på langveggen uten tribune, ellers på en endevegg, så nær midten som veggen er hel.
+  Gymsalens møblering er flyttet til `gen/furnish-gym.js`. Nytt i katalogen: `keepWall` (ingen vinduer bak gjenstanden, `gen/windows.js`;
+  `rand()` trekkes som før, så andre vinduer er uendret). Nytt i modellsteget: `model.json.glow` (materialer som bare lyser får
+  lysfargen som grunnfarge – sifrene på tavla ble ellers svarte). Test: `court.test.js`, `prop-models.test.js` (tåler nå `turn`).
+- Nytt gulvbelegg «Grass» (`FINISH.LAWN`, også i Floor finish-verktøyet): landskapets gress som gulv. Belegg med eget gulv
+  (`floor` i `core/finishes.js`: idrettsgulvet og gresset) får hver sin flate og sitt materiale (`finishFloor_<verdi>`), i stedet
+  for én kode per belegg.
+- Landskapet: himmelen «Overcast» er nå overskyet også i gåmodus – bare dis i stedet for blå himmel med skyer (`white` i
+  `world/sky-dome.js`), og litt dempet lys.
+- Arkitektur: kjøpesenterets kuppel, fontener med kant og glassrekkverk følger temaflagget `atrium` (`hasAtrium` i `core/themes.js`)
+  i stedet for temanavnet, speilgulvet følger `mirror` på gulvflaten; `roofPitch` i et utendørs tema gir flatere tak på husene;
+  `glowAt` i katalogen gir lys fra et lykthode (uten TV-sus, `view3d/walkmode.js`); `daylight.own` lar et utendørs tema bake
+  tiden på døgnet selv (`world/build.js setTime`); dørene i kanten av de åpne nivåene er felles (`gen/edge-exits.js`).
+- Rettet i utendørsområdene i Noclip: blokken rundt en krypegang ved inngangen kunne stå som høye murtårn over skuret (massiv vegg
+  uten rom rundt seg fikk feltets «takhøyde», nå veggene ved siden av: `world/caps.js`), og bakken utenfor kartet fikk en lang, mørk
+  stripe der skuret står (lyset ble hentet i kanten med gangene, nå inne i feltet: `world/outdoor-ground.js`). Stemningen legger heller
+  ikke lenger krypeganger ute i et utendørsfelt (`gen/moods.js`): en krypegang er en massiv blokk rundt gangen, og ute på plassen sto
+  den som et høyt, frittstående tårn uten tak. Test: `outdoor-seams.test.js`.
+- Lydene til tingene i Noclip er gått over (`gen/gate-items.js`): resepsjonsklokken plinger i stedet for å ringe som en skoleklokke
+  (ett pling, to, eller et forsiktig), kassen slår inn med klokke og skuff, skrivemaskinen har vognklokke, kortregisteret blas i,
+  brusautomaten slipper en boks, håndkontrollen piper, TV-en suser (ikke en pasientmonitor), og vekkerklokken på nivå 1 ringer som en
+  vekkerklokke, ikke som en telefon. Nye syntetiserte lyder i `audio/gate-sounds.js`. Tingen selv kan lage en lyd der den står før det
+  som skjer (`strike`: man hører sin egen klokke før svaret langt borte). Brevene rasler når man tar dem ned og legger dem bort,
+  radioen klikker når man slår den av og på (`audio/handling.js`), og låste dører gir lyd når man prøver dem. Test: `gate-sounds.test.js`.
+- Noclip: telefonen har stemme. Når man svarer, hører man i røret det teksten sier – en stemme som spør «…June?», en som snakker med
+  noen andre langt borte, en som teller sakte, pust, en summetone, dine egne fottrinn, en trillevogn og høyttalerklokken – og to nye
+  samtaler (`audio/phone-calls.js`, `audio/phone-voice.js`: formantsyntese, smalt som i et telefonrør; `playPhone` kan vente).
+- Noclip: TV-er som viser deg selv. På seks nivåer (og etter tingen ved sperren på 50 og 92) viser TV-ene rommet fra et
+  overvåkningskamera høyt oppe som dreier etter deg, med deg i bildet (`gen/cctv.js`, `view3d/noclip-cctv.js`; nytt `event: 'feed'`).
+- Rettet `docs/models.md`, der en redigering med `$` i erstatningsteksten hadde satt inn hele dokumentet to ganger.
+- Mezzaninen, et nytt Level 0-nivå i Noclip (nivå 97, `gen/mezzanine.js`): man kommer inn på en smal gang høyt oppe langs
+  veggene i en stor, tom gul sal med høyt tak, og går hele veien rundt der oppe – vernet holder en der, og det er ingen vei ned.
+  Nede står en seng der ekspeditøren fra butikken ligger og hviler (`tip` og `lift` på madrassen; ny `still`: animasjonen spilles
+  ikke, `world/objects.js`; ny `inBed`: han står ikke «i» senga, `core/objects.js objectFits`), en stol midt i salen vendt mot senga,
+  og den høye som vakt ved hodeenden (borte når man har sett ham og ser bort). Brev 97 er skrevet om: Ellis hører butikken, men ingen
+  ved kassene – ekspeditøren lente seg også, for lenge siden, og hviler før han går tilbake (derfor er kassene tomme i slutten). Gangene inn og ut ligger oppe på
+  mezzaninen (`zoneBase`, `raiseSeams`), og høydeforskjellen legges i områdenes `lift`. Salen er utenfor rekkevidde for det som
+  plasseres der man går (`level.below` i `reachableCells`), og stemningens endringer holdes utenfor nivået. Klar luft, og lyset i salen
+  bakes fra 3,2 m over gulvet (ny `level.hang` i `world/lighting.js`; ellers 8 m, og gulvet nede ble mørkt). Test: `mezzanine.test.js`.
+- Noclip begynner i Level 0 med bakken: det første nivået etter butikken er salen der gulvet skråner ned i hele bredden
+  (planløsningen `slope`, før holdt utenfor Noclip). Man kommer inn oppe, ser ut over salen, går ned bakken og ut døren i bunnen
+  til labyrinten nede, der gangen videre er. Den høye enden ligger alltid i vest (`traits.slope` i `gen/level0-layouts.js`, satt av
+  `gen/zones.js zoneLevel`), og østenden får plass til gangen ut, så den ligger på gulvet nede og ingenting graves gjennom reposet.
+  Nivået er fast i planen (`FIXED_LAYOUTS` i `gen/noclip-levels.js`); de andre Level 0-nivåene har samme planløsninger som før.
+- Trampoliner i lekerommet: fire størrelser (`trampoline`, `trampolinesmall`, `trampolinelong`, `trampolinebig`; `world/props-play.js`,
+  i objektvelgeren under Play). Duken gir etter når man går på den, et hopp går rundt to meter, man spretter videre av seg selv, og
+  med hopp holdt inne blir hvert sprett høyere – opp til ca. 3,6 m (`TRAMPOLINE` i `view3d/walker.js`, `walk.bounce` i
+  `core/object-walk.js`). Ny planløsning, trampolineparken (`gen/trampolines.js`): en høy hall med et felt av trampoliner tett i tett,
+  lange baner inn mot en binge, store trampoliner og en rekke små. To varianter: The Trampoline Park (lys) og The Glow Park (mørk, der
+  dukene og stripene lyser selv). I Noclip er de nivå 77 og 46, i stedet for After Closing og The Birthday Party (som ikke lenger er
+  i Noclip); The Last Pickup er flyttet til nivå 55, og spesialrommene på 55 og 77 er tatt ut. Små trampoliner står også spredt i
+  vanlige lekerom, og lekeballene kommer nå også i lekerom med planlagte rom. Test: `trampolines.test.js`.
+- Seks nye lekeromsvarianter (`gen/variants.js`): The Candy Room (rosa, mint og lilla), The Blue Room (blått og turkis, høyt, kjølig dis),
+  The Jungle Gym (grønt, tårn og søyler), The White Room (nesten uten farge, lyst og tomt), The Birthday Party (skiftende lys, lavt og
+  stappfullt) og The Last Pickup (skumring i vinduene, halvparten av lysene av). Fire nye utseender for lekerommet – Candy, Ocean, Jungle
+  og Mono (`core/looks.js`, palettene i `textures/looks.js`) – som også kan velges i editoren. I Noclip står fem av dem på nivå 20, 38, 55, 84
+  og 94, i stedet for Level 0-nivåer (`gen/noclip-plan.js`, lagt inn for hånd); Level 0-nivåene etter dem har fått andre
+  planløsninger (rundgangen). Test: `playroom-variants.test.js`.
+- En kropp man går i (`view3d/player-body.js`; «Michael – LOD Man character» av Egunoff, CC BY 4.0, Mixamo-skjelett, bare det mest
+  detaljerte nivået: `model.json dropMeshes`): den synes i speilene, gulvspeilingen og kamerabildene i Night Shift, ikke fra ens egne øyne.
+  Modellen har ingen animasjoner, så leddene beveges i koden: gangsteg etter farten (bein og knær, armer og albuer i motfase), rolig pust,
+  på huk når man kryper og sittende i stolen i Night Shift (`walker.seatYaw`: kroppen vender mot pulten mens hodet snus). Lyset fra
+  lysfeltet der man står. Lastes først når man går. Krediteres på About-siden (`core/player-credit.js`).
+  Med lommelykten på løftes høyrearmen fram dit man ser, med en lykt (enkle former) i den knyttede hånden, rettet langs blikket – så den
+  synes i speilet. Strålen kommer fortsatt fra øyet; `withFlash(material, albedo, near)` lar den ikke lyse opp kroppen nærmest øyet.
+- Night Shift, en ny spillmodus (More ways to play, Game-menyen, `app/#shift`): du sitter i et glassbur av et vaktrom midt i en stor hall,
+  med åtte fløyer rundt i hvert sitt tema (kontor, skole, basseng, hotell, sykehus, lekerom, parkeringshus, Level 0). Space løfter skjermen
+  med kamerabildene (← →), L spiller en lyd der for å lokke skyggen bort (den svevende, sorte skikkelsen fra Uncanny og Nightmare,
+  `view3d/monster.js` via `view3d/shift-figure.js` – ikke den høye, som i Noclip er en stille vokter).
+  Den tåler ikke å bli sett på lenge (`gen/shift-gaze.js`): med blikket på den bygger det seg opp forstyrrelse – på kameraet blir
+  bildet urolig (linjer forskyves, striper med sne: `uFeedOn` under 1 i `world/object-shader.js`, `setSignal` i `world/objects.js`),
+  gjennom glasset blafrer lysrørene i hallen – og så drar den mens man ser på: svever bortover mot neste punkt, gjennom vegger om det
+  trengs, eller bort fra kameraet om neste punkt er i en annen fløy (`Stalker.leave`, `view3d/shift-drift.js`). Man kan holde den, men
+  ikke for alltid (`stare` i `NIGHTS`: 20 s natt 1, 9 s natt 7). Ved døren, der den ikke har noe sted å dra, faller bildet ut (NO
+  SIGNAL) eller lyset går i 1,6 s i stedet, og da er den usett; blikket holder den der, men får den ikke bort lenger – det gjør lyden. TV-en suser ikke (`walk.staticLevel`), bare kort når bildet faller ut, og teksten på skjermen står
+  inne i selve bildet (glasset målt på nytt, `SHIFT_TV.glass`). Test: `shift-gaze.test.js`. Den beveger seg bare når ingen ser den – kameraet på skjermen eller
+  du gjennom glasset – og står den usett i døråpningen lenge nok, er natten over. Sju netter (natt n har n + 1 fløyer åpne), 00:00–06:00 på
+  åtte minutter, likt for alle; fremgangen lagres (`loadRuns().shift`). Bygget og grafen: `gen/shift.js`, `gen/shift-graph.js`; den høye:
+  `gen/shift-ai.js`; i gåmodus: `view3d/shift-run.js`, `shift-screen.js`, `shift-figure.js`; sidene: `ui/shift-dialog.js`.
+  TV-en på pulten viser kameraet man har valgt (i stedet for sne-støy: `setFeed` i `world/objects.js`, `uFeed` i `world/object-shader.js`,
+  tegnet 8 ganger i sekundet i et lite mål), og ser man på den, ser man på kameraet; ← → og L virker også med skjermen nede. Hørte den lyden, kommer fjerne fottrinn fra den
+  kanten litt etter (`SHIFT_STEPS`); ellers ingenting.
+  Man sitter fast i stolen og kan bare snu seg (`walker.seated` i `view3d/walker.js`), og Space zoomer inn til TV-en til rammen fyller
+  bildet, i stedet for å bytte til kameraet (`view3d/shift-monitor.js`); navnet, REC og tiden står på glasset.
+  Vaktrommet er møblert som et vaktrom: pulter på hver side med terminal, telefon, kaffekopp, papirer, skrivemaskin og bordlampe,
+  arkivskap og skuffeseksjon, vannkjøler og en ekstra stol (`hubLevel` i `gen/shift.js`; `shift.test.js` sjekker at alt får plass).
+- Natt i landskapet på nivå 12 i Noclip: lampen som åpner veien videre (sperren, `event: 'night'`) slår av dagen – over fem sekunder går
+  himmelen over i mørkeblått med stjerner og en måne der solen sto (så skyggene stemmer), og månelyset (`NIGHT_LIGHT` i
+  `world/sky-dome.js`) ganges inn i det bakte lyset, gresset og tåken (`world.setNight`, `view3d/viewer.js`, `view3d/zones.js`,
+  `view3d/fog-light.js`). Natten står resten av turen.
+- Himmelen i sidepanelet gjelder også landskapet (`SKY_TIMES` i `world/sky-dome.js`, `world.setTime` i `world/build.js`): Golden hour
+  (varm himmel med en glød rundt solen, varmt lys), Dusk (oransje og rosa mot horisonten, mørk lilla oppover, de første stjernene, dempet
+  lilla lys) og Night (stjerner, måne og månelys). Lyset ganges inn i lysfargen og tåken i gåmodus; oversikten er lys som før, så man ser
+  hva man tegner (`view3d/viewer.js`). Disen i himmelkuppelen følger tåkens faktiske farge, så åsene og himmelen møtes (`view3d/fog-light.js`).
+- Faksen på nivå 14 mater ut et hvitt A4-ark i små rykk når man trykker start (`view3d/gate-page.js`, `event: 'page'`), som blir liggende i brettet.
+- Varianter for lekerommet (`gen/variants.js`): The Quiet Nursery (lavt, lyst og tomt), After Closing (falmet, dunkelt, døde lysrør),
+  The Glow Room (neon og lilla eller kaldt lys), The Giant Playground (6–8,5 m under taket, ballhav og tårn) og The Soft Tunnels (lavt og
+  trangt) i tillegg til den vanlige. De seks lekeromsnivåene i Noclip har hver sin (`gen/noclip-plan.js`, satt for hånd – planskriptet
+  gir dem neste gang det kjøres); før var de like bortsett fra tapetet.
+- Speilene over vaskene speiler rommet i gåmodus (`world/mirrors.js`): det nærmeste speilet man ser forsiden av, innen 7 m, får en
+  speiling (Reflector, 448 × 620) rett foran glasset; de andre er matt glass som før. Den tegnes før hovedbildet som gulvspeilet i
+  kjøpesenteret, bare når speilet er i bildet, uten vann og møbler lenger unna enn 14 m, og er av med Effects: Reduced og i oversikten.
+  Man ser ikke seg selv – det er ingen kropp å se.
+- Sperren mellom nivåene i Noclip: på nivå 1–99 er døren ut av nivået låst (en lukket dør helt i vestenden av gangen ut; med trapp opp,
+  vann eller en dør i gangen er det døråpningen ved skjøten, i landskapet døren i skuret) til man har funnet nivåets ting og brukt den
+  med E. Hundre faste ting (`gen/gate-items.js`, 99 nivåer): en vekkerklokke som ringer, en bjelle, en radio mellom to stasjoner, en
+  skrivemaskin, en sikringsboks … – hver med sitt eget verb og sin egen reaksjon: en egen tekst, en lyd, eller noe som skjer (lyset dupper
+  eller går, tingen snur seg eller er borte, lyden kommer igjen bak en eller langt borte). Tingen står i den lengste halvdelen av veien
+  fra inngangen, oppå et bord eller en pult om det går (`gen/noclip-gates.js`), og lager en svak lyd av og til fra der den står, hørbar
+  lenger unna i store nivåer (`audio/gate.js`). Når den er brukt, går låsen opp med et dunk fra døren, og døren glir opp
+  (`view3d/noclip-gate.js`). Døren er aldri låst fra den andre siden, og et nivå man har åpnet, er åpent resten av turen.
+- 47 nye gjenstander fra modellpakkene (CC BY 4.0, delt med `model.json split`; `core/object-catalog-packs.js`, `object-catalog-home.js`):
+  kafébord og kafestoler, flyplasseter, hyllereoler og et varebord til butikkene, en iskiosk (i kjøpesentergatene og ved stien i
+  landskapet), gatelykter, baderinger, sykehusting (respirator, datavogn, benk, resepsjonsdisk, brannskap, mopp og bøtte), hotellting
+  (bjelle, bagasjetralle, koffert, bordlampe, sidebord, lenestol), kontorting (oppslagstavle, skrivemaskin, kortregister, kaffetrakter,
+  perm, papirbunke, EXIT-skilt, faks) og ting fra et hjem (sikringsboks, vekkerklokke, kjele, komfyr, kjøleskap, søppelspann,
+  søppelsekk, klessnor, vase, figur, rutete lenestol, klappstol, lampe). Spredt i temaene der de passer (`PLANS` og rommene etter funksjon).
+- Ekspeditøren i butikken i Noclip snakker: E foran disken gir en innspilt replikk («Come back on a Saturday. It's nicer on
+  Saturdays.»), fra der han står og med teksten som undertekst, én gang per tur og ikke i lørdagsbutikken (`view3d/noclip-cashier.js`).
+  Innspilte replikker ligger i `speech/` og lastes av `audio/speech.js` (`docs/audio.md`).
+- Head bob i Settings (Full / Reduced / Off, `settings.headBob`, `HEAD_BOB` i `view3d/walker.js`): hvor mye blikket går opp og ned og fra
+  side til side når man går – mindre eller ingen for dem som blir uvel av det. Drømmegangens demping kommer i tillegg.
+- Navn første gang et rom lagres (`nameDialog` i `ui/dialogs.js`, fra `save` i `app/actions.js`): forslaget er rommets navn, markert, og
+  Enter lagrer; Cancel lagrer ikke. Så blir ikke My rooms full av «New room». Opplæringens siste steg sier det samme.
+- Opplæring i editoren, «Your first room» (`core/tutorial.js` med stegene og sjekkene, `ui/tutorial.js` med kortet, `styles/tutorial.css`):
+  åtte korte steg i et tomt rom på 24 × 16 m – gulv, et rom til med Rectangle, en døråpning mellom dem, et basseng, lys, 3D-visningen,
+  en gåtur og lagring. Hvert steg går videre av seg selv når rommet (eller det man har gjort) viser at det er gjort, regnet fra da
+  steget begynte; knappen eller stedet steget gjelder, er markert. Skip step og End tutorial når som helst, og kortet skjules i
+  gåmodus. Til slutt forslag til verktøy å prøve (etasjer, sklier, gjenstander, vinduer). Startes fra Help → Editor tutorial og fra
+  Tutorial på Create-siden i hovedmenyen, og tilbys én gang første gang man går inn i editoren derfra (`settings.tutorial`).
+  Nettlesersjekk: `scripts/check-tutorial.mjs`.
+- Bølgesklien: en bred (2,4 m), rett sklie med høye sider og tre bølger som vokser mot bunnen, som familiesklene i badeland. Valget
+  Open/Tube/Wave i skliverktøyet i editoren (`slideShape`), lagres som `wave: true` (eldre programmer leser den som en vanlig renne).
+  Banen, kollisjonen, innstigningen (hvor som helst på tvers) og rekkverksåpningene bruker bredden (`WAVE`, `half`, `rise` i
+  `core/slides.js`); 3D i `world/slide-wave.js`. Genereres fra en plattform i strandbassenget. Tester: `slide-wave.test.js`.
+- Mer variasjon i Poolrooms (ikke i Noclip, der nivåene er faste):
+  - Tre nye planløsninger (`gen/pool-halls.js`): konkurransehallen (langt basseng med baner, banetau, startpaller, stupegrop og tribune),
+    badehuset (garderober, dusjrom, boblebad, badstuer og fotbad i gangene) og strandbassenget (dybden øker i trinn fra 0,3 til 3 m,
+    øyer og bølgesklien). Planløsninger kan holde motiver unna (`noMotifs`: ingen søyler midt i banene).
+  - To nye varianter: The Lido (dagslys gjennom vinduene) og The Steam Baths (varm, tett damp og få lys), og to nye flisfarger
+    (Lilac og Butter).
+  - Nye gjenstander av former (`world/props-pool.js`): banetau (står fast i vannet: nytt flagg `inWater`, lengden i `o.v`), startpall og
+    dusj. Dusjrommene møbleres i `gen/furnish-baths.js`.
+  - Noclip er uendret: rundgangen i Poolrooms er låst til de fem gamle planløsningene (`noclipLayouts`), og variantene har
+    `noclip: false`; fingeravtrykk av alle hundre nivåene er likt før og etter. Tester: `pool-halls.test.js`, og `noclip-variety.test.js`
+    sjekker at de nye ikke er med.
+- Mer variasjon gjennom de hundre nivåene i Noclip:
+  - Rytme i størrelse og tetthet (`gen/noclip-rhythm.js`): noen nivåer er ett rom man krysser på ti sekunder, noen er enorme haller,
+    noen nesten tomme og noen stappfulle – aldri to like på rad, og en pustepause etter de største.
+  - To nye overganger mellom nivåene: en lukket dør man må åpne, og en krypegang over skjøten man må krype gjennom (`gen/seam-kinds.js`).
+  - Den høye står der brevene nevner ham (brev 22, 45, 67 og 84), langt borte eller bak en, og er borte når man har sett ham og ser bort
+    («It doesn't walk while you're watching it», `view3d/tall-one.js`).
+  - Telefoner som ringer når man nærmer seg (E svarer: bare sus og noe langt borte), og låste dører med nøkkelen et annet sted i nivået,
+    aldri på veien videre (`gen/noclip-things.js`, `view3d/noclip-things.js`, `audio/phone.js`). Ny gjenstand: nøkkel.
+  - Hvert nivå har sitt eget navn på tittelkortet, hentet fra brevet som henger ved inngangen («The Second Bell», «Gate 0», «You Were
+    Never Lost») – før var det variantens navn, bare 28 ulike på hundre nivåer (`gen/noclip-names.js`).
+  - Tre nye prestasjoner: It only arrives, Somebody's calling og The spare key. «It looks tired» sier nå at den høye står ved døren.
+  - Spesialrommene er planlagt på nytt. Nettlesersjekk `check-noclip-things.mjs`, tester `noclip-variety-more.test.js`.
+  - Hendelser i nivåene (`gen/noclip-events.js`, `view3d/noclip-events.js`): 47 av de hundre nivåene har et lite øyeblikk, fast for
+    alle – en radio som spiller en gammel vals et sted i nivået (høres gjennom veggene før man finner den; E slår den av og på), én lyd
+    langt borte fra et fast sted når man er halvveis (en heisklokke, en høyttaler, en dør som går igjen …), lyset som dupper og stotrer
+    et par sekunder og kommer tilbake, eller fottrinn som gjentas like etter, svakere. Lyset og ekkoet bare når nivåets stemning er
+    Liminal/Abandoned eller verre (valget på Noclip-siden gjelder). Ny gjenstand: gammel radio (`radio`, av enkle former), med egen
+    syntetisert lyd (`audio/radio.js`, lages i bakgrunnen) som lydkilde i rommet (`audio/placed-sources.js`).
+  - Gallerier (`gen/galleries.js`): i 13 nivåer har et stort rom en etasje til – et galleri langs den lengste veggen med trapp opp,
+    rekkverk og søyler under kanten, og høyere tak rundt. Man ser ned på der man nettopp gikk.
+  - Tre nye overganger mellom nivåene (`gen/seam-kinds.js`, bygget i `gen/zone-corridor.js`): en gang som står under vann fram til
+    døråpningen (man vasser gjennom), en mørk gang med en farget LED-stripe under taket, og en gang der hele taket er et lyspanel.
+    De står der rundgangen før hadde en vanlig gang, så de andre overgangene er der de var.
+  - Gangbyggingen er flyttet fra `gen/zones.js` til `gen/zone-corridor.js` (uendrede nivåer). Fontener lages ikke lenger i vann inntil
+    en døråpning (`core/fountain-jets.js`). Tester: `noclip-events.test.js`, `galleries.test.js`, `seam-kinds-new.test.js`;
+    nettlesersjekk `check-noclip-variety.mjs` (bilder i `node_modules/.cache/noclip-gallery*.jpg`, `noclip-seam-*.jpg`).
+- 20 nye lyder i rykk og napp, syntetisert som de andre (`audio/eerie-rooms.js`, `audio/eerie-places.js`): drypp, plask, banking i rørene,
+  tasting, nålskriver, heisklokke, en dør som går igjen, lysrør som tenner, handlevogn, en høyttalerstemme ingen forstår, rasling i
+  ventilasjonen, veggklokke, ball som spretter, pipeleketøy, huske, bildør, nøkler, transformator, vind og fugler. De er spredt jevnt:
+  tre nye i hvert tema, og hver lyd i ett til tre temaer (`sound.eerie`; tabellen i `docs/audio.md`). Ny hjelper `resonator` i
+  `audio/buffers.js`. Test: `eerie.test.js`.
+- 14 nye gjenstander fra sju modeller (CC BY 4.0, `core/object-catalog-props.js`): flipperspill, kofferter, to pappkasser,
+  rullestol, kantinebord med benker, kritt-tavle, og fra en kontorpakke vannkjøler, høyt skap, skuffeseksjon, krakk, bordtelefon og en
+  liten kaktus. Alle er i objektvelgeren og møblert inn der de passer: flipperspill i spillehallene i kjøpesenteret, lekerommet,
+  kjelleren og (sjelden) Level 0; kofferter på flyplassen og hotellet; kasser i kjelleren, parkeringshuset og kontorets rom; rullestoler
+  på sykehuset; langbord i skolens kantine og kritt-tavle i noen klasserom; vannkjølere, skap og skuffer på kontoret, sykehuset, skolen,
+  kjøpesenteret og flyplassen; telefon og kaktus på pultene. Pakkene deles i modellsteget (`split` med nøyaktige nodenavn: `Object_3# Endringslogg
+
+Alle merkbare endringer i prosjektet føres her.
+Formatet følger [Keep a Changelog](https://keepachangelog.com/no/1.1.0/), og prosjektet
+bruker [semantisk versjonering](https://semver.org/lang/no/).
+
+).
+  Test: `prop-models.test.js` (kreditering, filstørrelse og at målene i katalogen stemmer med modellene).
+
+- Gress og blomster i The Meadow (`world/meadow-grass.js`, `world/meadow-flowers.js`, felles GLSL i `world/meadow-glsl.js`): i gåmodus står
+  rundt 115 000 gresstrå og blomster rundt en, som instanser i en rute som gjentar seg rundt kameraet (de står fast i verden), med vind.
+  Stråene bøyer seg, vokser i tuer og er mørke nederst; blomstene er prestekrager og lilla engkarse i tepper, smørblomster spredt overalt
+  og rosa kløver og blåklokker i sjeldnere flekker, med kronbladene skåret ut i shaderen. Høyden, hvor det er gress (ikke på stien, i
+  husene eller i vannet) og lyset hentes fra to små kart (`world/meadow-cover.js`, ren logikk) som lages med flatene – i bakgrunnstråden i
+  Noclip, så det ikke hakker (`packMeshes` slipper typede arrayer gjennom). Flekkene (`world/meadow-patches.js`) deles med bakken
+  (`meadow: true` på gulvet, `USE_MEADOW` i `world/materials.js`): langt unna er blomstene flekker i bakken, og gressteksturen blandes med
+  seg selv dreid så den ikke gjentar seg synlig. Effects: Reduced gir færre strå (`grassDensity` i `core/graphics.js`). Tester:
+  `meadow-cover.test.js`; nettlesersjekken ser at gresset bare vises i gåmodus.
+
+### Endret
+- Nattbordet, kopimaskinen, bokhylla og veggreolen er modeller i stedet for enkle former (samme id, så lagrede rom får dem), og
+  kafébordene er kafébord med to til fire stoler rundt (`cafeSet` i `gen/furnish-sets.js`; den bygde «Café table» finnes fortsatt i
+  objektvelgeren). Butikkene får hyllereoler to og to, flyplassen flyplasseter ved gatene, sykehusets venterom resepsjonsdisk og benker,
+  soverommene bordlampe og vekkerklokke på nattbordet, kjøkkenene kjøleskap, komfyr og kaffetrakter, tørkerommene klessnorer.
+- Noclip bruker alle variantene og planløsningene i Poolrooms: The Lido på nivå 18 (konkurransehallen) og The Steam Baths på 74
+  (badehuset), og det grunne bassenget på 86 er strandbassenget (`LAYOUT_ORDER.pool` i `gen/noclip-levels.js` har alle åtte, og
+  `noclip: false` er borte fra variantene). Nivåene settes inn med `REPLACE` i `scripts/plan-noclip-levels.mjs`, så resten av de
+  hundre nivåene er som før; spesialrommene er planlagt på nytt. Brev 18, 67, 71, 74 og 90 er skrevet om så de nevner stedet de henger.
+  Områdene som bygges for seg (betongsalene, landskapet), er flyttet til `gen/zone-own.js`. Tester: `noclip-levels.test.js`,
+  `noclip-variety.test.js`, `pool-halls.test.js`.
+- The Meadow ser ut som et ekte landskap:
+  - Bare himmel over horisonten: byen, trærne og åsene nederst i himmelbildet viskes ut i disen (`SKY.cut` i `world/daylight.js`,
+    `world/sky-dome.js`), og tåken har himmelens farge ved horisonten (`#aab4c4`).
+  - Runde åser i stedet for kjegler: terrenget går glatt (Catmull-Rom) gjennom rutehjørnene (`terrainAt`, ny `terrainNormal` i
+    `core/terrain.js`, normal per hjørne i `world/terrain-floor.js`), og generatoren (`gen/meadow.js`) lager brede, lave hauger og en lang
+    bølge, senker alt så den bratteste skråningen er 0,22 m per rute (`ROUND`, så `limitSlope` ikke kapper toppene), lar bakken gli mykt
+    ned mot hagene (`SHOULDER`) og glatter etterpå. Husveggene går 5 cm lenger ned, så den glatte bakken aldri slipper under dem.
+  - Bølgende åser utenfor gjerdet (`groundHeight` i `world/outdoor-ground.js`): flat inntil feltet (og forbi skurene i Noclip), så lave
+    hauger og høyere åser lenger ut som forsvinner i disen. Rutenettet er tettere, med normal per hjørne.
+  - Frodigere gresstekstur (`textures/meadow.js`).
+- Kartet i Noclip (`view3d/minimap.js`, tegningen i den nye `view3d/minimap-draw.js`): det store kartet (M, og nå også Tab) dekker nesten hele
+  skjermen i stedet for en sirkel på 560 px, og man går og ser seg rundt som vanlig med det oppe – kartet følger med. Før sto man stille og
+  gåtastene flyttet kartet. Nå flytter musa kartet mens høyre museknapp holdes nede (`WalkInput.secondary`), og kartet glir tilbake når man går.
+  Øverst nivået med navnet og hvor langt man er kommet, nederst en forklaring (pil, brev, vann, skjøt) og tastene; vann vises i blått.
+  Hvert område tegnes som et bilde med én piksel per rute, bygget på nytt bare når noe nytt er sett, så det store kartet er billig også
+  helt utzoomet (1,5–18 px per meter). På berøringsskjerm lar det store kartet spaken og knappene være fri.
+- Ingen dører ut og ingen kassetter når man går i sitt eget rom: utforsker man kartet sitt, havner man ikke plutselig et annet sted.
+  Rom som lages i editoren (New room, Generate/Random, en etasje på nytt) får dørene til ingensteds gjort om til vegg
+  (`closeExits` i `gen/exits.js`), og i rom som har dem likevel (eksempler, eldre rom, dører man setter inn selv) fører de ingen steder:
+  ingen tekst, E gjør ingenting, og drømmegangen går ikke mot dem (`homeWalk` i `view3d/explore.js`, `walk.exitsOff`, `exits` i
+  `Autopilot`). Kassetter legges bare ut på genererte nivåer i spillmodusene. Hintet om døren til ingensteds er borte. Spillmodusene er
+  som før. Tester: `close-exits.test.js`, `autopilot.test.js`; `check-mixed-floors.mjs` sjekker at et eget rom er uten kassetter.
+- Heisene er retro inni: børstet stål i paneler på en halv meter med fuger, håndlister i messing på tre vegger (med braketter), karm,
+  knappepaneler, plate til etasjelampene og en ramme rundt taklyset i messing, og et gummigulv med knotter (`textures/lift.js`). Stålet og
+  messingen speiler lyspanelet i taket og rommet rundt uten ekstra tegnepass – speilbildet flytter seg når man går, er trukket ut langs
+  børstingen og slukner med lyset (`world/metal.js`, `metal` i `surfaceMaterial`, `uMetalLamps` fra `world/lift-doors.js`). Før var det
+  ensfargede grå plater. Nytt materiale `liftTrim`; panelene har UV i meter.
+- Testturen i Noclip kan startes i programmet: Ctrl+G på Noclip-siden åpner testsiden med nivået i et tallfelt (Enter starter). Før gikk det
+  bare med `app/#noclip=57`, som man ikke kan skrive i programmet. Testturen lagrer fortsatt ingenting, og PageDown/PageUp går videre
+  (`noclipTestPage` i `ui/run-dialogs.js`, `hotkey` i `startPage`). `check-noclip.mjs` går dit med Ctrl+G.
+- Stemningene i Noclip gjør det tekstene sier, og tekstene sier det de gjør:
+  - Hvert trinn legger noe til. Abandoned beholder rommene som ikke stemmer fra Liminal (før forsvant «Make it wrong» fra nivå 13), og
+    Liminal har ingen strømbrudd: der er det rommene som er feil, og strømmen går aldri (`noclipChanges` og `noclipBlackouts` i
+    `gen/noclip.js`, valgfri `wrong` i `moodLevel`).
+  - Nye tekster på Noclip-siden (`ui/run-dialogs.js`) som sier hva stemningen legger til, og fra hvilket nivå. Før lovet Normal
+    «Lights on all the way in» og Liminal «the lights stay on», men nivåene har egne døende lys og mørke rom uansett stemning.
+  - Stemningen kan ikke endres underveis i en tur (`lockMood` i `view3d/mood.js`): X gjør ingenting, og velgeren på pause og X i
+    hjelpen er skjult. Før kunne man bytte, men bare til neste skjøt. `check-noclip.mjs` sjekker det.
+- Gangen inn i neste område i Noclip legges inn først, og kommer man nærmere enn 10 m fra skjøten før naboen er helt inne, legges resten
+  inn med en gang (`hurry` i `view3d/zone-show.js`). Før kunne man se et grått tomrom i skjøten (bakgrunnen og tåken) og gå gjennom
+  det, f.eks. fra nivå 25 (flyplassen) inn i lagunen på nivå 26: områdene ble lagt inn litt om gangen i tilfeldig rekkefølge.
+- Ny slutt på Noclip: døren på nivå 100 står nå i gangen ut, og bak den kommer man rett inn i butikken – gjennom lagerveggen der
+  firkanten var, uten svart skjerm. Butikken er et eget område i verdenen (`gen/end-store.js`, indeks `LAST_LEVEL`) og har forandret
+  seg: lørdag ettermiddag, men tom – ingen bak kassen, ingen firkant og ingen biler på plassen utenfor (`level.deserted`,
+  `world/parking.js`). Døren går igjen bak deg, og man kommer ikke tilbake (`noReturn`). Brev 99 sier det allerede («If the store is
+  empty, wait by the lamps»): står man stille ved lampen på disken i fire sekunder, er historien slutt (`ENDING.WAIT`). Sluttsiden er
+  skrevet om; brevene er de samme. Kartet kaller området «THE STORE», og det er ingen strømbrudd der. Tester: `end-store.test.js`,
+  nettlesersjekken `check-noclip-ending.mjs`.
+- Den høye ved døren på nivå 100 er en ekte modell: en skannet figur på 2,4 m (`scale` 1,135) (`long_man_standing`, CC BY 4.0, alban), malt helt svart
+  i modellsteget (nytt valg `color` i `model.json`, `scripts/models.mjs`) – en silhuett uten ansikt, som i brevene. Den står inntil døren
+  med ryggen mot veggen; modellen har ikke skjelett, så den kan ikke sitte. Brev 94 sier nå at den står. Den gamle sittende figuren av
+  enkle former er fjernet (`world/props-story.js`).
+- Overgangen mellom nivåene i Noclip går gjennom en dør: alle gangene (unntatt krypegangen) har en døråpning – eller buen eller den
+  lukkede døren, etter typen – rett vest for skjøten, og østsiden av karmen er grensen der temaet skifter. Før skiftet temaet midt i
+  gangen, rett fra gult tapet til kontor. Døråpningen står i midtre rad (også i de smale gangene) og på toppen av trappen der gangen går
+  opp eller ned (`SEAM.DOOR`, `seamDoorX` og `doorway` i `gen/zones.js`). Begge områdene klippes 1 cm øst for skjøten, så bare det
+  vestre tegner karmen (`view3d/zone-clip.js`); døråpningen sto før to ruter unna skjøten for ikke å flimre. Det smale lyset i den
+  smale gangen er flyttet en rute østover, ut av døråpningen. Test: `seam-kinds.test.js`.
+- Ikke noe blink lenger når man krysser til et nytt tema i Noclip: eksponeringen, tåketettheten, fargebehandlingen og bloomen byttet til
+  det nye temaets i ett bilde, for hele bildet. Nå glir de over på drøyt et sekund (`view3d/look-ease.js`, `viewer.lookEase`); ellers
+  settes de som før med en gang. Test: `look-ease.test.js`.
+- Krittpilen på nivå 4 (brev 4: «I'm going the way the arrow points») henger nå på en vegg der den peker videre innover, mot neste skjøt;
+  før fikk den tilfeldig retning (`gen/story.js`). Test: `story.test.js`.
+
+### Ytelse
+- Noclip: spørsmålene «er det noe å bruke her?» (brev, telefon, nøkkel, radio, ekspeditør, sperren) regnet ut gjenstandens stilling på
+  nytt hver ramme – og `objectPose` alene går gjennom alle gjenstandene i området. De deler nå `view3d/pose-cache.js` (`posed`).
+- Night Shift: kamerabildet på TV-en tegnes ikke mens man ser en annen vei (hele anlegget ble tegnet 8 ganger i sekundet uansett).
+- Speilene og gulvspeilingen slår opp kroppen én gang i stedet for å lete gjennom scenen hvert bilde; ingen nye vektorer per speil.
+
+### Rettet
+- Kartet i Noclip avdekket ingenting når man sto på hevet gulv (oppe på bakken i Level 0, et galleri): det så fra 1,5 m over null,
+  under gulvet man sto på. Nå ser det fra øyehøyde over gulvet man står på, til øyehøyde der man ser (`world/discover.js reveal`).
+  Den høye som forsvinner (`view3d/tall-one.js`) regner sikten på samme måte.
+- Ekspeditøren i butikken i Noclip svarte ikke på E når man hadde fullført spillet før: nye turer begynner da i lørdagsbutikken, og der
+  var han gjort taus (`view3d/noclip-cashier.js`). Nå sier han replikken sin der også.
+- Speilene over vaskene speilet ikke i etasjene over bakken eller i flyttede Noclip-områder: speilflaten ligger i rommets gruppe, men
+  fikk gruppens plass lagt til én gang ekstra (`world/mirrors.js`), så den havnet et annet sted og speilet sto matt.
+- Lyset som dupper når en ting i sperren brukes (Noclip): gikk man over i neste område mens det pågikk, ble strømbrudd-lyden hengende
+  (`view3d/noclip-gate.js _enter`).
+- Lydene fra telefonen, sperren og Night Shift (`audio/phone.js playPhone`) kobler fra hele kjeden når de er ferdige, ikke bare kilden.
+- Gjenstander i landskapet svevde over skråninger (iskiosken især): de sto på bakken midt under seg. Nå står de på det laveste punktet
+  under hele fotavtrykket (`terrainSpan` i `core/terrain.js`, `core/object-pose.js`; gjerdene følger fortsatt terrenget på midten), og
+  iskiosken settes bare der bakken under den varierer med høyst 35 cm. Iskiosken er 30 % større (3,7 × 4,1 m, 4 m høy).
+- Veggklokkene hadde ingen visere: klokkeglasset (gjennomsiktig i kilden) ble tegnet tett foran dem, siden gjenstandene tegnes uten
+  gjennomsiktighet. Glasset fjernes nå i modellsteget (`model.json dropMaterials`, `scripts/models.mjs`).
+- Butikkfasader under et høyere tak (matsalen i kjøpesenteret, Noclip nivå 8): veggen over fasaden manglet fra taket i butikken og
+  opp til hallens tak, og over åpne innganger sto en sjakt uten sider – man så rett gjennom veggen. `world/surfaces.js` bygger nå
+  veggen over fasaden (opp fra taket i butikken bak, `shopDoors`) både mot hallen og i sidene av inngangene.
+- Bakken utenfor landskapet (`world/outdoor-ground.js`) stakk opp gjennom gulvet i nivået etter i Noclip (gress i Level 13): den
+  vises nå bare når man står i landskapet selv (`view3d/zone-clip.js`). Nettlesersjekk i `check-meadow.mjs`.
+- Banetauene i konkurransebassenget fløt nesten to meter over vannet: posituren la bunnen av tauet i vannflaten. Gjenstander med
+  `inWater` står nå på bassengbunnen (`core/object-pose.js`), så flottørene ligger i vannflaten.
+- Nettlesersjekken av «This floor only» (`scripts/check-mixed-floors.mjs`) feilet av og til: et tilfeldig frø som ikke lar seg binde
+  til etasjen under, gir riktig nok en melding og et urørt rom. Sjekken prøver da et nytt frø (opptil fire ganger), og feilmeldingen
+  viser frøene, temaene og meldingen om etasjen står urørt av en annen grunn.
+- Når skikkelsen tok en i Uncanny utenfor Noclip, krasjet spillet (`this.noclip is not a function`): metoden som sender en videre
+  (`Explorer.noclip`) ble skygget av feltet med Noclip-turen. Den heter nå `noclipAway` (`view3d/explore.js`).
+- Tastaturhjelpen i editoren (?, `helpDialog` i `ui/dialogs.js`) var utdatert: Esc pauser (ikke tilbake til editoren), E brukes også på
+  stiger, heiser og ting man finner, 1–8 velger etasje i heisen, stemningen står fast i Noclip, og programmet viser F11 og Ctrl+Q.
+- Veggen bak hullet til en stige manglet i etasjen over (man så rett gjennom den): hullet er vegg for kollisjonen, og vegg mot vegg
+  får ingen flate. Hullruten tegner nå selv veggene mot naboveggene (`holeWalls` i `world/holes.js`). Veggskiltene (`world/wayfinding.js`)
+  hengte seg også på hullet, så de svevde foran stigen; hull hoppes nå over.
+- Et kort blink mellom nivåene i Noclip: kameraet var allerede satt etter gåeren når skjøten ble krysset og alt ble flyttet til origo,
+  så ett bilde ble tegnet fra et sted like langt unna som flyttingen (ofte inni en vegg). Kameraet og lommelykten flyttes nå med i
+  samme bilde (`view3d/zones.js` `_cross`).
+- Z-fighting på søyler i bassenger i bygg med flere etasjer: en søyle i etasjen under gikk opp til sitt eget tak og dermed inn i
+  bassenget over, der den lå oppå søylen i vannet (eller stakk opp av bunnen som en stump der det bare var vann). Taket over søylene
+  senkes nå til undersiden av bassenget som resten av rutene under det (`poolsOver(…, { pillars: true })` i `core/stairwells.js`);
+  høyden mellom etasjene regnes som før. Test i `storeys.test.js`.
+- Store deler av noen nivåer i Noclip var murt inne og kunne ikke nås: gangene inn og ut gjør de ytterste åtte kolonnene til vegg, og der
+  hadde enkelte planløsninger koblingene sine – åpningene mellom hallene i Level 0 (nivå 13), gangen på tvers i kjellerlageret (nivå 50),
+  sykehuset på nivå 53 med Liminal (der også den låste døren manglet), og flere. På det verste nådde man under en femtedel av nivået. Nå
+  graves det man nådde i rånivået, fram igjen (`reconnect`/`openArea` i `gen/zone-paths.js`, fra `addSeams`); nivåer der ingenting var
+  stengt inne, er uendret. Nye tester: `noclip-moods.test.js` bygger alle nivåene med hver stemning man kan velge og sjekker at brevet,
+  tingene fra brevet, den høye, telefonen og den låste døren med nøkkelen er på plass, at man kommer gjennom, og (som
+  `noclip-levels.test.js` for standardstemningen) at minst 85 % av gulvet nås.
+- Strømbruddene i Noclip med Liminal eller Abandoned valgt kom bare når man fortsatte en tur fra nivå 21 eller dypere, ikke når man gikk dit:
+  de ble satt opp ved stemningsskiftet (nivå 6 eller 13), før de skulle begynne. Nå settes de opp på nytt når man krysser til et nivå der
+  de begynner eller slutter, men aldri midt i et strømbrudd (`view3d/explore.js`).
+- Gulvspeilingen i kjøpesenteret i etasjene over bakkeplan: speilet ble satt i etasjens lokale høyde og slått opp med lokale koordinater,
+  så det sto en hel etasje for lavt, og speilbildene av bord og stoler gled mye fortere enn man gikk, som mørke skygger over gulvet. Nå
+  står speilet i verden og gulvhøyden slås opp lokalt (`world/floor-reflection.js`), og retningen mot kameraet i glansen bruker
+  verdenskoordinater (`world/gloss.js`). `check-mall-browser.mjs` sjekker gulvhøyden i et flyttet rom.
+- Klokker, tavler, servanter og annet som henger på veggen (og kiosker som må stå mot den) havnet av og til halvveis foran et vindu, en
+  dør eller en åpning: vinduene og hjørnene legges inn etter møbleringen. Nå må det være vanlig vegg bak hele bredden (`objectFits`), og
+  det som ikke lenger har det etter vinduene, hjørnene eller glassvegg-motivet, tas bort (`stillBacked` i `core/objects.js`). Vinduet
+  på husene i landskapet er selv et vindu (`window: true`) og henger der det skal.
+- Gjenstander som sto inntil der gangene inn og ut av et område i Noclip ble gravd, ble stående halvveis i veggen; nå tas alt som ikke
+  lenger får plass, bort (før bare det som hang på veggen).
+- Gjennom en åpen skurdør i landskapet i Noclip så man tvers gjennom skuret og ut i landskapet (nabonivået er skjult ute i feltet, ellers
+  stod det der, sett utenfra). Mens det er skjult, har skuret nå en mørk ende der skjøten er (`view3d/shed-curtain.js`); inne i skuret
+  er den borte, og nabonivået synes. På dørstokken vises ikke lenger et tverrsnitt av nabonivået (gresset synes rundt det), og «inne i
+  skuret» betyr mellom veggene: rett utenfor skurveggen sto nabonivået før midt i landskapet. Nettlesersjekken `check-meadow.mjs` sjekker
+  endeveggen.
+- Krittet på gulvet i Noclip (brev 51: «Ellis. You're leaving a trail …») flimret og forsvant delvis: gjenstander settes med bunnen på
+  gulvet, så de 3 millimeterne krittet skulle ligge over det, forsvant, og det lå i samme plan som gulvet. Kritt og annet som ligger flatt på
+  en flate (`decal` i `world/props-story.js`) tegnes nå foran den med polygonforskyvning (`world/objects.js`), også krittet på veggene.
+- Flimring i overgangen mellom vindusfeltet og inngangen til en butikk i kjøpesenteret: avslutningen av vinduet lå i samme plan
+  som sideflaten på fasaden og den ytterste sprossen. Mot en åpen inngang ligger den nå 2 mm ut i inngangen, og listen over en
+  dør stopper 2 mm før kantene (`world/shopfronts.js`). `mall-details.test.js` sjekker alle dører og innganger.
+
 ## [0.6.0] – 2026-11-08
 
 ### Lagt til

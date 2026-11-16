@@ -25,6 +25,8 @@ const GRAPHICS = [
   { key: 'grain', label: 'Film grain', options: GRAIN, hint: 'The fine noise over the picture while you walk.' },
 ];
 
+const HEAD_BOB_CHOICES = [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']];
+
 function select(options, value, onChange) {
   return h(
     'select',
@@ -90,6 +92,8 @@ export function settingsDialog(settings, apply, onBack = null) {
     h('div', { class: 'side-label', text: 'Controls & sound' }),
     sens.row,
     fov.row,
+    h('div', { class: 'row' }, h('label', { text: 'Head bob' }), select(HEAD_BOB_CHOICES, settings.headBob ?? 'full', (v) => apply({ headBob: v }))),
+    h('p', { class: 'side-hint', text: 'How much your view sways while you walk. Less or none helps if moving around makes you feel unwell.' }),
     vol.row,
     h('div', { class: 'row' }, h('label', { text: 'Music' }), select([[true, 'On'], [false, 'Off']], !!settings.music, (v) => apply({ music: v }))),
   );

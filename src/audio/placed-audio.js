@@ -6,11 +6,14 @@ export class PlacedAudio {
   constructor(engine,graph) {this.e=engine;this.g=graph;this.voices=new Map();this.every=0;}
   _voice(kind) {
     if(this.voices.has(kind))return this.voices.get(kind);
+    // The radio takes ~100 ms to synthesize, so it comes from the background worker (audio/eerie-pool.js); null until it is ready.
+    const buffer=kind==='radio'&&this.e.eerie?this.e.eerie.take('radio'):placedBuffer(this.e.ctx,kind);
+    if(!buffer)return null;
     const {ctx}=this.e,filter=ctx.createBiquadFilter(),gain=ctx.createGain();
     filter.type='lowpass';filter.Q.value=.5;filter.frequency.value=PLACED_SOUNDS[kind].cutoff;gain.gain.value=0;
     const pan=ctx.createStereoPanner?.()??ctx.createGain();
     filter.connect(gain).connect(pan).connect(this.g.stepBus);
-    const src=this.e._loop(placedBuffer(ctx,kind),filter);
+    const src=this.e._loop(buffer,filter);
     this.g.nodes.push(src,filter,gain,pan);
     const voice={gain,pan,filter};this.voices.set(kind,voice);return voice;
   }
@@ -23,6 +26,7 @@ export class PlacedAudio {
     for(const m of this.map.mix(listener,quiet)) {
       if(m.gain===0&&!this.voices.has(m.kind))continue;
       const v=this._voice(m.kind);
+      if(!v)continue;
       // A level change silences old sources immediately, even within the same theme.
       if(changed){v.gain.gain.cancelScheduledValues(now);v.gain.gain.setValueAtTime(0,now);}
       v.gain.gain.setTargetAtTime(m.gain,now,.3);

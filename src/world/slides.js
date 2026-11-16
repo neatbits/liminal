@@ -1,4 +1,4 @@
-// Vannsklier i 3D: åpen renne (U-profil) eller lukket rør langs banen fra slidePath, med
+// Vannsklier i 3D: åpen renne (U-profil) eller lukket rør langs banen fra slidePath (bølgesklien: world/slide-wave.js), med
 // krenging i svingene og støtteben ned til gulv eller bassengbunn. Starten er en avrundet balje
 // med høyere sider og et håndtak av stål over, som på ekte vannsklier.
 // Røret er åpent ved inngangen; taket begynner med en hel bue uten en spiss i toppen. Lyset bakes per hjørne
@@ -8,6 +8,7 @@ import { SLIDE, SLIDE_COLORS, slidePath } from '../core/slides.js';
 import { MeshData, faceQuad } from './mesher.js';
 import { orientedBox } from './mesher.js';
 import { buildShell, WALL, SEGMENTS, TUBE_START } from './slide-shell.js';
+import { buildWave } from './slide-wave.js';
 
 const OPEN = (105 * Math.PI) / 180; // rennens åpning: ±105° fra bunnen
 const LEG = 0.08;
@@ -104,20 +105,26 @@ export function buildSlides(level, field) {
   for (const slide of level.slides) {
     const path = slidePath(level, slide);
     if (path.problem) continue;
-    const frames = path.samples.map(frameAt);
     const mesh = { slideIn: out[`slideIn_${path.color}`], slideOut: out[`slideOut_${path.color}`] };
-    buildShell(
-      mesh,
-      frames,
-      path.samples.map((p) => spanAt(false, p.s)),
-      path.tube ? path.samples.findIndex((p) => p.s >= TUBE_START) : -1,
-    );
-    const span0 = spanAt(path.tube, 0);
-    bowl(mesh, frames[0], path.samples[0].t, span0);
-    grabBar(out.slideLeg, frames[0], path.samples[0].t, span0);
+    if (path.wave) buildWave(mesh, path); // den brede bølgesklien (world/slide-wave.js): ingen balje eller håndtak
+    else buildRound(mesh, out.slideLeg, path);
     for (const s of path.supports) {
       orientedBox(out.slideLeg, [s.x - LEG / 2, s.z - LEG / 2], [1, 0], LEG, [0, 1], 0, LEG, s.y0, s.y1);
     }
   }
   return out;
+}
+
+/** Den runde rennen eller røret, med baljen og håndtaket ved starten. */
+function buildRound(mesh, legs, path) {
+  const frames = path.samples.map(frameAt);
+  buildShell(
+    mesh,
+    frames,
+    path.samples.map((p) => spanAt(false, p.s)),
+    path.tube ? path.samples.findIndex((p) => p.s >= TUBE_START) : -1,
+  );
+  const span0 = spanAt(path.tube, 0);
+  bowl(mesh, frames[0], path.samples[0].t, span0);
+  grabBar(legs, frames[0], path.samples[0].t, span0);
 }

@@ -11,7 +11,7 @@ export const OUTDOOR_THEMES = {
     surfaces: {
       wall: { tex: 'sidingWhite', size: [2, 2] },
       base: null,
-      floor: { tex: 'meadowGrass', size: [2.5, 2.5] },
+      floor: { tex: 'meadowGrass', size: [2.5, 2.5], meadow: true }, // meadow: blomsterflekker og variasjon (world/meadow-patches.js)
       ceiling: { tex: 'plaster', size: [2, 2] },
       basin: { tex: 'meadowGravel', size: [2, 2], caustics: true },
       house: {
@@ -31,12 +31,12 @@ export const OUTDOOR_THEMES = {
     door: { frame: '#f4f2ec', leaf: 'doorPanelWhite', knob: '#c9a45a', handle: 'knob' },
     railing: { rail: '#f4f2ec', bars: '#f4f2ec' },
     window: { bars: true, frame: '#f4f2ec', sill: 0.9, head: 2.1 },
-    fog: { color: '#8e9a94', density: 0.006 }, // disen langt ute: som trærne i horisonten i himmelbildet
+    fog: { color: '#aab4c4', density: 0.005 }, // disen langt ute: som himmelen rett over horisonten (world/sky-dome.js SKY.cut)
     exposure: 1.0,
     bloom: 0.25,
     water: { tint: '#3f5a52', absorb: [1.2, 0.8, 0.9], wave: 0.25 },
     sound: { hum: 0, buzz: 0, room: 0.004, reverb: 0.05, reverbTime: 0.6, step: 'carpet',
-      eerie: ['footsteps', 'whisper', 'knocks'] },
+      eerie: ['footsteps', 'whisper', 'knocks', 'birds', 'swing', 'wind'] },
     plan: { floor: '#cfe0b4', water: '#9fc8d8' },
   },
 };

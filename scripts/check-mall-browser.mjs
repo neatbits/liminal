@@ -77,6 +77,15 @@ export async function checkMall(browser, origin) {
   assert.equal(await evaluate(`document.querySelector('.hud-vhs').hidden`),false);
   assert.equal(await evaluate(`document.querySelector('.vhs-speed').textContent`),'SP');
   await screenshot('mall-storefronts');
+  // Et flyttet rom (etasjene over, områdene i Noclip): gulvhøyden slås opp i rommet, ikke i verden (der var den 0 på dekket, og
+  // speilet sto en etasje feil). Bildet sier lite her: speilingen er svak i denne vinkelen.
+  const moved = await evaluate(`(() => {
+    const v=liminal.viewer, g=v.world.group;
+    const at=d=>{g.position.set(d,d*0.5,0); v.camera.position.set(18+d,6.05+d*0.5,14); v.camera.lookAt(25+d,5.8+d*0.5,8); g.updateMatrixWorld(true); v.postfx.render(0); return window.__mallFloorUniforms.uFloorHeight.value;};
+    const height=at(60); at(0);
+    return height;
+  })()`);
+  assert.equal(moved,4.4,'floor height looked up in the room, not in the world');
   await checkShopfrontFloors(browser);
   await checkShopPanelBacks(browser);
   await checkMallAtrium(browser);

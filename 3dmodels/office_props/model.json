@@ -1,0 +1,12 @@
+{
+  "split": {
+    "corkboard": ["Cube.11647$"],
+    "typewriter": ["Cube.007$"],
+    "rolodex": ["Cube.019$"],
+    "coffee_brewer": ["Cube.015$"],
+    "binder": ["Cube.001$"],
+    "exit_sign": ["Cube.006$"],
+    "paper_stack": ["Cube.024$"]
+  },
+  "matte": true
+}

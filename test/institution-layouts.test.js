@@ -62,9 +62,9 @@ describe('school, ward, garage and Level 0 layouts', () => {
     const { level: l, rooms } = make('school', 'gym');
     const hall = rooms.find((r) => r.kind === 'gym');
     expect(ceilingAt(l, hall.x0 + 5, hall.z0 + 5)).toBeGreaterThanOrEqual(6.5);
-    expect(ids(l).filter((id) => id === 'hoop').length).toBe(2);
+    expect(ids(l).filter((id) => id === 'hoop' || id === 'hoopstand').length).toBe(2); // på stolpe over banen (gen/furnish-gym.js)
     expect(Math.max(...l.floors) / 10).toBeCloseTo(1.6);
-    expect(l.objects.filter((o) => o.x > hall.x0 + 4 && o.x < hall.x1 - 4 && o.z > hall.z0 + 4 && o.z < hall.z1 - 4)).toEqual([]);
+    expect(l.objects.filter((o) => !OBJECTS[o.id].flat && o.id !== 'hoopstand' && o.x > hall.x0 + 4 && o.x < hall.x1 - 4 && o.z > hall.z0 + 4 && o.z < hall.z1 - 4)).toEqual([]);
   });
 
   it('the auditorium climbs in rows no higher than a step, away from a raised stage', () => {
@@ -83,7 +83,7 @@ describe('school, ward, garage and Level 0 layouts', () => {
   it('the cafeteria has a counter, long rows of tables and a kitchen', () => {
     const { level: l, rooms } = make('school', 'cafeteria');
     expect(rooms.some((r) => r.kind === 'kitchen')).toBe(true);
-    expect(ids(l)).toEqual(expect.arrayContaining(['counter', 'table', 'plasticchair']));
+    expect(ids(l)).toEqual(expect.arrayContaining(['counter', 'cafeteriatable'])); // langbord med benker (gen/furnish-institutions.js)
   });
 
   it('open wards have rows of beds along both walls', () => {

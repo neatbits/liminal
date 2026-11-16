@@ -5,6 +5,7 @@ import '@fontsource/vt323/latin-400.css'; // VHS-fonten pakkes med (OFL), ingen 
 import './styles/landing-sections.css';
 import './styles/changelog.css';
 import { OBJECTS } from './core/objects.js';
+import { PLAYER_MODEL } from './core/player-credit.js';
 import { bindFeedback } from './ui/feedback.js';
 
 function link(text, href) {
@@ -16,7 +17,7 @@ function link(text, href) {
 }
 
 const list = document.getElementById('model-credits');
-for (const o of Object.values(OBJECTS).filter((def) => def.credit)) {
+for (const o of [...Object.values(OBJECTS), PLAYER_MODEL].filter((def) => def.credit)) {
   const li = document.createElement('li');
   const a = o.attribution;
   if (a) {

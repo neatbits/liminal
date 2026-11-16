@@ -1,10 +1,11 @@
-// Hurtigtaster i gåmodus: VHS, lyd (kartet i Noclip), musikk, foto, stemning, drømmegange og Esc (pause/ut).
+// Hurtigtaster i gåmodus: VHS, lyd (kartet i Noclip; der også Tab), musikk, foto, stemning, drømmegange og Esc (pause/ut).
 import { nextMood } from '../gen/moods.js';
 
 export function walkKey(v, e) {
   if (v.mode !== 'walk' || e.target?.tagName === 'INPUT' || e.target?.closest?.('.modal') || e.ctrlKey || e.metaKey) return; // ikke i Settings
   if (e.code === 'KeyV') v.toggle('vhs');
   else if (e.code === 'KeyM') { if (!v.explorer?.noclip.map.toggle()) v.toggle('sound'); } // i Noclip: det store kartet
+  else if (e.code === 'Tab' && v.explorer?.noclip.map.toggle()) e.preventDefault(); // også Tab, som i mange spill
   else if (e.code === 'KeyN') v.toggle('music');
   else if (e.code === 'KeyP') v.photo();
   else if (e.code === 'KeyX') v.setMood(nextMood(v.settings.mood));

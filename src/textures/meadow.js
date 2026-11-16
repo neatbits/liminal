@@ -12,27 +12,27 @@ function setRGB(d, i, rgb, f) {
 
 const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 
-/** 512 px = 2,5 m: kortklipt sommergress med lysere og tørrere flekker og strå. */
+/** 512 px = 2,5 m: frodig sommergress med lysere og tørrere flekker og tette strå (de ekte stråene står oppå: world/meadow-grass.js). */
 export function meadowGrass(rand) {
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
   const patches = fbm(S, 3, 4, rand);
   const fine = fbm(S, 24, 3, rand);
-  const green = [92, 128, 58];
-  const dry = [150, 152, 84];
+  const green = [82, 132, 48];
+  const dry = [140, 150, 72];
   pixelPass(ctx, S, (x, y, i, d) => {
     const p = patches[y * S + x];
     const col = mix(green, dry, smoothstep(0.55, 0.95, p) * 0.6);
     setRGB(d, i, col, 0.82 + 0.3 * fine[y * S + x] + (rand() - 0.5) * 0.12);
   });
   // Strå: korte, lyse og mørke streker i alle retninger.
-  for (let k = 0; k < 9000; k++) {
+  for (let k = 0; k < 15000; k++) {
     const [x, y] = [rand() * S, rand() * S];
     const a = -Math.PI / 2 + (rand() - 0.5) * 1.6;
-    const len = 3 + rand() * 7;
+    const len = 3 + rand() * 8;
     const light = rand() < 0.5;
-    ctx.strokeStyle = light ? `rgba(196,214,120,${0.2 + rand() * 0.25})` : `rgba(38,64,24,${0.2 + rand() * 0.25})`;
-    ctx.lineWidth = 0.8 + rand() * 0.8;
+    ctx.strokeStyle = light ? `rgba(172,208,98,${0.2 + rand() * 0.25})` : `rgba(30,62,18,${0.22 + rand() * 0.25})`;
+    ctx.lineWidth = 0.6 + rand() * 0.7;
     wrapped(S, x, y, len, (cx, cy) => {
       ctx.beginPath();
       ctx.moveTo(cx, cy);

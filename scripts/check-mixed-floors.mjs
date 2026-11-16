@@ -75,13 +75,21 @@ async function checkEditor(browser, origin) {
   assert.equal(await evaluate(`document.querySelector('select[title^="How many floors"]').value`), 'this', 'switching floor picks This floor only');
   const ground = await evaluate(`Array.from(liminal.level.tiles)`);
   const themes = await evaluate(`[liminal.level.theme, liminal.level.storeys[0].theme]`);
-  await click('🎲 Random');
+  // Et tilfeldig frø kan gi en etasje som ikke lar seg binde til etasjen under: da står rommet urørt med en melding (riktig
+  // oppførsel, app/actions.js generateInto) – prøv et nytt frø. Står etasjen urørt uten den meldingen, er det en feil.
+  let regen = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await click('🎲 Random');
+    regen = await evaluate(`({ tiles: Array.from(liminal.level.storeys[0].tiles).join(''), seed: liminal.level.storeys[0].seed,
+      toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).at(-1) ?? '' })`);
+    if (regen.tiles !== first[1] || !/Couldn.t connect/.test(regen.toast)) break;
+  }
   assert.equal(await floors(), 2);
   assert.equal(await evaluate('liminal.editor.storey'), 1, 'stays on the floor you generated');
   const changed = await evaluate(`Array.from(liminal.level.tiles).filter((t, i) => t !== ${JSON.stringify(ground)}[i]).length`);
   assert.ok(changed < 30, `This floor only leaves the floor below, apart from the way up (${changed} cells)`);
   assert.deepEqual(await evaluate(`[liminal.level.theme, liminal.level.storeys[0].theme]`), themes);
-  assert.notEqual(await evaluate(`Array.from(liminal.level.storeys[0].tiles).join('')`), first[1]);
+  assert.ok(regen.tiles !== first[1], `This floor only makes a new floor 2 (building seed ${first[0]}, floor seed ${regen.seed}, themes ${themes}, last message: "${regen.toast}")`);
   console.log('PASS editor floors: New room with three themed floors, Random, undo, same seed, This floor only');
 }
 
@@ -110,7 +118,13 @@ export async function checkMixedFloors(browser, origin) {
     window.__shot = (pitch) => { const w = v.walk.walker; v.hud.fade(false, true); w.pitch = pitch; w.applyToCamera(v.camera); v.camera.position.y += v.walk.base;
       for (let i = 0; i < 3; i++) { v.world.update(1, [1, 1, 1, 1], v.camera); v.storeys.update(1, [1, 1, 1, 1], v.camera, [1, 1, 1]); v.postfx.render(1); }
       w.pitch = 0; return v.renderer.domElement.toDataURL('image/png').split(',')[1]; }; })()`);
-  assert.deepEqual(await evaluate(`[...new Set(liminal.viewer.explorer.tapes.items.map((t) => t.storey))].sort()`), [0, 1, 2], 'tapes on every floor');
+  // Et eget rom (view3d/explore.js homeWalk): ingen kassetter og ingen dører ut. På et generert nivå (dybde 1) ligger de i alle etasjene.
+  const tapes = await evaluate(`(() => { const ex = liminal.viewer.explorer, floors = () => [...new Set(ex.tapes.items.map((t) => t.storey))].sort();
+    const home = { home: ex.homeWalk, tapes: ex.tapes.items.length };
+    ex.depth = 1; ex._placeTapes(); const generated = floors();
+    ex.depth = 0; ex._placeTapes();
+    return { ...home, generated, after: ex.tapes.items.length }; })()`);
+  assert.deepEqual(tapes, { home: true, tapes: 0, generated: [0, 1, 2], after: 0 }, 'no tapes in your own room; on every floor of a generated level');
 
   const shot = async (name, pitch = 0) => writeFileSync(`node_modules/.cache/mixed-floor-${name}.png`, Buffer.from(await evaluate(`__shot(${pitch})`), 'base64'));
   const links = [];

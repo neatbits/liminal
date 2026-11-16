@@ -1,0 +1,11 @@
+Model Information:
+* title:	Three Tier Square Table
+* source:	https://sketchfab.com/3d-models/three-tier-square-table-51c6d48c491b43c1bf2a84a8d0f1e3cc
+* author:	HQ3DMOD (https://sketchfab.com/AivisAstics)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Three Tier Square Table" (https://sketchfab.com/3d-models/three-tier-square-table-51c6d48c491b43c1bf2a84a8d0f1e3cc) by HQ3DMOD (https://sketchfab.com/AivisAstics) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

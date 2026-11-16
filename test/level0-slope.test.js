@@ -50,10 +50,16 @@ describe('salen med bakke ned i Level 0', () => {
     expect(layouts.filter((l) => l.includes('slope') && l !== 'slope')).toEqual([]);
   }, 60000);
 
-  it('ikke i Noclip: gangene der går på gulvhøyde 0 og måtte gravd seg gjennom salen', async () => {
+  it('i Noclip bare på nivå 1 (planen), med den høye enden i vest; ellers trekkes det på nytt (gangene går på gulvhøyde 0)', async () => {
     const { zoneLevel } = await import('../src/gen/zones.js');
     const { mulberry32 } = await import('../src/core/rng.js');
-    for (let seed = 1; seed <= 40; seed++) expect(zoneLevel(1, mulberry32(seed)).layout, `seed ${seed}`).not.toBe('slope');
+    for (let seed = 1; seed <= 8; seed++) {
+      const one = zoneLevel(1, mulberry32(seed));
+      expect(one.layout, `seed ${seed}`).toBe('slope');
+      expect(floorAt(one, Math.floor(one.spawn.x), Math.floor(one.spawn.z)), `seed ${seed}`).toBeGreaterThan(1.5);
+      expect(one.spawn.x, `seed ${seed}`).toBeLessThan(one.w / 2);
+    }
+    for (let seed = 1; seed <= 20; seed++) expect(zoneLevel(6, mulberry32(seed)).layout, `seed ${seed}`).not.toBe('slope');
   }, 120000);
 
   it('døren ut står i bunnen', () => {

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { waitFor } from './browser-driver.mjs';
 
-// Slutten på Noclip (view3d/noclip-ending.js): på nivå 100 ender gangen i en dør; gjennom den er butikken forandret – lørdag
-// ettermiddag, firkanten er borte, lampen står på disken – og E ved ekspeditøren avslutter turen med sluttsiden.
+// Slutten på Noclip (view3d/noclip-ending.js): i gangen ut av nivå 100 står en dør; gjennom den kommer man rett inn i butikken
+// (gen/end-store.js) – lørdag ettermiddag, men tom, og døren går igjen bak deg – og venter man ved lampen, er turen slutt.
 // Bilde: node_modules/.cache/noclip-ending.jpg.
 export async function checkNoclipEnding(browser, origin) {
   const { call, evaluate } = browser;
@@ -21,37 +21,52 @@ export async function checkNoclipEnding(browser, origin) {
     document.querySelector('.modal[aria-label="Noclip"] .btn-accent').click(); })()`);
   await waitFor(() => evaluate('Boolean(liminal.viewer.explorer.noclip.zones.active && liminal.viewer.explorer.depth === 100 && !liminal.viewer.explorer.busy)').catch(() => false), 'level 100');
   const door = await evaluate(`(async () => {
-    const v = liminal.viewer, ex = v.explorer, z = ex.noclip.zones, w = v.walk.walker, d = v.walk.level.noclipDoor;
-    const out = { last: z.zone.last, door: Boolean(d), active: ex.noclip.ending.active, letter: v.walk.level.objects.some((o) => o.id === 'letter' && o.n === 99),
+    const v = liminal.viewer, ex = v.explorer, z = ex.noclip.zones, w = v.walk.walker, d = v.walk.level.endDoor;
+    const out = { door: Boolean(d), active: ex.noclip.ending.active, letter: v.walk.level.objects.some((o) => o.id === 'letter' && o.n === 99),
       tall: v.walk.level.objects.some((o) => o.id === 'tallone') };
     // Foran døren, mot øst (Walker: fremover = (−sin yaw, −cos yaw)), og E.
     [w.x, w.z] = [d.x - 0.55, d.z + 0.5]; w.floorY = 0; w.yaw = -Math.PI / 2; w.pitch = 0; w.applyToCamera(v.camera);
     v.walk.session.resume(); // uten muselås står gåmodus på pause, og da gjør E ingenting
     v.walk._prompt(); out.prompt = v.hud._promptText ?? '';
     v.walk.useDoor();
-    for (let i = 0; i < 300 && (ex.busy || v.walk.level.theme !== 'store'); i++) await new Promise((r) => setTimeout(r, 20));
+    // Gjennom døren og over skjøten: inn i butikken (gen/end-store.js).
+    [w.x, w.z] = [v.walk.level.w - 3.5, d.z + 0.5];
+    for (let i = 0; i < 300 && !z.zone?.store; i++) { ex.update(0.05); await new Promise((r) => setTimeout(r, 20)); }
     const l = v.walk.level;
-    return { ...out, theme: l.theme, sky: l.sky, tint: l.tint, ending: ex.noclip.ending.active, mark: l.objects.some((o) => o.id === 'noclipmark'),
-      lamp: l.objects.some((o) => o.id === 'desklamp' && o.x === 30 && o.z === 5), zones: z.active };
+    out.store = { c: z.c, theme: l.theme, sky: l.sky, tint: l.tint, ending: ex.noclip.ending.active, zones: z.active, depth: ex.depth,
+      cashier: l.objects.some((o) => o.id === 'cashier'), mark: l.objects.some((o) => o.id === 'noclipmark'), deserted: Boolean(l.deserted),
+      cars: v.world.parked?.group?.children.length ?? 0, extra: ex.noclip.extra() };
+    // Tilbake mot vest: døren gikk igjen, man blir i butikken.
+    const [sx, sz] = [w.x, w.z];
+    [w.x, w.z] = [3.2, z.zone.entry + 1.5]; ex.update(0.05);
+    out.stays = z.c === 100 && Boolean(z.zone.store);
+    [w.x, w.z] = [sx, sz];
+    return out;
   })()`);
-  assert.match(door.prompt, /go through/, 'E – go through the door');
-  assert.deepEqual({ last: door.last, door: door.door, active: door.active, letter: door.letter, tall: door.tall },
-    { last: true, door: true, active: false, letter: true, tall: true }, 'level 100: the last letter, the tall one and a door at the end');
-  assert.deepEqual({ theme: door.theme, sky: door.sky, tint: door.tint, ending: door.ending, zones: door.zones },
-    { theme: 'store', sky: 'golden', tint: 'warm', ending: true, zones: false }, 'through the door: the store, on a Saturday afternoon');
-  assert.equal(door.mark, false, 'the square on the storeroom wall is gone');
-  assert.equal(door.lamp, true, 'and the lamp is on the counter');
+  assert.match(door.prompt, /open the door/, 'E – open the door on level 100');
+  assert.deepEqual({ door: door.door, active: door.active, letter: door.letter, tall: door.tall },
+    { door: true, active: false, letter: true, tall: true }, 'level 100: the last letter, the tall one and a door in the corridor out');
+  const st = door.store;
+  assert.deepEqual({ c: st.c, theme: st.theme, sky: st.sky, tint: st.tint, ending: st.ending, zones: st.zones, depth: st.depth },
+    { c: 100, theme: 'store', sky: 'golden', tint: 'warm', ending: true, zones: true, depth: 0 }, 'through the door: straight into the store, a Saturday afternoon');
+  assert.deepEqual({ cashier: st.cashier, mark: st.mark, deserted: st.deserted, cars: st.cars }, { cashier: false, mark: false, deserted: true, cars: 0 },
+    'the store is empty: nobody at the till, no square, no cars');
+  assert.match(st.extra, /THE STORE/);
+  assert.equal(door.stays, true, 'the door closed behind you: no way back');
   const near = await evaluate(`(async () => {
-    const v = liminal.viewer, w = v.walk.walker; await v.world.objects.ready;
+    const v = liminal.viewer, w = v.walk.walker, ex = v.explorer;
+    // Butikken bakes i bakgrunnen som et område (view3d/zone-show.js); i SwiftShader kan det ta lenger tid enn én kommando får.
+    await Promise.race([v.world.objects.ready, new Promise((r) => setTimeout(r, 20000))]);
     const far = v.walk.interact.prompt();
-    [w.x, w.z] = [28.5, 6.6]; w.yaw = 0; w.pitch = -0.05; v.renderer.setAnimationLoop(null); w.applyToCamera(v.camera);
+    const lamp = { x: 38.5, z: 5.5 }; // gen/end-store.js endLamp: lampen på disken, flyttet med gangen inn
+    [w.x, w.z] = [lamp.x, lamp.z + 1.4]; w.vx = w.vz = 0; w.yaw = 0; w.pitch = -0.05; v.renderer.setAnimationLoop(null); w.applyToCamera(v.camera);
     await new Promise((r) => setTimeout(r, 1200)); v.postfx.render(0);
     return { far, prompt: v.walk.interact.prompt(), image: v.renderer.domElement.toDataURL('image/jpeg', 0.8).split(',')[1] }; })()`);
   writeFileSync('node_modules/.cache/noclip-ending.jpg', Buffer.from(near.image, 'base64'));
-  assert.equal(near.far, null, 'only at the counter');
-  assert.match(near.prompt ?? '', /tell him Ellis says hello/);
+  assert.equal(near.far, null, 'only by the lamp');
+  assert.match(near.prompt ?? '', /Wait by the lamp/);
   const end = await evaluate(`(async () => {
-    const v = liminal.viewer; v.renderer.setAnimationLoop((t) => v._tick(t)); v.walk.interact.use();
+    const v = liminal.viewer; v.renderer.setAnimationLoop((t) => v._tick(t)); for (let i = 0; i < 6; i++) v.explorer.noclip.ending.update(1); // stå stille ved lampen
     for (let i = 0; i < 100 && !document.querySelector('.modal[aria-label="Ellis says hello"]'); i++) await new Promise((r) => setTimeout(r, 50));
     const m = document.querySelector('.modal[aria-label="Ellis says hello"]');
     const out = { mode: v.mode, text: m?.textContent ?? '', finished: JSON.parse(localStorage.getItem('liminal.runs.v1')).noclip.finished, summary: Boolean(document.querySelector('.modal[aria-label$="how far you got"]')) };
@@ -69,8 +84,11 @@ export async function checkNoclipEnding(browser, origin) {
   await evaluate(`document.querySelector('.modal[aria-label="Noclip"] .btn-accent').click()`);
   await waitFor(() => evaluate('Boolean(liminal.viewer.explorer.noclip.run && liminal.viewer.walk.level.theme === "store" && !liminal.viewer.explorer.busy)').catch(() => false), 'the store again');
   const again = await evaluate(`(() => { const v = liminal.viewer, l = v.walk.level; const out = { sky: l.sky, mark: Boolean(l.noclip), ending: v.explorer.noclip.ending.active };
+    // Ekspeditøren svarer også i lørdagsbutikken (view3d/noclip-cashier.js): en ny tur begynner der når man har fullført.
+    v.walk.session.resume(); [v.walk.walker.x, v.walk.walker.z] = [28.5, 6.6];
+    out.cashier = /talk to the cashier/.test(v.walk.interact.prompt() ?? '') && v.walk.interact.use() === true;
     v.exitWalk(false); return out; })()`);
-  assert.deepEqual(again, { sky: 'golden', mark: true, ending: false }, 'Saturday still, the square is back, and nobody is waiting');
+  assert.deepEqual(again, { sky: 'golden', mark: true, ending: false, cashier: true }, 'Saturday still, the square is back, nobody is waiting, and the cashier answers');
   assert.deepEqual(browser.errors, []);
-  console.log('PASS noclip ending: level 100, the door, the changed store, the cashier, ending page, saved');
+  console.log('PASS noclip ending: level 100, the door, straight into the empty store, no way back, waiting by the lamp, ending page, saved');
 }

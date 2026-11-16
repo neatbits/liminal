@@ -146,3 +146,66 @@ export function connect(level, from, to, [x0, x1], tries = 4) {
   }
   return !!walkReach(level, ...from)[target];
 }
+
+const NONE = new Set();
+const MIN_LOST = 4; // ruter: en mindre lomme (et hjørne gangen skar av) får være
+
+/** Rutene man når fra (x, z) når bare vegger, søyler og halvvegger stenger – ikke høyder, møbler eller krypeganger. */
+export function openArea(level, x, z) {
+  const { w, h } = level;
+  const out = new Uint8Array(w * h);
+  const [sx, sz] = [Math.floor(x), Math.floor(z)];
+  if (!open(level, sx, sz, NONE)) return out;
+  const queue = [sz * w + sx];
+  out[queue[0]] = 1;
+  for (let k = 0; k < queue.length; k++) {
+    const [cx, cz] = [queue[k] % w, Math.floor(queue[k] / w)];
+    for (const [dx, dz] of DIRS) {
+      const [nx, nz] = [cx + dx, cz + dz];
+      const j = nz * w + nx;
+      if (nx < 0 || nz < 0 || nx >= w || nz >= h || out[j] || !open(level, nx, nz, NONE)) continue;
+      out[j] = 1;
+      queue.push(j);
+    }
+  }
+  return out;
+}
+
+/**
+ * Gangene ved kantene (gen/zones.js corridor) gjør kantene til vegg, og der kunne planløsningen ha koblingene sine (åpningen mellom
+ * to haller, gangen på tvers i et lager): da ble resten av nivået murt inne. Hver del man nådde i rånivået (was: openArea fra
+ * startpunktet), men ikke når fra `from` nå, graves fram igjen med connect, innenfor [x0, x1]. Ble ingenting stengt inne, endres ingenting.
+ */
+export function reconnect(level, was, from, bounds, tries = 12) {
+  const { w } = level;
+  const skip = new Uint8Array(was.length);
+  for (let k = 0; k < tries; k++) {
+    const now = openArea(level, ...from);
+    const stop = blocked(level);
+    let part = null;
+    let at = -1;
+    for (let i = 0; i < was.length && !part; i++) {
+      if (!was[i] || now[i] || skip[i] || !open(level, i % w, Math.floor(i / w), stop)) continue;
+      const area = openArea(level, (i % w) + 0.5, Math.floor(i / w) + 0.5);
+      const size = area.reduce((n, v, j) => n + (v && was[j] ? 1 : 0), 0);
+      if (size >= MIN_LOST) [part, at] = [area, i];
+      else area.forEach((v, j) => v && (skip[j] = 1));
+    }
+    if (!part) return;
+    // Går det ikke (f.eks. for høyt å gå opp til), får delen være som den er.
+    if (!connect(level, [(at % w) + 0.5, Math.floor(at / w) + 0.5], from, bounds, 2)) part.forEach((v, j) => v && (skip[j] = 1));
+  }
+}
+
+/** Andelen av gulvet (alt som ikke er vegg eller søyle) man når fra (x, z) med openArea – 1 når ingenting er murt inne. */
+export function openShare(level, x, z) {
+  const reach = openArea(level, x, z);
+  let open = 0;
+  let got = 0;
+  level.tiles.forEach((t, i) => {
+    if (t === TILE.WALL || t === TILE.PILLAR) return;
+    open++;
+    got += reach[i];
+  });
+  return got / open;
+}

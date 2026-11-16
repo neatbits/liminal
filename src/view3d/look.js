@@ -18,16 +18,16 @@ export function applyLook(viewer) {
   if (!theme) return;
   const walking = viewer.mode === 'walk';
   const fog = scene.fog;
-  renderer.toneMappingExposure = theme.exposure;
+  let exposure = theme.exposure, fogDensity = 0;
   if (walking) {
     const mood = getMood(settings.mood);
-    fog.density = theme.fog.density * (viewer.level.fog ?? 1) * mood.fog;
-    renderer.toneMappingExposure = theme.exposure * mood.exposure;
+    fogDensity = theme.fog.density * (viewer.level.fog ?? 1) * mood.fog;
+    exposure = theme.exposure * mood.exposure;
     viewer.fogLight.setBase(fog.color.set(theme.fog.color)); // mørkere der det er mørkt rundt deg (view3d/fog-light.js)
     camera.fov = settings.fov;
     world.setBoost(1);
   } else {
-    fog.density = 0;
+    fogDensity = 0;
     scene.background.copy(OVERVIEW_BG);
     camera.fov = 45;
     world.setBoost(1.15);
@@ -45,8 +45,15 @@ export function applyLook(viewer) {
   world.setOutdoorView?.(walking); // landskapet: himmel, bakken utenfor og takene bare i gåmodus (world/build.js)
   world.water?.setMirror(walking);
   world.floorReflection?.setEnabled(walking && settings.effects !== 'reduced');
-  viewer.postfx.setBeforeRender(() => world.floorReflection?.render(renderer, scene, camera));
-  viewer.postfx.setLook({
+  world.mirrors?.setEnabled(walking && settings.effects !== 'reduced'); // speilene over vaskene (world/mirrors.js)
+  viewer.postfx.setBeforeRender(() => {
+    world.floorReflection?.render(renderer, scene, camera);
+    world.mirrors?.render(renderer, scene, camera);
+  });
+  // Eksponeringen og sluttpasset: glir over når man krysser en skjøt i Noclip (view3d/look-ease.js).
+  viewer.lookEase.set({
+    exposure,
+    fog: fogDensity,
     bloom: walking ? theme.bloom : theme.bloom * 0.5,
     grain: walking ? g.grain : 0, // filmkornet: Off … Strong (core/graphics.js)
     vignette: walking ? 0.65 : 0.1,

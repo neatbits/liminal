@@ -31,8 +31,14 @@ describe('under åpen himmel (core/terrain.js, core/houses.js)', () => {
     level.floors[5 * level.w + 5] = 6; // 0,6 m midt i én rute
     expect(isOutdoor(level)).toBe(true);
     expect(terrainCorner(level, 5, 5)).toBeCloseTo(0.15); // én av fire ruter
-    expect(groundAt(level, 5.5, 5.5)).toBeCloseTo(0.15); // midten: snittet av hjørnene
+    expect(groundAt(level, 5, 5)).toBeCloseTo(0.15); // i hjørnet: snittet
+    const mid = groundAt(level, 5.5, 5.5); // midten: rund topp, litt over snittet av hjørnene og under ruten selv
+    expect(mid).toBeGreaterThan(0.15);
+    expect(mid).toBeLessThan(0.6);
     for (const z of [4.2, 5.5, 5.9]) expect(groundAt(level, 5.9999, z)).toBeCloseTo(groundAt(level, 6.0001, z), 3); // ingen kant
+    // … og ingen knekk: helningen er den samme rett på hver side av rutegrensen.
+    const slope = (x) => (groundAt(level, x + 0.001, 5.5) - groundAt(level, x - 0.001, 5.5)) / 0.002;
+    expect(slope(5.998)).toBeCloseTo(slope(6.002), 1);
     // Innendørs temaer har fortsatt flate ruter med trinn.
     const indoor = field('backrooms');
     indoor.floors[5 * indoor.w + 5] = 6;

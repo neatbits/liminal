@@ -20,13 +20,15 @@ const STEP = 0.72; // meter per fottrinn
 const GRAVITY = 9.8;
 const JUMP = 3.4; // m/s opp (ca. 0,6 m hopp)
 const SPRING = 5.4; // fra et stupebrett (ca. 1,5 m)
+/** Trampolinene (core/object-walk.js bounce): duken gir etter (SAG m), man spretter av seg selv (KEEP av farten, til under MIN m/s) og høyere for hvert sprett med hopp holdt inne (GAIN, opp til MAX m/s ≈ 3,6 m). */
+export const TRAMPOLINE = { SAG: 0.07, JUMP: 6.2, MAX: 8.4, GAIN: 1.12, KEEP: 0.62, MIN: 2.2 };
 const DROP = 0.5; // så mye lavere bakken må være før man faller i stedet for å gå ned
 const MAX_LAG = 0.12; // så langt føttene kan henge etter bakken på vei opp (utjevningen av kameraet)
 
 /** Underlaget for fottrinn. finish = belegget i ruten: fliser (eller temaets eget belegg, tiles.step). */
 export function surfaceFor(theme, tile, finish = 0, shopStyle = 0) {
   if (tile === TILE.WATER) return theme.pit === 'balls' ? 'balls' : 'water';
-  if (finish) return SHOP_INTERIORS[FINISHES[finish]?.style ?? shopStyle - 1]?.step ?? theme.tiles?.step ?? 'tile';
+  if (finish) return FINISHES[finish]?.step ?? SHOP_INTERIORS[FINISHES[finish]?.style ?? shopStyle - 1]?.step ?? theme.tiles?.step ?? 'tile';
   return theme.sound.step;
 }
 
@@ -39,6 +41,9 @@ export function isSwimming(floorY) {
 export function eyeHeight(floorY, low = 0) {
   return Math.max(floorY + EYE + (CRAWL.EYE - EYE) * low, WATER_SURFACE + SWIM_EYE);
 }
+
+/** Innstillingen Head bob (settings.headBob): hvor mye hodet går opp og ned og fra side til side når man går. */
+export const HEAD_BOB = Object.freeze({ full: 1, reduced: 0.4, off: 0 });
 
 export class Walker {
   constructor() {
@@ -56,8 +61,10 @@ export class Walker {
     this.dip = 0; // hvor dypt hodet er dukket etter et plask (m): glir mot dipTarget, som avtar raskt
     this.dipTarget = 0;
     this.bobScale = 1; // hodebevegelse (mindre under drømmegange)
+    this.headBob = 1; // innstillingen Head bob (HEAD_BOB): mindre eller ingen for dem som blir uvel av den
     this.vy = 0; // fart opp/ned i et hopp eller fall
     this.splash = 0; // farten man traff vannet med denne rammen (walkmode lager plasket), ellers 0
+    this.bounced = 0; // farten man traff en trampoline med denne rammen (walkmode lager lyden), ellers 0
     this._jumpHeld = false;
     this.wantDown = false; // valgt med C
     this.down = false; // kryper akkurat nå: valgt, eller fordi det ikke er plass til å stå
@@ -79,20 +86,21 @@ export class Walker {
   ground(level) {
     const g = groundAt(level, this.x, this.z, this.floorY);
     const on = objectGround(level, this.x, this.z, this.floorY + STEP_UP);
-    return on && on.y > g ? { ...on, object: true } : { y: g, spring: false, object: false };
+    if (!on || on.y <= g) return { y: g, spring: false, bounce: false, object: false };
+    return { ...on, y: on.bounce ? on.y - TRAMPOLINE.SAG : on.y, object: true }; // duken gir etter under en
   }
 
   /** Høyden: går ned trapper og kanter, faller (tyngdekraft) og hopper; plask når man treffer vannet. */
   _vertical(dt, input, level, here) {
     const ground = this.ground(level);
-    const jump = input.jumping && !this._jumpHeld;
+    const jump = input.jumping && !this._jumpHeld && !this.seated;
     this._jumpHeld = !!input.jumping;
     if (this.vy === 0 && ground.y >= this.floorY - DROP) {
       this.floorY += (ground.y - this.floorY) * Math.min(1, dt * 6);
       // Bratte trapper stiger fortere enn utjevningen. Hang føttene langt etter, ville etasjen under
       // et dekke blitt valgt (groundAt med y, DECK_SNAP) – man falt gjennom galleriet og satt fast.
       this.floorY = Math.max(this.floorY, ground.y - MAX_LAG);
-      if (jump && !this.down && (ground.object || here !== TILE.WATER)) this.vy = ground.spring ? SPRING : JUMP; // ikke fra bunnen av bassenget
+      if (jump && !this.down && (ground.object || here !== TILE.WATER)) this.vy = ground.bounce ? TRAMPOLINE.JUMP : ground.spring ? SPRING : JUMP; // ikke fra bunnen av bassenget
       return;
     }
     const before = this.floorY;
@@ -105,8 +113,14 @@ export class Walker {
       this.vy *= 0.3; // vannet bremser
     }
     if (this.floorY <= ground.y) {
+      const hit = -this.vy;
       this.floorY = ground.y;
       this.vy = 0;
+      if (ground.bounce && hit > TRAMPOLINE.MIN && !this.down) { // spretter: høyere med hopp holdt inne, ellers dør det ut
+        this.vy = input.jumping ? Math.min(TRAMPOLINE.MAX, Math.max(TRAMPOLINE.JUMP, hit * TRAMPOLINE.GAIN)) : hit * TRAMPOLINE.KEEP;
+        this.bounced = hit;
+        this.dipTarget = Math.max(this.dipTarget, Math.min(0.3, hit * 0.04)); // duken svikter under en
+      }
     }
   }
 
@@ -158,8 +172,9 @@ export class Walker {
     this.dip += (this.dipTarget - this.dip) * Math.min(1, dt * 8);
     this.dipTarget *= Math.exp(-dt * 3);
 
-    let f = input.forward;
-    let s = input.strafe;
+    // seated: i stolen (Night Shift, view3d/shift-run.js) – man kan se seg rundt, ikke gå.
+    let f = this.seated ? 0 : input.forward;
+    let s = this.seated ? 0 : input.strafe;
     const len = Math.hypot(f, s);
     if (len > 1) {
       f /= len;
@@ -211,7 +226,7 @@ export class Walker {
 
   applyToCamera(camera) {
     const speed = Math.hypot(this.vx, this.vz);
-    const amp = 0.035 * Math.min(1.4, speed / WALK) * (isSwimming(this.floorY) ? 0.5 : 1) * this.bobScale * (1 + this.low);
+    const amp = 0.035 * Math.min(1.4, speed / WALK) * (isSwimming(this.floorY) ? 0.5 : 1) * this.bobScale * this.headBob * (1 + this.low);
     const phase = this.stepPhase * Math.PI;
     const bob = (Math.abs(Math.sin(phase)) - 0.5) * amp;
     const sway = Math.cos(phase) * amp * 0.4;

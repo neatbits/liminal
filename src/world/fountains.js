@@ -2,11 +2,12 @@
 // Kanten holder seg innenfor vannrutene, så gangarealet rundt bassenget er uendret.
 import { TILE } from '../core/level.js';
 import { FOUNTAIN_RIM, fountainRimAt } from '../core/fountains.js';
+import { hasAtrium } from '../core/themes.js';
 import { MeshData, faceQuad } from './mesher.js';
 
 export function buildFountains(level, field) {
   const out = { fountainStone: new MeshData(field), fountainTrim: new MeshData(field) };
-  if (level.theme !== 'mall') return out;
+  if (!hasAtrium(level)) return out;
   const { width: w, height: y, bottom } = FOUNTAIN_RIM;
   const cuts = [0, w, 1 - w, 1];
   const rim = (x, z) => fountainRimAt(level, x, z) !== null;

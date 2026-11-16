@@ -1,10 +1,12 @@
-// One fountain per connected mall pool, centred safely inside its water footprint.
+// One fountain per connected mall pool, centred safely inside its water footprint. Not in water that lies against a doorway: that is
+// the corridor you wade through between two levels in Noclip (gen/zone-corridor.js), not a decorative basin.
 import { TILE, WATER_SURFACE, getTile } from './level.js';
 import { headAt } from './heights.js';
 import { fountainRimAt } from './fountains.js';
+import { hasAtrium } from './themes.js';
 
 export function fountainJets(level) {
-  if (level.theme !== 'mall') return [];
+  if (!hasAtrium(level)) return [];
   const seen = new Uint8Array(level.tiles.length),
     out = [];
   for (let start = 0; start < seen.length; start++) {
@@ -31,6 +33,8 @@ export function fountainJets(level) {
       }
     }
     if (cells.length < 4 || out.length >= 32) continue;
+    const byDoor = cells.some(i => [1, -1, level.w, -level.w].some(d => level.tiles[i + d] === TILE.DOOR));
+    if (byDoor) continue;
     const cx = cells.reduce((s, i) => s + (i % level.w) + 0.5, 0) / cells.length;
     const cz = cells.reduce((s, i) => s + Math.floor(i / level.w) + 0.5, 0) / cells.length;
     const candidates = cells.map(i => [(i % level.w) + 0.5, Math.floor(i / level.w) + 0.5]);

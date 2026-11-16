@@ -1,0 +1,13 @@
+{
+  "split": {
+    "desk_bell": ["Bell$"],
+    "bell_cart": ["Trolly$"],
+    "old_suitcase": ["Suitcase$"],
+    "table_lamp": ["Lamp$"],
+    "side_table": ["Table$"],
+    "tub_chair": ["ChairShape$"]
+  },
+  "simplify": 0.35,
+  "simplifyError": 0.001,
+  "textureSize": 512
+}

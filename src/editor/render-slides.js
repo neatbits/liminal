@@ -18,12 +18,12 @@ function band(ctx, view, path, alpha) {
   pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   const colour = SLIDE_COLORS[path.color].plan;
   ctx.strokeStyle = ok ? colour : RED;
-  ctx.lineWidth = Math.max(3, s * 0.95);
+  ctx.lineWidth = Math.max(3, s * (path.wave ? 2 * path.half * 0.9 : 0.95)); // bølgesklien er bred (core/slides.js WAVE)
   if (!ok) ctx.setLineDash([s * 0.4, s * 0.25]);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.strokeStyle = ok ? '#cdeef7' : '#f6d3c8';
-  ctx.lineWidth = Math.max(1.5, s * (path.tube ? 0.55 : 0.7));
+  ctx.lineWidth = Math.max(1.5, s * (path.tube ? 0.55 : path.wave ? 2 * path.half * 0.7 : 0.7));
   ctx.stroke();
   // Ring på toppen og pil ved utløpet.
   const [hx, hy] = pts[0];

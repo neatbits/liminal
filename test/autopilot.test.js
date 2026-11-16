@@ -20,8 +20,8 @@ function rooms() {
 }
 
 /** Lar autopiloten styre en gåer i `seconds` sekunder; returnerer gåeren og en eventuell utgang. */
-function drive(level, seconds, seed = 1) {
-  const pilot = new Autopilot(level, mulberry32(seed));
+function drive(level, seconds, seed = 1, options = {}) {
+  const pilot = new Autopilot(level, mulberry32(seed), options);
   const walker = new Walker();
   walker.reset(level, { x: 2.5, z: 2.5, a: 0 });
   const theme = getTheme('backrooms');
@@ -57,6 +57,12 @@ describe('drømmegange', () => {
     const { exit } = drive(rooms(), 400, 3);
     expect(exit).not.toBeNull();
     expect(exit.x).toBe(30);
+  });
+
+  it('i et eget rom (exits: false, view3d/explore.js homeWalk) går den aldri mot døren til ingensteds', () => {
+    const { exit, pilot } = drive(rooms(), 400, 3, { exits: false });
+    expect(exit).toBeNull();
+    expect(pilot.legs).toBeGreaterThan(5); // den gikk rundt hele tiden
   });
 
   it('går sakte – omtrent 0,9 m/s', () => {

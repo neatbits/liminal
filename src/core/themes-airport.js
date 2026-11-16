@@ -24,7 +24,7 @@ export const AIRPORT_THEMES = {
     bloom: 0.45,
     water: { tint: '#3a7f92', absorb: [0.9, 0.35, 0.25], wave: 0.2 },
     sound: { hum: 0.035, buzz: 0.05, room: 0.028, reverb: 0.55, reverbTime: 3.2, step: 'carpet',
-      eerie: ['chime', 'footsteps', 'muzak', 'boom', 'chime', 'whisper'] },
+      eerie: ['chime', 'footsteps', 'muzak', 'boom', 'chime', 'whisper', 'announce', 'wind', 'typing'] },
     plan: { floor: '#d9dde3', water: '#a9cbd6' },
   },
 };

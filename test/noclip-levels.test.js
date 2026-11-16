@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NOCLIP_LEVELS, LAST_LEVEL, levelSeed, noclipLevel } from '../src/gen/noclip-levels.js';
-import { makeZone, SEAM } from '../src/gen/zones.js';
+import { makeZone, SEAM, seamDoorX } from '../src/gen/zones.js';
 import { markWall } from '../src/gen/noclip.js';
-import { walkReach } from '../src/gen/zone-paths.js';
+import { walkReach, openShare } from '../src/gen/zone-paths.js';
 import { STORY } from '../src/gen/story.js';
 import { LETTERS, LETTER } from '../src/gen/letters.js';
 import { VARIANTS } from '../src/gen/variants.js';
@@ -11,6 +11,7 @@ import { objectFits } from '../src/core/objects.js';
 import { DOOR, doorInfo } from '../src/core/doors.js';
 import { TILE } from '../src/core/level.js';
 import { HALLS_THEME } from '../src/gen/concrete-halls.js';
+import { RARE_THEMES_IDS } from '../src/gen/rare-levels.js';
 
 describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
   it('er nøyaktig hundre, ett brev hver, aldri samme tema to ganger på rad, og varianter som finnes', () => {
@@ -19,8 +20,8 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
     expect(noclipLevel(1).theme).toBe('backrooms');
     expect(noclipLevel(101)).toBeNull();
     NOCLIP_LEVELS.forEach((l, i) => {
-      // Alle vanlige temaer – og betongsalene, det skjulte temaet (gen/concrete-halls.js).
-      if (l.theme !== HALLS_THEME) expect(THEME_IDS, `nivå ${i + 1}`).toContain(l.theme);
+      // Alle vanlige temaer – og de skjulte: betongsalene (gen/concrete-halls.js) og de sjeldne nivåene (gen/rare-levels.js).
+      if (l.theme !== HALLS_THEME && !RARE_THEMES_IDS.includes(l.theme)) expect(THEME_IDS, `nivå ${i + 1}`).toContain(l.theme);
       if (l.variant) expect(VARIANTS[l.theme].map((v) => v.id), `nivå ${i + 1}`).toContain(l.variant);
       if (i) expect(l.theme, `nivå ${i + 1}`).not.toBe(NOCLIP_LEVELS[i - 1].theme);
     });
@@ -49,9 +50,14 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
     // Betongsalene er med, men sjelden: to ganger, langt fra hverandre.
     expect(NOCLIP_LEVELS.filter((l) => l.theme === HALLS_THEME).map((l) => l.depth)).toEqual([42, 83]);
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'meadow').map((l) => l.depth)).toEqual([12, 36, 59, 82]); // landskapet (gen/meadow.js)
+    // De sjeldne nivåene, én gang hver (ikke trapperommet: det har etasjer), og de nyere bassengene, der brevene passer.
+    const at1 = (theme) => NOCLIP_LEVELS.filter((l) => l.theme === theme).map((l) => l.depth);
+    expect([at1('cistern'), at1('skybridge'), at1('dunes'), at1('stairwell')]).toEqual([[67], [71], [90], []]);
+    expect([at1('atrium'), at1('lot'), at1('whiteout')]).toEqual([[24], [49], [96]]); // der labyrintene i Level 0 og et sykehusnivå var
+    expect([at(18).variant, at(74).variant]).toEqual(['lido', 'steam']);
     // Alle bassengene (prestasjonen Every pool) finnes blant de hundre.
     const pools = new Set(NOCLIP_LEVELS.filter((l) => l.theme === 'pool').map((l) => l.variant));
-    for (const v of VARIANTS.pool) expect(pools, v.id).toContain(v.id);
+    for (const v of VARIANTS.pool.filter((x) => x.noclip !== false)) expect(pools, v.id).toContain(v.id);
   });
 
   it('hvert nivå: riktig tema, brevet henger, tingene fra brevet er der, alt passer, og man kommer gjennom til fots', () => {
@@ -66,21 +72,26 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
       for (const item of STORY[index] ?? []) if (item.id) expect(level.objects.some((o) => o.id === item.id), `${label}: ${item.id}`).toBe(true);
       for (const o of level.objects) expect(objectFits(level, o), `${label}: ${o.id} ${o.x},${o.z}`).toBe(true);
       if (!index) markWall(level);
-      const from = index ? [1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
-      const goal = zone.last ? [level.noclipDoor.x - 1, level.noclipDoor.z] : [level.w - 2, zone.exit + 1]; // til døren, eller gangen ut
+      // Innenfor gangene: der kan det være en krypegang over skjøten (gen/seam-kinds.js crawl), som man må krype gjennom.
+      // I gangene, på hver side av krypegangene (x 1–4 og w − 7 … w − 4) – ingenting står der (rett utenfor kan tingene fra brevet stå).
+      const from = index ? [SEAM.S / 2 + 1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
+      const goal = [level.w - SEAM.S, zone.exit + 1];
       expect(walkReach(level, ...from)[goal[1] * level.w + goal[0]], label).toBe(1);
-      expect(zone.last, label).toBe(index === LAST_LEVEL - 1);
+      // Ingenting murt inne av gangene ved kantene (gen/zone-paths.js reconnect); resten er mellom pultene i kontorlandskapene.
+      expect(openShare(level, ...from), `${label}: ikke murt inne`).toBeGreaterThan(0.85);
+      expect(zone.last, label).toBe(false); // bare butikken etter nivå 100 er sist (gen/end-store.js)
     }
   }, 300000);
 
-  it('nivå 100 ender i en dør tilbake til butikken, med den høye sittende ved siden av', () => {
+  it('på nivå 100 står en dør i gangen ut, med den høye sittende ved siden av – bak den er butikken', () => {
     const { level, exit, last } = makeZone({ index: 99, letter: 99 });
-    expect(last).toBe(true);
-    const { x, z } = level.noclipDoor;
+    expect(last).toBe(false);
+    const { x, z } = level.endDoor;
     expect(z).toBe(exit + 1);
+    expect(x).toBe(seamDoorX(level, false)); // der døråpningen i gangen er (gen/zones.js corridor)
     expect(level.tiles[z * level.w + x]).toBe(TILE.DOOR);
     expect(doorInfo(level, x, z)?.state).toBe(DOOR.CLOSED); // med dørblad
-    expect(doorInfo(level, x, z)?.oneSided).toBe(true); // en dør til ingensteds: E fører videre (walk.onExit)
+    expect(doorInfo(level, x, z)?.oneSided).toBe(false); // en vanlig dør: man går gjennom den inn i butikken
     expect(level.tiles[exit * level.w + x]).toBe(TILE.WALL);
     expect(level.tiles[(exit + 2) * level.w + x]).toBe(TILE.WALL);
     const tall = level.objects.find((o) => o.id === 'tallone');
@@ -100,4 +111,26 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
       expect([a.entry, a.exit]).toEqual([b.entry, b.exit]);
     }
   }, 60000);
+});
+
+describe('Level 0 med bakken ned (nivå 1)', () => {
+  it('er det første nivået, med den høye enden i vest og gangen ut på gulvet nede', async () => {
+    const { makeZone, SEAM } = await import('../src/gen/zones.js');
+    const { floorAt } = await import('../src/core/heights.js');
+    const { TILE } = await import('../src/core/level.js');
+    expect(noclipLevel(1)).toMatchObject({ theme: 'backrooms', layout: 'slope' });
+    const zone = makeZone({ index: 0, letter: 1 });
+    const l = zone.level;
+    expect(l.layout).toBe('slope');
+    expect(l.w).toBeGreaterThan(l.h);
+    const sx = Math.floor(l.spawn.x), sz = Math.floor(l.spawn.z);
+    expect(floorAt(l, sx, sz)).toBeGreaterThan(1.5); // man begynner oppe
+    expect(l.spawn.x).toBeLessThan(l.w / 2);
+    // Gangen ut og labyrinten nede innenfor den ligger på gulvhøyde 0.
+    for (let x = l.w - SEAM.S - 6; x < l.w; x++) {
+      for (let z = 0; z < l.h; z++) if (l.tiles[z * l.w + x] === TILE.FLOOR) expect(floorAt(l, x, z), `${x},${z}`).toBe(0);
+    }
+    expect(l.objects.some((o) => o.id === 'letter')).toBe(true);
+    expect(l.gate?.depth).toBe(1);
+  });
 });

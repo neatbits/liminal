@@ -1,0 +1,10 @@
+{
+  "drop": [
+    "glass",
+    "ball"
+  ],
+  "join": true,
+  "simplify": 0.3,
+  "matte": true,
+  "textureSize": 512
+}

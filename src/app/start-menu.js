@@ -23,7 +23,7 @@ function pages(app) {
     main: [
       { label: 'Play', sub: 'An ordinary store. A wall in the back that isn’t', run: () => playRun(app, 'noclip', home) },
       { label: 'Daily level', sub: 'A new level every day, on the clock', run: () => playDaily(app, home) },
-      { label: 'More ways to play', sub: 'Tape hunt, The Descent, Spot the wrong, Lights out', to: 'more' },
+      { label: 'More ways to play', sub: 'Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift', to: 'more' },
       { label: 'Create', sub: `Build your own – continue “${app.level.name}”, or draw something new`, to: 'create' },
       { label: 'Settings', sub: 'Graphics, controls, sound', run: () => openSettings(app, home) },
       { label: 'About & credits', sub: 'Who made what', run: () => (location.href = '../about/') },
@@ -34,13 +34,16 @@ function pages(app) {
       { label: 'The Descent', sub: 'One life, one battery, ever deeper', run: () => playRun(app, 'descent', more) },
       { label: 'Spot the wrong', sub: 'The same corridor. Is anything different?', run: () => playRun(app, 'spot', more) },
       { label: 'Lights out', sub: 'The power is gone – find the fuse boxes', run: () => playGame(app, 'lights', more) },
+      { label: 'Night Shift', sub: 'Watch the cameras. Keep it away from the door', run: () => playRun(app, 'shift', more) },
       { label: BACK, to: 'main' },
     ],
+    // Første gang man går inn i editoren herfra, tilbys opplæringen (ui/tutorial.js).
     create: [
-      { label: 'Continue', sub: `“${app.level.name}”`, run: () => {} },
-      { label: 'New room …', sub: 'Draw your own', run: () => newRoom(app) },
-      { label: 'Examples …', sub: 'Pools, malls, endless corridors', run: () => openExamples(app) },
-      { label: 'My rooms …', sub: 'Saved on this computer', run: () => openMine(app) },
+      { label: 'Continue', sub: `“${app.level.name}”`, run: () => app.tutorial.offer() },
+      { label: 'Tutorial', sub: 'Build your first room, step by step – about three minutes', run: () => app.tutorial.start() },
+      { label: 'New room …', sub: 'Draw your own', run: () => (newRoom(app), app.tutorial.offer()) },
+      { label: 'Examples …', sub: 'Pools, malls, endless corridors', run: () => (openExamples(app), app.tutorial.offer()) },
+      { label: 'My rooms …', sub: 'Saved on this computer', run: () => (openMine(app), app.tutorial.offer()) },
       { label: BACK, to: 'main' },
     ],
   };

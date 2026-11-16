@@ -46,6 +46,36 @@ function insideCap(level, open, x, z) {
   return y < 0 ? capHeight(level, x, z) : y;
 }
 
+/**
+ * I landskapet: massiv vegg uten noe rom rundt seg (blokken rundt en krypegang i skuret, gen/seam-kinds.js crawl) får høyden til
+ * veggene ved siden av, spredt innover fra kanten av blokken – ikke level.height: der feltet har høyt «tak» (parkeringsplassen, 9 m)
+ * sto blokken som et tårn over skurtaket. Det som ikke når noen slik vegg, beholder level.height.
+ */
+function massInside(level, top, touches, ghost) {
+  const { w, h } = level;
+  const known = Uint8Array.from(touches);
+  for (let pass = 0, changed = true; pass < 8 && changed; pass++) {
+    changed = false;
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        const i = z * w + x;
+        if (known[i] || ghost[i] || !solid(level.tiles[i])) continue;
+        let y = -1;
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const j = (z + dz) * w + x + dx;
+            if ((dx || dz) && inBounds(level, x + dx, z + dz) && known[j] && solid(level.tiles[j])) y = Math.max(y, top[j]);
+          }
+        }
+        if (y < 0) continue;
+        top[i] = y;
+        known[i] = 1;
+        changed = true;
+      }
+    }
+  }
+}
+
 /** Legger veggtopper (og sprang mellom ulike høyder) i out.caps / out.mass. */
 export function addCaps(level, out) {
   const { w, h } = level;
@@ -72,6 +102,7 @@ export function addCaps(level, out) {
       top[i] = y >= 0 ? y : level.height;
     }
   }
+  if (open) massInside(level, top, touches, ghost);
   for (let z = 0; z < h; z++) {
     for (let x = 0; x < w; x++) {
       const i = z * w + x;

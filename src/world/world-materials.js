@@ -9,11 +9,12 @@ import { SLIDE_COLORS } from '../core/slides.js';
 import { roofGlassMaterial } from './roof-glass.js';
 import { shopInteriorMaterials } from './shop-interiors.js';
 import { luma } from './lifts.js';
+import { metalLamps } from './metal.js';
+import { FINISHES } from '../core/finishes.js';
 const CAP_COLOR = '#55534e';
 const MASS_COLOR = '#a7a49c';
 const SLIDE_LEGS = '#c6cbcf';
-const LIFT_METAL = '#a9a7a1';
-const LIFT_FLOOR = '#4f4c48';
+const LIFT_BRASS = '#d2ad62'; // håndlistene, karmen og panelene
 
 /** De delte uniformene med blinkelyset i grått (samme styrke): resten deles fortsatt med verdenen. */
 function neutralLight(shared) {
@@ -22,6 +23,8 @@ function neutralLight(shared) {
 }
 
 export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level }) {
+  let liftLamps = null; // lyspanelene i heisene, delt av stålet og messingen (world/metal.js, oppdateres av world/lift-doors.js)
+  const lamps = () => (liftLamps ??= metalLamps(level));
   return {
     ...shopInteriorMaterials(shared, anisotropy),
     mallRoofGlass:()=>roofGlassMaterial(level),
@@ -49,9 +52,11 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
     rail: () => surfaceMaterial({ color: railing.rail }, shared, anisotropy),
     bars: () => surfaceMaterial({ color: railing.bars }, shared, anisotropy),
     railGlass: () => shopGlassMaterial(shared),
-    // Heisene er like i alle temaer (world/lifts.js): egne farger, og blinkelyset uten temaets lysfarge.
-    lift: () => surfaceMaterial({ color: LIFT_METAL }, neutralLight(shared), anisotropy),
-    liftFloor: () => surfaceMaterial({ color: LIFT_FLOOR }, neutralLight(shared), anisotropy),
+    // Heisene er like i alle temaer (world/lifts.js): børstet stål, messing og gummigulv (textures/lift.js), og blinkelyset uten
+    // temaets lysfarge. Stålet og messingen speiler taklyset (world/metal.js).
+    lift: () => surfaceMaterial({ tex: 'liftSteel', size: [1, 1], metal: { amount: 0.75, lamps: lamps() } }, neutralLight(shared), anisotropy),
+    liftTrim: () => surfaceMaterial({ color: LIFT_BRASS, metal: { amount: 0.85, lamps: lamps() } }, neutralLight(shared), anisotropy),
+    liftFloor: () => surfaceMaterial({ tex: 'liftFloor', size: [0.5, 0.5] }, neutralLight(shared), anisotropy),
     escalatorPanel: () => surfaceMaterial({ color: '#d5ccd0' }, shared, anisotropy),
     escalatorRail: () => surfaceMaterial({ color: '#27282e' }, shared, anisotropy),
     escalatorMetal: () => surfaceMaterial({ color: '#747b80' }, shared, anisotropy),
@@ -95,6 +100,8 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
     groundFar: () => surfaceMaterial(s.floor, shared, anisotropy), // bakken utenfor kartet (world/outdoor-ground.js)
     fence: () => surfaceMaterial({ color: '#f3f1ea' }, shared, anisotropy), // gjerdet langs kanten (world/outdoor-fence.js)
     tileFloor: () => surfaceMaterial(tiles.floor, shared, anisotropy),
+    // Belegg med eget gulv (core/finishes.js floor): idrettsgulvet i gymsalen, gresset i plantebedene.
+    ...Object.fromEntries(FINISHES.filter((f) => f.floor).map((f) => [`finishFloor_${f.value}`, () => surfaceMaterial(f.floor, shared, anisotropy)])),
     tileWall: () => {
       const wainscot = { ...tiles.wall, split: tiles.height, trim: { h: 0.03, color: tiles.trim } };
       return surfaceMaterial({ ...s.wall, map2: wainscot }, shared, anisotropy);

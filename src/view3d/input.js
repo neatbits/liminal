@@ -25,6 +25,7 @@ export class WalkInput {
     this.touchMove = { x: 0, y: 0 };
     this.enabled = false;
     this.locked = false;
+    this.secondary = false; // høyre museknapp holdt nede (det store kartet i Noclip flytter seg da med musa, view3d/minimap.js)
     this._drag = null;
     this._touches = new Map();
     this._bind();
@@ -64,6 +65,7 @@ export class WalkInput {
     this.touchMove = { x: 0, y: 0 };
     this._touches.clear();
     this._drag = null;
+    this.secondary = false;
   }
 
   _bind() {
@@ -74,7 +76,7 @@ export class WalkInput {
       if (MOVE_KEYS.has(e.code)) e.preventDefault();
     };
     this._onKeyUp = (e) => this.keys.delete(e.code);
-    this._onBlur = () => this.keys.clear();
+    this._onBlur = () => (this.keys.clear(), (this.secondary = false));
     this._onMouseMove = (e) => {
       if (!this.enabled) return;
       if (this.locked) {
@@ -87,15 +89,20 @@ export class WalkInput {
       }
     };
     this._onMouseDown = (e) => {
+      if (this.enabled && e.button === 2) this.secondary = true;
       if (this.enabled && !this.locked && e.button === 0) this._drag = { x: e.clientX, y: e.clientY };
     };
-    this._onMouseUp = () => (this._drag = null);
+    this._onMouseUp = (e) => {
+      if (e.button === 2) this.secondary = false;
+      else this._drag = null;
+    };
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('blur', this._onBlur);
     window.addEventListener('mousemove', this._onMouseMove);
     window.addEventListener('mouseup', this._onMouseUp);
     el.addEventListener('mousedown', this._onMouseDown);
+    el.addEventListener('contextmenu', (e) => this.enabled && e.preventDefault()); // høyre museknapp: kartet, ikke en meny
     el.addEventListener('touchstart', (e) => this._touch(e, 'start'), { passive: false });
     el.addEventListener('touchmove', (e) => this._touch(e, 'move'), { passive: false });
     el.addEventListener('touchend', (e) => this._touch(e, 'end'));

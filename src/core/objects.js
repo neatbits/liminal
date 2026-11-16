@@ -10,7 +10,7 @@ import { pillarsTouchBox } from './pillars.js';
 import { getTheme } from './themes.js';
 import { floorAt, ceilingAt } from './heights.js';
 import { OBJECTS } from './object-catalog.js';
-import { FACING, objectBox, overlaps, poser } from './object-pose.js';
+import { FACING, objectBox, objectPose, overlaps, poser } from './object-pose.js';
 import { tipFromJSON } from './object-tip.js';
 
 export { OBJECTS, OBJECT_IDS } from './object-catalog.js';
@@ -42,7 +42,7 @@ export function objectsAt(level, x, z) {
 export function objectFits(level, o, objects = list(level)) {
   const def = OBJECTS[o.id];
   const tile = getTile(level, o.x, o.z);
-  if (!def || !(tile === TILE.FLOOR || ((def.floats || (def.pit && getTheme(level.theme).pit === 'balls')) && tile === TILE.WATER))) return false;
+  if (!def || !(tile === TILE.FLOOR || ((def.floats || def.inWater || (def.pit && getTheme(level.theme).pit === 'balls')) && tile === TILE.WATER))) return false;
   // På veggen: det må være vegg bak.
   if (def.mount === 'wall' && getTile(level, o.x - FACING[o.rot & 3][0], o.z - FACING[o.rot & 3][1]) !== TILE.WALL) return false;
   const pose = poser({ ...level, objects });
@@ -61,16 +61,20 @@ export function objectFits(level, o, objects = list(level)) {
   const across = FACING[o.rot & 3][0] === 0;
   const [zA, zB] = def.edge && across ? [o.z, o.z] : [Math.floor(box[1] + 0.02), Math.floor(box[3] - 0.02)];
   const [xA, xB] = def.edge && !across ? [o.x, o.x] : [Math.floor(box[0] + 0.02), Math.floor(box[2] - 0.02)];
+  const [bx, bz] = FACING[o.rot & 3];
   for (let z = zA; z <= zB; z++) {
     for (let x = xA; x <= xB; x++) {
       const t = getTile(level, x, z);
-      if (t === TILE.WALL || t === TILE.PILLAR || (def.floats && t !== TILE.WATER)) return false;
+      if (t === TILE.WALL || t === TILE.PILLAR || ((def.floats || def.inWater) && t !== TILE.WATER)) return false;
+      // På veggen: vanlig vegg bak hele bredden – ikke halvveis foran et vindu (meta & 1, core/windows.js), en dør eller en åpning.
+      // window: gjenstanden er selve vinduet (karmen på husene i landskapet), og hører hjemme der.
+      if (def.mount === 'wall' && (getTile(level, x - bx, z - bz) !== TILE.WALL || (level.meta[(z - bz) * level.w + x - bx] & 1 && !def.window))) return false;
       if (def.structural && (t !== TILE.FLOOR || Math.abs(floorAt(level, x, z) - p.y) > 0.01 || ceilingAt(level, x, z) < p.y + p.h + 0.05)) return false;
       if (t === TILE.FLOOR && cornerShape(level, x, z)) return false; // skrått/avrundet hjørne
     }
   }
   for (const q of objects) {
-    if (q === o || !OBJECTS[q.id]) continue;
+    if (q === o || !OBJECTS[q.id] || o.inBed === q.id || q.inBed === o.id) continue; // inBed: ligger i senga (gen/mezzanine.js)
     const qp = pose(q);
     if (!overlaps(box, objectBox(qp))) continue;
     // Den ene oppå den andre (på en flate eller en stabel) er greit; ellers står de i hverandre.
@@ -92,6 +96,26 @@ function wallBehind(level, box, rot) {
   for (let k = Math.floor(a + 0.02); k <= Math.floor(b - 0.02); k++) {
     const [x, z] = fx ? [line, k] : [k, line];
     if (getTile(level, x, z) !== TILE.WALL || level.meta[z * level.w + x] & 1) return false;
+  }
+  return true;
+}
+
+/**
+ * Står det som henger på veggen (mount 'wall') eller må stå mot den (backWall), fortsatt mot vanlig vegg i hele bredden – ikke halvveis
+ * foran et vindu, en dør eller en åpning? Bare veggen bak, ikke resten av objectFits: billig nok til å sjekke alle etter at vinduer
+ * og hjørner er lagt inn (gen/index.js, gen/motifs.js windowWall). Alt annet: true.
+ */
+export function stillBacked(level, o) {
+  const def = OBJECTS[o.id];
+  if (!def || (def.mount !== 'wall' && !def.backWall)) return true;
+  const box = objectBox(objectPose(level, o));
+  if (def.backWall) return wallBehind(level, box, o.rot);
+  const [bx, bz] = FACING[o.rot & 3];
+  for (let z = Math.floor(box[1] + 0.02); z <= Math.floor(box[3] - 0.02); z++) {
+    for (let x = Math.floor(box[0] + 0.02); x <= Math.floor(box[2] - 0.02); x++) {
+      const back = (z - bz) * level.w + x - bx;
+      if (getTile(level, x - bx, z - bz) !== TILE.WALL || (level.meta[back] & 1 && !def.window)) return false;
+    }
   }
   return true;
 }
@@ -172,6 +196,11 @@ export function glowSources(level) {
     const def = OBJECTS[o.id];
     if (!def?.glow) continue;
     const p = pose(o);
+    // Lykter (glowAt): lyset sitter i lykthodet, midt over gjenstanden – og de suser ikke som en skjerm (lamp, view3d/walkmode.js).
+    if (def.glowAt !== undefined) {
+      out.push({ x: p.x, y: p.y + def.glowAt, z: p.z, power: def.glow, cx: Math.floor(p.x), cz: Math.floor(p.z), lamp: true });
+      continue;
+    }
     const [fx, fz] = FACING[p.rot];
     const reach = (fx ? p.w : p.d) / 2 + 0.15;
     const x = p.x + fx * reach;

@@ -36,7 +36,8 @@ export function reachableCells(level, x, z, blocked = null) {
   const open = (cx, cz) => {
     if (cx < 0 || cz < 0 || cx >= w || cz >= h) return false;
     const t = level.tiles[cz * w + cx];
-    if (t === TILE.WALL || t === TILE.PILLAR || blocked?.has(cz * w + cx)) return false;
+    // below: ruter man ser, men ikke kommer ned til (salen under mezzaninen, gen/mezzanine.js).
+    if (t === TILE.WALL || t === TILE.PILLAR || blocked?.has(cz * w + cx) || level.below?.[cz * w + cx]) return false;
     if (t === TILE.DOOR && doorInfo(level, cx, cz)?.oneSided) return false;
     return !pillarContains(level, cx + 0.5, cz + 0.5, 0.3) && !halfWallContains(level, cx + 0.5, cz + 0.5, 0.3);
   };

@@ -75,7 +75,8 @@ function slidesFromJSON(level, list) {
     const raw = Array.isArray(s?.points) ? s.points.slice(0, SLIDE.MAX_POINTS) : [];
     const points = raw.map((p) => [Math.trunc(Number(p?.[0])), Math.trunc(Number(p?.[1]))]);
     if (points.length < 2 || points.some(([x, z]) => !inBounds(level, x, z))) throw bad();
-    return { points, tube: !!s.tube, color: SLIDE_COLORS[s.color] ? s.color : DEFAULT_SLIDE_COLOR, ...(s.drop ? { drop: true } : {}) };
+    const wave = !!s.wave && !s.drop; // bølgesklien (core/slides.js WAVE); eldre programmer leser den som en vanlig renne
+    return { points, tube: !!s.tube && !wave, ...(wave ? { wave: true } : {}), color: SLIDE_COLORS[s.color] ? s.color : DEFAULT_SLIDE_COLOR, ...(s.drop ? { drop: true } : {}) };
   });
 }
 
@@ -129,7 +130,7 @@ export function levelToJSON(level) {
     spawn: [round3(s.x), round3(s.z), round3(s.a)],
     rows,
     ...Object.fromEntries(LAYERS.map((layer) => [layer.key, layerToRows(level, layer)])),
-    slides: level.slides.length ? level.slides.map((s) => ({ points: s.points, ...(s.tube ? { tube: true } : {}), color: s.color, ...(s.drop ? { drop: true } : {}) })) : undefined,
+    slides: level.slides.length ? level.slides.map((s) => ({ points: s.points, ...(s.tube ? { tube: true } : {}), ...(s.wave ? { wave: true } : {}), color: s.color, ...(s.drop ? { drop: true } : {}) })) : undefined,
     objects: level.objects?.length ? level.objects.map(({ id, x, z, rot, v, tip, lift, off }) => ({ id, x, z, rot, ...(v !== undefined ? { v } : {}), ...(tip ? { tip } : {}), ...(lift ? { lift } : {}), ...(off ? { off } : {}) })) : undefined,
     storeys: storeysToJSON(level, levelToJSON),
     spawnStorey: level.spawnStorey || undefined,

@@ -2,7 +2,8 @@
 // fører en dør til ingensteds videre til et nytt, generert nivå (view3d/explore.js).
 import { TILE, getTile, inBounds } from '../core/level.js';
 import { floorAt } from '../core/heights.js';
-import { DOOR } from '../core/doors.js';
+import { DOOR, doorInfo } from '../core/doors.js';
+import { storeyCount, storeyLevel } from '../core/storeys.js';
 
 const DIRS = [
   [0, -1],
@@ -47,4 +48,28 @@ export function addExits(level, rand, count = 3, spawn = null) {
     placed.push([x, z]);
   }
   return placed;
+}
+
+/**
+ * Rom fra editoren (New room, Generate/Random, en etasje på nytt) har ingen utganger: man utforsker sitt eget kart og havner ikke
+ * plutselig et annet sted (view3d/explore.js homeWalk). Dørene til ingensteds – også skapene – blir vegg igjen, i alle etasjene
+ * eller bare i etasje `only` (en etasje laget på nytt: dører man har satt inn selv i de andre, får stå).
+ * Returnerer antallet.
+ */
+export function closeExits(room, only = null) {
+  let n = 0;
+  const floors = only === null ? Array.from({ length: storeyCount(room) }, (_, k) => k) : [only];
+  for (const k of floors) {
+    const level = storeyLevel(room, k);
+    for (let i = 0; i < level.tiles.length; i++) {
+      if (level.tiles[i] !== TILE.DOOR) continue;
+      const info = doorInfo(level, i % level.w, Math.floor(i / level.w));
+      if (!info?.oneSided || info.state === DOOR.NONE) continue;
+      level.tiles[i] = TILE.WALL;
+      level.meta[i] = 0;
+      level.lights[i] = 0;
+      n++;
+    }
+  }
+  return n;
 }

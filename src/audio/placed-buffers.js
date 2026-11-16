@@ -1,7 +1,9 @@
 import { mulberry32 } from '../core/rng.js';
+import { radioBuffer } from './radio.js';
 
 // Restrained original loops; no recordings/downloads. Gentle seams prevent looping clicks.
 export function placedBuffer(ctx,kind) {
+  if(kind==='radio')return radioBuffer(ctx); // without the background worker (audio/eerie-pool.js)
   const seconds=8,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*seconds),ctx.sampleRate);
   const data=buffer.getChannelData(0),rand=mulberry32(61),tau=Math.PI*2;
   let low=0;

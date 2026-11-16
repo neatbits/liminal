@@ -37,7 +37,7 @@ describe('prestasjonene (core/achievements.js)', () => {
     const all = { noclip: { letters: [...Array(100).keys()], finished: 1, bestDepth: 100 } };
     const got = ids(newAchievements(all));
     for (const id of ['ALL_LETTERS', 'ELLIS_SAYS_HELLO', 'PEACHES', 'IT_LOOKS_TIRED', 'FIFTY_LETTERS']) expect(got).toContain(id);
-    for (const a of ACHIEVEMENTS.filter((q) => q.secret)) expect(['ALL_LETTERS', 'ELLIS_SAYS_HELLO', 'PEACHES', 'IT_LOOKS_TIRED']).toContain(a.id);
+    for (const a of ACHIEVEMENTS.filter((q) => q.secret)) expect(['ALL_LETTERS', 'ELLIS_SAYS_HELLO', 'PEACHES', 'IT_LOOKS_TIRED', 'IT_ONLY_ARRIVES']).toContain(a.id);
     // Brevene prestasjonene peker på, har tingene i området (gen/story.js).
     expect(STORY[30].some((i) => i.id === 'peachtin')).toBe(true);
     expect(achievementStats(all).depth).toBe(100); // den høye sitter ved døren på nivå 100 (gen/zones.js)

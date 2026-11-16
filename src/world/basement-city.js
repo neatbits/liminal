@@ -12,14 +12,18 @@ uniform vec3 uBuildSize, uBuildVary, uAtmosphere, uSun, uGreenery;
 uniform vec4 uLayout;
 uniform float uGain, uNight, uRoof, uSetback;
 uniform int uGroundStyle;
+uniform float uCityPeriod; // > 0: byggene gjentar seg hver uCityPeriod. kolonne (den uendelige glassbroen)
 varying vec3 vWorld;
 ${LANDSCAPE_SHAPES}
 ${LANDSCAPE_SURFACES}
 ${CITY_SURFACES}
 ${WINDOW_GHOST}
+// Nøkkelen til tilfeldighetene for et bygg: kolonnen, eller kolonnen modulo perioden (plassen følger fortsatt kolonnen).
+float cityKey(float id) { return uCityPeriod > 0.5 ? mod(id, uCityPeriod) : id; }
 struct CityHit { float distance; vec3 point; vec3 normal; vec3 size; float id; float row; float part; };
 void cityBuilding(float id, float row, out vec3 centre, out vec3 size) {
-  vec3 h = vec3(hash(vec2(id + 11.0, row + 5.0)), hash(vec2(id, row + 7.0)), hash(vec2(id + 17.0, row + 3.0)));
+  float k = cityKey(id);
+  vec3 h = vec3(hash(vec2(k + 11.0, row + 5.0)), hash(vec2(k, row + 7.0)), hash(vec2(k + 17.0, row + 3.0)));
   size = uBuildSize + h * uBuildVary;
   centre = vec3((id + 0.5) * uLayout.z + (h.x - 0.5) * 5.0, uLayout.w + size.y, uLayout.x + row * uLayout.y);
 }
@@ -65,27 +69,27 @@ void main() {
     float xAt = ro.x + rd.x * (z - ro.z) / max(rd.z, 0.0001);
     float cell = floor(xAt / uLayout.z);
     for(int column = -1; column <= 1; column++) {
-      float id = cell + float(column);
+      float id = cell + float(column), key = cityKey(id);
       vec3 centre, size; cityBuilding(id, r, centre, size);
-      if(hash(vec2(id + 31.0, r + 9.0)) < 0.42) {cityTower(ro, rd, centre, size, id, r, hit); continue;}
-      float stepped = step(0.5, hash(vec2(id + 8.0, r + 2.0)));
+      if(hash(vec2(key + 31.0, r + 9.0)) < 0.42) {cityTower(ro, rd, centre, size, key, r, hit); continue;}
+      float stepped = step(0.5, hash(vec2(key + 8.0, r + 2.0)));
       float setback = stepped * 0.16;
       cityBox(ro, rd, centre - vec3(0.0, size.y * setback, 0.0), size * vec3(1.0, 1.0 - setback, 1.0),
-        0.0, id, r, hit);
+        0.0, key, r, hit);
       if(stepped > 0.5) {
         cityBox(ro, rd, centre + vec3(0.0, size.y * 0.84, 0.0), size * vec3(0.64, 0.16, 0.72),
-          0.0, id, r, hit);
+          0.0, key, r, hit);
       }
       // A small roof service room and a slender vent break up the flat rooflines.
       vec3 roof = centre + vec3(0.0, size.y, 0.0);
-      cityBox(ro, rd, roof + vec3(-2.0, 1.5, 0.0), vec3(2.8, 1.5, 2.2), 1.0, id, r, hit);
-      cityBox(ro, rd, roof + vec3(2.5, 2.6, 1.0), vec3(0.35, 2.6, 0.35), 1.0, id, r, hit);
-      if(hash(vec2(id + 4.0, r + 1.0)) > 0.67) {
+      cityBox(ro, rd, roof + vec3(-2.0, 1.5, 0.0), vec3(2.8, 1.5, 2.2), 1.0, key, r, hit);
+      cityBox(ro, rd, roof + vec3(2.5, 2.6, 1.0), vec3(0.35, 2.6, 0.35), 1.0, key, r, hit);
+      if(hash(vec2(key + 4.0, r + 1.0)) > 0.67) {
         vec3 next, nextSize; cityBuilding(id + 1.0, r, next, nextSize);
         float left = centre.x + size.x - 0.2, right = next.x - nextSize.x + 0.2;
         float y = uLayout.w + min(size.y, nextSize.y) * 1.4;
         cityBox(ro, rd, vec3((left + right) * 0.5, y, z), vec3((right - left) * 0.5, 1.1, 2.0),
-          2.0, id, r, hit);
+          2.0, key, r, hit);
       }
     }
   }

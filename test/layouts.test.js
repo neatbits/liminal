@@ -97,7 +97,7 @@ describe('hotel and office layouts', () => {
     const ball = make('hotel', 'conference');
     const room = ball.rooms.find((r) => r.kind === 'ballroom');
     expect(ceilingAt(ball.level, room.x0 + 3, room.z0 + 3)).toBeGreaterThanOrEqual(3.6);
-    expect([...ids(ball.level)]).toContain('cafe');
+    expect([...ids(ball.level)]).toEqual(expect.arrayContaining(['cafetable', 'cafechair']));
   });
 
   it('some lobby seating groups are the classic set, with the armchairs facing the coffee table', () => {

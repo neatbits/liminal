@@ -10,7 +10,7 @@ import { seamLift } from '../src/gen/seam-kinds.js';
 const LEVELS = 100;
 
 /** Hvor mange nivåer hvert tema får (sum 100). Level 0 er hjemmet og får flest; betongsalene er et påskeegg. */
-const COUNT = { backrooms: 22, office: 11, pool: 9, hotel: 8, mall: 7, school: 7, ward: 6, garage: 6, basement: 6, playroom: 6, airport: 6, meadow: 4, concrete: 2 };
+const COUNT = { backrooms: 16, office: 11, pool: 9, hotel: 8, mall: 7, school: 7, ward: 6, garage: 6, basement: 6, playroom: 12, airport: 6, meadow: 4, concrete: 2 };
 
 /**
  * Nivåer som må være et bestemt tema (eventuelt en variant): første gang et sted nevnes i brevene, og brevene som er helt bundet
@@ -46,7 +46,7 @@ const CALM = 10;
 const CALM_VARIANTS = { backrooms: ['classic', 'harsh'], office: ['classic', 'cubicles', 'daylight'] };
 /** Rekkefølgen variantene går på rundgang i (de vanlige først). */
 const VARIANT_ORDER = {
-  backrooms: ['classic', 'harsh', 'damp', 'vast', 'dim', 'maze'],
+  backrooms: ['classic', 'harsh', 'damp', 'vast', 'dim'], // ikke maze (noclip: false i gen/variants.js): der den sto, er REPLACE 24 og 49
   office: ['classic', 'cubicles', 'daylight', 'retro', 'night', 'gutted'],
   pool: ['classic', 'pastel', 'grotto', 'deep', 'cathedral', 'night'],
 };
@@ -96,6 +96,37 @@ function plan(tie) {
   return Object.values(left).every((n) => n === 0) ? out : null;
 }
 
+/**
+ * Satt inn for hånd etter planen, så resten av de hundre nivåene (og brevene som passer til dem) er som før: de sjeldne nivåene
+ * (gen/rare-levels.js) og de nyere bassengene. Hvert sted er valgt så brevet der passer: The Lido på et nivå med et brev som ikke
+ * sier noe om lyset, cisternen der den høye alltid er ett rom bak, glassbroen der gangene endrer lengde, dampbadet der lysene er
+ * mørkere, og dynene der det har vært stille (og overgangene er flate, som landskapet trenger). Trapperommet har etasjer, og
+ * områdene i Noclip har bare én, så det er ikke her.
+ */
+const REPLACE = {
+  18: ['pool:lido', 'The Lido'],
+  67: ['cistern', 'cisternen (gen/cistern.js)'],
+  71: ['skybridge', 'glassbroen (gen/skybridge.js)'],
+  74: ['pool:steam', 'The Steam Baths'],
+  90: ['dunes', 'dynene (gen/dunes.js)'],
+  // Der de to labyrintene i Level 0 (The Yellow Maze) var: de fikk planløsningen fra varianten, ikke fra rundgangen, så de andre
+  // nivåene er som før. Snøfeltet står der et sykehusnivå var – flatt (utendørs trenger flate overganger, som landskapet), uten
+  // spesialrom og ting fra brevet som trenger vegger, og uten å flytte rundgangen for de andre (som 24 og 49).
+  24: ['atrium', 'glassgården (gen/atrium.js)'],
+  49: ['lot', 'parkeringsplassen (gen/empty-lot.js)'],
+  96: ['whiteout', 'snøfeltet (gen/whiteout.js)'],
+};
+
+
+/** Alle variantene skal være brukt (etter REPLACE). */
+function checkVariants(out) {
+  for (const [t, list] of Object.entries(VARIANTS)) {
+    const used = new Set(out.slice(1).filter((e) => e.startsWith(`${t}:`)).map((e) => e.split(':')[1]));
+    const missing = list.filter((v) => v.noclip !== false).map((v) => v.id).filter((id) => !used.has(id)); // noclip: false er ikke med
+    if (missing.length) throw new Error(`${t}: ${missing.join(', ')} er ikke brukt`);
+  }
+}
+
 /** Variantene: på rundgang per tema, den som er brukt minst og ikke den samme som forrige gang; de låste står. */
 function variants(out) {
   const used = {};
@@ -131,11 +162,13 @@ for (let seed = 1; seed < 5000 && !out; seed++) {
 }
 if (!out) throw new Error(`fant ingen plan som oppfyller kravene (kom lengst til nivå ${stuck})`);
 out = variants(out);
+for (const [d, [entry]] of Object.entries(REPLACE)) out[d] = entry;
+checkVariants(out);
 
 const lines = [];
 for (let d = 1; d <= LEVELS; d += 5) {
   const row = out.slice(d, d + 5).map((e) => `'${e}'`).join(', ');
-  const notes = Array.from({ length: 5 }, (_, k) => d + k).filter((k) => ANCHORS[k]).map((k) => `${k} ${ANCHORS[k][1]}`);
+  const notes = Array.from({ length: 5 }, (_, k) => d + k).filter((k) => ANCHORS[k] || REPLACE[k]).map((k) => `${k} ${(ANCHORS[k] ?? REPLACE[k])[1]}`);
   lines.push(`  ${row},${notes.length ? ` // ${notes.join(' · ')}` : ''}`);
 }
 writeFileSync('src/gen/noclip-plan.js', `// Temaet (og varianten) på hvert av de hundre nivåene i Noclip (gen/noclip-levels.js), laget av scripts/plan-noclip-levels.mjs:

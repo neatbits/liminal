@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOCLIP_LEVELS, CALM, levelSeed } from '../src/gen/noclip-levels.js';
+import { NOCLIP_LEVELS, CALM, levelSeed, noclipLayouts } from '../src/gen/noclip-levels.js';
 import { SPECIAL_PLAN } from '../src/gen/noclip-specials.js';
 import { SPECIALS } from '../src/gen/special-rooms.js';
 import { LAYOUTS } from '../src/gen/layouts.js';
@@ -23,7 +23,7 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
       expect(l.special, `nivå ${l.depth}`).toBeNull();
       expect(l.maxMotifs, `nivå ${l.depth}`).toBe(l.depth <= CALM.NONE ? 0 : 1);
     }
-    expect(NOCLIP_LEVELS[0]).toMatchObject({ theme: 'backrooms', variant: 'classic', layout: 'rooms' }); // store, vanlige gule rom først
+    expect(NOCLIP_LEVELS[0]).toMatchObject({ theme: 'backrooms', variant: 'classic', layout: 'slope' }); // gult, med bakken ned i salen, først
     for (let depth = 1; depth <= CALM.ONE; depth++) {
       const level = zoneLevel(depth, mulberry32(levelSeed(depth)));
       expect(level.specials, `nivå ${depth}`).toBeUndefined();
@@ -36,7 +36,8 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
     for (const id of THEME_IDS) expect(themes, id).toContain(id);
     for (const [theme, list] of Object.entries(VARIANTS)) {
       const used = new Set(NOCLIP_LEVELS.filter((l) => l.theme === theme).map((l) => l.variant));
-      for (const v of list) expect(used, `${theme}:${v.id}`).toContain(v.id);
+      for (const v of list.filter((x) => x.noclip !== false)) expect(used, `${theme}:${v.id}`).toContain(v.id);
+      for (const v of list.filter((x) => x.noclip === false)) expect(used, `${theme}:${v.id} (ikke i Noclip)`).not.toContain(v.id);
     }
     // Minst fem nivåer mellom to av samme tema (tre for Level 0, som det er mest av).
     const last = {};
@@ -49,10 +50,11 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
   it('planløsningene går på rundgang: alle i hvert tema brukes, og samme tema får aldri samme planløsning to ganger på rad', () => {
     for (const theme of new Set(NOCLIP_LEVELS.map((l) => l.theme))) {
       if (!LAYOUTS[theme]) continue; // betongsalene har ingen planløsninger
+      const fixed = ['slope', 'mezzanine']; // faste nivåer (bakken, mezzaninen), utenom rundgangen – men de står mellom de andre
       const list = byTheme(theme).map((l) => l.layout);
-      const all = Object.keys(LAYOUTS[theme]).filter((id) => id !== 'slope');
-      if (all.length > 2) for (let k = 1; k < list.length; k++) expect(list[k], `${theme} nr. ${k + 1}`).not.toBe(list[k - 1]);
-      const used = new Set(list);
+      const all = [...new Set(noclipLayouts(theme))]; // alle i temaet (Level 0: ikke salen med bakke ned)
+      if (all.length > 2) for (let k = 1; k < list.length; k++) if (!fixed.includes(list[k])) expect(list[k], `${theme} nr. ${k + 1}`).not.toBe(list[k - 1]);
+      const used = new Set(list.filter((id) => !fixed.includes(id)));
       expect(used.size, theme).toBe(Math.min(all.length, list.length)); // alle, når temaet har nivåer nok
     }
   });

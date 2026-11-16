@@ -12,8 +12,17 @@ export function quietMood(viewer, id) {
   viewer._applyLook();
 }
 
+/**
+ * I Noclip følger stemningen dybden, opp til den som ble valgt før turen (view3d/noclip.js): den kan ikke endres underveis.
+ * Velgeren på pause og X i hjelpen skjules (styles/hud-pause.css).
+ */
+export function lockMood(viewer, on) {
+  viewer.moodLocked = on;
+  viewer.hud.root.classList.toggle('mood-locked', on);
+}
+
 export function setMood(viewer, id) {
-  if (!MOODS[id]) return;
+  if (!MOODS[id] || viewer.moodLocked) return;
   const m = getMood(id);
   setChosenMood(viewer.settings, id);
   viewer.walk.mood = m;

@@ -18,6 +18,7 @@ import { LightsOut } from './lights-out.js';
 import { SpotRun } from './spot.js';
 import { DescentRun } from './descent.js';
 import { NoclipRun } from './noclip.js';
+import { ShiftRun } from './shift-run.js';
 import { placeLevelTapes } from './tape-placing.js';
 import { DESCENT } from '../gen/descent.js';
 import { RunStats } from './run-summary.js';
@@ -44,11 +45,12 @@ export class Explorer {
     this.spot = new SpotRun(this); // samme gang igjen og igjen (gen/spot.js)
     this.descent = new DescentRun(this); // ett forsøk, stadig dypere (gen/descent.js)
     this.noclip = new NoclipRun(this); // fra en butikk gjennom veggen og innover (gen/noclip.js)
+    this.shift = new ShiftRun(this); // Night Shift: vaktrommet midt i navet (gen/shift.js)
     // E ved et sikringsskap (Lights out), et brev eller ekspeditøren i slutten (Noclip); bare én av modusene er aktiv om gangen.
     const noclip = this.noclip;
     viewer.walk.interact = {
-      use: () => this.lightsOut.use() || (noclip.active && (noclip.letters.use() || noclip.ending.use())),
-      prompt: () => this.lightsOut.prompt() ?? (noclip.active ? noclip.letters.prompt() ?? noclip.ending.prompt() : null),
+      use: () => this.lightsOut.use() || (noclip.active && (noclip.letters.use() || noclip.things.use() || noclip.ending.use())),
+      prompt: () => this.lightsOut.prompt() ?? (noclip.active ? noclip.letters.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() : null),
     };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();
@@ -57,7 +59,6 @@ export class Explorer {
     this.found = 0;
     this.total = 0;
     this.busy = false;
-    this._hinted = false;
     this.stats = new RunStats(); // til oppsummeringen når man går ut (view3d/run-summary.js)
     this.lastSummary = null;
   }
@@ -66,8 +67,16 @@ export class Explorer {
     return getMood(this.v.settings.mood);
   }
 
+  /**
+   * Man går i rommet fra editoren (eget, generert der eller et eksempel), ikke på et nivå fra en spillmodus: da er det ingen
+   * kassetter, og dørene til ingensteds fører ingen steder – man utforsker sitt eget kart og havner ikke plutselig et annet sted.
+   */
+  get homeWalk() {
+    return this.depth === 0 && !this._run() && !this.lightsOut.active;
+  }
+
   /** Modusene med egen tilstand: den aktive styrer HUD-linjen og kan gripe inn når nivåer lages (beforeLevel, theme, prepare, arrive). */
-  get runs() { return [this.spot, this.descent, this.daily, this.noclip]; }
+  get runs() { return [this.spot, this.descent, this.daily, this.noclip, this.shift]; }
   _run() { return this.runs.find((r) => r.active) ?? null; }
 
   /**
@@ -92,10 +101,6 @@ export class Explorer {
     this.shifts.reset();
     this.windowGhost.reset();
     this._placeTapes();
-    if (!this._hinted && this._hasExits()) {
-      this._hinted = true;
-      this._hint = setTimeout(() => this.v.hud.flash('Somewhere there is a door that leads nowhere. Or somewhere else.', 4000), 2500);
-    }
   }
 
   /** Ut av gåmodus: tilbake til rommet fra editoren. */
@@ -136,8 +141,12 @@ export class Explorer {
       this.shifts.reset();
       if (!this.mood.monster) this.scary.hide();
     }
+    // Noclip: over skjøten til et nivå med (eller uten) strømbrudd – likt om man gikk dit eller fortsatte der. Aldri midt i et.
+    if (this.noclip.active && this.blackout.phase === 'idle' && this._blackoutsOn() !== this.blackoutOn) this.blackout = this._newBlackout();
     const event = this.blackout.update(dt);
-    const p = this.lightsOut.active ? this.lightsOut.update(dt) : this.blackout.power;
+    // Noclip: lyset som dupper i noen nivåer (view3d/noclip-events.js) ganges inn.
+    // Night Shift: lysrørene i hallen blafrer når man stirrer på skyggen gjennom glasset (view3d/shift-run.js _gaze).
+    const p = this.lightsOut.active ? this.lightsOut.update(dt) : this.blackout.power * (this.noclip.active ? this.noclip.things.power : 1) * (this.shift.active ? this.shift.power ?? 1 : 1);
     v.storeys.setPower(p); // hele bygget
     v.walk.power = p;
     this.tapes.setPower(p);
@@ -146,11 +155,11 @@ export class Explorer {
     if (monster && !this.busy) {
       const { chase } = this.mood;
       const dark = this.blackout.phase === 'dark' || this.lightsOut.dark || (!!chase?.inDarkness && this.darkness.update());
-      const caught = this.descent.active ? () => this.descent.die() : chase?.caught === 'restart' ? () => wakeAtStart(this) : () => this.noclip();
+      const caught = this.descent.active ? () => this.descent.die() : chase?.caught === 'restart' ? () => wakeAtStart(this) : () => this.noclipAway();
       this.scary.shy = this.noclip.active; // Noclip: bare et sjeldent glimt langt unna, aldri på vei mot en
       this.scary.update(dt, p, dark, monster === 'lurk' && !this.descent.lethal, caught, chase);
     }
-    if (!this.busy && !this.noclip.active) this.shifts.update(dt); // Noclip: ombygging ville brutt skjøtene
+    if (!this.busy && !this.noclip.active && !this.shift.active) this.shifts.update(dt); // Noclip: ombygging ville brutt skjøtene; Night Shift: fløyene
     if (!this.busy) this.windowGhost.update(dt, this.mood);
     const w = v.walk.walker;
     const got = this.tapes.pickUp(w.x, w.floorY, w.z, v.storeys.current);
@@ -169,8 +178,8 @@ export class Explorer {
     v.hud.setExtra([where, goal, deepest].filter(Boolean).join(' · '));
   }
 
-  /** Monsteret tok deg: bildet rives opp, og du våkner et annet sted. */
-  noclip() {
+  /** Monsteret tok deg: bildet rives opp, og du våkner et annet sted. (Ikke noclip(): this.noclip er Noclip-turen og skygget for den.) */
+  noclipAway() {
     this.v.hud.glitch();
     this.goDeeper({ title: 'YOU NOCLIPPED', wait: 900 });
   }
@@ -185,13 +194,13 @@ export class Explorer {
     if (this.busy || v.walk.paused) return;
     if (this.daily.active) return this.daily.leave(door); // Daily level: døren er målet
     if (this.spot.active) return this.spot.leave(door); // Spot the wrong: døren er svaret
-    if (this.noclip.active) return door ? this.noclip.leave(door) : undefined; // Noclip: bare døren på nivå 100, tilbake til butikken
+    if (this.noclip.active) return; // Noclip: ingen dører til ingensteds (døren på nivå 100 går rett inn i butikken, gen/end-store.js)
+    if (door && this.homeWalk) return; // et eget rom: dørene til ingensteds fører ingen steder (walk.exitsOff)
     if (door && !this.hunt.tryExit()) return; // låst til kassettene er funnet (noclip slipper gjennom)
     const transition = {};
     this._transition = transition;
     const current = () => this._transition === transition;
     this.busy = true;
-    clearTimeout(this._hint);
     v.hud.fade(true);
     if (v.walk.sound && !title) v.audio.door(true);
     try {
@@ -202,10 +211,10 @@ export class Explorer {
       run?.beforeLevel?.(this.depth);
       const { anomalies } = this.mood;
       const { scale } = getLevelSize(v.settings.levelSize);
-      const next = nextLevel(this.depth, v.world.theme.id, Math.random, this.descent.active ? { corridor: 0 } : anomalies, this.descent.active ? scale * DESCENT.SCALE : scale, run?.theme?.(this.depth));
+      const next = nextLevel(this.depth, v.world.theme.id, Math.random, this.descent.active ? { corridor: 0 } : this.lightsOut.active ? { ...anomalies, rare: false } : anomalies, this.descent.active ? scale * DESCENT.SCALE : scale, run?.theme?.(this.depth));
       const { label, kind } = next;
       // Genererte nivåer gjøres feil etter stemningen (ikke korridorene – de må beholde mønsteret).
-      const level = ((kind === 'room' || kind === 'halls') && moodLevel(next.level, v.settings.mood, Math.random)) || next.level;
+      const level = ((kind === 'room' || kind === 'halls') && moodLevel(next.level, v.settings.mood, Math.random)) || next.level; // ikke de sjeldne (gen/rare-levels.js): trapperommet og broen må være like
       run?.prepare?.(level, this.depth);
       this.arrive(level);
       if (next.level.variant) noteAchievements(v, { seen: `${level.theme}:${next.level.variant}` }); // variantene teller i alle moduser
@@ -259,26 +268,28 @@ export class Explorer {
   _cancelTransition() {
     this._transition = null;
     this.busy = false;
-    clearTimeout(this._hint);
     this.v.hud.fade(false);
   }
 
-  _newBlackout() {
-    // Lights out styrer strømmen selv; i Noclip kommer strømbruddene først når brevene forteller om dem (gen/noclip.js).
-    // Under åpen himmel (landskapet, core/terrain.js) går ikke sola ut.
+  /**
+   * Om strømmen kan gå her. Lights out styrer strømmen selv; i Noclip kommer strømbruddene først når brevene forteller om dem, og
+   * ikke i alle stemninger (gen/noclip.js). Under åpen himmel (landskapet, core/terrain.js) går ikke sola ut.
+   */
+  _blackoutsOn() {
     const zones = this.noclip?.active && this.noclip.zones;
     const outdoor = this.v.level && isOutdoor(this.v.level);
-    const off = outdoor || this.lightsOut?.active || (zones && !(zones.active && noclipBlackouts(zones.c + 1)));
-    return new Blackout(Math.random, off ? NEVER : this.mood.blackout ?? NEVER);
+    return !(outdoor || this.lightsOut?.active || (zones && !(zones.active && !zones.zone?.store && noclipBlackouts(zones.c + 1, this.v.settings.mood))));
   }
 
+  _newBlackout() {
+    this.blackoutOn = this._blackoutsOn();
+    return new Blackout(Math.random, this.blackoutOn ? this.mood.blackout ?? NEVER : NEVER);
+  }
+
+  /** Kassetter bare på genererte nivåer: i et eget rom (homeWalk) er det ingen å finne. */
   _placeTapes(rand = Math.random, avoidLoops = true) {
-    placeLevelTapes(this, rand, avoidLoops);
-  }
-
-  _hasExits() {
-    const level = this.v.walk.level;
-    for (let z = 0; z < level.h; z++) for (let x = 0; x < level.w; x++) if (this.v.walk.isExit(x, z)) return true;
-    return false;
+    if (!this.homeWalk) return void placeLevelTapes(this, rand, avoidLoops);
+    this.tapes.clear();
+    this.levelFound = this.total = this.found;
   }
 }

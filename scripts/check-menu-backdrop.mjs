@@ -44,9 +44,9 @@ export async function checkBackdrop({ evaluate }) {
     return { down, wrap, more, first, back, create, left };
   })()`);
   assert.deepEqual(keys, {
-    down: 'Daily level', wrap: 'Quit', more: ['Tape hunt', 'The Descent', 'Spot the wrong', 'Lights out', '← Back'],
+    down: 'Daily level', wrap: 'Quit', more: ['Tape hunt', 'The Descent', 'Spot the wrong', 'Lights out', 'Night Shift', '← Back'],
     first: ['Tape hunt', 'Endless levels – find every tape to open the door'], back: 'More ways to play',
-    create: ['Continue', 'New room …', 'Examples …', 'My rooms …', '← Back'], left: 'Create',
+    create: ['Continue', 'Tutorial', 'New room …', 'Examples …', 'My rooms …', '← Back'], left: 'Create',
   });
   // Lukket: alt slippes, og editorens visning tegner igjen.
   await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);

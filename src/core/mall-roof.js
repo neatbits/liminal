@@ -3,6 +3,7 @@
 // atriet gir plass til: alle rutene den dekker må ha samme flate tak. Ren logikk.
 import { TILE } from './level.js';
 import { ceilingAt, deckAt } from './heights.js';
+import { hasAtrium } from './themes.js';
 
 export const DOME = {
   MIN: 1.5, // m: minste radius, ellers ingen kuppel
@@ -17,7 +18,7 @@ export const DOME = {
  */
 export function mallRoof(level) {
   // covered: en etasje ligger over (core/stairwells.js) – kuppelen hører til toppen av bygget.
-  if (level.theme !== 'mall' || level.covered) return null;
+  if (!hasAtrium(level) || level.covered) return null;
   let x0 = level.w, z0 = level.h, x1 = -1, z1 = -1, base = Infinity;
   for (let z = 1; z < level.h - 1; z++) {
     for (let x = 1; x < level.w - 1; x++) {

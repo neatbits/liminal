@@ -15,6 +15,7 @@ import { archways } from './arches.js';
 import { edgeRuns, exterior, pickSky } from './windows.js';
 import { basins } from './variety.js';
 import { slidesAt } from '../core/slides.js';
+import { stillBacked } from '../core/objects.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const between = (rand, a, b) => a + rand() * (b - a);
@@ -203,6 +204,7 @@ function windowWall(level, rand) {
     return false;
   }
   level.sky ??= pickSky(rand);
+  level.objects = level.objects.filter((o) => stillBacked(level, o)); // klokker og tavler som nå hang foran glasset
   return true;
 }
 

@@ -1,0 +1,11 @@
+Model Information:
+* title:	Night stand
+* source:	https://sketchfab.com/3d-models/night-stand-fbef719da3454fc6811c13871a9a2d47
+* author:	Amber Eissink (https://sketchfab.com/ambereissink)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Night stand" (https://sketchfab.com/3d-models/night-stand-fbef719da3454fc6811c13871a9a2d47) by Amber Eissink (https://sketchfab.com/ambereissink) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

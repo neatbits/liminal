@@ -47,7 +47,7 @@ describe('flyplassterminalen', () => {
     const walk = rooms.find((r) => r.kind === 'concourse');
     expect(ceilingAt(l, walk.x0 + 2, walk.z0 + 2)).toBeGreaterThanOrEqual(4.8);
     expect(rooms.filter((r) => r.kind === 'gate').length).toBeGreaterThan(2);
-    expect(count(l, 'waitingchairs')).toBeGreaterThan(20);
+    expect(count(l, 'airportseats')).toBeGreaterThan(20);
     expect(count(l, 'fids')).toBeGreaterThan(3);
     expect(windowCount(l)).toBeGreaterThan(30);
   });

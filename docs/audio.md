@@ -1,5 +1,12 @@
 # Fotsteg og kontaktlyder
 
+## Innspilte replikker
+
+`speech/*.mp3` (filnavnet er navnet) lastes med `import.meta.glob` i `audio/speech.js`, som musikken, så de følger bygget og virker
+uten nett. `speechBuffer(ctx, name)` henter og dekoder én gang; `playSpeech` spiller fra en side gjennom trinnbussen, så romklangen
+kommer med, og bare når `enabled` og `playing` er sanne. Ta opp tørt (uten romklang), mono, med litt stillhet før og etter. Brukes av
+ekspeditøren i Noclip (`view3d/noclip-cashier.js`).
+
 ## Stedbundne kilder
 
 `audio/placed-sources.js` finner én kilde per faktisk fontene/rulletrapp og per
@@ -81,3 +88,31 @@ spillernivå som standard. Vannkontakt, ringer og kontroller: `docs/object-splas
   Ingen lyd sendes til høyttalere under testen. Den erstatter ikke subjektiv lytting
   på forskjellige hodetelefoner og høyttalere.
 - `npm test` og `npm run test:browser` før endringer avsluttes.
+
+## Lyder i rykk og napp
+
+`audio/eerie.js` har katalogen (`MAKERS`), og hvert tema velger sine i `sound.eerie` (`core/themes*.js`); `engine.js` spiller en
+av dem et tilfeldig sted rundt lytteren (`playAround`), og halvparten av gangene en fra stemningen i stedet (`pickEerie`). Lydene
+syntetiseres i en bakgrunnstråd (`eerie-pool.js`, `eerie-worker.js`) – ingen lydfiler. Hjelpere: `buffers.js` (`make`, `decay`,
+`resonator`, `noise`).
+
+Tjue hverdagslyder fra bygningene og stedene er spredt jevnt, tre i hvert tema og hver lyd i ett til tre temaer (`eerie.test.js`):
+
+| Tema | Nye lyder |
+|---|---|
+| Level 0 | lysrør som tenner, ventilasjonskanal som rasler, veggklokke |
+| Poolrooms | drypp, plask, banking i rørene |
+| Kontoret | tasting, nålskriver, heisklokke |
+| Parkeringshuset | bildør, nøkler, drypp |
+| Hotellet | heisklokke, dør som går igjen, nøkler |
+| Kjelleren | banking i rørene, transformator, drypp |
+| Lekerommet | ball som spretter, pipeleketøy, huske |
+| Kjøpesenteret | handlevogn, høyttalerstemme, heisklokke |
+| Skolen | veggklokke, ball, dør som går igjen |
+| Sykehuset | handlevogn, dør som går igjen, lysrør |
+| Butikken (Noclip) | handlevogn, høyttalerstemme, fugler utenfor |
+| Flyplassen | høyttalerstemme, vind, tasting |
+| Landskapet | fugler, huske, vind |
+| Betongsalene | transformator, vind, ventilasjonskanal |
+
+Bygningene: `eerie-rooms.js`; stedene: `eerie-places.js`. Hver lyd er under fem sekunder og varierer litt fra gang til gang.

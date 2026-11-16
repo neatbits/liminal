@@ -32,7 +32,8 @@ export function outdoorSurfaces(level) {
      */
     wallSpans(spans, wx, wz, L, R, fy) {
       if (!spans.length) return spans;
-      const low = Math.min(corner(L[0], L[1], fy), corner(R[0], R[1], fy));
+      // Litt under hjørnene: den glatte bakken (core/terrain.js terrainAt) kan svinge et par centimeter under dem langs veggen.
+      const low = Math.min(corner(L[0], L[1], fy), corner(R[0], R[1], fy)) - 0.05;
       const top = house(wx, wz)?.eave;
       return spans.map((sp, k) => ({
         ...sp,

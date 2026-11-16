@@ -118,11 +118,14 @@ export function slope(ctx, rect) {
   const { level, rand } = ctx;
   const f = frame(rect);
   const { U, V } = f;
-  const flip = rand() < 0.5; // hvilken ende som er oppe
+  // Hvilken ende som er oppe. traits.slope (Noclip, gen/zones.js): oppe i vest, så gangen ut i øst ligger på gulvet nede, og `east`
+  // ruter ekstra i østenden, som gangen graver bort (labyrinten nede blir stående innenfor).
+  const fixed = level.traits?.slope;
+  const flip = rand() < 0.5 && !fixed;
   const u = (k) => (flip ? U - 1 - k : k);
   const at = (a, v) => f.at(u(a), v);
   const box = (a0, v0, a1, v1) => f.box(u(a0), v0, u(a1), v1);
-  const low = randInt(rand, 6, 9); // labyrinten nede
+  const low = randInt(rand, 6, 9) + (fixed?.east ?? 0); // labyrinten nede
   const L = Math.min(randInt(rand, 20, 25), U - low - 2 - 10); // salen: repos (3), bakken og flaten nede (5)
   const run = L - 8;
   const W = Math.min(V, randInt(rand, 12, 18));

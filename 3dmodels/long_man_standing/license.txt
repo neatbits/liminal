@@ -1,0 +1,11 @@
+Model Information:
+* title:	Me Man by Viola Frey
+* source:	https://sketchfab.com/3d-models/me-man-by-viola-frey-3ce9887d389e430da7389d24c6e90aec
+* author:	alban (https://sketchfab.com/alban)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Me Man by Viola Frey" (https://sketchfab.com/3d-models/me-man-by-viola-frey-3ce9887d389e430da7389d24c6e90aec) by alban (https://sketchfab.com/alban) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

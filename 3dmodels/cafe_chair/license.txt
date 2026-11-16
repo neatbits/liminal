@@ -1,0 +1,11 @@
+Model Information:
+* title:	Diner Chair
+* source:	https://sketchfab.com/3d-models/diner-chair-d802ac2b1e844ad2b8ac5d99e2bb08a5
+* author:	N.mooooo (https://sketchfab.com/N.mooooo)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Diner Chair" (https://sketchfab.com/3d-models/diner-chair-d802ac2b1e844ad2b8ac5d99e2bb08a5) by N.mooooo (https://sketchfab.com/N.mooooo) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -18,7 +18,7 @@ describe('slutten på Noclip (gen/noclip-ending.js)', () => {
     expect([store.sky, store.tint, store.bright]).toEqual([ENDING.SKY, ENDING.TINT, ENDING.BRIGHT]);
     expect(SKIES).toHaveProperty(ENDING.SKY);
     expect(TINTS).toHaveProperty(ENDING.TINT);
-    expect(store.objects.some((o) => o.id === 'cashier')).toBe(true); // den som smiler uten grunn
+    expect(store.objects.some((o) => o.id === 'cashier')).toBe(true); // butikken man begynner i (den på slutten er tom, gen/end-store.js)
     expect(store.objects.some((o) => o.id === NOCLIP.MARK)).toBe(true); // fullført før: man kan fortsatt gå inn
   });
 
@@ -39,10 +39,11 @@ describe('slutten på Noclip (gen/noclip-ending.js)', () => {
     expect(recordNoclip(records, { depth: 1 }).finished).toBe(1); // følger med når rekorden oppdateres
   });
 
-  it('teksten er på engelsk og svarer brev 99 og 100 (døren)', () => {
+  it('teksten er på engelsk og svarer brev 99 (tom butikk: vent ved lampene) og 100 (døren)', () => {
     const text = ENDING_TEXT.join(' ');
     expect(text).not.toMatch(/[æøå]/i);
-    expect(text).toMatch(/smiles, for no reason/); // brev 99: «the one smiling for no reason»
+    expect(text).toMatch(/wait by the lamps/); // brev 99: «If the store is empty, wait by the lamps»
+    expect(ENDING.WAIT).toBeGreaterThan(1);
     expect(LETTERS[99]).toMatch(/Ellis says hello/);
     expect(LETTERS[99]).toMatch(/door/);
   });

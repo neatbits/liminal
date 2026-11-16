@@ -20,10 +20,14 @@ import { addGlassWalls } from './glass-walls.js';
 import { buildWindows } from './windows.js';
 import { buildWayfinding } from './wayfinding.js';
 import { buildWaterData } from './water/geometry.js';
+import { meadowCover } from './meadow-cover.js';
 
 export const DEFAULT_DOOR = { frame: null, leaf: 'doorFlatCream', closet: null, knob: '#b9b3a6' };
 
-/** { meshes, waterData } for rommet; waterData er null der det ikke er vann (ballbinger: temaet har `pit`). */
+/**
+ * { meshes, waterData, cover } for rommet; waterData er null der det ikke er vann (ballbinger: temaet har `pit`), cover er
+ * kartene til gresset i landskapet (world/meadow-cover.js), ellers null – laget etter flatene, så lyset er regnet ut alt.
+ */
 export function buildWorldMeshes(level, field = createLightField(level, getTheme(level.theme), collectLights(level))) {
   const theme = getTheme(level.theme);
   const meshes = {
@@ -45,14 +49,14 @@ export function buildWorldMeshes(level, field = createLightField(level, getTheme
   meshes.windowGlass = panes.glass;
   meshes.sunPatch = panes.sun;
   meshes.signs = buildWayfinding(level, field);
-  return { meshes, waterData: theme.pit ? null : buildWaterData(level, field) };
+  return { meshes, waterData: theme.pit ? null : buildWaterData(level, field), cover: meadowCover(level, field) };
 }
 
 /** Deler de store flatene i biter (surfaceChunks) på forhånd, så build.js slipper det: { vertexCount, chunks }. */
-export function presplit({ meshes, waterData }) {
+export function presplit({ meshes, waterData, cover }) {
   const out = {};
   for (const [key, m] of Object.entries(meshes)) out[key] = m instanceof MeshData ? { vertexCount: m.vertexCount, chunks: surfaceChunks(m) } : m;
-  return { meshes: out, waterData };
+  return { meshes: out, waterData, cover };
 }
 
 const FLOATS = ['pos', 'uv', 'light', 'flick', 'ao', 'edge', 'depth'];
@@ -64,6 +68,10 @@ const isMesh = (v) => v instanceof MeshData || (v && typeof v === 'object' && 'v
  */
 export function packMeshes(value, transfer = []) {
   if (Array.isArray(value)) return value.map((v) => packMeshes(v, transfer));
+  if (ArrayBuffer.isView(value)) { // ferdige typede arrayer (gresskartene): flyttes som de er
+    transfer.push(value.buffer);
+    return value;
+  }
   if (isMesh(value)) {
     const out = { vertexCount: value.vertexCount };
     for (const key of [...FLOATS, 'index']) {

@@ -1,5 +1,5 @@
 // Butikkinnredning for kjøpesenteret, bygget av enkle former: tomme hyllereoler (tosidige, midt i
-// rommet), tomme veggreoler og en butikkskranke med kasseapparat. Forsiden mot +z.
+// rommet), og en butikkskranke med kasseapparat (veggreolen er en modell). Forsiden mot +z.
 import { box, parts } from './props-geo.js';
 
 const METAL = '#d8d8d2';
@@ -13,16 +13,6 @@ export function shelf() {
   return parts([
     { color: METAL, geoms: [box(W, 1.6, 0.05, 0, 0.8, 0), ...shelves] },
     { color: DARK, geoms: [box(0.05, 1.62, 0.9, -W / 2, 0.81, 0), box(0.05, 1.62, 0.9, W / 2, 0.81, 0), box(W, 0.1, 0.86, 0, 0.05, 0)] },
-  ]);
-}
-
-/** Veggreol, 2 × 0,45 m, 2 m høy: bakplate og fem tomme hyller. */
-export function wallshelf() {
-  const W = 2;
-  const shelves = [0.15, 0.55, 0.95, 1.35, 1.75].map((y) => box(W - 0.08, 0.03, 0.4, 0, y, 0.02));
-  return parts([
-    { color: METAL, geoms: [box(W, 2, 0.04, 0, 1, -0.205), ...shelves] },
-    { color: DARK, geoms: [box(0.04, 2, 0.45, -W / 2 + 0.02, 1, 0), box(0.04, 2, 0.45, W / 2 - 0.02, 1, 0)] },
   ]);
 }
 

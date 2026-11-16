@@ -13,6 +13,9 @@ import { ROAM_THEMES, THEME_IDS } from '../src/core/themes.js';
 import { MIX_THEMES } from '../src/gen/mixed-floors.js';
 import { nextTheme } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
+import { OBJECTS } from '../src/core/objects.js';
+import { poser, objectBox } from '../src/core/object-pose.js';
+import { onTerrain, terrainAt, terrainSpan } from '../src/core/terrain.js';
 
 const meadow = (seed, w = 88, h = 72) => generateLevel({ theme: 'meadow', w, h, seed });
 
@@ -80,6 +83,32 @@ describe('landskapet (gen/meadow.js)', () => {
     const ids = new Set(level.objects.map((o) => o.id));
     for (const id of ['double_bed', 'classicsofa', 'classictable']) expect(ids, id).toContain(id);
   });
+
+  it('ingenting svever over bakken: det som står på terrenget, står på det laveste punktet under seg (core/object-pose.js)', () => {
+    let kiosks = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const level = meadow(seed);
+      const pose = poser(level);
+      for (const o of level.objects) {
+        const def = OBJECTS[o.id];
+        if (def.mount || def.edge || !onTerrain(level, o.x, o.z)) continue;
+        const p = pose(o);
+        if (def.surface === undefined && level.objects.some((q) => q !== o && OBJECTS[q.id].surface && pose(q).y + OBJECTS[q.id].surface === p.y)) continue; // oppå noe
+        const [x0, z0, x1, z1] = objectBox(p);
+        for (let z = z0; z <= z1; z += 0.25) {
+          for (let x = x0; x <= x1; x += 0.25) {
+            if (onTerrain(level, Math.floor(x), Math.floor(z))) expect(terrainAt(level, x, z), `frø ${seed}: ${o.id} ${o.x},${o.z}`).toBeGreaterThanOrEqual(p.y - 0.02);
+          }
+        }
+        if (o.id === 'icecream') {
+          kiosks++;
+          const [lo, hi] = terrainSpan(level, x0, z0, x1, z1);
+          expect(hi - lo, `frø ${seed}: iskiosken i en bratt skråning`).toBeLessThanOrEqual(0.36);
+        }
+      }
+    }
+    expect(kiosks).toBeGreaterThan(0);
+  }, 60000);
 
   it('er det samme for samme frø', () => {
     const [a, b] = [meadow(5), meadow(5)];

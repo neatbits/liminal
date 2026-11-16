@@ -35,12 +35,17 @@ import { checkLayouts } from './check-layouts.mjs';
 import { checkModes } from './check-modes.mjs';
 import { checkNoclip } from './check-noclip.mjs';
 import { checkNoclipEnding } from './check-noclip-ending.mjs';
+import { checkNoclipThings } from './check-noclip-things.mjs';
+import { checkShift } from './check-shift.mjs';
+import { checkNoclipVariety } from './check-noclip-variety.mjs';
 import { checkTapeHunt } from './check-tape-hunt.mjs';
 import { checkHalls } from './check-halls.mjs';
 import { checkMeadow } from './check-meadow.mjs';
+import { checkRareLevels } from './check-rare-levels.mjs';
 import { checkNightmare } from './check-nightmare.mjs';
 import { checkGameMode } from './check-game-mode.mjs';
 import { checkStartMenu } from './check-start-menu.mjs';
+import { checkTutorial } from './check-tutorial.mjs';
 import { checkMobilePlayer } from './check-mobile-player.mjs';
 import { checkMallSelection } from './check-mall-selection.mjs';
 import { checkPoolPillars } from './check-pool-pillars.mjs';
@@ -99,7 +104,11 @@ try {
   await waitFor(() => evaluate(`window.liminal.level.name === 'Browser regression'`), 'import');
   assert.deepEqual(await evaluate('[liminal.level.ceilings[9],liminal.level.floors[10],liminal.level.decks[11]]'), [200, 100, 100]);
   await key('s', 'KeyS', 2);
-  assert.equal(await evaluate('Boolean(liminal.level.id) && !liminal.dirty'), true);
+  // Første lagring spør om navnet (forslaget er rommets eget, Enter lagrer).
+  await waitFor(() => evaluate(`document.querySelector('.modal-head h2')?.textContent === 'Save room'`), 'name dialog');
+  assert.equal(await evaluate(`document.activeElement.value`), 'Browser regression');
+  await evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
+  assert.equal(await evaluate('Boolean(liminal.level.id) && !liminal.dirty && !document.querySelector(".modal-backdrop")'), true);
   // Siste endring rekker ikke 600 ms-timeren; pagehide skal likevel bevare den.
   await evaluate(`liminal.rename('Last edit before reload')`);
   await call('Page.reload');
@@ -210,12 +219,17 @@ try {
   await checkModes(browser, origin);
   await checkNoclip(browser, origin);
   await checkNoclipEnding(browser, origin);
+  await checkNoclipThings(browser, origin);
+  await checkShift(browser, origin);
+  await checkNoclipVariety(browser, origin);
   await checkTapeHunt(browser, origin);
   await checkHalls(browser, origin);
   await checkMeadow(browser, origin);
+  await checkRareLevels(browser, origin);
   await checkNightmare(browser, origin);
   await checkGameMode(browser, origin);
   await checkStartMenu(browser, origin);
+  await checkTutorial(browser, origin);
   await checkPoolPillars(browser, origin);
   await checkHalfWalls(browser, origin);
   await checkManualFinishes(browser, origin);
@@ -229,8 +243,8 @@ try {
     if (page === 'home') {
       await evaluate(`document.querySelector('a[href="about/#changelog"]').click()`);
       await waitFor(() => evaluate(`location.hash === '#changelog' && Boolean(document.querySelector('#changelog time'))`).catch(() => false), 'public changelog link');
-      assert.equal(await evaluate(`document.querySelector('#changelog time').dateTime`), '2026-11-08');
-      assert.equal(await evaluate(`document.querySelectorAll('#changelog .l-release time').length`), 6);
+      assert.equal(await evaluate(`document.querySelector('#changelog time').dateTime`), '2026-11-16');
+      assert.equal(await evaluate(`document.querySelectorAll('#changelog .l-release time').length`), 7);
       console.log('PASS public changelog navigation and release status');
     }
   }

@@ -9,9 +9,9 @@ import { ceilingAt, groundAt } from '../core/heights.js';
 /**
  * Himmelbildet (src/assets/sky/meadow-sky.webp, øvre del av et ekvirektangulært panorama): solens plass i bildet (u, v), hvor mye
  * av bildet som er med (crop, i v), hvor mye bildet er senket (shift, så trærne og åsene i horisonten står over vår bakke) og
- * dreiningen om loddaksen (yaw).
+ * dreiningen om loddaksen (yaw). cut: der himmelen glir over i disen (v i bildet) – under det står en by og trær i bildet.
  */
-export const SKY = { sunU: 0.599, sunV: 0.232, crop: 0.5625, shift: 0.018, yaw: 0 };
+export const SKY = { sunU: 0.599, sunV: 0.232, crop: 0.5625, shift: 0.018, yaw: 0, cut: [0.46, 0.479] };
 
 /** Retningen mot solen (enhetsvektor) slik himmelkuppelen tegner den. */
 export function sunDirection(sky = SKY) {

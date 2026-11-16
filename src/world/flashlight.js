@@ -41,8 +41,9 @@ vec3 flashlightN(vec3 world, vec3 n) {
 /**
  * For enkle materialer som ellers dempes med strømmen (kassetter, sikringsskap): de lyser opp i strålen.
  * @param albedo fargen i full belysning, [r, g, b]
+ * @param near m: nærmere øyet enn dette får ikke lys (kroppen man går i: armen med lykten er foran øyet, men lykten er i hånden)
  */
-export function withFlash(material, albedo) {
+export function withFlash(material, albedo, near = 0) {
   const uAlbedo = { value: new THREE.Vector3(...albedo) };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, FLASH, { uAlbedo });
@@ -57,7 +58,9 @@ export function withFlash(material, albedo) {
     );
     shader.fragmentShader = `varying vec3 vFlashWorld;\nuniform vec3 uAlbedo;\n${FLASH_PARS}\n${shader.fragmentShader}`.replace(
       '#include <opaque_fragment>',
-      '#include <opaque_fragment>\ngl_FragColor.rgb += uAlbedo * flashlight(vFlashWorld);',
+      near > 0
+        ? `#include <opaque_fragment>\ngl_FragColor.rgb += uAlbedo * flashlight(vFlashWorld) * smoothstep(${(near * 0.6).toFixed(2)}, ${near.toFixed(2)}, distance(vFlashWorld, uFlashPos.xyz));`
+        : '#include <opaque_fragment>\ngl_FragColor.rgb += uAlbedo * flashlight(vFlashWorld);',
     );
   };
   return material;

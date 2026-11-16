@@ -20,7 +20,7 @@ function choices(options, pick) {
 }
 
 export class ToolPanel {
-  /** @param a handlinger: tool(id), shape(id), brush(delta), zoneValue(layer, metres), doorState(state), slideTube(bool), slideColor(name), objectId(id), ledColor(index), panelType(index) */
+  /** @param a handlinger: tool(id), shape(id), brush(delta), zoneValue(layer, metres), doorState(state), slideShape('open' | 'tube' | 'wave'), slideColor(name), objectId(id), ledColor(index), panelType(index) */
   constructor(a) {
     // Siste type som ble brukt i hver familie: knappen velger den igjen.
     this.last = Object.fromEntries(Object.entries(TOOL_FAMILIES).map(([f, { tools }]) => [f, tools[0][0]]));
@@ -57,7 +57,7 @@ export class ToolPanel {
     this.pillar = choices(PILLAR_DIAMETERS.map(d => [d, `${d} m`]), d => a.pillarDiameter(d));
     this.pillar.row.setAttribute('aria-label','Pillar diameter');
     this.pillar.row.setAttribute('role','group');
-    this.slide = choices(SLIDE_SHAPES, (tube) => a.slideTube(tube));
+    this.slide = choices(SLIDE_SHAPES, (shape) => a.slideShape(shape));
     this.slideColor = choices(SLIDE_COLOR_CHOICES, (color) => a.slideColor(color));
     this.escalator = choices(ESCALATOR_DIRECTIONS, (down) => a.escalatorDown(down));
     this.escalator.row.setAttribute('aria-label', 'Escalator direction');
@@ -102,8 +102,8 @@ export class ToolPanel {
     });
   }
 
-  /** @param s editorens verktøytilstand: { tool, shape, brush, zone, doorState, slideTube, slideColor, ledColor, panelType } */
-  sync({ tool, shape, brush, zone, doorState, cornerKind, pillarDiameter, slideTube, slideColor, objectId, escalatorDown, ledColor, panelType }) {
+  /** @param s editorens verktøytilstand: { tool, shape, brush, zone, doorState, slideShape, slideColor, ledColor, panelType } */
+  sync({ tool, shape, brush, zone, doorState, cornerKind, pillarDiameter, slideShape, slideColor, objectId, escalatorDown, ledColor, panelType }) {
     const family = familyOf(tool.id);
     if (family) this.last[family] = tool.id;
     for (const [id, b] of this.toolButtons) {
@@ -122,7 +122,7 @@ export class ToolPanel {
     this.pillar.row.hidden = tool.id !== 'pillar';
     this.finishRow.hidden = tool.layer !== 'finish';
     this.finish.value = String(zone.finish);
-    this.slide.select(slideTube);
+    this.slide.select(slideShape);
     this.slideColor.select(slideColor);
     this.escalator.select(escalatorDown);
     this.escalator.row.hidden = !tool.escalator;

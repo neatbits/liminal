@@ -17,7 +17,7 @@ export class Drift {
   set(on) {
     if (this.on === on) return;
     this.on = on;
-    this.pilot = on && this.walk.level ? new Autopilot(this.walk.level) : null;
+    this.pilot = on && this.walk.level ? new Autopilot(this.walk.level, Math.random, { exits: !this.walk.exitsOff?.() }) : null;
     this.walk.walker.bobScale = on ? 0.35 : 1;
     this.walk.hud.setDrifting(on);
   }
@@ -30,7 +30,7 @@ export class Drift {
 
   /** Nytt rom eller nytt nivå: ny rute. */
   reset() {
-    if (this.on) this.pilot = new Autopilot(this.walk.level);
+    if (this.on) this.pilot = new Autopilot(this.walk.level, Math.random, { exits: !this.walk.exitsOff?.() });
   }
 
   /**

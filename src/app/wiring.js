@@ -16,7 +16,7 @@ export function sidebarActions(app) {
     doorState: (state) => app.setDoorState(state),
     cornerKind: (kind) => app.setCornerKind(kind),
     pillarDiameter: (diameter) => { app.editor.pillarDiameter = diameter; app.setTool(app.editor.tool.id); },
-    slideTube: (tube) => app.setSlideTube(tube),
+    slideShape: (shape) => app.setSlideShape(shape),
     escalatorDown: (down) => app.setEscalatorDown(down),
     slideColor: (color) => app.setSlideColor(color),
     ledColor: (v) => app.setLedColor(v),

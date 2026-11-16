@@ -1,6 +1,7 @@
 // Gjenstander man kan gå på (katalogens `walk`, f.eks. stupebrettet): en stripe langs midten av
 // gjenstanden, fra bakenden til tuppen, med et trinn bak (`climb` m der flaten stiger fra gulvet til
-// `top`). Gange og kollisjon (world/collision.js, view3d/walker.js) bruker høyden herfra. Ren logikk.
+// `top`). Gange og kollisjon (world/collision.js, view3d/walker.js) bruker høyden herfra. `bounce` er en trampoline: duken gir
+// etter når man står på den, og man spretter høyt (view3d/walker.js TRAMPOLINE). Ren logikk.
 import { OBJECTS } from './object-catalog.js';
 import { FACING, poser } from './object-pose.js';
 
@@ -14,7 +15,7 @@ function strips(level) {
     pose ??= poser(level);
     const p = pose(o);
     const [fx, fz] = FACING[p.rot];
-    out.push({ x: p.x, z: p.z, fx, fz, len: fx ? p.w : p.d, half: walk.width / 2, y: p.y, top: walk.top, climb: walk.climb ?? 0, spring: !!walk.spring });
+    out.push({ x: p.x, z: p.z, fx, fz, len: fx ? p.w : p.d, half: walk.width / 2, y: p.y, top: walk.top, climb: walk.climb ?? 0, spring: !!walk.spring, bounce: !!walk.bounce });
   }
   return out;
 }
@@ -31,7 +32,7 @@ const heightAt = (s, u) => (u < s.climb ? (s.top * u) / s.climb : s.top);
 
 /**
  * Den høyeste gangflaten under punktet (x, z) som ikke ligger høyere enn `reach`, som
- * { y, spring } – eller null. spring: et stupebrett (man hopper høyere fra det).
+ * { y, spring, bounce } – eller null. spring: et stupebrett (man hopper høyere fra det); bounce: en trampoline.
  */
 export function objectGround(level, x, z, reach = Infinity) {
   let best = null;
@@ -40,7 +41,7 @@ export function objectGround(level, x, z, reach = Infinity) {
     const [u, v] = local(s, x, z);
     if (u < 0 || u > s.len || v > s.half) continue;
     const y = s.y + heightAt(s, u);
-    if (y <= reach && (!best || y > best.y)) best = { y, spring: s.spring };
+    if (y <= reach && (!best || y > best.y)) best = { y, spring: s.spring, bounce: s.bounce };
   }
   return best;
 }

@@ -7,14 +7,26 @@
 /** rows: bredde (2–3, så lappen nås fra midt i gangen), ceil: takhøyde i dm, lamps: kolonnene med lys (0–7 fra vest). */
 export const SEAM_KINDS = {
   classic: { rows: 3, ceil: 26, lamps: [2, 5] },
-  doorway: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true }, // en døråpning der det ene stedet slutter
-  narrow: { rows: 2, ceil: 23, lamps: [3] }, // smal og lav, ett lys
+  doorway: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true }, // den vanlige med lysene ved endene (døråpningen har alle, gen/zones.js)
+  narrow: { rows: 2, ceil: 23, lamps: [4] }, // smal og lav, ett lys (rett øst for døråpningen)
   tall: { rows: 3, ceil: 42, lamps: [2, 5] }, // høy, som en sjakt
-  arch: { rows: 3, ceil: 30, lamps: [1, 6], doorway: true, arch: true }, // en bue der skjøten er
+  arch: { rows: 3, ceil: 30, lamps: [1, 6], doorway: true, arch: true }, // en bue i stedet for døråpningen
   low: { rows: 3, ceil: 22, lamps: [4] }, // lavt tak, så vidt over hodet
   flicker: { rows: 3, ceil: 26, lamps: [2, 5], flicker: true, from: 13 }, // lysene blinker
   dark: { rows: 3, ceil: 26, lamps: [], from: 13 }, // ingen lys: lommelykten
+  door: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true, door: true }, // en lukket dør man må åpne (E)
+  crawl: { rows: 3, ceil: 26, lamps: [0, 6], crawl: true, from: 15 }, // en krypegang over skjøten (C), gen/zones.js crawlSeam
+  // Gangen står under vann fram til døråpningen (dybden i dm fra gulvkanten til bunnen, core/zones.js): man vasser gjennom.
+  wade: { rows: 3, ceil: 26, lamps: [2, 5], wade: 4 },
+  // Ingen taklys, bare fargede LED-striper under taket langs begge veggene (core/leds.js; fargen per overgang i seamSpec).
+  strip: { rows: 3, ceil: 26, lamps: [], strip: true, from: 13 },
+  // Hele taket er et lysende panel (core/panels.js; kaldt hvitt eller gulnet, per overgang i seamSpec), ingen armaturer.
+  panel: { rows: 3, ceil: 28, lamps: [], panel: true },
 };
+
+/** Fargene på LED-stripene (core/leds.js LED_COLORS: rød, teal, lilla, amber, blå) og panelene (core/panels.js: hvit, svak), etter tur. */
+export const STRIP_COLORS = [8, 2, 5, 3, 4];
+export const PANEL_TYPES = [1, 3];
 
 /**
  * Trapper: noen overganger går opp eller ned (LIFT, tre trinn à STAIR_RISE), så man over en rekke nivåer klatrer
@@ -34,7 +46,9 @@ export function seamLift(t) {
 
 /** Overgangene før denne er alltid den vanlige. */
 export const SAME_UNTIL = 8;
-const ORDER = ['doorway', 'narrow', 'classic', 'tall', 'flicker', 'arch', 'classic', 'low', 'dark', 'doorway', 'classic', 'narrow', 'arch', 'tall', 'classic', 'dark', 'low', 'flicker'];
+// panel, wade og strip står der det før var en vanlig (de andre typene ligger der de lå): ingen av dem havner på en trapp eller
+// ved landskapet (seam-kinds.test.js).
+const ORDER = ['doorway', 'narrow', 'panel', 'tall', 'flicker', 'door', 'arch', 'classic', 'low', 'crawl', 'dark', 'wade', 'classic', 'narrow', 'door', 'arch', 'tall', 'strip', 'crawl', 'dark', 'low', 'flicker'];
 
 /** Typen på overgang nr. t (fra nivå t til t + 1), som id. last: overgangen inn til nivå 100 og gangen ut der er vanlige. */
 export function seamKind(t, last = 100) {
@@ -47,5 +61,10 @@ export function seamKind(t, last = 100) {
 export function seamSpec(t, last) {
   const lift = t < last - 1 ? seamLift(t) : 0;
   const kind = lift ? 'stairs' : seamKind(t, last);
-  return { kind, ...SEAM_KINDS[kind], lift };
+  const turn = Math.floor((t - SAME_UNTIL) / ORDER.length); // hvilken gang i rundgangen: fargen skifter fra gang til gang
+  const look = kind === 'strip' ? { led: STRIP_COLORS[turn % STRIP_COLORS.length] } : kind === 'panel' ? { panelType: PANEL_TYPES[turn % PANEL_TYPES.length] } : {};
+  return { kind, ...SEAM_KINDS[kind], ...look, lift };
 }
+
+/** Gangen fra nivå 100 inn i butikken (gen/end-store.js): en vanlig gang med en dør der skjøten er – den går igjen bak deg. */
+export const END_SEAM = { kind: 'doorway', ...SEAM_KINDS.doorway, lift: 0 };

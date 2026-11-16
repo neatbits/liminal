@@ -7,6 +7,7 @@ import { surfaceChunks } from './chunks.js';
 import { buildFixtures } from './fixtures.js';
 import { createGlossUniforms } from './gloss.js';
 import { createFloorReflection } from './floor-reflection.js';
+import { createMirrors } from './mirrors.js';
 import { createEscalatorMotion } from './escalator-motion.js';
 import { createFountainSpray } from './fountain-spray.js';
 import { createSwingDoors } from './swing-doors.js';
@@ -24,7 +25,8 @@ import { skyOf } from '../core/windows.js';
 import { worldMaterials } from './world-materials.js';
 import { buildWaterData } from './water/geometry.js';
 import { createWater } from './water/water.js';
-import { createSkyDome } from './sky-dome.js';
+import { createSkyDome, SKY_TIMES } from './sky-dome.js';
+import { createMeadowCover } from './meadow-grass.js';
 
 const OUTDOOR_VIEW = ['roof', 'gable', 'groundFar']; // bare i gåmodus (setOutdoorView)
 
@@ -38,13 +40,14 @@ const DEFAULT_TILES = {
 };
 
 /**
- * @param options anisotropy, waterQuality (true = speiling og lysbrytning i vannet), waterDetail (detaljert vann)
+ * @param options anisotropy, waterQuality (true = speiling og lysbrytning i vannet), waterDetail (detaljert vann),
+ *                grass (tettheten av gress og blomster i landskapet, 0–1; world/meadow-grass.js)
  * @returns {{ group, theme, lights, field, water, doors, objects, balls, stats, update(time, flicker),
  *            setBoost(v), setPower(p), setTint(rgb), dispose() }}
  *          doors: dører som kan dreies (createSwingDoors), objects: gjenstandene (createObjects),
  *          balls: ballbingene (createBalls) eller null
  */
-export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null } = {}) {
+export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null, grass = 1 } = {}) {
   const started = performance.now();
   const theme = getTheme(level.theme);
   const lights = collectLights(level);
@@ -53,7 +56,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   const railing = { ...DEFAULT_RAILING, ...theme.railing };
   const tiles = { ...DEFAULT_TILES, ...theme.tiles };
   // Flatene med bakt lys: ferdige fra en bakgrunnstråd (prebuilt, packMeshes), eller lages her (world/world-meshes.js).
-  const { meshes, waterData } = prebuilt ?? buildWorldMeshes(level, field);
+  const { meshes, waterData, cover } = prebuilt ?? buildWorldMeshes(level, field);
   const sky = skyOf(level);
   const bars = theme.window?.bars === true; // bare temaer som uttrykkelig bruker sprosser
   const ownTextures = []; // teksturer laget for akkurat dette rommet (himmel, sol)
@@ -66,6 +69,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   const gloss = createGlossUniforms(level, lights, theme); // armaturene speiler seg i blanke fliser
   Object.assign(shared, gloss.uniforms);
   const floorReflection = createFloorReflection(level, shared);
+  const mirrors = createMirrors(level); // speilene over vaskene speiler rommet i gåmodus
   const s = surfacesOf(level, theme); // bygningens tapet og teppe (core/looks.js)
 
   // Materialene lages bare for flater som finnes (teksturene males første gang de brukes).
@@ -124,9 +128,12 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   const shafts = createLightShafts(level); // solen gjennom vinduene som lys i lufta (world/light-shafts.js)
   if (shafts.mesh) group.add(shafts.mesh);
   floorReflection?.attach(group);
+  mirrors?.attach(group);
   const lightmap = createLightmapper(group, field); // lyskart for de store flatene, når valgt (world/lightmapper.js)
   const skyDome = createSkyDome(level, theme); // landskapet: himmelen (world/sky-dome.js), ellers null
   if (skyDome) group.add(skyDome.mesh);
+  const meadow = cover ? createMeadowCover(cover, shared, grass) : null; // gress og blomster (world/meadow-grass.js)
+  if (meadow) group.add(meadow.group);
   const outdoorParts = group.children.filter((o) => OUTDOOR_VIEW.includes(o.name));
   // Bakken utenfor kartet klippes ikke i Noclip (world/clip.js): den skal gå forbi skjøtene, ut til horisonten.
   const outerGround = group.children.filter((o) => o.name === 'groundFar');
@@ -141,13 +148,14 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   for (const g of geometries) vertices += g.attributes.position.count;
   if (water) vertices += water.mesh.geometry.attributes.position.count;
 
-  return {
+  const world = {
     group,
     theme,
     lights,
     field,
     water,
     floorReflection,
+    mirrors,
     spray,
     stats: { vertices, lights: lights.length, ms: Math.round(performance.now() - started) },
     doors,
@@ -170,6 +178,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       ledStrips.update(power);
       panels.update(power, tint);
       shafts.update(time);
+      meadow?.update(camera);
     },
     // Oversikten (boost over 1, view3d/look.js og storeys.js) får omgivelseslyset tilbake der lampene ikke når (world/fill.js).
     setBoost(v) {
@@ -193,7 +202,24 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
      */
     setOutdoorView(walking) {
       skyDome?.setVisible(walking);
+      meadow?.setVisible(walking);
       for (const o of outdoorParts) o.visible = walking;
+    },
+    /**
+     * Tiden på døgnet i landskapet (world/sky-dome.js SKY_TIMES: golden, dusk, night; k = 0 … 1 fra dag): himmelen, og `skyLight` – lyset
+     * den gir – ganges inn i lysfargen (view3d/viewer.js, view3d/zones.js) og tåken (view3d/fog-light.js). Fra himmelen i sidepanelet
+     * (level.sky) og lampen på nivå 12 i Noclip (setNight, view3d/noclip-gate.js).
+     */
+    skyLight: null,
+    nightK: 0,
+    setTime(id, k = 1) {
+      const light = skyDome?.setTime(id, k) ?? null;
+      // daylight.own (core/themes-rare-more.js): det bakte dagslyset er allerede tiden på døgnet; ellers ble lampene like mørke.
+      this.skyLight = theme.daylight?.own ? null : light;
+    },
+    setNight(k) {
+      this.nightK = k;
+      this.setTime('night', k);
     },
     /** Noclip (view3d/zones.js): bakken utenfor kartet bare i området man er i – den går under naboene. */
     setOuterGround(on) {
@@ -209,6 +235,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       for (const t of ownTextures) t.dispose();
       gloss.dispose();
       floorReflection?.dispose();
+      mirrors?.dispose();
       escalators.dispose();
       fixtures.dispose();
       doors.dispose();
@@ -223,6 +250,10 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       shafts.dispose();
       lightmap.dispose();
       skyDome?.dispose();
+      meadow?.dispose();
     },
   };
+  // Tiden på døgnet i et landskap fra editoren (himmelen i sidepanelet: gyllen time, skumring eller natt).
+  if (skyDome && SKY_TIMES[level.sky]) world.setTime(level.sky);
+  return world;
 }

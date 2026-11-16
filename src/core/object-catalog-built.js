@@ -1,6 +1,7 @@
-// Gjenstander som bygges av enkle former (world/props.js) i stedet for en modellfil – en del av
+// Gjenstander som bygges av enkle former (world/props.js) i stedet for en modellfil (veggreolen er en modell) – en del av
 // katalogen i object-catalog.js (se feltene der). Ren data.
 import { HALF_WALL } from './half-walls.js';
+import { ccBy } from './object-credit.js';
 
 export const BUILT_OBJECTS = {
   halfwall: { label: 'Half wall', build: 'halfwall', structural: true,
@@ -10,7 +11,12 @@ export const BUILT_OBJECTS = {
   kiosk: { label: 'Food kiosk', build: 'kiosk', size: [3, 2.6, 1.5], glow: 0.22, backWall: true }, // bygget inn i veggen: mot en hel vegg
   cafe: { label: 'Café table', build: 'cafe', size: [1.7, 0.92, 1.7] },
   shelf: { label: 'Shop shelf', build: 'shelf', size: [2.1, 1.62, 0.9] },
-  wallshelf: { label: 'Wall shelf', build: 'wallshelf', size: [2, 2, 0.45] },
+  // Veggreolen er en modell (FMB_Rack_01, CC BY 4.0), med samme id som den gamle bygde, så lagrede rom får den.
+  wallshelf: {
+    label: 'Wall shelf', file: 'rack', scale: 0.75, size: [1.52, 1.936, 0.596],
+    ...ccBy('FMB_Rack_01', 'FreeMeshBase', 'https://sketchfab.com/3d-models/fmb-rack-01-ad0e937064d9482980d305e04aca2263', 'https://sketchfab.com/FreeMeshBase',
+      'one of two racks, scaled and optimized for real-time rendering'),
+  },
   counter: { label: 'Shop counter', build: 'counter', size: [1.86, 1.0, 0.72], surface: 1.0 },
   // Polstrede lekeklosser i vinyl (lekerommet), i lyse farger etter variant (v).
   softcube: { label: 'Soft cube', build: 'soft', size: [0.6, 0.6, 0.6], soft: true },
@@ -21,8 +27,28 @@ export const BUILT_OBJECTS = {
   softramp: { label: 'Soft ramp', build: 'soft', size: [0.9, 0.4, 1.2], soft: true, softForm: 'ramp' },
   softcylinder: { label: 'Soft cylinder', build: 'soft', size: [0.7, 0.4, 0.7], soft: true, softForm: 'cylinder' },
   softsteps: { label: 'Soft steps', build: 'soft', size: [1.2, 0.4, 1.2], soft: true, softForm: 'steps' },
+  // Trampoliner (world/props-play.js, gen/trampolines.js): en lav polstret ramme med duk. walk.bounce: duken gir etter og man spretter
+  // høyt (core/object-walk.js, view3d/walker.js TRAMPOLINE). Lengden på den lange går langs forsiden (rot).
+  trampoline: { label: 'Trampoline', build: 'trampoline', size: [2, 0.14, 2], walk: { top: 0.1, width: 2, bounce: true } },
+  trampolinesmall: { label: 'Small trampoline', build: 'trampoline', size: [1, 0.14, 1], walk: { top: 0.1, width: 1, bounce: true } },
+  trampolinelong: { label: 'Tumble track', build: 'trampoline', size: [2, 0.14, 4], walk: { top: 0.1, width: 2, bounce: true } },
+  trampolinebig: { label: 'Big trampoline', build: 'trampoline', size: [3, 0.14, 3], walk: { top: 0.1, width: 3, bounce: true } },
   // Landskapet (gen/meadow.js): stakittgjerde, én meter per rute, og vinduet på utsiden av husene (det ekte vinduet vender inn).
   picketfence: { label: 'Picket fence', build: 'picketfence', size: [1, 1.02, 0.04], edge: true }, // på kanten bak ruten (object-pose.js)
   picketfence3: { label: 'Picket fence (3 m)', build: 'picketfence3', size: [3, 1.02, 0.04], edge: true }, // midt på tre ruter langs kanten
-  housewindow: { label: 'House window', build: 'housewindow', size: [1.2, 1.25, 0.12], mount: 'wall', lift: 0.85 },
+  housewindow: { label: 'House window', build: 'housewindow', size: [1.2, 1.25, 0.12], mount: 'wall', window: true, lift: 0.85 },
+  // Konkurransebassenget (gen/pool-halls.js): banetauet står fast i vannet (inWater: ikke dyttet rundt som det som flyter) og er
+  // lavt nok i fotavtrykket til at man svømmer over det; o.v er lengden i meter.
+  lanerope: { label: 'Lane rope', build: 'lanerope', size: [1, 0.1, 0.2], inWater: true },
+  startblock: { label: 'Starting block', build: 'startblock', size: [0.5, 0.75, 0.55] },
+  // Baneoppmerkingen i gymsalen (world/props-court.js): tilpasses idrettsgulvet rundt ruten den står i (core/court.js), flat.
+  courtlines: { label: 'Court lines', build: 'courtlines', size: [1, 0.003, 1], flat: true },
+  // Parkeringsplassen og snøfeltet (world/props-lot.js, gen/empty-lot.js, gen/whiteout.js). glowAt: lyset sitter i lykthodet, så høyt
+  // over bakken (core/objects.js glowSources). Parkeringsfeltene: o.v = antall felt; flate, og alt utenfor ruten er overhang.
+  lotlamp: { label: 'Car park light', build: 'lotlamp', size: [0.42, 6.6, 0.42], glow: 2.7, glowAt: 6.2 },
+  // Butikkvinduet sett utenfra (vinduet i huset vender inn, som i landskapet): opplyst glass i en mørk ramme, og litt lys ut på asfalten.
+  litwindow: { label: 'Lit shop window', build: 'litwindow', size: [1, 1.8, 0.06], mount: 'wall', window: true, lift: 0.6, glow: 0.1, glowAt: 1.1 },
+  stallrow: { label: 'Parking bays', build: 'stallrow', size: [1, 0.003, 1], flat: true },
+  busshelter: { label: 'Bus shelter', build: 'busshelter', size: [3.2, 2.5, 1.5] },
+  shower: { label: 'Shower', build: 'shower', size: [0.3, 2.1, 0.3], mount: 'wall' }, // badehusets dusjrom (gen/furnish-baths.js)
 };

@@ -1,8 +1,19 @@
 // Et nytt område i Noclip inn i scenen uten hakk (view3d/zones.js): når gjenstandene er på plass, kompileres skyggeleggerne
 // for alt i bakgrunnen, og så legges området inn litt om gangen – teksturene lastes opp én per bilde, så delene
-// (REVEAL hjørner per bilde). Alt på én gang ga lange bilder: kompilering, opplasting av geometri og store bilder.
+// (REVEAL hjørner per bilde), nærmest skjøtene først. Alt på én gang ga lange bilder: kompilering, opplasting av geometri og
+// store bilder. Kommer man til skjøten før det er inne, legges resten inn med en gang (hurry): et lengre bilde i stedet for tomrom.
+import { boostBudget } from '../world/frame-budget.js';
+import { SEAM } from '../gen/zones.js';
 
 const REVEAL = 30000; // hjørner som legges inn per bilde
+
+/** Avstanden fra delen til nærmeste skjøt (gangen inn i vest, ut i øst), i områdets egne koordinater. */
+function fromSeams(zone, o) {
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+  const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrix); // delene ligger rett under områdets gruppe
+  const seams = [[SEAM.S / 2, zone.entry], [zone.level.w - SEAM.S / 2, zone.exit]].filter(([, row]) => row !== null && row !== undefined);
+  return Math.min(...seams.map(([x, row]) => Math.hypot(c.x - x, c.z - row - 1.5)), Infinity);
+}
 
 /**
  * Kompilerer mot bufferet etterbehandlingen tegner scenen i (view3d/postfx.js): mot skjermen velger three.js andre
@@ -33,6 +44,9 @@ function reveal(viewer, zone) {
     hidden.push(o);
     for (const m of [o.material].flat()) for (const u of Object.values(m?.uniforms ?? {})) if (u?.value?.isTexture) textures.add(u.value);
   });
+  // Gangen ved skjøten først: man kan komme dit før resten er inne, og da sto det et tomrom der (bakgrunnen og tåken).
+  const order = new Map(hidden.map((o) => [o, o.geometry ? fromSeams(zone, o) : Infinity]));
+  hidden.sort((a, b) => order.get(a) - order.get(b));
   viewer.scene.add(world.group);
   const queue = [...textures];
   let k = 0;
@@ -62,4 +76,20 @@ export function showZone(viewer, zone, now) {
   world.objects.ready.then(() => compile(viewer, world.group)).catch(() => {}).finally(() => {
     if (zone.world === world && !world.group.parent) reveal(viewer, zone);
   });
+}
+
+/**
+ * Nå: man er ved skjøten (eller krysser den), og området er ikke helt inne. Inn i scenen med en gang, også om gjenstandene ikke er
+ * bakt eller skyggeleggerne ikke ferdig kompilert – resten av gjenstandene bakes da i høyt tempo – og alle delene synes.
+ */
+export function hurry(viewer, zone) {
+  const world = zone?.world;
+  if (!world) return;
+  if (!world.group.parent) {
+    viewer.scene.add(world.group);
+    boostBudget(true);
+    world.objects.ready.finally(() => boostBudget(false));
+  }
+  zone.reveal?.();
+  zone.reveal = null;
 }

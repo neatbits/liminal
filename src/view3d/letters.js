@@ -6,7 +6,8 @@
 // henger alle brevene der igjen, så man kan lese dem i rekkefølge.
 import { LETTER, LETTERS, letterText, pickedLetters, withLetter } from '../gen/letters.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
-import { objectPose } from '../core/objects.js';
+import { posed } from './pose-cache.js';
+import { paperRustle } from '../audio/handling.js';
 
 const CLOSE_AFTER = 2.2; // m man kan gå fra der man leste før arket legges bort
 
@@ -57,7 +58,7 @@ export class Letters {
     let best = null;
     objects.forEach((o, index) => {
       if (o.id !== LETTER.ID || o.taken) return;
-      const p = objectPose(walk.level, o);
+      const p = posed(walk.level, o);
       const d = Math.hypot(p.x - x, p.z - z);
       if (d < LETTER.REACH && (!best || d < best.d)) best = { o, index, d };
     });
@@ -71,7 +72,7 @@ export class Letters {
 
   /** E: legger bort arket man leser, eller plukker opp brevet foran seg. Returnerer true når E ble brukt. */
   use() {
-    if (this.open) return this.close(), true;
+    if (this.open) return this._rustle(false), this.close(), true;
     const near = this._near();
     if (!near) return false;
     const { o, index } = near;
@@ -87,7 +88,13 @@ export class Letters {
       saveRuns({ ...runs, noclip: withLetter(runs.noclip, o.n) });
     }
     this.show(o.n);
+    this._rustle(true);
     return true;
+  }
+
+  /** Papirlyden når brevet foldes ut eller legges bort (audio/handling.js). */
+  _rustle(open) {
+    if (this.v.walk.sound && this.v.audio) paperRustle(this.v.audio, open);
   }
 
   show(n) {

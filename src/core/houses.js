@@ -5,6 +5,7 @@
 import { TILE, DOOR_HEIGHT } from './level.js';
 import { ceilingAt, floorAt } from './heights.js';
 import { outdoorMask } from './terrain.js';
+import { getTheme } from './themes.js';
 
 export { outdoorMask }; // bor i core/terrain.js (høydene trenger den også), men hører til husene
 
@@ -90,7 +91,8 @@ export function houses(level, mask = outdoorMask(level)) {
   return rects.map((r) => {
     const alongX = r.x1 - r.x0 >= r.z1 - r.z0;
     const half = (alongX ? r.z1 - r.z0 : r.x1 - r.x0) / 2;
-    return { ...r, eave: r.eave + ROOF.EAVE, alongX, rise: Math.min(ROOF.RISE, half * ROOF.PITCH) };
+    const pitch = getTheme(level.theme).roofPitch ?? ROOF.PITCH; // temaet kan ha flatere tak (butikken på parkeringsplassen)
+    return { ...r, eave: r.eave + ROOF.EAVE, alongX, rise: Math.min(ROOF.RISE, half * pitch) };
   });
 }
 

@@ -152,15 +152,18 @@ export function noclipMood(depth, cap = NOCLIP_DEFAULT_MOOD) {
  */
 export const NOCLIP_DARK = { BLACKOUTS: 21, ZONES: 16, BROKEN: [13, 21] };
 
-/** Det stemningen får gjøre med lyset på nivå depth (gen/moods.js moodLevel: { dark, broken }). */
-export function noclipLights(depth) {
+/**
+ * Det stemningen mood får gjøre med nivå depth (gen/moods.js moodLevel: { dark, broken, wrong }). Abandoned kommer etter Liminal og
+ * beholder rommene som ikke stemmer (MOODS.abandoned har ingen «Make it wrong» alene), så hvert trinn blir verre enn det før.
+ */
+export function noclipChanges(depth, mood) {
   const [from, to] = NOCLIP_DARK.BROKEN;
   const ramp = Math.max(0, Math.min(1, (depth - from) / (to - from)));
-  return { dark: depth >= NOCLIP_DARK.ZONES, broken: 0.5 + 0.5 * ramp };
+  return { dark: depth >= NOCLIP_DARK.ZONES, broken: 0.5 + 0.5 * ramp, ...(mood === 'abandoned' && { wrong: 'subtle' }) };
 }
 
-/** Om stemningens strømbrudd gjelder på nivå depth. */
-export const noclipBlackouts = (depth) => depth >= NOCLIP_DARK.BLACKOUTS;
+/** Om stemningen mood har strømbrudd på nivå depth. Ikke i Liminal: der er det rommene som er feil, lyset står på (Normal har ingen). */
+export const noclipBlackouts = (depth, mood) => depth >= NOCLIP_DARK.BLACKOUTS && mood !== 'liminal';
 
 /**
  * Turen man kan fortsette (Continue): { zone (0 = Level 0), distance (m inn ved inngangen til området), maps }, eller null når
@@ -192,7 +195,7 @@ export const NOCLIP_GRIME = { FROM: 25, SHARE: 0.35, LEVEL: [0.45, 0.7] };
  * ikke i Noclip.
  */
 export function noclipGrime(depth, seed) {
-  if (depth <= NOCLIP_GRIME.FROM) return 0;
+  if (depth <= NOCLIP_GRIME.FROM || depth > LAST_LEVEL) return 0; // butikken etter nivå 100 er ren
   const rand = mulberry32((seed ^ Math.imul(depth, 2654435761)) >>> 0);
   if (rand() >= NOCLIP_GRIME.SHARE) return 0;
   const [lo, hi] = NOCLIP_GRIME.LEVEL;

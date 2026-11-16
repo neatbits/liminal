@@ -1,5 +1,5 @@
 // Innredning til planløsningene (gen/furnish-rooms.js, gen/furnish-institutions.js): sengen, toalettet og vasken er
-// modeller, resten bygges av enkle former (world/props-rooms.js, world/props-institution.js). Del av katalogen i object-catalog.js. Ren data.
+// modeller (også nattbordet, kopimaskinen og bokhylla), resten bygges av enkle former (world/props-rooms.js, world/props-institution.js). Del av katalogen i object-catalog.js. Ren data.
 import { ccBy } from './object-credit.js';
 import { HALF_WALL, GLASS_WALL } from './half-walls.js';
 
@@ -11,7 +11,10 @@ export const ROOM_OBJECTS = {
     size: [1.407, 1.141, 1.985],
     ...ccBy('Victorian Bed', 'BATRIC_18', 'https://sketchfab.com/3d-models/victorian-bed-c56b0776992041648ba5c1615f6e1fed', 'https://sketchfab.com/BATRIC_18'),
   },
-  nightstand: { label: 'Nightstand', build: 'nightstand', size: [0.46, 0.55, 0.42], surface: 0.55 },
+  nightstand: {
+    label: 'Nightstand', file: 'night_stand', scale: 0.009, size: [0.514, 0.549, 0.384], surface: 0.549, // centimeter
+    ...ccBy('Night stand', 'Amber Eissink', 'https://sketchfab.com/3d-models/night-stand-fbef719da3454fc6811c13871a9a2d47', 'https://sketchfab.com/ambereissink'),
+  },
   toilet: {
     label: 'Toilet',
     file: 'toilet',
@@ -56,10 +59,16 @@ export const ROOM_OBJECTS = {
     surface: 0.85,
     ...ccBy('Washing Machine (new)', 'nikita.bulgakov', 'https://sketchfab.com/3d-models/washing-machine-new-82c91049303f4664a56cc0eaffa8d662', 'https://sketchfab.com/bulgakov'),
   },
-  copier: { label: 'Copier', build: 'copier', size: [0.8, 1.16, 0.68] },
+  copier: {
+    label: 'Copier', file: 'copy_machine', scale: 0.7, size: [1.4, 1.084, 0.855],
+    ...ccBy('Copy Machine', 'thethieme', 'https://sketchfab.com/3d-models/copy-machine-f26853d4d55c4a86af33788fb13653c9', 'https://sketchfab.com/thethieme'),
+  },
   archiveshelf: { label: 'Archive shelf', build: 'archiveshelf', size: [1.9, 2.05, 0.5] },
   elevator: { label: 'Elevator doors', build: 'elevator', size: [1.7, 2.22, 0.1], mount: 'wall', glow: 0.04 },
-  bookshelf: { label: 'Bookshelf', build: 'bookshelf', size: [1.8, 2.1, 0.36] },
+  bookshelf: {
+    label: 'Bookshelf', file: 'book_shelf_3', scale: 0.88, size: [1.58, 2.092, 0.774],
+    ...ccBy('Bookshelf', 'FractalSpace', 'https://sketchfab.com/3d-models/bookshelf-e271b784fb9449b78771e21518368ba0', 'https://sketchfab.com/fractalspace'),
+  },
   hoop: { label: 'Basketball hoop', build: 'hoop', size: [1.8, 1.2, 0.76], mount: 'wall', lift: 2.6 },
   ortable: { label: 'Operating table', build: 'ortable', size: [0.7, 1, 2], surface: 1 },
   surgicallamp: { label: 'Surgical lamp', build: 'surgicallamp', size: [0.84, 0.65, 0.84], mount: 'ceiling' },

@@ -16,7 +16,7 @@ export class ToolState {
     this.zone = { ceiling: 4, depth: 1.5, floor: 1.2, finish: 1, deck: 4 }; // høyden soneverktøyene maler (m)
     this.doorState = DOOR.CLOSED; // dørene dørverktøyet setter inn
     this.cornerKind = CORNER.ANGLED; // skrått eller avrundet (hjørneverktøyet)
-    this.slideTube = false; // nye sklier: åpen renne eller lukket rør …
+    this.slideShape = 'open'; // nye sklier: åpen renne, lukket rør eller bølgesklie (core/slides.js addSlide) …
     this.escalatorDown = false;
     this.slideColor = DEFAULT_SLIDE_COLOR; // … og fargen (SLIDE_COLORS)
     this.objectId = OBJECT_IDS[0]; // gjenstanden objektverktøyet setter inn
@@ -32,7 +32,7 @@ export class ToolState {
     if (t.kind === 'door') return { ...t, value: this.doorState };
     if (t.kind === 'corner') return { ...t, value: this.cornerKind };
     if (t.kind === 'object') return { ...t, value: this.objectId };
-    if (t.kind === 'slide') return { ...t, value: this.slideTube };
+    if (t.kind === 'slide') return { ...t, value: this.slideShape };
     if (t.kind === 'led') return { ...t, value: this.ledColor };
     if (t.kind === 'panel') return { ...t, value: this.panelType };
     if (t.escalator) return { ...t, down: this.escalatorDown };
@@ -59,8 +59,8 @@ export class ToolState {
     this.invalidate();
   }
 
-  setSlideTube(tube) {
-    this.slideTube = tube;
+  setSlideShape(shape) {
+    this.slideShape = shape;
   }
 
   setSlideColor(color) {

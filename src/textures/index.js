@@ -19,14 +19,25 @@ import { retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles } 
 import { LOOK_PAINTERS } from './looks.js';
 import { airportCarpet, airportWall, airportCeiling, airportSigns } from './airport.js';
 import { meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome } from './meadow.js';
+import { liftSteel, liftFloor } from './lift.js';
+import { sand } from './sand.js';
+import { asphalt } from './asphalt.js';
+import { snow } from './snow.js';
+import { atriumStone } from './atrium.js';
+import { courtFloor } from './court.js';
 import { reliefStrength, reliefCanvas, isGlazed } from './relief.js';
 
 const PAINTERS = {
   ...LOOK_PAINTERS,
   airportCarpet, airportWall, airportCeiling, airportSigns,
   meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome, // landskapet (textures/meadow.js)
+  sand, // dynene (textures/sand.js, gen/dunes.js)
+  asphalt, // parkeringsplassen (textures/asphalt.js, gen/empty-lot.js)
+  snow, // snøfeltet (textures/snow.js, gen/whiteout.js)
+  atriumStone, // glassgården (textures/atrium.js, gen/atrium.js)
   arcadeCarpet, arcadeWall, arcadePanel,
   retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles,
+  courtFloor, // idrettsgulvet (textures/court.js)
   shopSigns,
   mallMosaic,
   fountainStone,
@@ -54,6 +65,7 @@ const PAINTERS = {
   paintBeige,
   tileWallWhite,
   tileFloorGrey,
+  liftSteel, liftFloor, // heisene (textures/lift.js)
   foamMat,
   playWall,
   playStripe,

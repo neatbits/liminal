@@ -18,3 +18,6 @@ release/
 !3dmodels/stop_sign_level_0/model.json
 3dmodels/washing_machine/*
 !3dmodels/washing_machine/model.json
+# For store for GitHub (over 100 MB): den ferdige modellen (models/ice_cream_kiosk.glb) ligger i git, kilden må hentes på nytt
+# fra Sketchfab (lisensen og model.json ligger her) for å bygge den igjen.
+3dmodels/ice_cream_kiosk/scene.bin

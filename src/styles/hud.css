@@ -177,6 +177,7 @@
 /* «E – open the door» når man står foran en dør. */
 .hud > .hud-prompt {
   position: absolute;
+  z-index: 2; /* over det store kartet */
   left: 50%;
   bottom: 22%;
   transform: translateX(-50%);
@@ -236,16 +237,19 @@
   pointer-events: none;
 }
 
-/* Det store kartet (M): midt på skjermen. */
+/* Det store kartet (M eller Tab): over nesten hele skjermen, men gjennomsiktig nok til at man ser hvor man går – man går
+   videre med det oppe. Under meldingene og «E – …»-teksten (z-index). */
 .hud-minimap.big {
-  top: 50%;
-  left: 50%;
-  right: auto;
-  bottom: auto;
-  width: min(78vmin, 560px);
-  height: min(78vmin, 560px);
-  transform: translate(-50%, -50%);
-  background: rgba(10, 9, 6, 0.72);
+  /* Et lerret strekkes ikke av inset alene (det har sin egen størrelse): bredden og høyden regnes ut. */
+  --map-top: max(48px, 6vh);
+  --map-side: max(24px, 4vw);
+  --map-bottom: max(56px, 8vh);
+  inset: var(--map-top) var(--map-side) var(--map-bottom);
+  z-index: 1;
+  width: calc(100% - 2 * var(--map-side));
+  height: calc(100% - var(--map-top) - var(--map-bottom));
+  border-radius: 14px;
+  background: rgba(10, 9, 6, 0.7);
 }
 
 /* Berøring: knappene står nede til høyre, så kartet ligger øverst, under menyknappen. */
@@ -258,5 +262,14 @@
     height: 128px;
     pointer-events: auto; /* et trykk gjør det stort */
     touch-action: none; /* på det store kartet drar og zoomer fingrene kartet (view3d/minimap.js) */
+  }
+}
+
+/* Berøring: det store kartet lar knappene og spaken nederst være fri, så man kan gå med det oppe. */
+@media (pointer: coarse) {
+  .hud-minimap.big {
+    --map-top: max(70px, calc(env(safe-area-inset-top) + 56px));
+    --map-side: 12px;
+    --map-bottom: 38vh;
   }
 }

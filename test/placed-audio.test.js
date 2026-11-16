@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createLevel, TILE } from '../src/core/level.js';
 import { DOOR, setDoor } from '../src/core/doors.js';
 import { presetById } from '../src/gen/index.js';
-import { placedSources, sourceMix, PlacedSourceMap } from '../src/audio/placed-sources.js';
+import { placedSources, sourceMix, PlacedSourceMap, PLACED_SOUNDS } from '../src/audio/placed-sources.js';
 import { placedBuffer } from '../src/audio/placed-buffers.js';
 
 function room() {
@@ -52,7 +52,7 @@ describe('placed sound sources', () => {
       other = m.mix({ ...listener, y: 4.4 }, 1).find(s => s.kind === 'arcade');
     expect(other.gain).toBeLessThan(same.gain * 0.2);
   });
-  it('limits the mix to three voices even for a large arcade', () => {
+  it('limits the mix to one voice per kind even for a large arcade', () => {
     const l = room();
     l.objects = Array.from({ length: 300 }, (_, i) => ({
       id: 'arcade2',
@@ -60,7 +60,7 @@ describe('placed sound sources', () => {
       z: 2 + (Math.floor(i / 12) % 8),
       rot: 0,
     }));
-    expect(new PlacedSourceMap(l).mix(listener, 1)).toHaveLength(3);
+    expect(new PlacedSourceMap(l).mix(listener, 1)).toHaveLength(Object.keys(PLACED_SOUNDS).length);
   });
   it.each([22050, 48000])('generates finite original loops with gentle seams at %s Hz', sampleRate => {
     const ctx = {

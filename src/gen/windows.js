@@ -3,6 +3,7 @@
 import { TILE, getTile } from '../core/level.js';
 import { canHoldWindow, paintWindows } from '../core/windows.js';
 import { topFloorAt, ceilingAt } from '../core/heights.js';
+import { OBJECTS, FACING, objectBox, poser } from '../core/objects.js';
 
 // Per tema: hvor mange av rutene i ytterveggen som kan få vindu (mønster: vindu, vindu, vegg …).
 const PLANS = {
@@ -92,6 +93,21 @@ function poolWindows(level, lines, rand) {
   return count;
 }
 
+/** Veggrutene bak det som skal henge der (keepWall: resultattavla i gymsalen) – der blir det ikke vindu. */
+function heldWalls(level) {
+  const held = new Set();
+  const pose = poser(level);
+  for (const o of level.objects ?? []) {
+    if (!OBJECTS[o.id]?.keepWall) continue;
+    const b = objectBox(pose(o));
+    const [fx, fz] = FACING[o.rot & 3];
+    for (let z = Math.floor(b[1] + 0.02); z <= Math.floor(b[3] - 0.02); z++) {
+      for (let x = Math.floor(b[0] + 0.02); x <= Math.floor(b[2] - 0.02); x++) held.add((z - fz) * level.w + x - fx);
+    }
+  }
+  return held;
+}
+
 /** Setter inn vinduer etter temaet. Returnerer antall vinduer. */
 export function addWindows(level, rand) {
   if (level.theme === 'pool') {
@@ -102,12 +118,13 @@ export function addWindows(level, rand) {
   const plan = PLANS[level.theme];
   if (!plan) return 0;
   let n = 0;
+  const held = heldWalls(level);
   for (const line of edgeRuns(level)) {
     let k = Math.floor(rand() * (plan.run + plan.gap));
     for (const [x, z] of line) {
       k = (k + 1) % (plan.run + plan.gap);
       if (k >= plan.run) continue;
-      if (rand() < plan.chance * (plan.density ?? DENSITY)) n += paintWindows(level, [[x, z]], true);
+      if (rand() < plan.chance * (plan.density ?? DENSITY) && !held.has(z * level.w + x)) n += paintWindows(level, [[x, z]], true);
     }
   }
   if (n) level.sky = pickSky(rand, level.theme === 'airport' ? NIGHT_ODDS : SKY_ODDS);

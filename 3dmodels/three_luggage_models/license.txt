@@ -1,0 +1,11 @@
+Model Information:
+* title:	Luggage
+* source:	https://sketchfab.com/3d-models/luggage-9b266e1dcb7f430597a8689e5602ad7e
+* author:	Niels Philipsen (https://sketchfab.com/n.philipsen)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Luggage" (https://sketchfab.com/3d-models/luggage-9b266e1dcb7f430597a8689e5602ad7e) by Niels Philipsen (https://sketchfab.com/n.philipsen) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

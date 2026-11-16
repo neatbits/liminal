@@ -5,6 +5,7 @@ const BASE = {
   groundY: -0.8, width: [4, 4], height: [1.8, 1.6], depth: [4, 3],
   groundStyle: 0, windows: 0, lit: 0, fog: 0.008,
   roof: 0, setback: 0, greenery: [0, 2.2, 5.5], leaf: '#6e8060',
+  period: 0, // byen: antall bygg før de gjentar seg langs veggen (0 = aldri) – den uendelige glassbroen flytter en så langt
 };
 const view = (changes) => Object.freeze({ ...BASE, ...changes });
 
@@ -47,6 +48,12 @@ export const WINDOW_VIEWS = Object.freeze({
     firstRow: 40, rowGap: 42, spacing: 34, groundY: -64,
     width: [9, 5], height: [22, 32], depth: [8, 5],
     groundStyle: 4, windows: 1, lit: 0.035, fog: 0.0065 }),
+  // Glassbroen (gen/skybridge.js): samme by, langt nede i skumringen, med lys i noen vinduer. Byggene gjentar seg hver
+  // 3 · 16 = 48 m (period), like langt som den uendelige gangen flytter en (loopRepeats i core/themes-rare.js).
+  skybridge: view({ city: true, haze: '#6a6082', ground: '#3b3742', stone: '#9a90a2',
+    firstRow: 28, rowGap: 36, spacing: 16, groundY: -110,
+    width: [5, 3], height: [26, 34], depth: [7, 5],
+    groundStyle: 4, windows: 1, lit: 0.14, fog: 0.0055, period: 3 }),
 });
 
 export function windowViewFor(theme) {

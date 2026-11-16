@@ -1,13 +1,88 @@
 // Himmelen i utendørs temaer (core/terrain.js): en kuppel rundt kameraet med øvre del av et HDRI-panorama (Kloofendal 48d
-// Partly Cloudy av Greg Zaal, Poly Haven, CC0) – skyer, sol og trær, hus og åser i horisonten. Bildet er senket litt (SKY.shift)
-// så horisonten står over vår bakke (world/outdoor-ground.js); under bildet er det disen i horisonten, i tåkens farge. Solen i
-// dagslyset (world/daylight.js) kommer fra samme retning. Bare i gåmodus: oversikten har sin egne bakgrunn.
+// Partly Cloudy av Greg Zaal, Poly Haven, CC0) – bare skyene og solen: byen og trærne nederst i bildet viskes ut (SKY.cut) i
+// disen i horisonten, i tåkens farge, der våre egne åser (world/outdoor-ground.js) står. Solen i dagslyset (world/daylight.js)
+// kommer fra samme retning. Bare i gåmodus: oversikten har sin egne bakgrunn.
+// Tiden på døgnet (SKY_TIMES, setTime): gyllen time (varmt, en glød rundt solen), skumring (oransje mot horisonten, mørk lilla
+// oppover og de første stjernene), overskyet (bare dis) og natt (mørkeblått, stjerner og en måne der solen sto, så skyggene stemmer) – himmelen i
+// sidepanelet i editoren (level.sky), og lampen på nivå 12 i Noclip (view3d/noclip-gate.js). `light` ganges inn i det bakte lyset,
+// gresset og tåken (world/build.js setTime).
 import * as THREE from 'three';
 import skyUrl from '../assets/sky/meadow-sky.webp?url';
-import { SKY } from './daylight.js';
+import { SKY, sunDirection } from './daylight.js';
 import { isOutdoor } from '../core/terrain.js';
 
 const RADIUS = 420; // innenfor kameraets far (500)
+/** Månelyset: ganges inn i det bakte lyset, gresset og tåken om natten. */
+export const NIGHT_LIGHT = [0.1, 0.13, 0.25];
+/** Tidene på døgnet i landskapet (som SKIES i core/windows.js): lyset, fargen på dagshimmelen, gløden rundt solen, skumring og natt. */
+export const SKY_TIMES = {
+  golden: { light: [1.08, 0.84, 0.6], grade: [1.12, 0.84, 0.58], glow: 1, dusk: 0, night: 0 },
+  dusk: { light: [0.3, 0.24, 0.38], grade: [1, 1, 1], glow: 0.7, dusk: 1, night: 0 },
+  night: { light: NIGHT_LIGHT, grade: [1, 1, 1], glow: 0, dusk: 0, night: 1 },
+  // Overskyet: himmelen er helt i disens farge (white), som tåken – snøfeltet (gen/whiteout.js) og et overskyet landskap.
+  overcast: { light: [0.86, 0.88, 0.92], grade: [1, 1, 1], glow: 0, dusk: 0, night: 0, white: 1 },
+};
+
+const FRAG = /* glsl */ `
+  uniform sampler2D uSky;
+  uniform vec3 uHaze, uMoon, uLight, uGrade;
+  uniform float uGain, uYaw, uShift, uCrop, uGlow, uDusk, uNight, uTime, uWhite;
+  uniform vec3 uFog;
+  uniform vec2 uCut;
+  varying vec3 vDir;
+  // Stjernene: én i noen få celler av retningen, svakere mot horisonten.
+  float stars(vec3 V) {
+    vec3 d = V * 260.0;
+    float r = fract(sin(dot(floor(d), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    return step(0.9972, r) * smoothstep(0.02, 0.2, V.y) * smoothstep(0.42, 0.0, length(fract(d) - 0.5)) * (0.5 + 1.2 * fract(r * 97.0));
+  }
+  // Disen i horisonten: om dagen temaets, ellers tåkens faktiske farge (view3d/fog-light.js), så åsene og himmelen møtes.
+  vec3 hazeColor() {
+    return mix(uHaze * uGain, uFog, uTime);
+  }
+  vec3 haze(vec3 c, float v) {
+    return mix(c, hazeColor(), smoothstep(uCut.x - 0.04, uCut.y, v));
+  }
+  vec3 nightSky(vec3 V, float v) {
+    vec3 c = mix(vec3(0.03, 0.045, 0.085), vec3(0.004, 0.008, 0.022), sqrt(clamp(V.y, 0.0, 1.0)));
+    c += vec3(0.9, 0.93, 1.0) * stars(V);
+    float m = dot(V, normalize(uMoon));
+    c += vec3(1.0, 0.98, 0.9) * smoothstep(0.99962, 0.99972, m) * 2.4; // skiven
+    c += vec3(0.45, 0.55, 0.8) * (pow(max(m, 0.0), 400.0) * 0.6 + pow(max(m, 0.0), 14.0) * 0.08); // glorien
+    return haze(c, v);
+  }
+  // Skumringen: oransje og rosa nederst, mørk lilla oppover, og de første stjernene høyt oppe.
+  vec3 duskSky(vec3 V, float v) {
+    float h = clamp(V.y, 0.0, 1.0);
+    vec3 c = mix(vec3(0.95, 0.52, 0.34), vec3(0.62, 0.36, 0.48), smoothstep(0.0, 0.12, h));
+    c = mix(c, vec3(0.16, 0.15, 0.34), smoothstep(0.08, 0.45, h));
+    c = mix(c, vec3(0.05, 0.06, 0.16), smoothstep(0.4, 1.0, h));
+    c += vec3(0.85, 0.88, 1.0) * stars(V) * smoothstep(0.35, 0.8, h) * 0.6;
+    return haze(c, v);
+  }
+  void main() {
+    vec3 V = normalize(vDir);
+    float u = fract(0.5 + (atan(V.x, -V.z) - uYaw) / 6.2831853);
+    float v = 0.5 - asin(clamp(V.y, -1.0, 1.0)) / 3.1415927 + uShift;
+    vec2 uv = vec2(u, 1.0 - min(v, uCrop) / uCrop);
+    // Der u hopper fra 1 til 0 ville mipmappingen valgt det minste nivået (en strek i himmelen): ta deriverte fra den
+    // av u og u + ½ som er sammenhengende her.
+    float ub = fract(u + 0.5);
+    vec2 dx = vec2(abs(dFdx(u)) < abs(dFdx(ub)) ? dFdx(u) : dFdx(ub), dFdx(uv.y));
+    vec2 dy = vec2(abs(dFdy(u)) < abs(dFdy(ub)) ? dFdy(u) : dFdy(ub), dFdy(uv.y));
+    vec3 sky = textureGrad(uSky, uv, dx, dy).rgb;
+    // Nederst i bildet står en by, trær og åser: der glir himmelen over i disen, så det bare er himmel over våre åser.
+    // Fargen (gyllen time) bare på himmelen; disen får tidens lys, som tåken over åsene.
+    vec3 col = mix(sky * uGrade * uGain, hazeColor(), smoothstep(uCut.x, uCut.y, v));
+    float s = max(dot(V, normalize(uMoon)), 0.0);
+    col += vec3(1.0, 0.62, 0.32) * uGlow * (pow(s, 10.0) * 0.35 + pow(s, 90.0) * 0.8); // gløden rundt solen
+    if (uDusk > 0.0) col = mix(col, duskSky(V, v), uDusk);
+    if (uNight > 0.0) col = mix(col, nightSky(V, v), uNight);
+    if (uWhite > 0.0) col = mix(col, hazeColor(), uWhite); // overskyet: bare dis
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
 
 export function createSkyDome(level, theme) {
   if (!isOutdoor(level)) return null;
@@ -24,6 +99,16 @@ export function createSkyDome(level, theme) {
       uYaw: { value: SKY.yaw },
       uShift: { value: SKY.shift },
       uCrop: { value: SKY.crop },
+      uCut: { value: new THREE.Vector2(...SKY.cut) },
+      uMoon: { value: new THREE.Vector3(...sunDirection()) }, // månen (og gløden) der solen er
+      uLight: { value: new THREE.Vector3(1, 1, 1) },
+      uGrade: { value: new THREE.Vector3(1, 1, 1) },
+      uFog: { value: new THREE.Color() },
+      uTime: { value: 0 },
+      uGlow: { value: 0 },
+      uDusk: { value: 0 },
+      uNight: { value: 0 },
+      uWhite: { value: 0 },
     },
     side: THREE.BackSide,
     depthWrite: false,
@@ -34,28 +119,7 @@ export function createSkyDome(level, theme) {
         vDir = position;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D uSky;
-      uniform vec3 uHaze;
-      uniform float uGain, uYaw, uShift, uCrop;
-      varying vec3 vDir;
-      void main() {
-        vec3 V = normalize(vDir);
-        float u = fract(0.5 + (atan(V.x, -V.z) - uYaw) / 6.2831853);
-        float v = 0.5 - asin(clamp(V.y, -1.0, 1.0)) / 3.1415927 + uShift;
-        vec2 uv = vec2(u, 1.0 - min(v, uCrop) / uCrop);
-        // Der u hopper fra 1 til 0 ville mipmappingen valgt det minste nivået (en strek i himmelen): ta deriverte fra den
-        // av u og u + ½ som er sammenhengende her.
-        float ub = fract(u + 0.5);
-        vec2 dx = vec2(abs(dFdx(u)) < abs(dFdx(ub)) ? dFdx(u) : dFdx(ub), dFdx(uv.y));
-        vec2 dy = vec2(abs(dFdy(u)) < abs(dFdy(ub)) ? dFdy(u) : dFdy(ub), dFdy(uv.y));
-        vec3 sky = textureGrad(uSky, uv, dx, dy).rgb;
-        // Mot bunnen av bildet (forgrunnen i panoramaet) glir det over i disen.
-        sky = mix(sky, uHaze, smoothstep(uCrop - 0.03, uCrop, v));
-        gl_FragColor = vec4(sky * uGain, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
+    fragmentShader: FRAG,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 64, 32), material);
   mesh.name = 'skyDome';
@@ -63,13 +127,29 @@ export function createSkyDome(level, theme) {
   mesh.renderOrder = -10;
   // Følger kameraet, så himmelen alltid er like langt unna.
   mesh.onBeforeRender = (renderer, scene, camera) => {
+    if (scene.fog) material.uniforms.uFog.value.copy(scene.fog.color);
     mesh.position.copy(camera.position);
     mesh.updateMatrixWorld();
   };
+  const u = material.uniforms;
   return {
     mesh,
     setVisible(on) {
       mesh.visible = on;
+    },
+    /** Tiden på døgnet (SKY_TIMES; ellers dag), k = 0 … 1 fra dag. Returnerer lyset som skal ganges inn, eller null om dag. */
+    setTime(id, k = 1) {
+      const t = SKY_TIMES[id];
+      const mix = (to) => (to ?? [1, 1, 1]).map((v) => 1 + (v - 1) * (t ? k : 0));
+      const light = mix(t?.light);
+      u.uLight.value.set(...light);
+      u.uGrade.value.set(...mix(t?.grade));
+      u.uGlow.value = (t?.glow ?? 0) * k;
+      u.uDusk.value = (t?.dusk ?? 0) * k;
+      u.uNight.value = (t?.night ?? 0) * k;
+      u.uWhite.value = (t?.white ?? 0) * k;
+      u.uTime.value = t ? k : 0;
+      return t && k > 0 ? light : null;
     },
     dispose() {
       mesh.geometry.dispose();

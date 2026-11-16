@@ -4,6 +4,7 @@ import { startPage, moodCards } from './game-dialog.js';
 import { formatTime } from '../gen/daily.js';
 import { SPOT } from '../gen/spot.js';
 import { noclipResume, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../gen/noclip.js';
+import { LAST_LEVEL } from '../gen/noclip-levels.js';
 import { openModal } from './modal.js';
 import { pickedLetters } from '../gen/letters.js';
 import { lettersDialog } from './letters-dialog.js';
@@ -15,12 +16,14 @@ import { loadRuns } from '../core/storage.js';
 const page = (title, ...rest) => h('div', { class: 'daily start-body' },
   h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }), h('h1', { class: 'start-title', text: title }), ...rest);
 
-// Stemningene i Noclip er et tak: turen begynner vanlig ved butikken og blir verre innover, men ikke verre enn valget.
+// Stemningene i Noclip er et tak: turen begynner vanlig ved butikken og blir verre innover, men ikke verre enn valget
+// (gen/noclip.js: NOCLIP_MOODS, noclipChanges, noclipBlackouts). Tekstene sier hva stemningen legger til – nivåene har sitt eget
+// (døende lys, mørke rom, den høye ved brevene), uansett valg.
 const NOCLIP_HINTS = {
-  normal: 'Lights on all the way in. Just empty rooms, and the letters.',
-  liminal: 'Something is not quite right – but the lights stay on.',
-  abandoned: 'Further in, many of the lights are dead.',
-  uncanny: 'The whole walk: the lights fail, the rooms go wrong, and something tall keeps its distance.',
+  normal: 'Nothing added: no blackouts, no dark wings, the rooms stay as they are. Just the levels, and the letters.',
+  liminal: 'From level 6 the rooms are subtly wrong, and further in some corners go dark – but the power never fails.',
+  abandoned: 'As Liminal, and from level 13 many lights are dead. From level 21 the power goes out now and then.',
+  uncanny: 'As Abandoned, and from level 21 the rooms go properly wrong, the power fails often, and something dark shows itself far away. It never comes for you.',
 };
 
 /** @param o { records ({ wins, bestTime, bestStreak }), onStart, onBack } */
@@ -48,10 +51,7 @@ export function descentDialog({ records = {}, onStart, onBack }) {
  * @param o { records ({ runs, bestDepth, bestDistance, resume }), mood (sist valgt), onStart, onBack }
  */
 export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart, onBack, jump = null }) {
-  // For testing (app/#noclip=57): en tur rett til nivået, som ikke lagrer noe (view3d/noclip.js, test).
-  if (jump) return void startPage({ title: 'Noclip', body: page('Noclip', h('p', { text: `Test run: straight to level ${jump}. Nothing is saved – no letters, records or achievements.` }),
-    h('p', { class: 'daily-best', text: 'PageDown – next level · PageUp – previous level' })),
-  start: `Test – level ${jump}`, onStart: () => onStart({ resume: { zone: jump - 1, distance: 0 }, test: true, mood }), onBack });
+  if (jump) return void noclipTestPage({ jump, mood, onStart, onBack });
   const resume = noclipResume(records);
   const moods = moodCards(NOCLIP_MOOD_CHOICES.includes(mood) ? mood : NOCLIP_DEFAULT_MOOD, NOCLIP_MOOD_CHOICES, NOCLIP_HINTS);
   const body = page('Noclip',
@@ -67,13 +67,32 @@ export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart
   // Brevene man har funnet, til å lese igjen (ui/letters-dialog.js); Back der går hit igjen.
   const picked = pickedLetters(records);
   const again = () => noclipDialog({ records, mood: moods.value(), onStart, onBack });
+  // Ctrl+G: testturen til et valgfritt nivå (også i programmet, der man ikke kan skrive app/#noclip=57); Back kommer hit igjen.
+  const hotkey = { code: 'KeyG', onClick: () => noclipTestPage({ jump: resume ? resume.zone + 1 : 1, mood: moods.value(), onStart, onBack: again }) };
   const earned = loadRuns().achievements ?? {}; // prestasjonene (core/achievements.js, ui/achievements-dialog.js)
   const links = [
     ...(picked.size ? [{ label: `Letters (${picked.size})`, onClick: () => lettersDialog({ picked, onBack: again }) }] : []),
     { label: `Achievements (${ACHIEVEMENTS.filter((a) => earned[a.id]).length}/${ACHIEVEMENTS.length})`, onClick: () => achievementsDialog({ earned, onBack: again }) },
   ];
-  if (!resume) return void startPage({ title: 'Noclip', body, start: 'Go to the store', onStart: store, onBack, links });
-  startPage({ title: 'Noclip', body, start: `Continue – level ${resume.zone + 1}`, onStart: () => onStart({ resume, mood: moods.value() }), onBack, other: { label: 'New run', onStart: store }, links });
+  if (!resume) return void startPage({ title: 'Noclip', body, start: 'Go to the store', onStart: store, onBack, links, hotkey });
+  startPage({ title: 'Noclip', body, start: `Continue – level ${resume.zone + 1}`, onStart: () => onStart({ resume, mood: moods.value() }), onBack, other: { label: 'New run', onStart: store }, links, hotkey });
+}
+
+/**
+ * For testing (app/#noclip=57, eller Ctrl+G på Noclip-siden): en tur rett til nivået i feltet, som ikke lagrer noe (view3d/noclip.js,
+ * test). Enter i feltet starter.
+ */
+function noclipTestPage({ jump, mood, onStart, onBack }) {
+  const level = () => Math.max(1, Math.min(LAST_LEVEL, Math.round(Number(field.value)) || 1));
+  const button = () => field.closest('.modal')?.querySelector('.btn-accent');
+  const field = h('input', { type: 'number', class: 'jump-level', min: '1', max: String(LAST_LEVEL), value: String(jump), autofocus: true, 'aria-label': 'Level',
+    oninput: () => { if (button()) button().textContent = `Test – level ${level()}`; },
+    onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); button()?.click(); } } });
+  const body = page('Noclip', h('p', { text: 'Test run: straight to a level. Nothing is saved – no letters, records or achievements.' }),
+    h('label', { class: 'jump-field' }, 'Level ', field, ` (1–${LAST_LEVEL})`),
+    h('p', { class: 'daily-best', text: 'PageDown – next level · PageUp – previous level' }));
+  startPage({ title: 'Noclip', body, start: `Test – level ${jump}`, onStart: () => onStart({ resume: { zone: level() - 1, distance: 0 }, test: true, mood }), onBack });
+  field.select();
 }
 
 /**

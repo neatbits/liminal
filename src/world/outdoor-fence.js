@@ -5,6 +5,7 @@
 import { TILE } from '../core/level.js';
 import { outdoorMask, ghostWalls } from '../core/houses.js';
 import { terrainCorner, isOutdoor } from '../core/terrain.js';
+import { getTheme } from '../core/themes.js';
 import { MeshData, faceQuad } from './mesher.js';
 import { SIDES } from './caps.js';
 
@@ -16,7 +17,7 @@ const POST = { w: 0.08, h: 1.02, d: 0.08 };
 /** { fence } – tom for temaer med tak. */
 export function buildOutdoorFence(level, field) {
   const mesh = new MeshData(field);
-  if (!isOutdoor(level)) return { fence: mesh };
+  if (!isOutdoor(level) || getTheme(level.theme).fence === false) return { fence: mesh }; // dynene har ikke noe gjerde
   const mask = outdoorMask(level);
   const ghost = ghostWalls(level, mask);
   for (let z = 0; z < level.h; z++) {

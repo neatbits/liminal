@@ -85,7 +85,7 @@ export function walkLevels(room) {
   // Bassenger henger ned som en kasse i rommet under: taket der senkes til undersiden av bassenget.
   for (let k = 1; k < levels.length; k++) {
     const [lower, upper] = [levels[k - 1], levels[k]];
-    for (const { x, z, i, depth } of poolsOver(lower, upper)) {
+    for (const { x, z, i, depth } of poolsOver(lower, upper, { pillars: true })) {
       const under = at[k] - at[k - 1] - SLAB - depth;
       if (under < ceilingAt(lower, x, z)) lower.ceilings[i] = dm(under);
     }

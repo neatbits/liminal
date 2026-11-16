@@ -65,13 +65,14 @@ describe('paintable interior finishes', () => {
 
   it('saves all choices through files, links, clone and resize', async () => {
     const l = room();
-    for (const f of FINISHES) paintZone(l, 'finish', [[f.value + 1, 2]], f.value);
+    const at = (v) => (v + 1 < 8 ? v + 1 : v + 2); // én rute per belegg, forbi veggen i kolonne 8
+    for (const f of FINISHES) paintZone(l, 'finish', [[at(f.value), 2]], f.value);
     for (const copy of [cloneLevel(l), levelFromJSON(levelToJSON(l)), await decodeLevel(await encodeLevel(l))]) {
       expect(copy.finish).toEqual(l.finish);
       expect(shopInteriorMap(copy)).toEqual(shopInteriorMap(l));
     }
     const resized = resizeLevel(l, 18, 14);
-    for (const f of FINISHES) expect(resized.finish[3 * resized.w + f.value + 2]).toBe(f.value);
+    for (const f of FINISHES) expect(resized.finish[3 * resized.w + at(f.value) + 1]).toBe(f.value);
   });
 
   it('repaints generated stores without losing their glass facade or unpainted finishes', () => {

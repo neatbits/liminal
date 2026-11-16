@@ -107,8 +107,9 @@ export const CORNER_KINDS = [
 ];
 
 export const SLIDE_SHAPES = [
-  [false, 'Open'],
-  [true, 'Tube'],
+  ['open', 'Open'],
+  ['tube', 'Tube'],
+  ['wave', 'Wave'], // bred, rett og med bølger (core/slides.js WAVE)
 ];
 
 /** Feltet for høyden et soneverktøy maler. */

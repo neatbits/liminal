@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { inBudget } from './frame-budget.js';
 import { corners, planAtlas, rectUv, bakeQuad } from './lightmap.js';
 
-const KEYS = /^(floor|ceiling|wall|tileFloor|tileWall|basin|house(Floor|Wall|Ceiling)|shop(Floor|Wall|Ceiling)_\d+)$/;
+const KEYS = /^(floor|ceiling|wall|tileFloor|finishFloor_d+|tileWall|basin|house(Floor|Wall|Ceiling)|shop(Floor|Wall|Ceiling)_\d+)$/;
 const worlds = new Set(); // alle levende verdener (etasjer, Noclip-områder): valget gjelder alle
 let wanted = false;
 let gpu = null; // { compile(object) → Promise, upload(texture) } fra visningen: forbereder byttet uten hakk

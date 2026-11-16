@@ -172,8 +172,8 @@ export function extendSlidePath(points, cell) {
 }
 
 /** Skliverktøyet: ny sklie langs ruten, eller (viskelær) fjern sklier over startruten. */
-export function applySlide(level, points, { tube, color }, erase) {
-  return erase ? removeSlidesAt(level, points[0][0], points[0][1]) : addSlide(level, points, tube, color);
+export function applySlide(level, points, { shape, color }, erase) {
+  return erase ? removeSlidesAt(level, points[0][0], points[0][1]) : addSlide(level, points, shape, color);
 }
 
 /** Plasserer startpunktet midt i ruten under pekeren. */

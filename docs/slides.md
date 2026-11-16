@@ -50,3 +50,14 @@ romformat beregnes fortsatt av de samme funksjonene som før.
   Bilder ligger i `node_modules/.cache/slide-entry-*.png`. Valgfritt suffiks som
   `before`/`after` bevarer sammenligningsbilder. SwiftShader er ingen fysisk GPU-måling.
 - Kjør også `npm test` og `npm run test:browser` før endringen avsluttes.
+
+## Bølgesklien
+
+`{ points, wave: true }` (ikke fra etasjen over): en bred, rett renne med høye sider og bølger, som familiesklene i badeland.
+`WAVE` i `core/slides.js` har bredden (`HALF` 1,2 m), sidene (0,55 m) og bølgene (tre, inntil 0,42 m, voksende mot bunnen). Banen går
+rett fra første til siste rute (`straightLine`), faller nesten jevnt (så bølgene ikke slukes av den bratte midten) og krenger ikke.
+`roomForWave` krever plass til hele bredden etter plattformen, og sjekkes før bufferet, så søyler som kommer til senere gir ny bane.
+`slidesAt` dekker hele bredden (motivene holder seg unna, viskelæret treffer). Banen har `half` og `rise`, som kollisjonen, innstigningen
+og rekkverksåpningene (`core/railings.js`) bruker; de runde er som før. 3D: `world/slide-wave.js` (tverrsnitt med flat bunn og
+avrundede hjørner, feid langs banen; to ben per støtte). Editoren: Open/Tube/Wave i skliverktøyet (`slideShape`). Genereres i
+strandbassenget (`gen/pool-halls.js`). Tester: `slide-wave.test.js`.

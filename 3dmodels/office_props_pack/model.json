@@ -1,0 +1,24 @@
+{
+  "split": {
+    "water_cooler": [
+      "Object_23$",
+      "Object_25$"
+    ],
+    "file_cabinet": [
+      "Object_6$"
+    ],
+    "drawer_unit": [
+      "Object_4$"
+    ],
+    "office_stool": [
+      "Object_18$"
+    ],
+    "desk_phone": [
+      "Object_21$"
+    ],
+    "desk_cactus": [
+      "Object_3$"
+    ]
+  },
+  "textureSize": 512
+}

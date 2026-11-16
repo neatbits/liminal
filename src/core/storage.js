@@ -126,6 +126,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   music: false, // musikken (audio/music.js)
   volume: 0.8,
   sensitivity: 1,
+  headBob: 'full', // hodebevegelsen når man går (view3d/walker.js HEAD_BOB): full, reduced eller off
   fov: 75,
   waterReflections: true,
   waterDetail: false, // detaljert vann: speiling i full oppløsning og flere småbølger (tyngre)
@@ -145,6 +146,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   wear: true, // slitasje og skitt etter stemningen (world/grime.js)
   grid: true,
   rulers: true,
+  tutorial: null, // opplæringen i editoren (ui/tutorial.js): null = aldri tilbudt, 'seen' = tilbudt eller startet, 'done' = fullført
 });
 
 export function loadSettings() {

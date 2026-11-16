@@ -1,6 +1,6 @@
 // Utendørs temaer (landskapet, core/themes-outdoor.js): gulvrutene er terreng. Gulvhøyden (`floors`, desimeter) er høyden midt
 // i ruten som før, men bakken går jevnt mellom rutene i stedet for i trinn: hvert rutehjørne får snittet av gulvrutene rundt det,
-// og høyden i et punkt er bilineær mellom rutens fire hjørner. Åser tegnes altså med gulvhøyde-penselen. Ren logikk.
+// og høyden i et punkt går glatt gjennom hjørnene (terrainAt). Åser tegnes altså med gulvhøyde-penselen. Ren logikk.
 import { TILE } from './level.js';
 import { THEMES } from './themes.js';
 
@@ -29,17 +29,64 @@ export function terrainCorner(level, x, z) {
   return n ? sum / n : null;
 }
 
-/** Bakkehøyden i punktet (x, z) i en gulvrute: bilineær mellom hjørnene. */
+/** Catmull-Rom mellom p1 (t = 0) og p2 (t = 1): går gjennom hjørnene, og helningen i et hjørne er den samme fra begge sider. */
+function catmullRom(p0, p1, p2, p3, t) {
+  return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+}
+
+/**
+ * Bakkehøyden i punktet (x, z) i en gulvrute: glatt (Catmull-Rom) gjennom de 4 × 4 hjørnene rundt ruten, så åsene blir runde
+ * i stedet for kantete mellom rutene. I hjørnene er høyden fortsatt terrainCorner. Mangler et hjørne (vegg rundt), brukes rutens
+ * egen høyde innerst og nærmeste indre hjørne ytterst.
+ */
 export function terrainAt(level, x, z) {
   const cx = Math.floor(x);
   const cz = Math.floor(z);
   const own = level.floors[cz * level.w + cx] / 10;
-  const h = (dx, dz) => terrainCorner(level, cx + dx, cz + dz) ?? own;
+  const H = [[], [], [], []]; // H[j][i]: hjørnet (cx - 1 + i, cz - 1 + j)
+  for (let j = 1; j <= 2; j++) for (let i = 1; i <= 2; i++) H[j][i] = terrainCorner(level, cx - 1 + i, cz - 1 + j) ?? own;
+  for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < 4; i++) {
+      if (j >= 1 && j <= 2 && i >= 1 && i <= 2) continue;
+      H[j][i] = terrainCorner(level, cx - 1 + i, cz - 1 + j) ?? H[Math.min(2, Math.max(1, j))][Math.min(2, Math.max(1, i))];
+    }
+  }
   const fx = x - cx;
-  const fz = z - cz;
-  const top = h(0, 0) + (h(1, 0) - h(0, 0)) * fx;
-  const bottom = h(0, 1) + (h(1, 1) - h(0, 1)) * fx;
-  return top + (bottom - top) * fz;
+  const rows = H.map((r) => catmullRom(r[0], r[1], r[2], r[3], fx));
+  return catmullRom(rows[0], rows[1], rows[2], rows[3], z - cz);
+}
+
+/**
+ * Laveste bakke under fotavtrykket [x0, z0, x1, z1] (prøvd hver halve meter, kantene med), bare på terrengruter: der står en
+ * gjenstand, så ingen del av den svever over en skråning (den høye siden går litt ned i bakken). [min, max].
+ */
+export function terrainSpan(level, x0, z0, x1, z1, step = 0.5) {
+  let lo = Infinity, hi = -Infinity;
+  const nx = Math.max(1, Math.ceil((x1 - x0) / step)), nz = Math.max(1, Math.ceil((z1 - z0) / step));
+  for (let j = 0; j <= nz; j++) {
+    for (let i = 0; i <= nx; i++) {
+      const x = Math.min(x0 + ((x1 - x0) * i) / nx, x1 - 1e-3), z = Math.min(z0 + ((z1 - z0) * j) / nz, z1 - 1e-3);
+      if (floorCell(level, Math.floor(x), Math.floor(z)) === null) continue;
+      const h = terrainAt(level, x, z);
+      [lo, hi] = [Math.min(lo, h), Math.max(hi, h)];
+    }
+  }
+  return lo === Infinity ? null : [lo, hi];
+}
+
+/** Normalen (oppover) på terrenget i punktet, fra helningen rundt det: til lyset på runde åser. */
+export function terrainNormal(level, x, z, e = 0.05) {
+  // Inntil en vegg tas helningen bare fra den siden som er terreng.
+  const on = (px, pz) => floorCell(level, Math.floor(px), Math.floor(pz)) !== null;
+  const slope = (ax, az, bx, bz) => {
+    const [a, b] = [on(ax, az) ? [ax, az] : [x, z], on(bx, bz) ? [bx, bz] : [x, z]];
+    const run = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return run ? (terrainAt(level, b[0], b[1]) - terrainAt(level, a[0], a[1])) / run : 0;
+  };
+  const dx = slope(x - e, z, x + e, z);
+  const dz = slope(x, z - e, x, z + e);
+  const len = Math.hypot(dx, 1, dz);
+  return [-dx / len, 1 / len, -dz / len];
 }
 
 /** Om punktet ligger på terreng: en gulvrute (uten dekke) i et utendørs tema. */

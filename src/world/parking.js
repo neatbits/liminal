@@ -21,7 +21,7 @@ export const PARKING = {
  */
 export function parkedCars(level, seed = 1) {
   const view = windowViewFor(level.theme);
-  if (view?.groundStyle !== 7) return [];
+  if (view?.groundStyle !== 7 || level.deserted) return []; // den tomme butikken på slutten av Noclip (gen/end-store.js)
   const depth = getTheme(level.theme).window?.depth ?? PARKING.GLASS;
   const walls = new Map();
   for (const w of windows(level)) {

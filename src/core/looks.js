@@ -40,6 +40,8 @@ export const LOOKS = {
     { label: 'Navy', wall: 'poolTilesNavy', floor: 'poolTilesNavy', ceiling: 'poolTilesNavy', basin: 'poolTilesNavy' },
     { label: 'Terracotta', wall: 'poolTilesTerracotta', floor: 'poolTilesTerracotta', ceiling: 'poolTilesSand', basin: 'poolTilesSeafoam' },
     { label: 'Mint', wall: 'poolTilesMint', floor: 'poolTilesMint', ceiling: 'poolTiles', basin: 'poolTilesBlue' },
+    { label: 'Lilac', wall: 'poolTilesLilac', floor: 'poolTilesLilac', ceiling: 'poolTiles', basin: 'poolTilesBlue' },
+    { label: 'Butter', wall: 'poolTilesButter', floor: 'poolTilesButter', ceiling: 'poolTiles', basin: 'poolTilesSeafoam' },
   ],
   school: [
     { label: 'Green' },
@@ -64,6 +66,10 @@ export const LOOKS = {
     { label: 'Pastel', wall: 'playWallPastel', wall2: 'playStripePastel', floor: 'foamMatPastel', basin: 'ballBed' },
     { label: 'Faded', wall: 'playWallFaded', wall2: 'playStripeFaded', floor: 'foamMatFaded', basin: 'ballBed' },
     { label: 'Neon', wall: 'playWallNeon', wall2: 'playStripeNeon', floor: 'foamMatNeon', basin: 'ballBed' },
+    { label: 'Candy', wall: 'playWallCandy', wall2: 'playStripeCandy', floor: 'foamMatCandy', basin: 'ballBed' },
+    { label: 'Ocean', wall: 'playWallOcean', wall2: 'playStripeOcean', floor: 'foamMatOcean', basin: 'ballBed' },
+    { label: 'Jungle', wall: 'playWallJungle', wall2: 'playStripeJungle', floor: 'foamMatJungle', basin: 'ballBed' },
+    { label: 'Mono', wall: 'playWallMono', wall2: 'playStripeMono', floor: 'foamMatMono', basin: 'ballBed' },
   ],
 };
 

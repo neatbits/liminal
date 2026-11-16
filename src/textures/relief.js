@@ -12,8 +12,11 @@ export const RELIEF = {
   mallFloor: 0.8, mallWall: 0.4, mallStone: 0.7, mallCeiling: 0.9, mallMosaic: 0.8, fountainStone: 0.8, shopCarpet: 0.7,
   schoolFloor: 0.7, blockWall: 1, schoolPaint: 0.3, lockers: 0.6, wardFloor: 0.6, wardMint: 0.3,
   airportCarpet: 0.7, airportWall: 0.3, airportCeiling: 0.9,
-  retailFloor: 0.8, electronicsFloor: 0.7, cafeFloor: 0.8, cafeTiles: 1, arcadeCarpet: 0.6,
+  retailFloor: 0.8, courtFloor: 0.5, electronicsFloor: 0.7, cafeFloor: 0.8, cafeTiles: 1, arcadeCarpet: 0.6,
+  sand: 0.7, // ribbene i dynene
+  asphalt: 0.6, snow: 0.35, atriumStone: 0.6,
   meadowGrass: 0.8, meadowGravel: 1, sidingWhite: 0.7, roofShingles: 0.9, floorboards: 0.5, wallpaperHome: 0.2,
+  liftFloor: 0.9, // heisens gummiknotter; stålet er glatt (børstet, ingen struktur)
 };
 
 const MIN_SPAN = 70; // av 255: lysforskjellen som minst trengs for full høyde

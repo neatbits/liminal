@@ -1,0 +1,980 @@
+{
+  "accessors": [
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        85.93528747558594,
+        85.93528747558594,
+        25.0
+      ],
+      "min": [
+        -85.93528747558594,
+        -85.93528747558594,
+        -25.0
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 13032,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.965925931930542,
+        0.965925931930542,
+        0.9999419450759888
+      ],
+      "min": [
+        -0.965925931930542,
+        -0.965925931930542,
+        -0.9999419450759888
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9999974966049194,
+        0.9999957084655762,
+        0.02863423340022564,
+        1.0
+      ],
+      "min": [
+        -0.9999960064888,
+        -0.9999951720237732,
+        -0.028634216636419296,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9940811395645142,
+        0.466382771730423
+      ],
+      "min": [
+        0.0036584881599992514,
+        0.0062149763107299805
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "componentType": 5125,
+      "count": 4608,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 26064,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        85.93528747558594,
+        85.93528747558594,
+        25.0
+      ],
+      "min": [
+        -85.93528747558594,
+        -85.93528747558594,
+        -25.0
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 39096,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.965925931930542,
+        0.965925931930542,
+        0.9999419450759888
+      ],
+      "min": [
+        -0.965925931930542,
+        -0.965925931930542,
+        -0.9999419450759888
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 17376,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9999974966049194,
+        0.9999956488609314,
+        0.028634214773774147,
+        1.0
+      ],
+      "min": [
+        -0.9999960064888,
+        -0.9999951720237732,
+        -0.028634224086999893,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 8688,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9940811395645142,
+        0.9299834370613098
+      ],
+      "min": [
+        0.0036584881599992514,
+        0.4698156416416168
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 18432,
+      "componentType": 5125,
+      "count": 4608,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 52128,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        85.93528747558594,
+        85.93528747558594,
+        25.0
+      ],
+      "min": [
+        -85.93528747558594,
+        -85.93528747558594,
+        -25.0
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 65160,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.965925931930542,
+        0.965925931930542,
+        0.9999419450759888
+      ],
+      "min": [
+        -0.965925931930542,
+        -0.965925931930542,
+        -0.9999419450759888
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 34752,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9999974966049194,
+        0.9999957084655762,
+        0.02863423340022564,
+        1.0
+      ],
+      "min": [
+        -0.9999960064888,
+        -0.9999951720237732,
+        -0.028634216636419296,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 17376,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9940811395645142,
+        0.466382771730423
+      ],
+      "min": [
+        0.0036584881599992514,
+        0.0062149763107299805
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 36864,
+      "componentType": 5125,
+      "count": 4608,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 78192,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        85.93528747558594,
+        85.93528747558594,
+        25.0
+      ],
+      "min": [
+        -85.93528747558594,
+        -85.93528747558594,
+        -25.0
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 91224,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.965925931930542,
+        0.965925931930542,
+        0.9999419450759888
+      ],
+      "min": [
+        -0.965925931930542,
+        -0.965925931930542,
+        -0.9999419450759888
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 52128,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9999974966049194,
+        0.9999956488609314,
+        0.028634214773774147,
+        1.0
+      ],
+      "min": [
+        -0.9999960064888,
+        -0.9999951720237732,
+        -0.028634224086999893,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 26064,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9940811395645142,
+        0.9299834370613098
+      ],
+      "min": [
+        0.0036584881599992514,
+        0.4698156416416168
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 55296,
+      "componentType": 5125,
+      "count": 4608,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 104256,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        85.93528747558594,
+        85.93528747558594,
+        25.0
+      ],
+      "min": [
+        -85.93528747558594,
+        -85.93528747558594,
+        -25.0
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 117288,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.965925931930542,
+        0.965925931930542,
+        0.9999419450759888
+      ],
+      "min": [
+        -0.965925931930542,
+        -0.965925931930542,
+        -0.9999419450759888
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 69504,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9999974966049194,
+        0.9999957084655762,
+        0.02863423340022564,
+        1.0
+      ],
+      "min": [
+        -0.9999960064888,
+        -0.9999951720237732,
+        -0.028634216636419296,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 34752,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9940811395645142,
+        0.466382771730423
+      ],
+      "min": [
+        0.0036584881599992514,
+        0.0062149763107299805
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 73728,
+      "componentType": 5125,
+      "count": 4608,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 130320,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        85.93528747558594,
+        85.93528747558594,
+        25.0
+      ],
+      "min": [
+        -85.93528747558594,
+        -85.93528747558594,
+        -25.0
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 143352,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.965925931930542,
+        0.965925931930542,
+        0.9999419450759888
+      ],
+      "min": [
+        -0.965925931930542,
+        -0.965925931930542,
+        -0.9999419450759888
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 86880,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9999974966049194,
+        0.9999956488609314,
+        0.028634214773774147,
+        1.0
+      ],
+      "min": [
+        -0.9999960064888,
+        -0.9999951720237732,
+        -0.028634224086999893,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 43440,
+      "componentType": 5126,
+      "count": 1086,
+      "max": [
+        0.9940811395645142,
+        0.9299834370613098
+      ],
+      "min": [
+        0.0036584881599992514,
+        0.4698156416416168
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 92160,
+      "componentType": 5125,
+      "count": 4608,
+      "type": "SCALAR"
+    }
+  ],
+  "asset": {
+    "extras": {
+      "author": "Saritasa (https://sketchfab.com/Saritasa)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/game-ready-free-inflatable-rings-9633089fbcf5436db6ec4442a71f02c0",
+      "title": "Game Ready | Free Inflatable Rings"
+    },
+    "generator": "Sketchfab-16.17.0",
+    "version": "2.0"
+  },
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 110592,
+      "name": "floatBufferViews",
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 52128,
+      "byteOffset": 110592,
+      "byteStride": 8,
+      "name": "floatBufferViews",
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 156384,
+      "byteOffset": 162720,
+      "byteStride": 12,
+      "name": "floatBufferViews",
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 104256,
+      "byteOffset": 319104,
+      "byteStride": 16,
+      "name": "floatBufferViews",
+      "target": 34962
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 423360,
+      "uri": "scene.bin"
+    }
+  ],
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ],
+  "images": [
+    {
+      "uri": "textures/Inflatable_Rings_Simple_baseColor.png"
+    },
+    {
+      "uri": "textures/Inflatable_Rings_Simple_metallicRoughness.png"
+    },
+    {
+      "uri": "textures/Inflatable_Rings_Simple_normal.png"
+    },
+    {
+      "uri": "textures/Inflatable_Rings_Donuts_baseColor.png"
+    },
+    {
+      "uri": "textures/Inflatable_Rings_Donuts_metallicRoughness.png"
+    },
+    {
+      "uri": "textures/Inflatable_Rings_Fruits_baseColor.png"
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularColorFactor": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "specularFactor": 0.2
+        }
+      },
+      "name": "Inflatable_Rings_Simple",
+      "normalTexture": {
+        "index": 2
+      },
+      "occlusionTexture": {
+        "index": 1
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0.0,
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      }
+    },
+    {
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularColorFactor": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "specularFactor": 0.2
+        }
+      },
+      "name": "Inflatable_Rings_Donuts",
+      "normalTexture": {
+        "index": 2
+      },
+      "occlusionTexture": {
+        "index": 4
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 3
+        },
+        "metallicFactor": 0.0,
+        "metallicRoughnessTexture": {
+          "index": 4
+        }
+      }
+    },
+    {
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularColorFactor": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "specularFactor": 0.2
+        }
+      },
+      "name": "Inflatable_Rings_Fruits",
+      "normalTexture": {
+        "index": 2
+      },
+      "occlusionTexture": {
+        "index": 4
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 5
+        },
+        "metallicFactor": 0.0,
+        "metallicRoughnessTexture": {
+          "index": 4
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Inflatable_Ring_01_Inflatable_Rings_Simple_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 1,
+            "POSITION": 0,
+            "TANGENT": 2,
+            "TEXCOORD_0": 3
+          },
+          "indices": 4,
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "Inflatable_Ring_02_Inflatable_Rings_Simple_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 6,
+            "POSITION": 5,
+            "TANGENT": 7,
+            "TEXCOORD_0": 8
+          },
+          "indices": 9,
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "Inflatable_Ring_05_Inflatable_Rings_Donuts_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 11,
+            "POSITION": 10,
+            "TANGENT": 12,
+            "TEXCOORD_0": 13
+          },
+          "indices": 14,
+          "material": 1,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "Inflatable_Ring_04_Inflatable_Rings_Fruits_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 16,
+            "POSITION": 15,
+            "TANGENT": 17,
+            "TEXCOORD_0": 18
+          },
+          "indices": 19,
+          "material": 2,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "Inflatable_Ring_03_Inflatable_Rings_Fruits_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 21,
+            "POSITION": 20,
+            "TANGENT": 22,
+            "TEXCOORD_0": 23
+          },
+          "indices": 24,
+          "material": 2,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "Inflatable_Ring_06_Inflatable_Rings_Donuts_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 26,
+            "POSITION": 25,
+            "TANGENT": 27,
+            "TEXCOORD_0": 28
+          },
+          "indices": 29,
+          "material": 1,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "children": [
+        1
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name": "Sketchfab_model"
+    },
+    {
+      "children": [
+        2
+      ],
+      "matrix": [
+        0.009999999776482582,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.009999999776482582,
+        0.0,
+        0.0,
+        -0.009999999776482582,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name": "Inflatable_Rings.fbx"
+    },
+    {
+      "children": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13
+      ],
+      "name": "RootNode"
+    },
+    {
+      "children": [
+        4
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        -200.0,
+        3.742311839648009e-14,
+        0.0,
+        1.0
+      ],
+      "name": "Inflatable_Ring_01"
+    },
+    {
+      "mesh": 0,
+      "name": "Inflatable_Ring_01_Inflatable_Rings_Simple_0"
+    },
+    {
+      "children": [
+        6
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        -100.0,
+        3.999976890510515e-14,
+        -175.0,
+        1.0
+      ],
+      "name": "Inflatable_Ring_02"
+    },
+    {
+      "mesh": 1,
+      "name": "Inflatable_Ring_02_Inflatable_Rings_Simple_0"
+    },
+    {
+      "children": [
+        8
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        100.0,
+        7.742289068971703e-14,
+        175.0,
+        1.0
+      ],
+      "name": "Inflatable_Ring_05"
+    },
+    {
+      "mesh": 2,
+      "name": "Inflatable_Ring_05_Inflatable_Rings_Donuts_0"
+    },
+    {
+      "children": [
+        10
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        200.0,
+        7.876845334840732e-14,
+        0.0,
+        1.0
+      ],
+      "name": "Inflatable_Ring_04"
+    },
+    {
+      "mesh": 3,
+      "name": "Inflatable_Ring_04_Inflatable_Rings_Fruits_0"
+    },
+    {
+      "children": [
+        12
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        100.0,
+        1.161915751330192e-13,
+        -175.0,
+        1.0
+      ],
+      "name": "Inflatable_Ring_03"
+    },
+    {
+      "mesh": 4,
+      "name": "Inflatable_Ring_03_Inflatable_Rings_Fruits_0"
+    },
+    {
+      "children": [
+        14
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        -100.0,
+        0.0,
+        175.0,
+        1.0
+      ],
+      "name": "Inflatable_Ring_06"
+    },
+    {
+      "mesh": 5,
+      "name": "Inflatable_Ring_06_Inflatable_Rings_Donuts_0"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Sketchfab_Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "sampler": 0,
+      "source": 5
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // boder, fyrrom, sovesaler og tørkerom. Ren logikk.
 import { getTile, TILE } from '../core/level.js';
 import { TIP } from '../core/object-tip.js';
-import { put, tryPlace } from './furnish-sets.js';
+import { put, tryPlace, cafeSet } from './furnish-sets.js';
 import { edges, alongWalls, shuffled } from './room-tools.js';
 
 const MAX_TABLES = 30; // i matsalen
@@ -18,17 +18,21 @@ function foodcourt(level, rand, r) {
   for (let z = r.z0 + 2; z <= r.z1 - 2 && left > 0; z += 3) {
     for (let x = r.x0 + 2; x <= r.x1 - 2 && left > 0; x += 3) {
       if (inPool(r, x, z) || r.fronts.has(z * level.w + x) || rand() < 0.12) continue;
-      if (put(level, rand() < 0.7 ? 'dinerset' : 'cafe', x, z, rand() < 0.5 ? 0 : 1)) left--;
+      if (rand() < 0.7 ? put(level, 'dinerset', x, z, rand() < 0.5 ? 0 : 1) : cafeSet(level, rand, x, z)) left--;
     }
   }
   for (const [x, z] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1]]) put(level, 'pottedpalm', x, z, 0);
   alongWalls(level, rand, edges(level, r, r.fronts), ['soda', 'soda', 'clock']);
 }
 
-/** Midt i gaten: benker og trær etter hverandre (kiosker står bare mot en hel vegg, core/objects.js backWall). */
+/** Midt i gaten: benker og trær etter hverandre, og av og til en iskiosk (kiosker står bare mot en hel vegg, core/objects.js backWall). */
 function promenade(level, rand, r) {
   const z = Math.floor((r.z0 + r.z1) / 2);
-  for (let x = r.x0 + 4, k = 0; x <= r.x1 - 4; x += 5, k++) put(level, k % 2 ? 'mallbench' : 'pottedtree', x, z, k % 4 === 1 ? 0 : 2);
+  const ice = rand() < 0.35 ? 2 + Math.floor(rand() * 3) : -1; // den k-te plassen får iskiosken
+  for (let x = r.x0 + 4, k = 0; x <= r.x1 - 4; x += 5, k++) {
+    if (k === ice && put(level, 'icecream', x, z, rand() < 0.5 ? 0 : 2)) continue;
+    put(level, k % 2 ? 'mallbench' : 'pottedtree', x, z, k % 4 === 1 ? 0 : 2);
+  }
 }
 
 /** Lager: rader med hyller på langs, med gang imellom. */
@@ -39,7 +43,7 @@ function stockroom(level, rand, r) {
   for (let b = b0 + 1; b <= b1 - 1 && left > 0; b += 2) {
     for (let a = a0 + 1; a <= a1 - 2 && left > 0; a += 3) {
       const [x, z] = wide ? [a + 1, b] : [b, a + 1];
-      if (!r.fronts.has(z * level.w + x) && put(level, 'shelf', x, z, wide ? 0 : 1)) left--;
+      if (!r.fronts.has(z * level.w + x) && put(level, rand() < 0.5 ? 'wallshelf' : 'metalshelf', x, z, wide ? 0 : 1)) left--;
     }
   }
 }
@@ -48,7 +52,7 @@ function stockroom(level, rand, r) {
 function cage(level, rand, r) {
   const spots = shuffled(rand, edges(level, r, r.fronts));
   const roll = rand();
-  const items = roll < 0.35 ? ['wallshelf'] : roll < 0.55 ? ['tv', 'boombox'] : roll < 0.7 ? ['woodenchair'] : roll < 0.8 ? ['armchair'] : [];
+  const items = roll < 0.25 ? ['wallshelf'] : roll < 0.35 ? ['metalshelf', 'cardbox'] : roll < 0.5 ? ['tv', 'boombox'] : roll < 0.62 ? ['woodenchair'] : roll < 0.7 ? ['plaidarmchair'] : roll < 0.78 ? ['armchair'] : roll < 0.84 ? ['garbagebag'] : [];
   for (const id of items) {
     for (const [x, z] of spots.splice(0, 4)) {
       const o = tryPlace(level, x, z, id, 1);
@@ -61,7 +65,7 @@ function cage(level, rand, r) {
 
 /** Fyrrommet: kjeler langs veggene og en hylle med reservedeler. */
 function boiler(level, rand, r) {
-  alongWalls(level, rand, edges(level, r, r.fronts), ['boiler', 'boiler', 'boiler', 'boiler', 'boiler', 'boiler', 'wallshelf', 'clock']);
+  alongWalls(level, rand, edges(level, r, r.fronts), ['boiler', 'boiler', 'boiler', 'boiler', 'boiler', 'boiler', 'wallshelf', 'fusebox', 'clock', 'mopbucket']);
 }
 
 /** Sovesal: køyesenger langs veggene, et bord med stoler midt i rommet. */
@@ -76,7 +80,7 @@ function bunks(level, rand, r) {
 
 /** Tørkerom: tomt, bare en vaskemaskin som er satt til side og en stol. */
 function drying(level, rand, r) {
-  alongWalls(level, rand, edges(level, r, r.fronts), rand() < 0.5 ? ['washer', 'woodenchair'] : ['plasticchair']);
+  alongWalls(level, rand, edges(level, r, r.fronts), rand() < 0.5 ? ['washer', 'woodenchair', 'clothesline'] : ['clothesline', 'plasticchair']);
 }
 
 export const CELLAR_ROOMS = { foodcourt, promenade, stockroom, cage, boiler, bunks, drying };

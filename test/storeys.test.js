@@ -89,6 +89,30 @@ describe('etasjer', () => {
     expect(r.ceilings[at(r, 3, 3)]).toBe(0); // rommet selv er urørt
   });
 
+  it('en søyle under et basseng går ikke opp i bassenget over (z-fighting mot søylen i vannet, eller en stump i bunnen)', () => {
+    const pools = () => {
+      const r = createLevel({ theme: 'pool', w: 12, h: 10, height: 4 });
+      fillRect(r, 1, 1, 10, 8, TILE.FLOOR);
+      for (const [x, z] of [[4, 4], [7, 4]]) r.tiles[at(r, x, z)] = TILE.PILLAR; // søyler i etasjen under
+      const up = emptyStorey(r);
+      fillRect(up, 1, 1, 10, 8, TILE.FLOOR);
+      fillRect(up, 3, 3, 8, 6, TILE.WATER);
+      up.tiles[at(up, 4, 4)] = TILE.PILLAR; // søyle i vannet rett over den ene; over den andre bare vann
+      up.meta[at(up, 4, 4)] = 4; // PILLAR_WATER (core/pillar-water.js)
+      insertStorey(r, 1, up);
+      return r;
+    };
+    const r = pools();
+    const [lower, upper] = walkLevels(r).levels;
+    const gap = storeyElevations(r)[1];
+    expect(gap).toBeCloseTo(4 + SLAB); // søylene trenger ikke takhøyde: etasjen løftes ikke for dem
+    for (const [x, z] of [[4, 4], [7, 4]]) {
+      const bottom = gap - poolsOver(lower, upper, { pillars: true }).find((p) => p.x === x && p.z === z).depth;
+      expect(ceilingAt(lower, x, z), `${x},${z}`).toBeCloseTo(bottom - SLAB); // søylen slutter under bassengbunnen
+    }
+    expect(poolsOver(lower, upper).some((p) => p.x === 4 && p.z === 4)).toBe(false); // høyden regnes som før
+  });
+
   it('kopierer og endrer størrelse på alle etasjene', () => {
     const r = room();
     insertStorey(r, 1, copyStorey(r, 0));

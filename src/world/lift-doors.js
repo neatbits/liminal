@@ -1,10 +1,10 @@
 // Det som beveger seg og lyser i heisene (world/lifts.js): dørbladene, som skyves til hver sin side inn i veggen, og
 // lampene – knappen ute, etasjelampene over døren og knappene inne. Dørbladene har bakt lys som resten av verdenen
-// (rekkverkets materiale); lampene lyser av seg selv og slukner med strømmen.
+// (det børstede stålet, som speiler taklyset: world/metal.js); lampene lyser av seg selv og slukner med strømmen.
 import * as THREE from 'three';
 import { MeshData } from './mesher.js';
 import { toGeometry } from './materials.js';
-import { liftLeaves, liftLamps, liftFrame, neutralField } from './lifts.js';
+import { liftLeaves, liftLamps, liftFrame, neutralField, LAMP_PANEL } from './lifts.js';
 import { flickerGroup } from './lighting.js';
 
 const LIT = new THREE.Color('#ffb347');
@@ -35,7 +35,7 @@ export function createLiftDoors(lifts, field, material) {
     return m;
   };
   // Taklyset i vognen: et lyspanel midt i taket som blafrer med lysets blinkegruppe (temaets armatur brukes ikke).
-  const panelGeometry = new THREE.PlaneGeometry(0.9, 0.5).rotateX(Math.PI / 2);
+  const panelGeometry = new THREE.PlaneGeometry(...LAMP_PANEL).rotateX(Math.PI / 2);
   const panels = lifts.map((lift) => {
     const m = new THREE.MeshBasicMaterial({ color: GLOW.clone(), side: THREE.DoubleSide });
     materials.push(m);
@@ -81,7 +81,12 @@ export function createLiftDoors(lifts, field, material) {
     },
     /** Hver ramme: taklyset følger blinkeverdiene (som armaturene, world/fixtures.js), strømmen og lysfargen. */
     update(flicker, tint = [1, 1, 1]) {
-      for (const p of panels) p.m.color.copy(GLOW).multiply(tintColor.setRGB(...tint)).multiplyScalar((0.04 + 0.96 * flicker[p.group]) * power);
+      const glints = material?.uniforms?.uMetalLamps?.value; // speilbildet i stålet og messingen (world/metal.js), samme rekkefølge
+      panels.forEach((p, i) => {
+        const on = (0.04 + 0.96 * flicker[p.group]) * power;
+        p.m.color.copy(GLOW).multiply(tintColor.setRGB(...tint)).multiplyScalar(on);
+        if (glints?.[i]) glints[i].w = on;
+      });
     },
     dispose() {
       for (const g of geometries) g.dispose();

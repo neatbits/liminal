@@ -19,12 +19,16 @@ classic er atriet med gallerier, med sine egne varianter (`gallery`, `cross-cour
 | pool | `lagoon` | Stor lagune med sklier fra plattformer på 3,6–6 m |
 | pool | `abyss` | Smale gangbroer over 3 m dypt vann, alltid svarte fliser, dempet lys og ingen badeting |
 | pool | `canals` | Lave ganger under vann (0,5 m), tørre rom og dype sjakter |
+| pool | `competition` | Konkurransehall: langt basseng (25–50 m) med 4–8 baner, banetau (`lanerope`, `inWater`), startpaller, stupegrop på 3 m og tribune; ingen søyler eller lavt tak (`noMotifs`) |
+| pool | `bathhouse` | Badehus: garderober, dusjrom (`shower`, `gen/furnish-baths.js`), boblebad (1,1 m) og badstuer med trinn langs ganger, fotbad (0,3 m) på tvers av gangene |
+| pool | `beach` | Strandbasseng: én hall der dybden øker i trinn på 0,3 m fra 0,3 til 3 m, små øyer og bølgesklien fra en plattform på stranden |
 | playroom | `ballsea` | Hele gulvet er ballbinge, med øyer |
 | playroom | `softmaze` | Lav labyrint med små binger og krypehull gjennom veggene |
 | playroom | `tower` | Høy hall med stor binge og sklier fra høye plattformer |
 | playroom | `blacklight` | Saler uten taklys, bare LED-striper |
+| playroom | `trampolines` | Trampolinepark: høy hall med et felt av trampoliner, lange baner inn mot en binge, store og små (`gen/trampolines.js`) |
 | school | `classrooms` | Brede ganger med skap, klasserom med pultrader mot tavlen |
-| school | `gym` | Høy sal med tribune, basketkurver og garderober med skap |
+| school | `gym` | Høy sal med tribune, basketkurver, idrettsgulv (`FINISH.COURT`) med baneoppmerking (`courtlines`, `core/court.js`) og garderober med skap |
 | school | `auditorium` | Scene, og en sal der gulvet stiger bakover i rader på 0,3 m |
 | school | `library` | Høy sal med rader av bokhyller og lesebord |
 | school | `cafeteria` | Lange bord, disk og kjøkken |
@@ -40,7 +44,7 @@ classic er atriet med gallerier, med sine egne varianter (`gallery`, `cross-cour
 | backrooms | `canyon` | Smale ganger med høyt tak og vegger på én rute imellom |
 | backrooms | `lowrooms` | Bred, lav flate med krypehull |
 | backrooms | `halls` | Lange, tomme haller (6–9 m brede) etter hverandre: én rad lysrør langs midten, mørke vinduer inn til nabohallen, ventiler i gulvet og en klynge trestoler innerst; blekt tapet, sterkere lys og mindre dis (`weight` 2) |
-| backrooms | `slope` | Labyrint oppe, en stor sal (12–18 m bred) der gulvet skråner jevnt ned 2–3,5 m i hele bredden (rampe, `core/ramps.js`), av og til rader av stoler nede vendt mot veggen, og en dør i bunnen til labyrinten nede. Gulvet kan ikke ligge under 0, så alt oppe heves etter `joinRegions` (`ctx.after`); står derfor alltid alene (`pairs: []`). Start oppe med åpningen rett foran (`level.start` → `autoSpawn`). Halvvegger settes ikke mot hevet gulv eller ulik takhøyde. Ikke i Noclip (`zoneLevel` trekker på nytt): gangene der går på gulvhøyde 0 og måtte gravd seg gjennom reposet |
+| backrooms | `slope` | Labyrint oppe, en stor sal (12–18 m bred) der gulvet skråner jevnt ned 2–3,5 m i hele bredden (rampe, `core/ramps.js`), av og til rader av stoler nede vendt mot veggen, og en dør i bunnen til labyrinten nede. Gulvet kan ikke ligge under 0, så alt oppe heves etter `joinRegions` (`ctx.after`); står derfor alltid alene (`pairs: []`). Start oppe med åpningen rett foran (`level.start` → `autoSpawn`). Halvvegger settes ikke mot hevet gulv eller ulik takhøyde. I Noclip bare på nivå 1 (`FIXED_LAYOUTS` i `gen/noclip-levels.js`; ellers trekker `zoneLevel` på nytt, siden gangene går på gulvhøyde 0): `traits.slope` legger den høye enden i vest (nivå 1 har ingen gang inn) og setter av `east` ruter i østenden til gangen ut, så den ligger på gulvet nede og labyrinten nede står igjen; nivået gjøres bredt (`SLOPE` i `gen/zones.js`) |
 | mall | `foodcourt` | Kafeer langs veggen (begge når det er plass), høy hall med bord og fontene under glasstak (7 m) |
 | mall | `promenade` | Handlegater på 4,6 m med butikker på begge sider, de fleste stengt, benker og trær i midten, ganger i endene |
 | mall | `service` | Bakganger på 2,8 m med lager (hyllerader), boder, personalrom og toaletter |
@@ -100,6 +104,24 @@ under genereringen (planløsningene leser den i `buildLayout`) og fjernes til sl
 - Level 0 er alltid gul: bare de gule tapetene (`test/variants.test.js` sjekker det). Varianter: classic, damp (lavt og fuktig), vast
   (saler på 4,5–7 m), maze, dim og harsh. Poolrooms kan drive langt: classic, pastel, night, grotto (lav, terrakotta), cathedral (6–9 m)
   og deep. Kontoret: classic, daylight, cubicles, retro, night og gutted (bare betong).
+- Lekerommet har fjorten: classic, nursery, closed, neon, giant, tunnels, trampolineparkene bounce og glowpark (planløsningen
+  `trampolines`; i neonrommet lyser dukene selv), og de seks nyere candy, ocean, jungle, blank, party og pickup
+  (med utseendene Candy, Ocean, Jungle og Mono; palettene i `textures/looks.js`). I Noclip har hvert lekeromsnivå sin egen variant
+  (nivå 20, 38, 55, 84 og 94 er de nye, og 46 og 77 trampolineparkene – lagt inn for hånd i `gen/noclip-plan.js`; closed og party er
+  ikke i Noclip, `noclip: false`).
+- Kjøpesenteret: classic, golden, afterhours, dead, neon og opening – med `closed` (andelen stengte butikker), `neon` (lysstriper
+  langs veggene) og himmelen i kuppelen. Skolen: classic, night, summer, exam (`exam`: pultrader i gymsalen, `hang` 3,5 m), old og
+  grey (`sky: 'overcast'`). I Noclip har hvert nivå sin egen (`gen/noclip-plan.js`, lagt inn for hånd).
+
+### Trampoliner
+
+Fire gjenstander (`trampoline` 2 × 2 m, `trampolinesmall` 1 × 1, `trampolinelong` 2 × 4, `trampolinebig` 3 × 3; `world/props-play.js`)
+med `walk: { bounce: true }` (`core/object-walk.js`): de er gangflater, ikke hindringer. I gåmodus (`view3d/walker.js`, `TRAMPOLINE`)
+gir duken etter når man står på den (`SAG`), et hopp går ca. 2 m, man spretter videre av seg selv til det dør ut (`KEEP`), og med hopp
+holdt inne blir hvert sprett høyere opp til ca. 3,6 m (`GAIN`, `MAX`) – parken har derfor 6–7,5 m under taket. Planløsningen legger
+trampolinene i `level.plan` (`items`), og `PLAY_ROOMS.trampolines` setter inn dem som fortsatt står på gulv. I Noclip kommer parken
+bare med variantene som er bygget for den (`OWN_ONLY` i `gen/noclip-levels.js`). Små trampoliner står også spredt i vanlige lekerom
+(`PLANS`). Test: `trampolines.test.js`.
 - Temaer uten varianter får bare personligheten. Størrelsen (`scale`) brukes bare i de uendelige nivåene (`gen/endless.js`), der
   egenskapene bestemmes før målene; et rom man lager i editoren beholder størrelsen man valgte.
 - En planløsning med eget utseende (avgrunnen, hallene i Level 0) beholder det.
@@ -128,3 +150,12 @@ Egne former: bokhylle, basketkurv, operasjonsbord og -lampe, likskuffer, båre o
 `book_shelf` i `3dmodels/` er Sketchfab Standard og skal ikke brukes.
 
 Tester: `layouts.test.js`, `extreme-layouts.test.js`, `institution-layouts.test.js`, `cellar-layouts.test.js` og nettlesersjekken `check-layouts.mjs` (bilder i `node_modules/.cache/layout-*.jpg`).
+
+## Poolrooms i Noclip
+
+Konkurransehallen, badehuset og strandbassenget (`gen/pool-halls.js`) og variantene lido og steam kom etter at de hundre
+Noclip-nivåene ble lagt, og er satt inn uten å flytte resten: The Lido på nivå 18 og The Steam Baths på 74 (`REPLACE` i
+`scripts/plan-noclip-levels.mjs`), og `LAYOUT_ORDER.pool` i `gen/noclip-levels.js` har alle åtte, i en rekkefølge der hvert av de ni
+bassengnivåene får en som passer (konkurransehallen til The Lido, strandbassenget til det grunne bassenget på 86).
+`noclip-variety.test.js` og `pool-halls.test.js` sjekker det. En planløsning kan si fra
+om motiver som ikke passer (`noMotifs` i `LAYOUTS`, lest av `gen/motif-pools.js`); bare de nye bruker det, så de gamle er som før.

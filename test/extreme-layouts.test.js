@@ -32,7 +32,7 @@ describe('extreme pools and playrooms', () => {
   it('new levels vary, and the old plan is still among them', () => {
     for (const theme of ['pool', 'playroom']) {
       const seen = new Set();
-      for (let seed = 1; seed <= 60; seed++) seen.add(generateLevel({ theme, w: 48, h: 40, seed }).layout ?? 'classic');
+      for (let seed = 1; seed <= 120; seed++) seen.add(...(generateLevel({ theme, w: 48, h: 40, seed }).layout ?? 'classic').split('+'));
       for (const id of Object.keys(LAYOUTS[theme])) expect(seen.has(id), `${theme}: ${id}`).toBe(true);
     }
   }, 60000);

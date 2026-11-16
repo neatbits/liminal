@@ -1,0 +1,115 @@
+/* Opplæringen i editoren (ui/tutorial.js): kortet nede til høyre (over 3D-visningen, så planen man tegner i er fri), og markeringen av knappen eller stedet
+   steget gjelder. Under dialogene (overlays.css: 100), over panelene og menyene. */
+.tutorial {
+  position: fixed;
+  right: 14px;
+  bottom: 40px;
+  z-index: 90;
+  width: min(340px, calc(100vw - 28px));
+  padding: 14px 16px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: tutorial-in 0.2s ease-out;
+}
+
+.tutorial[hidden] {
+  display: none;
+}
+
+.tutorial h2 {
+  margin: 2px 0 6px;
+  font-size: 15px;
+}
+
+.tutorial p {
+  margin: 0 0 8px;
+}
+
+.tutorial-kicker {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Steget er gjort: en hake i overskriften en liten stund. */
+.tutorial.tutorial-done h2::after {
+  content: ' ✓';
+  color: var(--accent);
+}
+
+.tutorial.tutorial-done {
+  border-top-color: var(--yellow);
+}
+
+.tutorial-dots {
+  display: flex;
+  gap: 5px;
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial-dots li {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.tutorial-dots li.done {
+  background: var(--accent);
+}
+
+.tutorial-dots li.now {
+  background: var(--yellow);
+}
+
+.tutorial-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tutorial-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tutorial-small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Det steget gjelder: en pulserende ring (innenfor kanten, så den ikke klippes av panelene). */
+.tutorial-target {
+  outline: 2px solid var(--yellow);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 4px rgba(232, 199, 90, 0.35);
+  animation: tutorial-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tutorial-pulse {
+  50% {
+    outline-color: var(--accent);
+  }
+}
+
+@keyframes tutorial-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial,
+  .tutorial-target {
+    animation: none;
+  }
+}

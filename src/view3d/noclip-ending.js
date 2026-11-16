@@ -1,8 +1,9 @@
-// Slutten på Noclip i gåmodus (gen/noclip-ending.js): døren på nivå 100 fører tilbake til butikken, som har forandret seg
-// (lørdag ettermiddag), og E ved ekspeditøren («tell him Ellis says hello») avslutter turen. Det lagres som fullført, og appen
-// viser sluttsiden (viewer.options.onEnding, ui/run-dialogs.js noclipEndingDialog).
+// Slutten på Noclip i gåmodus (gen/noclip-ending.js): døren på nivå 100 fører rett inn i butikken (gen/end-store.js), som har
+// forandret seg – lørdag ettermiddag, men tom. Brev 99: «If the store is empty, wait by the lamps.» Står man stille ved lampen på
+// disken en stund, er turen slutt. Det lagres som fullført, og appen viser sluttsiden (viewer.options.onEnding, ui/run-dialogs.js
+// noclipEndingDialog).
 import { ENDING, endingState, saturdayStore, withEnding } from '../gen/noclip-ending.js';
-import { objectPose } from '../core/objects.js';
+import { endLamp } from '../gen/end-store.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { noteAchievements } from './achievements.js';
 
@@ -18,8 +19,15 @@ export class NoclipEnding {
   /** Ny tur. */
   reset() {
     this.arrived = false; // kom gjennom døren på nivå 100 på denne turen
-    this.active = false; // ekspeditøren venter
+    this.active = false; // man er i den tomme butikken, og slutten venter
     this.done = false;
+    this.waited = 0; // s man har stått stille ved lampen
+  }
+
+  /** Gjennom døren på nivå 100 og inn i butikken (view3d/noclip.js). */
+  arrive() {
+    this.arrived = this.active = true;
+    this.waited = 0;
   }
 
   /** Før man kommer inn i butikken: blir den lørdag, og venter ekspeditøren? Endrer butikken etter det. */
@@ -32,21 +40,33 @@ export class NoclipEnding {
   }
 
   _near() {
-    const walk = this.noclip.ex.v.walk;
-    const cashier = walk.level?.objects?.find((o) => o.id === 'cashier');
-    if (!cashier) return false;
-    const p = objectPose(walk.level, cashier);
-    return Math.hypot(p.x - walk.walker.x, p.z - walk.walker.z) < ENDING.REACH;
+    const { walker } = this.noclip.ex.v.walk;
+    const lamp = endLamp();
+    return !!this.noclip.zones.zone?.store && Math.hypot(lamp.x - walker.x, lamp.z - walker.z) < ENDING.REACH;
   }
 
   prompt() {
-    if (!this.active || this.done || this.noclip.zones.active || !this._near()) return null;
-    return `${this.noclip.ex.v.walk.session.touch ? 'Tap Use to' : 'E –'} tell him Ellis says hello`;
+    if (!this.active || this.done || !this._near()) return null;
+    return this.waited > ENDING.WAIT / 2 ? 'Ellis says hello.' : 'Wait by the lamp…';
   }
 
-  /** E: sier det til ekspeditøren. Returnerer true når det ble brukt. */
+  /** Ingenting å trykke på: man venter (update). */
   use() {
-    if (!this.prompt()) return false;
+    return false;
+  }
+
+  /** Hver ramme: står man stille ved lampen i ENDING.WAIT sekunder, er det slutt. */
+  update(dt) {
+    if (!this.active || this.done) return;
+    const { walker } = this.noclip.ex.v.walk;
+    const still = this._near() && Math.hypot(walker.vx ?? 0, walker.vz ?? 0) < ENDING.STILL;
+    this.waited = still ? this.waited + dt : Math.max(0, this.waited - dt * 2);
+    if (this.waited >= ENDING.WAIT) this.finish();
+  }
+
+  /** Slutten: svart skjerm, lagret som fullført, og sluttsiden. */
+  finish() {
+    if (this.done) return;
     this.done = true;
     const ex = this.noclip.ex;
     const v = ex.v;

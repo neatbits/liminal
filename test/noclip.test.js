@@ -7,7 +7,7 @@ import { reachableCells } from '../src/gen/tapes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { nextLevel } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
-import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipLights, noclipBlackouts, NOCLIP_DARK } from '../src/gen/noclip.js';
+import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK } from '../src/gen/noclip.js';
 import { MOODS, moodLevel } from '../src/gen/moods.js';
 import { makeZone } from '../src/gen/zones.js';
 
@@ -105,17 +105,28 @@ describe('innover', () => {
   });
 
   it('mørket kommer gradvis: ingen strømbrudd før brev 21, ingen mørke deler de første nivåene, færre døde lys først', () => {
-    expect(noclipBlackouts(NOCLIP_DARK.BLACKOUTS - 1)).toBe(false);
-    expect(noclipBlackouts(NOCLIP_DARK.BLACKOUTS)).toBe(true);
-    expect(noclipLights(NOCLIP_DARK.ZONES - 1).dark).toBe(false);
-    expect(noclipLights(NOCLIP_DARK.ZONES).dark).toBe(true);
-    expect(noclipLights(NOCLIP_DARK.BROKEN[0]).broken).toBe(0.5);
-    expect(noclipLights(NOCLIP_DARK.BROKEN[1]).broken).toBe(1);
+    expect(noclipBlackouts(NOCLIP_DARK.BLACKOUTS - 1, 'uncanny')).toBe(false);
+    expect(noclipBlackouts(NOCLIP_DARK.BLACKOUTS, 'uncanny')).toBe(true);
+    expect(noclipChanges(NOCLIP_DARK.ZONES - 1).dark).toBe(false);
+    expect(noclipChanges(NOCLIP_DARK.ZONES).dark).toBe(true);
+    expect(noclipChanges(NOCLIP_DARK.BROKEN[0]).broken).toBe(0.5);
+    expect(noclipChanges(NOCLIP_DARK.BROKEN[1]).broken).toBe(1);
     // Level 0 i Liminal (nivå 8) fikk før en fjerdedel av gulvet helt mørkt (temaets mørke deler).
     const { level } = makeZone({ index: 7 });
     const lamps = [...level.lights].filter((v) => v !== LIGHT.NONE);
     expect(lamps.filter((v) => v === LIGHT.BROKEN).length / lamps.length).toBeLessThan(0.1);
   }, 30000);
+
+  it('stemningen man velger, gjør det tekstene på Noclip-siden sier: hvert trinn legger noe til', () => {
+    // Strømbrudd langt inne: ikke i Normal (har ingen) eller Liminal (lyset står på), men i Abandoned og Uncanny.
+    const cuts = (cap) => { const m = noclipMood(40, cap); return noclipBlackouts(40, m) && !!MOODS[m].blackout; };
+    expect(['normal', 'liminal', 'abandoned', 'uncanny'].map(cuts)).toEqual([false, false, true, true]);
+    // Abandoned beholder rommene som ikke stemmer fra Liminal (MOODS.abandoned har ingen «Make it wrong» alene).
+    expect(noclipChanges(15, 'abandoned').wrong).toBe('subtle');
+    expect(noclipChanges(15, 'liminal').wrong).toBeUndefined();
+    expect(moodLevel(storeLevel(), 'normal', mulberry32(1))).toBeNull();
+    expect(moodLevel(storeLevel(), 'normal', mulberry32(1), { wrong: 'subtle' })).not.toBeNull();
+  });
 
   it('moodLevel: uten mørke deler, og med færre døde lys', () => {
     const base = generateLevel({ theme: 'backrooms', w: 40, h: 30, seed: 7 });

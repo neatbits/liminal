@@ -9,6 +9,9 @@ import { CHAIR_OBJECTS } from './object-catalog-chairs.js';
 import { ROOM_OBJECTS } from './object-catalog-rooms.js';
 import { STORE_OBJECTS } from './object-catalog-store.js';
 import { STORY_OBJECTS } from './object-catalog-story.js';
+import { PROP_OBJECTS } from './object-catalog-props.js';
+import { PACK_OBJECTS } from './object-catalog-packs.js';
+import { HOME_OBJECTS } from './object-catalog-home.js';
 
 /**
  * Katalogen. size = [bredde, høyde, dybde] i meter slik gjenstanden står i rommet (selve filen
@@ -23,7 +26,7 @@ import { STORY_OBJECTS } from './object-catalog-story.js';
  * dyttes, velter og faller ned) i stedet for å stå fast (world/softphysics.js). loose = lette
  * gjenstander som også har fysikk i gåmodus (men ikke stables): { mass (kg), com (tyngdepunktets
  * høyde, m), parts: [[x, y, z, hx, hy, hz], …] } – bokser målt fra bunnen; `radius` velger kule.
- * `pit` tillater gjenstanden på ballbingens topplag. mount = 'ceiling'
+ * `pit` tillater gjenstanden på ballbingens topplag. `inWater`: står fast i en vannrute (banetauet), uten å flyte. mount = 'ceiling'
  * (henger under taket) eller 'wall' (henger på veggen bak seg, `lift` m over gulvet; uten mount
  * flytter lift gjenstanden opp, eller ned i gulvet med negativ verdi). gap = avstand fra veggen bak (m). spin = rad/s
  * (snurrer, f.eks. en takvifte). turn = dreining av modellfilen (radianer) så forsiden vender mot
@@ -208,6 +211,9 @@ export const OBJECTS = {
   ...AIRPORT_OBJECTS, // flyplassterminalen (object-catalog-airport.js)
   ...STORE_OBJECTS, // bilene og det klassiske møbelsettet (object-catalog-store.js)
   ...STORY_OBJECTS, // tingene brevene i Noclip snakker om (object-catalog-story.js)
+  ...PROP_OBJECTS, // flipperspill, kofferter, kasser, rullestol, kantinebord, tavle og kontorting (object-catalog-props.js)
+  ...PACK_OBJECTS, // sykehus-, hotell-, kontor-, butikk- og bassengting fra modellpakkene (object-catalog-packs.js)
+  ...HOME_OBJECTS, // kjøkken, stue og bakgård (object-catalog-home.js)
 };
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

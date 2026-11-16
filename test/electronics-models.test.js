@@ -66,7 +66,7 @@ describe('retro electronics models', () => {
     expect([...computers].sort()).toEqual([...RETRO_PC_IDS].sort());
     expect(portable.has('office') || portable.has('school')).toBe(true);
     expect(portable.has('basement') || portable.has('hotel')).toBe(true);
-  }, 30000);
+  }, 120000); // genererer mange nivåer: ~20 s alene, mer når hele pakken kjører samtidig
 
   it('preserves all new object IDs through room files and sharing', async () => {
     const l = presetById('mall').make({seed:7,layout:'gallery'});

@@ -50,6 +50,7 @@ export function gym(ctx, rect) {
   const { U, V } = f;
   const hall = carve(ctx, f.box(0, 6, U - 1, V - 1), 'gym');
   terraces(ctx, f.box(0, V - 4, U - 1, V - 1), f.across(1), 0.4);
+  fillZone(ctx.level, 'finish', rectIndices(ctx.level, f.box(0, 6, U - 1, V - 5)), FINISH.COURT); // idrettsgulvet foran tribunen
   raise(ctx, hall, 6.5 + randInt(rand, 0, 15) / 10);
   roomRow(ctx, f.box(0, 0, U - 1, 4), f.across(1), { width: [6, 9], kind: 'changing' });
 }

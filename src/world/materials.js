@@ -4,6 +4,7 @@ import { getTexture, getRelief } from '../textures/index.js';
 import { reliefStrength } from '../textures/relief.js';
 import { WATER_DEPTH, WATER_SURFACE } from '../core/level.js';
 import { GLOSS_PARS } from './gloss.js';
+import { METAL_PARS } from './metal.js';
 import { FLASH, FLASH_PARS } from './flashlight.js';
 import { FILL_PARS } from './fill.js';
 import { DETAIL, RELIEF_PARS, reliefUniforms } from './relief.js';
@@ -11,6 +12,8 @@ import { GRIME, GRIME_PARS } from './grime.js';
 import { CAUSTIC } from './caustics.js';
 import { REAL_WATER } from './water/realism.js';
 import { LIGHTMAP } from './lightmap.js';
+import { MEADOW_GROUND } from './meadow-patches.js';
+import { meadowPatchTexture } from './meadow-instances.js';
 
 const VERT = /* glsl */ `
 attribute vec3 aLight;
@@ -97,13 +100,22 @@ uniform vec2 uGloss2;
 #endif
 ${GLOSS_PARS}
 #endif
+#ifdef USE_METAL
+${METAL_PARS}
+#endif
 #include <fog_pars_fragment>
 ${CAUSTIC}
+#ifdef USE_MEADOW
+${MEADOW_GROUND}
+#endif
 void main() {
   #ifdef USE_COLOR
   vec3 albedo = uColor;
   #else
   vec3 albedo = texture2D(map, vUv / uTexSize).rgb;
+  #ifdef USE_MEADOW
+  albedo = meadowGround(map, vUv / uTexSize, albedo, vPos.xz, length(vWorld - cameraPosition)); // engen (world/meadow-patches.js)
+  #endif
   #endif
   #ifdef USE_MAP2
   if (vUv.y < uSplit) albedo = texture2D(map2, vUv / uTex2Size).rgb;
@@ -157,6 +169,9 @@ void main() {
   #endif
   col += gloss(glossUv, glossy, lit) * uBoost;
   #endif
+  #ifdef USE_METAL
+  col = col * (1.0 - 0.4 * uMetal) + metalSheen(albedo, nb, lit) * uBoost;
+  #endif
   #ifdef USE_CAUSTICS
   // Svakere kaustikker jo dypere bunnen ligger enn standarddybden.
   float fade = exp(min(vPos.y + ${WATER_DEPTH.toFixed(2)}, 0.0) * 0.8);
@@ -195,7 +210,8 @@ function baseUniforms(shared) {
 /**
  * @param def { tex, size } fra temaet – eller { color } for en ensfarget flate – pluss
  *            valgfritt map2 ({ tex, size, split, trim }), base ({ h, color }), caustics (bool) og
- *            gloss ({ amount, grid } – blanke fliser, også i map2; krever glansuniformene i shared)
+ *            gloss ({ amount, grid } – blanke fliser, også i map2; krever glansuniformene i shared) og metal ({ amount, lamps }:
+ *            blankt metall som speiler heisenes taklys, world/metal.js) og meadow (engen, world/meadow-patches.js)
  */
 export function surfaceMaterial(def, shared, anisotropy) {
   const uniforms = baseUniforms(shared);
@@ -229,6 +245,15 @@ export function surfaceMaterial(def, shared, anisotropy) {
     uniforms.uBaseColor = { value: new THREE.Color(def.base.color) };
   }
   if (def.caustics) defines.USE_CAUSTICS = '';
+  if (def.meadow && !def.color) { // engen i landskapet: variasjon og blomsterflekker (world/meadow-patches.js)
+    defines.USE_MEADOW = '';
+    uniforms.uMeadowPatch = { value: meadowPatchTexture() };
+  }
+  if (def.metal) { // blankt metall i heisene (world/metal.js): uMetalLamps deles av heisens materialer
+    defines.USE_METAL = '';
+    uniforms.uMetal = { value: def.metal.amount };
+    uniforms.uMetalLamps = def.metal.lamps;
+  }
   const g1 = !def.color && def.gloss;
   const g2 = def.map2?.gloss;
   if ((g1 || g2) && shared.uLamps) {

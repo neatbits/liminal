@@ -1,7 +1,7 @@
 // Shared pillar footprint. Poolrooms uses cylinders; other themes keep square columns.
 // Bits 0–1 select diameter; bit 2 preserves a Poolrooms water base (pillar-water.js).
 import { TILE, PILLAR_SIZE, getTile, setTile } from './level.js';
-import { PILLAR_WATER, submergedPillar } from './pillar-water.js';
+import { PILLAR_WATER, ROUND_PILLARS, submergedPillar } from './pillar-water.js';
 
 export const PILLAR_DIAMETERS = [PILLAR_SIZE, 1, 2, 3];
 export const PILLAR_REACH = 1.5;
@@ -9,7 +9,7 @@ export const PILLAR_REACH = 1.5;
 export function pillarInfo(level, x, z) {
   if (getTile(level, x, z) !== TILE.PILLAR) return null;
   const diameter = PILLAR_DIAMETERS[level.meta[z * level.w + x]&3] ?? PILLAR_SIZE;
-  return { x: x + .5, z: z + .5, radius: diameter / 2, round: level.theme === 'pool' };
+  return { x: x + .5, z: z + .5, radius: diameter / 2, round: ROUND_PILLARS.has(level.theme) };
 }
 
 export function pillarTouchesBox(p, box, margin = 0) {
@@ -44,7 +44,7 @@ export function pillarsTouchBox(level, box) {
 export function setPillar(level, x, z, diameter = PILLAR_SIZE) {
   const code = PILLAR_DIAMETERS.indexOf(diameter);
   if (code < 0 || ![TILE.FLOOR,TILE.WATER,TILE.PILLAR].includes(getTile(level,x,z))) return 0;
-  const p = { x:x+.5, z:z+.5, radius:diameter/2, round:level.theme==='pool' };
+  const p = { x:x+.5, z:z+.5, radius:diameter/2, round:ROUND_PILLARS.has(level.theme) };
   const reach = Math.ceil(p.radius + PILLAR_REACH + .3);
   for (let cz=z-reach;cz<=z+reach;cz++) for(let cx=x-reach;cx<=x+reach;cx++) {
     if(cx===x&&cz===z)continue;
@@ -53,7 +53,7 @@ export function setPillar(level, x, z, diameter = PILLAR_SIZE) {
     const other=pillarInfo(level,cx,cz);
     if(other && pillarTouchesBox(other,[p.x-p.radius,p.z-p.radius,p.x+p.radius,p.z+p.radius],.3))return 0;
   }
-  const wet=level.theme==='pool'&&(getTile(level,x,z)===TILE.WATER||submergedPillar(level,x,z));
+  const wet=ROUND_PILLARS.has(level.theme)&&(getTile(level,x,z)===TILE.WATER||submergedPillar(level,x,z));
   const meta=code|(wet?PILLAR_WATER:0),i=z*level.w+x,changed=setTile(level,x,z,TILE.PILLAR);
   if(!changed && level.meta[i]===meta)return 0;
   level.meta[i]=meta;

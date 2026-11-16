@@ -3,7 +3,7 @@
 // rutenes midtpunkter: en sti på én rute holder seg én rute bred, og en trappete sti blir en skrå. Hver slik firkant (fra midten
 // av én rute til midten av naboen på skrå) bygges av ruten øverst til venstre; inntil vegger og hus bygges hver kvart rute for
 // seg, med samme belegg som ruten og skygge mot veggen. Ren logikk.
-import { terrainAt } from '../core/terrain.js';
+import { terrainAt, terrainNormal } from '../core/terrain.js';
 import { faceQuad } from './mesher.js';
 import { edgeShade } from './edge-shade.js';
 
@@ -20,13 +20,14 @@ function normal(a, b, c) {
 function polygon(level, mesh, points, ao = () => 1) {
   const p = points.map(([x, z]) => [x, terrainAt(level, x, z), z]);
   const uv = (q) => [q[0], q[2]];
+  const smooth = (q) => terrainNormal(level, q[0], q[2]); // normalen i hvert hjørne: lyset går jevnt over de runde åsene
   if (p.length === 4) {
-    faceQuad(mesh, p, normal(p[0], p[1], p[2]), p.map(uv), null, p.map((q) => ao(q[0], q[2])));
+    faceQuad(mesh, p, normal(p[0], p[1], p[2]), p.map(uv), p.map(smooth), p.map((q) => ao(q[0], q[2])));
     return;
   }
   for (let k = 1; k + 1 < p.length; k++) {
     const tri = [p[0], p[k], p[k + 1], p[k + 1]];
-    faceQuad(mesh, tri, normal(p[0], p[k], p[k + 1]), tri.map(uv), null, tri.map((q) => ao(q[0], q[2])));
+    faceQuad(mesh, tri, normal(p[0], p[k], p[k + 1]), tri.map(uv), tri.map(smooth), tri.map((q) => ao(q[0], q[2])));
   }
 }
 

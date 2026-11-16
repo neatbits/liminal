@@ -2,15 +2,18 @@
 // øyehøyde. Vegger tegnes der de grenser til noe man har sett. Ren logikk.
 import { TILE, getTile } from '../core/level.js';
 import { lineOfSight } from './sightline.js';
+import { floorAt } from '../core/heights.js';
 
 export const SIGHT = 9; // m man ser (og husker) rundt seg
 const EYE = 1.5;
 
 /**
  * Merker rutene man ser fra (x, z) i seen (Uint8Array, w × h). heights: cellHeights(level) fra world/lighting.js, laget
- * én gang per rom (den gjør siktlinjene mye raskere). Returnerer antall nye ruter.
+ * én gang per rom (den gjør siktlinjene mye raskere). floor: gulvet man står på (m) – øyet er EYE over det, så man ser også fra
+ * hevet gulv (oppe på bakken i Level 0, et galleri). Returnerer antall nye ruter.
  */
-export function reveal(level, seen, x, z, heights = null, radius = SIGHT) {
+export function reveal(level, seen, x, z, heights = null, radius = SIGHT, floor = 0) {
+  const eye = floor + EYE;
   let fresh = 0;
   const [cx, cz] = [Math.floor(x), Math.floor(z)];
   const r = Math.ceil(radius);
@@ -20,7 +23,7 @@ export function reveal(level, seen, x, z, heights = null, radius = SIGHT) {
       if (seen[i] || getTile(level, gx, gz) === TILE.WALL) continue;
       const [tx, tz] = [gx + 0.5, gz + 0.5];
       if (Math.hypot(tx - x, tz - z) > radius) continue;
-      if (!lineOfSight(level, x, z, tx, tz, heights, EYE, EYE)) continue;
+      if (!lineOfSight(level, x, z, tx, tz, heights, eye, floorAt(level, gx, gz) + EYE)) continue; // i øyehøyde der også
       seen[i] = 1;
       fresh++;
     }

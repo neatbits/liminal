@@ -6,7 +6,7 @@ import { TILE, getTile } from './level.js';
 import { isRamp } from './ramps.js';
 import { stairSpan, floorAt, topFloorAt, deckAt, ceilingAt, edgeHeight, HEADROOM } from './heights.js';
 import { onTerrain } from './terrain.js';
-import { SLIDE, slidePath } from './slides.js';
+import { SLIDE, WAVE, slidePath } from './slides.js';
 
 export const GUARD_DROP = 0.45;
 export const RAIL_HEIGHT = 0.9;
@@ -79,14 +79,16 @@ function slideEdges(level) {
   }
   // Rennen er bredere enn én rute: fjern også vern som rennen passerer tett forbi i
   // rekkverkets høyde (ut fra den ferdige, glattede banen).
-  const reach = SLIDE.RADIUS + 0.15;
   for (const path of paths) {
     if (path.problem) continue;
+    const reach = path.half + 0.15; // den brede bølgesklien når lenger ut
+    const r = Math.ceil(reach);
+    const tall = path.wave ? WAVE.SIDE : 2 * SLIDE.RADIUS;
     for (const p of path.samples) {
-      for (let z = Math.floor(p.z - 1); z <= Math.floor(p.z + 1); z++) {
-        for (let x = Math.floor(p.x - 1); x <= Math.floor(p.x + 1); x++) {
+      for (let z = Math.floor(p.z - r); z <= Math.floor(p.z + r); z++) {
+        for (let x = Math.floor(p.x - r); x <= Math.floor(p.x + r); x++) {
           const floor = topFloorAt(level, x, z);
-          if (p.y > floor + RAIL_HEIGHT + 0.1 || p.y + 2 * SLIDE.RADIUS < floor) continue;
+          if (p.y > floor + RAIL_HEIGHT + 0.1 || p.y + tall < floor) continue;
           for (const [dx, dz] of SIDES) {
             // Kanten som linjestykke, og avstanden fra banepunktet til det.
             const [ax, az, bx, bz] = dx

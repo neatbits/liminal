@@ -181,10 +181,13 @@ sjakten vegg. `applyElevators` (fra `walkLevels`, sist): vognen og døråpningen
   døren med pil og etasjene den stopper i (`editor/render-elevators.js`), og en kryssert blokk der sjakten går forbi.
 - **Format**: `elevators: [[x, z, dir]]` i rommet (ingen ny versjon; gamle lesere ser bort fra feltet). Følger med i
   `resizeLevel` (faller bort når den ikke får plass), angre (`snapshot`) og ikke i `copyStorey`/`insertBelow`.
-- **3D**: `world/lifts.js` (metallpaneler, håndlist, karm, knappepaneler og plate til etasjelampene) og
+- **3D**: `world/lifts.js` (børstet stål i paneler, håndlister på tre vegger, karm, knappepaneler, plate til etasjelampene og ramme
+  rundt taklyset – alt det siste i messing) og
   `world/lift-doors.js` (dørblad som glir inn i veggen, lamper som lyser av seg selv og lyspanelet i taket; `world.lifts`).
   **Lik i alle etasjer**: vognen og døråpningen er kledd helt innvendig (vegger, tak, gulv, kanten over døren og sidene
-  i døråpningen), i egne materialer (`lift`, `liftFloor` i `world-materials.js`), ikke temaets. Lyset bakes uten temaets
+  i døråpningen), i egne materialer (`lift`, `liftTrim`, `liftFloor` i `world-materials.js`; teksturene i `textures/lift.js`), ikke
+  temaets. Stålet og messingen speiler taklyset uten ekstra tegnepass (`world/metal.js`: speilstrålen følges opp til lyspanelene,
+  `uMetalLamps` oppdateres med blafringen og strømmen i `lift-doors.js`; strukket langs børstingen). Lyset bakes uten temaets
   farge (`neutralField`: samme styrke, grått), og blinkelyset får grå farge i materialet (`neutralLight`). Lyset i vognen
   er merket `bare` i `collectLights`, så temaets armatur ikke tegnes; lyspanelet blafrer med samme blinkegruppe.
   Styrken følger fortsatt temaets lys og eksponering.

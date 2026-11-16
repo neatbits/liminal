@@ -7,7 +7,7 @@ import { floorAt, ceilingAt } from './heights.js';
 import { OBJECTS } from './object-catalog.js';
 import { playBallOffset, pitBallSupport } from './play-balls.js';
 import { tipFrame } from './object-tip.js';
-import { onTerrain, terrainAt } from './terrain.js';
+import { onTerrain, terrainAt, terrainSpan } from './terrain.js';
 
 const WALL_GAP = 0.03; // avstand fra veggen bak
 const FLOAT_DEPTH = 0.06; // hvor dypt en flytende gjenstand ligger i vannet
@@ -54,11 +54,16 @@ function basePose(level, o) {
   x += fx * (def.shift ?? 0) + (o.off?.[0] ?? 0); // off: flyttet innenfor ruten (haugene)
   z += fz * (def.shift ?? 0) + (o.off?.[1] ?? 0);
   const water = getTile(level, o.x, o.z) === TILE.WATER;
-  // I landskapet står det som står på bakken, på terrenget der midten er (core/terrain.js); det som henger på en vegg følger ruten.
-  const floor = !def.mount && onTerrain(level, o.x, o.z) ? terrainAt(level, x, z) : floorAt(level, o.x, o.z);
-  const y = water ? (def.pit ? pitBallSupport(x, z) : WATER_SURFACE - FLOAT_DEPTH) :
-    def.mount === 'ceiling' ? ceilingAt(level, o.x, o.z) - h - 0.01 : floor + (def.lift ?? 0) + (o.lift ?? 0);
   const across = fx === 0; // forsiden mot ±z: bredden ligger langs x
+  // I landskapet står det som står på bakken, på det laveste terrenget under fotavtrykket (core/terrain.js), så ingen del svever
+  // over en skråning; gjerdene (edge) følger terrenget selv, på midten; det som henger på en vegg, følger ruten.
+  const [hw, hd] = across ? [w / 2, d / 2] : [d / 2, w / 2];
+  const ground = !def.mount && onTerrain(level, o.x, o.z);
+  const span = ground && !def.edge ? terrainSpan(level, x - hw, z - hd, x + hw, z + hd) : null;
+  const floor = span ? span[0] : ground ? terrainAt(level, x, z) : floorAt(level, o.x, o.z);
+  // Det som står fast i vannet (inWater: banetauet), står på bassengbunnen; det som flyter, ligger i vannflaten.
+  const y = water ? (def.pit ? pitBallSupport(x, z) : def.inWater ? floor : WATER_SURFACE - FLOAT_DEPTH) :
+    def.mount === 'ceiling' ? ceilingAt(level, o.x, o.z) - h - 0.01 : floor + (def.lift ?? 0) + (o.lift ?? 0);
   return { x, y, z, rot: o.rot & 3, tip: o.tip ?? 0, w: across ? w : d, d: across ? d : w, h };
 }
 

@@ -83,6 +83,7 @@ export function menuConfig(app) {
         { label: 'Daily level …', action: () => playDaily(app) },
         { label: 'The Descent …', action: () => playRun(app, 'descent') },
         { label: 'Spot the wrong …', action: () => playRun(app, 'spot') },
+        { label: 'Night Shift …', action: () => playRun(app, 'shift') },
         { label: 'Music on/off', action: () => app.viewer.toggle('music') },
       ],
     },
@@ -90,6 +91,7 @@ export function menuConfig(app) {
       label: 'Help',
       items: [
         { label: 'Suggestions & feedback …', action: () => feedbackDialog({ endpoint: '../api/feedback.php', page: 'simulator' }) },
+        { label: 'Editor tutorial', action: () => app.tutorial.start() }, // «Your first room» (ui/tutorial.js)
         { label: 'Keyboard shortcuts', shortcut: '?', action: () => helpDialog() },
         { label: 'About Liminal', action: about },
       ],

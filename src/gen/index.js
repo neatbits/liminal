@@ -4,6 +4,7 @@ import { autoLights } from '../core/ops.js';
 import { mulberry32, randomSeed } from '../core/rng.js';
 import { autoSpawn, yawFromDir } from '../core/spawn.js';
 import { getTheme } from '../core/themes.js';
+import { stillBacked } from '../core/objects.js';
 import { fillInterior } from './util.js';
 import { addExits } from './exits.js';
 import { furnish, furnishStructure } from './furnish.js';
@@ -84,6 +85,9 @@ export function generateLevel({ theme = 'backrooms', w = 48, h = 48, seed = 1, n
   clearDoorways(level); // ingen gjenstander foran døråpningene eller krypegangene
   addWindows(level, mulberry32(seed ^ 0x51de));
   if (vary) shapeCorners(level, mulberry32(seed ^ 0xc0e2)); // skrå og avrundede hjørner (ikke i eksemplene)
+  // Vinduene og hjørnene kom etter møbleringen: det som henger på veggen eller må stå mot den (backWall, kiosken), men nå er halvveis
+  // foran et vindu eller en åpning, tas bort.
+  level.objects = level.objects.filter((o) => stillBacked(level, o));
   if (t) applyAtmosphere(level, t, mulberry32(seed ^ 0xa7a5)); // utseende, lys, tåke, lysfarge og himmel
   if (t) level.variant = t.variant; // til navnet i tittelkortet (gen/variants.js levelName); lagres ikke
   if (level.plan) onPlan?.(level.plan);

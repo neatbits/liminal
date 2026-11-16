@@ -83,7 +83,8 @@ async function build(dir, file, config, name, keep) {
   if (keep) {
     // Bare den ene modellen: søsknene til noden med prefikset fjernes.
     const prefixes = Array.isArray(keep) ? keep : [keep];
-    const matches = n => prefixes.some(prefix => n.getName().startsWith(prefix));
+    // «Object_3$» er nøyaktig det navnet (ellers ville også Object_30 … passet), resten er prefikser.
+    const matches = n => prefixes.some(p => (p.endsWith('$') ? n.getName() === p.slice(0, -1) : n.getName().startsWith(p)));
     const node = doc.getRoot().listNodes().find(matches);
     if (!node) throw new Error(`${name}: fant ingen node som starter med «${keep}»`);
     for (const sib of node.getParentNode()?.listChildren() ?? []) if (!matches(sib)) sib.dispose();
@@ -91,12 +92,37 @@ async function build(dir, file, config, name, keep) {
   for (const prefix of config.drop ?? []) {
     for (const node of doc.getRoot().listNodes()) if (node.getName().startsWith(prefix)) node.dispose();
   }
+  // dropMeshes: noder med en mesh der navnet inneholder en av tekstene fjernes (de grovere utgavene av en figur med flere
+  // detaljnivåer, male_rigged: «Body001_…», «Hair002_…»), når nodene selv bare heter Object_n.
+  for (const part of config.dropMeshes ?? []) {
+    for (const node of doc.getRoot().listNodes()) if (node.getMesh()?.getName().includes(part)) node.dispose();
+  }
+  // dropMaterials: deler med disse materialene fjernes (glass som ikke er en egen node: klokkeglasset dekket viserne, siden
+  // gjenstandene tegnes uten gjennomsiktighet).
+  for (const name of config.dropMaterials ?? []) {
+    for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) if (p.getMaterial()?.getName() === name) p.dispose();
+  }
   for (const m of doc.getRoot().listMaterials()) {
     if (m.getBaseColorTexture() || !m.getEmissiveTexture()) continue;
     m.setBaseColorTexture(m.getEmissiveTexture());
     m.setBaseColorFactor([1, 1, 1, 1]);
     m.setEmissiveTexture(null);
     m.setEmissiveFactor([0, 0, 0]);
+  }
+  // glow: materialer som bare lyser (emissiv farge, svart grunnfarge – sifrene på resultattavla) får lysfargen som grunnfarge;
+  // spillet tegner ikke emissive farger, så de ble svarte.
+  for (const m of doc.getRoot().listMaterials()) {
+    if (!(config.glow ?? []).includes(m.getName()) || m.getBaseColorTexture()) continue;
+    m.setBaseColorFactor([...m.getEmissiveFactor(), 1]).setEmissiveFactor([0, 0, 0]);
+  }
+  // color: én matt farge i stedet for teksturen – for skannede kunstverk, der teksturen er kunstnerens maling (CLAUDE.md: andres
+  // kunst males om). Gjelder den høye i Noclip (long_man_standing, en skannet skulptur): svart, uten ansikt, som i brevene.
+  if (config.color) {
+    const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const rgb = [1, 3, 5].map((k) => linear(parseInt(config.color.slice(k, k + 2), 16) / 255));
+    for (const m of doc.getRoot().listMaterials()) {
+      m.setBaseColorTexture(null).setBaseColorFactor([...rgb, 1]).setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(1);
+    }
   }
   await doc.transform(metalRough(), prune());
   // matte: modeller med bare fargede materialer. Ulike metall-/ruhetsverdier gir paletten en egen tekstur, og den røde

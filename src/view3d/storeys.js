@@ -123,7 +123,14 @@ export class Storeys {
     if (!this.wells.length || this.v.walk.rider.active || this.v.walk.climb.active) return;
     const w = this.v.walk.walker;
     const k = storeyAt(this.wells, this.current, w.x, w.z, this.levels[0].w);
-    if (k !== this.current) this.enter(k);
+    if (k === this.current) return;
+    // Trapperommet (gen/stairwell.js): opp til øverste etasje kommer man inn i en lik etasje lenger ned, og går videre opp.
+    const wrap = this.levels[0].wrap;
+    if (wrap && k === wrap.top && this.current === wrap.top - 1) {
+      w.floorY += this.at[this.current] - this.at[k]; // som om man gikk inn i `top`: etasjene er like
+      return void this._switch(wrap.to);
+    }
+    this.enter(k);
   }
 
   /** Går inn i etasje k: samme punkt, høyden regnet om til etasjens egne koordinater. */
@@ -141,6 +148,7 @@ export class Storeys {
     v.walk.base = this.at[k];
     from.water?.setQuality(false);
     from.floorReflection?.setEnabled(false);
+    from.mirrors?.setEnabled(false);
     to.water?.setQuality(v.settings.waterReflections);
     to.water?.setSize(v._rtW, v._rtH);
     to.floorReflection?.setSize(v._rtW, v._rtH);

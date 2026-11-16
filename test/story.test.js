@@ -74,6 +74,12 @@ describe('tingene brevene snakker om (gen/story.js)', () => {
     expect(resolveCircle(level, 4.5, 2.5, 0.3, 0)).not.toEqual([4.5, 2.5]);
   });
 
+  it('pilen i krittet på nivå 4 peker videre innover (+x, mot neste skjøt)', () => {
+    const chalk = makeZone({ index: 3, letter: 3 }).level.objects.find((o) => o.id === 'chalk' && o.v === 0);
+    expect(chalk).toBeTruthy();
+    expect(chalk.rot).toBe(0); // vender mot +z: høyre for den som leser er +x
+  }, 60000);
+
   it('brev uten ting gir ingenting, og samme frø gir det samme', () => {
     const zone = makeZone({ index: 2 });
     expect(placeStory(zone.level, 1, mulberry32(1), { start: [SEAM.S, zone.entry + 1] })).toEqual([]);

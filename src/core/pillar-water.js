@@ -2,10 +2,12 @@
 import { TILE, getTile } from './level.js';
 
 export const PILLAR_WATER = 4;
+/** Temaene med runde søyler som kan stå i vannet: Poolrooms og cisternen (core/themes-rare.js). */
+export const ROUND_PILLARS = new Set(['pool', 'cistern']);
 const SIDES = [[-1,0],[1,0],[0,-1],[0,1]];
 
 export function submergedPillar(level,x,z) {
-  if(level.theme!=='pool'||getTile(level,x,z)!==TILE.PILLAR)return false;
+  if(!ROUND_PILLARS.has(level.theme)||getTile(level,x,z)!==TILE.PILLAR)return false;
   const i=z*level.w+x;
   if(level.meta[i]&PILLAR_WATER)return true;
   // Older rooms did not record the original water tile. Recognise isolated pool columns.

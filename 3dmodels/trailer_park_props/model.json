@@ -1,0 +1,48 @@
+{
+  "split": {
+    "fuse_box": [
+      "Fuse_box$"
+    ],
+    "alarm_clock": [
+      "alarm_clock_01$"
+    ],
+    "kettle": [
+      "Coffee_maker$"
+    ],
+    "stove": [
+      "Stove$"
+    ],
+    "fridge": [
+      "Refrigerator$",
+      "Refrigerator_P_01$",
+      "Refrigerator_P$",
+      "Refrigerator_C$"
+    ],
+    "trash_can": [
+      "trash_can_metal$",
+      "trash_can_metal_top$"
+    ],
+    "garbage_bag": [
+      "Garbage_bag$"
+    ],
+    "clothesline": [
+      "Clothings_01$"
+    ],
+    "vase": [
+      "Vase_01$"
+    ],
+    "figurine": [
+      "figurine$"
+    ],
+    "plaid_armchair": [
+      "Armchair$"
+    ],
+    "folding_chair": [
+      "Chair$"
+    ],
+    "home_lamp": [
+      "Lamp_01$"
+    ]
+  },
+  "textureSize": 256
+}

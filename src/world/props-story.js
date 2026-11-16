@@ -20,9 +20,12 @@ function canvasTexture(w, h, draw) {
   return tex;
 }
 
-/** En flat del med tekstur (gjennomsiktig der lerretet er tomt). */
+/**
+ * En flat del med tekstur (gjennomsiktig der lerretet er tomt). decal: tegnes foran flaten den ligger på (world/objects.js) –
+ * gjenstander settes med bunnen på gulvet, så krittet på gulvet lå i samme plan som det og flimret.
+ */
 function decal(geometry, map, alphaTest = 0.35) {
-  return { geometry, map, arm: null, color: new THREE.Color(1, 1, 1), alphaTest, side: THREE.FrontSide, unlit: false, overhang: false };
+  return { geometry, map, arm: null, color: new THREE.Color(1, 1, 1), alphaTest, side: THREE.FrontSide, unlit: false, overhang: false, decal: true };
 }
 
 /** Kritt: hver strek tegnes noen ganger med litt forskyvning, og så hakkes det hull i den, som kritt på en ru vegg. */
@@ -158,28 +161,22 @@ export function letterrows() {
   return parts([{ color: '#f1eee6', geoms: white }, { color: '#dccb9b', geoms: yellow }]);
 }
 
-/** Et lem mellom a og b (sylinder med radius r). */
-function limb(r, a, b) {
-  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const g = new THREE.CylinderGeometry(r * 0.8, r, d.length(), 8);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
-  return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+/** Nøkkelen til den låste døren i Noclip (gen/noclip-things.js): messing, en ring og et skaft med tagger, flat på underlaget. */
+export function doorkey() {
+  const ring = new THREE.TorusGeometry(0.014, 0.004, 6, 14).rotateX(Math.PI / 2).translate(-0.03, 0.004, 0);
+  // unlit: messingen glimter litt av seg selv, så den kan finnes i et mørkt rom (den er bare 8 cm).
+  return parts([{ color: '#a07c30', unlit: true, geoms: [ring, box(0.05, 0.004, 0.007, 0.0, 0.002, 0), box(0.006, 0.004, 0.012, 0.021, 0.002, 0.008), box(0.006, 0.004, 0.009, 0.011, 0.002, 0.006)] }]);
 }
 
 /**
- * Den høye, sittende på gulvet ved firkanten: brettet sammen som en lukket paraply – lange lår opp mot brystet, knærne nesten
- * oppe ved hodet, armene rundt leggene og hodet bøyd. Uten ansikt.
+ * Radioen i Noclip (gen/noclip-events.js): en gammel bordradio i tre med høyttalerduk, en skala som lyser svakt (unlit, så den
+ * synes i mørket og man finner den etter lyden) og en antenne. Lyden kommer fra audio/placed-sources.js.
  */
-export function tallone() {
-  // Bred, bøyd rygg (to lemmer side om side) og hodet senket fram mot knærne.
-  const geoms = [-1, 1].map((s) => limb(0.11, [s * 0.07, 0.14, -0.34], [s * 0.06, 1.0, -0.12]));
-  geoms.push(new THREE.SphereGeometry(0.1, 12, 8).scale(0.85, 1.15, 0.9).translate(0, 1.04, 0.06));
-  for (const s of [-1, 1]) {
-    const knee = [s * 0.24, 1.0, 0.24]; // knærne ut til sidene, nesten oppe ved hodet
-    const foot = [s * 0.17, 0.04, 0.6];
-    const elbow = [s * 0.36, 0.72, 0.12];
-    geoms.push(limb(0.065, [s * 0.11, 0.14, -0.26], knee), limb(0.05, knee, foot), box(0.09, 0.04, 0.22, foot[0], 0.02, 0.66));
-    geoms.push(limb(0.042, [s * 0.17, 0.96, -0.12], elbow), limb(0.036, elbow, [s * -0.04, 0.55, 0.46])); // hendene møtes foran leggene
-  }
-  return parts([{ color: '#0c0c0f', geoms }]);
+export function radio() {
+  return parts([
+    { color: '#6b4a2e', geoms: [box(0.34, 0.2, 0.12, 0, 0.1, 0)] },
+    { color: '#2c2621', geoms: [box(0.15, 0.13, 0.006, -0.07, 0.105, 0.061)] }, // høyttalerduken
+    { color: '#e9c77a', unlit: true, geoms: [box(0.11, 0.035, 0.006, 0.085, 0.14, 0.061)] }, // skalaen
+    { color: '#1d1a17', geoms: [box(0.026, 0.026, 0.016, 0.06, 0.07, 0.066), box(0.026, 0.026, 0.016, 0.11, 0.07, 0.066), box(0.006, 0.32, 0.006, 0.14, 0.36, -0.04)] },
+  ]);
 }

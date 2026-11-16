@@ -5,6 +5,7 @@ import { ROAM_THEMES, getTheme } from '../core/themes.js';
 import { generateLevel } from './index.js';
 import { corridorLevel, CORRIDOR_THEMES } from './corridors.js';
 import { hallsLevel, HALLS_THEME } from './concrete-halls.js';
+import { rareLevel, RARE_CHANCE, RARE_THEMES_IDS } from './rare-levels.js';
 import { variedDims } from './sizes.js';
 import { pickTint } from '../core/tints.js';
 import { addFloors } from './mixed-floors.js';
@@ -23,10 +24,11 @@ export function nextTheme(prev, rand) {
 /**
  * Nivå nummer `depth` (1, 2, …) etter et rom med temaet `prevTheme`. Har alltid utganger videre, og
  * er alltid et nytt rom med et annet tema enn det forrige. corridor: en lang gang med fast mønster
- * (uendelig i gåmodus); odds.corridor = sjansen (fra stemningen, gen/moods.js). scale = størrelsen
+ * (uendelig i gåmodus); odds.corridor = sjansen (fra stemningen, gen/moods.js), odds.rare = false: ingen sjeldne nivåer (og heller ikke uten avvik). scale = størrelsen
  * på nye rom og korridorer (gen/sizes.js, 1 = Medium).
- * Sjelden (HALLS_CHANCE, øverst i samme trekning, så de andre sjansene er uendret): betongsalene.
- * @returns {{ level, label, kind: 'room' | 'corridor' | 'halls' }}
+ * Sjelden (HALLS_CHANCE, øverst i samme trekning, så de andre sjansene er uendret): betongsalene. Rett under dem (RARE_CHANCE)
+ * et av de andre sjeldne nivåene (gen/rare-levels.js: dynene, cisternen, trapperommet, glassbroen), aldri etter et sjeldent nivå.
+ * @returns {{ level, label, kind: 'room' | 'corridor' | 'halls' | 'rare' }}
  */
 export function nextLevel(depth, prevTheme, rand, odds = { corridor: 0.2 }, scale = 1, forced = null) {
   const r = rand();
@@ -37,6 +39,12 @@ export function nextLevel(depth, prevTheme, rand, odds = { corridor: 0.2 }, scal
   }
   if (!forced && depth >= 2 && prevTheme !== HALLS_THEME && r >= 1 - HALLS_CHANCE) {
     return { level: hallsLevel(rand, `Level ${depth}`, scale), label: getTheme(HALLS_THEME).label, kind: 'halls' };
+  }
+  const rarePrev = prevTheme === HALLS_THEME || RARE_THEMES_IDS.includes(prevTheme);
+  const rareOk = odds.rare !== false && (odds.loops > 0 || odds.corridor > 0); // bare der stemningen har avvik (ikke Normal)
+  if (!forced && depth >= 2 && !rarePrev && rareOk && r >= 1 - HALLS_CHANCE - RARE_CHANCE && r < 1 - HALLS_CHANCE) {
+    const { level, theme } = rareLevel(rand, `Level ${depth}`, scale, prevTheme);
+    return { level, label: getTheme(theme).label, kind: 'rare' };
   }
   const theme = forced ?? nextTheme(prevTheme, rand); // forced: et bestemt tema (Noclip: Level 0 først)
   const seed = 1 + Math.floor(rand() * 1e9);

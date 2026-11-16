@@ -35,12 +35,28 @@ export async function checkNoclip(browser, origin) {
     return { mood: v.settings.mood, depth: ex.depth, mark: Boolean(v.walk.level.noclip), sofa: v.walk.level.objects.some((o) => o.id === 'sofa'),
       tapes: ex.tapes.items.length, extra: ex.noclip.extra() }; })()`);
   assert.deepEqual({ ...store, extra: /NOCLIP · THE STORE/.test(store.extra) }, { mood: 'normal', depth: 0, mark: true, sofa: true, tapes: 0, extra: true });
+  // Stemningen følger dybden i Noclip og kan ikke endres underveis (view3d/mood.js lockMood): X gjør ingenting, velgeren er skjult.
+  const locked = await evaluate(`(() => { const v = liminal.viewer; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX', bubbles: true }));
+    v.setMood('nightmare'); return { mood: v.settings.mood, hidden: getComputedStyle(document.querySelector('.hud-sec-mood')).display === 'none' }; })()`);
+  assert.deepEqual(locked, { mood: 'normal', hidden: true }, 'the mood cannot be changed during a Noclip run');
   await view(17.5, 3.5, Math.PI - 0.5);
   await shot('store');
   const cashier = await evaluate(`(async () => { const v = liminal.viewer; await v.world.objects.ready;
     const i = v.walk.level.objects.findIndex((o) => o.id === 'cashier'); let skinned = false;
     v.world.objects.items[i]?.traverse((o) => (skinned ||= !!o.isSkinnedMesh)); return skinned; })()`);
   assert.equal(cashier, true, 'the cashier is animated');
+  // E foran disken: ekspeditøren sier replikken sin (view3d/noclip-cashier.js), én gang per tur.
+  const talk = await evaluate(`(async () => { const v = liminal.viewer, w = v.walk.walker;
+    [w.x, w.z] = [28.5, 6.6]; w.yaw = 0; w.applyToCamera(v.camera);
+    const before = v.walk.interact.prompt(); const used = v.walk.interact.use();
+    const text = document.querySelector('.hud-message')?.textContent ?? '', after = v.walk.interact.prompt();
+    for (let i = 0; i < 100 && !performance.getEntriesByType('resource').some((e) => /come_back_saturday/.test(e.name)); i++) await new Promise((r) => setTimeout(r, 50));
+    return { before, used, text, after, ctx: !!v.audio.ctx, loaded: performance.getEntriesByType('resource').some((e) => /come_back_saturday/.test(e.name)) }; })()`);
+  assert.match(talk.before ?? '', /talk to the cashier/);
+  assert.equal(talk.used, true, 'E talks to the cashier');
+  assert.match(talk.text, /Saturday/, 'with the line as a subtitle');
+  assert.notEqual(talk.after, talk.before, 'only once per run');
+  if (talk.ctx) assert.equal(talk.loaded, true, 'the recording is in the build');
   await view(28.4, 8.5, 0);
   await shot('cashier');
   await view(20.5, 21.6, Math.PI);
@@ -75,16 +91,23 @@ export async function checkNoclip(browser, origin) {
     window.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true })); const closer = m.zoom;
     for (let i = 0; i < 12; i++) window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
     return { closer: closer > before, far: m.zoom }; })()`);
-  assert.deepEqual(zoom, { closer: true, far: 2 }, 'scrolling zooms the big map, within limits');
-  // Gåtastene flytter det store kartet, ikke gåeren (WalkMode.steer); mellomrom: tilbake dit man står.
-  const pan = await evaluate(`(() => { const v = liminal.viewer, m = v.explorer.noclip.map, w = v.walk.walker, at = [w.x, w.z];
-    const input = { forward: 1, strafe: 1, running: false, jumping: false, consumeLook: () => [0, 0] };
-    const held = v.walk.steer(0.5, input); const moved = [...m.pan];
-    m.steer(0.1, { ...input, forward: 0, strafe: 0, jumping: true });
-    return { held, east: moved[0] > 0, north: moved[1] < 0, back: m.pan.every((p) => p === 0), still: w.x === at[0] && w.z === at[1] }; })()`);
-  assert.deepEqual(pan, { held: true, east: true, north: true, back: true, still: true }, 'the movement keys move the big map, not the player');
+  assert.deepEqual(zoom, { closer: true, far: 1.5 }, 'scrolling zooms the big map, within limits');
+  // Det store kartet dekker det meste av skjermen, og man går videre med det oppe (steer gir false). Med høyre museknapp nede
+  // drar musa kartet (og blikket står stille); går man videre, glir kartet tilbake dit man står.
+  const pan = await evaluate(`(() => { const v = liminal.viewer, m = v.explorer.noclip.map, c = m.canvas;
+    let look = [-200, 100];
+    const input = { forward: 0, strafe: 0, secondary: true, consumeLook: () => { const o = look; look = [0, 0]; return o; } };
+    const held = v.walk.steer(0.1, input); const moved = [...m.pan];
+    for (let i = 0; i < 60; i++) m.steer(0.05, { ...input, secondary: false, forward: 1 });
+        return { held, east: moved[0] > 0, north: moved[1] < 0, back: m.pan.every((p) => p === 0),
+      cover: c.clientWidth / c.parentElement.clientWidth > 0.8 && c.clientHeight / c.parentElement.clientHeight > 0.7, sharp: c.width >= c.clientWidth }; })()`);
+  assert.deepEqual(pan, { held: false, east: true, north: true, back: true, cover: true, sharp: true }, 'a big map you can walk with: right-drag moves it, walking brings it back');
   const off = await press();
   assert.deepEqual([on, off], [{ big: true, sound }, { big: false, sound }], 'M shows the big map in Noclip, not the sound');
+  const tab = await evaluate(`(() => { const big = () => document.querySelector('.hud-minimap').classList.contains('big'), out = [];
+    for (let i = 0; i < 2; i++) { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab', bubbles: true, cancelable: true })); out.push(big()); }
+    return out; })()`);
+  assert.deepEqual(tab, [true, false], 'Tab opens and closes the big map too');
 
   // Brevene (view3d/letters.js): det første henger alltid i det første området. E tar det ned og viser det.
   const letter = await evaluate(`(async () => {
@@ -146,8 +169,8 @@ export async function checkNoclip(browser, origin) {
 
   const home = await lean(`({ depth: ex.depth, theme: v.walk.level.theme, mood: v.settings.mood })`);
   assert.deepEqual(home, { depth: 0, theme: 'store', mood: 'normal' }, 'back through the square into the store');
-  const left = await evaluate(`(() => { liminal.viewer.exitWalk(false); return { saved: JSON.parse(localStorage.getItem('liminal.runs.v1') ?? '{}').noclip, mood: liminal.viewer.settings.mood, run: liminal.viewer.explorer.noclip.active }; })()`);
-  assert.deepEqual({ ...left, saved: { ...left.saved, bestDistance: left.saved.bestDistance > 0 } }, { saved: { runs: 1, bestDepth: 2, bestDistance: true, letters: [0], intro: true }, mood: 'liminal', run: false },
+  const left = await evaluate(`(() => { liminal.viewer.exitWalk(false); return { saved: JSON.parse(localStorage.getItem('liminal.runs.v1') ?? '{}').noclip, mood: liminal.viewer.settings.mood, run: liminal.viewer.explorer.noclip.active, locked: Boolean(liminal.viewer.moodLocked) }; })()`);
+  assert.deepEqual({ ...left, saved: { ...left.saved, bestDistance: left.saved.bestDistance > 0 } }, { saved: { runs: 1, bestDepth: 2, bestDistance: true, letters: [0], intro: true }, mood: 'liminal', run: false, locked: false },
     'back in the store: nothing to continue');
 
   // Continue (gen/noclip.js, noclipResume): siden har Continue som hovedknapp, og man står ved inngangen til området man var i.
@@ -198,8 +221,13 @@ export async function checkNoclip(browser, origin) {
   // Ventes på herfra, ikke inne i én kommando: Level 0 kan ta rundt et halvt minutt i SwiftShader (grensen for én kommando).
   // Naboområdene tas ut av scenen så lenge: lyskartet får 6 ms per bilde (world/frame-budget.js), og i SwiftShader gjør det store
   // kjøpesenteret ved siden av hvert bilde så langt at lyskartet ellers ikke blir ferdig innen grensen.
-  await evaluate(`(() => { const v = liminal.viewer, zs = v.explorer.noclip.zones; window.__away = zs.list.filter((z) => z?.world && z !== zs.zone && z.world.group.parent);
+  // Midt i området, langt fra skjøtene: der legger view3d/zone-show.js (hurry) naboen inn igjen med en gang.
+  await evaluate(`(() => { const v = liminal.viewer, zs = v.explorer.noclip.zones; v.walk.walker.x = zs.zone.level.w / 2;
+    window.__away = zs.list.filter((z) => z?.world && z !== zs.zone && z.world.group.parent);
     for (const z of window.__away) v.scene.remove(z.world.group);
+    // Tegningen står så lenge (tidsbudsjettet går fortsatt hvert bilde, world/frame-budget.js): i SwiftShader tar et bilde nesten et
+    // sekund, og lyskartet fikk ellers ikke 6 ms nok ganger innen grensen.
+    v.renderer.setAnimationLoop(null);
     v.updateSettings({ lighting: 'detailed' }); window.__lm = v.world.lightmap; })()`);
   await waitFor(() => evaluate(`window.__lm.state === 'ready'`).catch(() => false), 'the lightmap', 120000).catch(() => {});
   const lightmap = await evaluate(`(async () => {
@@ -209,6 +237,7 @@ export async function checkNoclip(browser, origin) {
     const out = { state: lm.state, lightmapped: 'USE_LIGHTMAP' in m.defines, clipped: m.clipping === true && /clipping_planes_fragment/.test(m.fragmentShader),
       programs: v.renderer.info.programs.every((p) => p.diagnostics?.runnable !== false) };
     v.updateSettings({ lighting: 'standard' });
+    v.renderer.setAnimationLoop((t) => v._tick(t));
     for (const z of window.__away) if (z.world) v.scene.add(z.world.group); // kastet imens (for langt unna): ikke tilbake
     return out; })()`);
   assert.deepEqual(lightmap, { state: 'ready', lightmapped: true, clipped: true, programs: true }, 'lightmaps in Noclip, clipped at the seams');
@@ -223,11 +252,17 @@ export async function checkNoclip(browser, origin) {
   assert.match(quit.summary ?? '', /^Level \d+ · \d+ m in$/, 'a summary when you leave a run');
   assert.match(quit.facts, /walked · ⏱ 1:35/);
 
-  // For testing: app/#noclip=42 tilbyr en testtur rett til nivå 42; PageDown går videre, og ingenting lagres.
+  // For testing: en testtur rett til nivå 42; PageDown går videre, og ingenting lagres.
   const saved = await evaluate(`localStorage.getItem('liminal.runs.v1')`);
   await call('Page.navigate', { url: 'about:blank' });
-  await call('Page.navigate', { url: `${origin}/app/#noclip=42` });
-  await waitFor(() => evaluate(`/Test – level 42/.test(document.querySelector('.modal[aria-label="Noclip"]')?.textContent ?? '')`).catch(() => false), 'the test run page');
+  // Ctrl+G på Noclip-siden (også i programmet): testsiden med nivået i et felt; app/#noclip=n går rett dit (check-noclip-things.mjs).
+  await call('Page.navigate', { url: `${origin}/app/#noclip` });
+  await waitFor(() => evaluate(`Boolean(document.querySelector('.modal[aria-label="Noclip"]'))`).catch(() => false), 'the Noclip page');
+  const picker = await evaluate(`(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', ctrlKey: true, bubbles: true, cancelable: true }));
+    const field = document.querySelector('.modal[aria-label="Noclip"] .jump-level'); if (!field) return null;
+    const focused = document.activeElement === field; field.value = '42'; field.dispatchEvent(new Event('input', { bubbles: true }));
+    return { focused, label: field.closest('.modal').querySelector('.btn-accent').textContent }; })()`);
+  assert.deepEqual(picker, { focused: true, label: 'Test – level 42' }, 'Ctrl+G: the test run page, with the level in a field');
   await evaluate(`(() => { liminal.layout.set('3d'); document.querySelector('.modal[aria-label="Noclip"] .btn-accent').click(); })()`);
   await waitFor(() => evaluate('liminal.viewer.explorer.depth === 42 && !liminal.viewer.explorer.busy').catch(() => false), 'level 42');
   const jumped = await evaluate(`(async () => { const v = liminal.viewer, ex = v.explorer; v.walk.session.resume();

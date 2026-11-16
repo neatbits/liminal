@@ -14,7 +14,9 @@ import { keepLargestRegion } from './util.js';
 import { wing, lobby, conference as hotelConference, staff } from './hotel-layouts.js';
 import { open, cells, conference as officeConference, archive } from './office-layouts.js';
 import { cathedral, lagoon, abyss, canals } from './pool-layouts.js';
+import { competition, bathhouse, beach } from './pool-halls.js';
 import { ballsea, softmaze, tower, blacklight } from './play-layouts.js';
+import { trampolines, PARK } from './trampolines.js';
 import { classrooms, gym, auditorium, library, cafeteria } from './school-layouts.js';
 import { nightingale, surgery, isolation, morgue } from './ward-layouts.js';
 import { bays, flooded, crypt } from './garage-layouts.js';
@@ -47,6 +49,11 @@ export const LAYOUTS = {
     lagoon: { build: lagoon, min: [22, 18], pairs: ['abyss'] },
     abyss: { build: abyss, min: [20, 14], dim: 0.55, look: 4, pairs: ['lagoon', 'canals'] }, // look: alltid svarte fliser
     canals: { build: canals, min: [24, 18], pairs: ['cathedral', 'abyss'] },
+    // Ikke i Noclip (gen/noclip-levels.js LAYOUT_ORDER): kom etter at nivåene der ble lagt.
+    // noMotifs: motivene (gen/motifs.js) som ikke passer – søyler midt i banene, eller lavt tak over bassenget.
+    competition: { build: competition, min: [34, 20], pairs: [], noMotifs: ['waterPillars', 'pillarForest', 'lowZone'] },
+    bathhouse: { build: bathhouse, min: [24, 18], pairs: ['beach'], noMotifs: ['waterPillars'] },
+    beach: { build: beach, min: [28, 18], pairs: ['bathhouse'] },
   },
   playroom: {
     classic: { min: [0, 0], pairs: [] },
@@ -54,6 +61,7 @@ export const LAYOUTS = {
     softmaze: { build: softmaze, min: [20, 14], pairs: ['ballsea', 'tower'] },
     tower: { build: tower, min: [22, 18], pairs: ['softmaze'] },
     blacklight: { build: blacklight, min: [28, 16], dim: 1, pairs: [] },
+    trampolines: { build: trampolines, min: PARK.MIN, pairs: ['ballsea'] }, // trampolineparken (gen/trampolines.js)
   },
   school: {
     classic: { min: [0, 0], pairs: [] },

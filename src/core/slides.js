@@ -1,4 +1,4 @@
-// Vannsklier: objekter oppå rutenettet. En sklie er { points: [[x, z], …], tube, color, drop } – ruter fra
+// Vannsklier: objekter oppå rutenettet. En sklie er { points: [[x, z], …], tube, wave, color, drop } – ruter fra
 // toppen (på et hevet gulv) til bunnen (over vann). Med drop starter den i etasjen over (core/slide-drops.js):
 // toppen er gulvet der oppe, og sklien lagres i etasjen med bassenget. Banen glattes med Catmull-Rom gjennom
 // rutemidtene, med rett/flatt innløp før fallet fra plattformen til litt over vannflaten.
@@ -24,6 +24,13 @@ export const SLIDE = Object.freeze({
   MAX_POINTS: 400,
 });
 const MIN_SLOPE = 0.05;
+
+/**
+ * Bølgesklien (`wave`): en bred, rett renne med høye sider og bølger nedover, som de brede familiesklene i badeland
+ * (world/slide-wave.js). HALF: halve bredden, SIDE: sidenes høyde, HUMPS og HUMP: antall bølger og hvor høye de er (de vokser
+ * mot bunnen). Banen går rett fra første til siste rute.
+ */
+export const WAVE = Object.freeze({ HALF: 1.2, SIDE: 0.55, HUMPS: 3, HUMP: 0.42 });
 
 /** Fargene en sklie kan ha: utside, innside (glitrer som vannfilm) og farge i skissen. */
 export const SLIDE_COLORS = {
@@ -52,6 +59,30 @@ export function slideProblem(level, points, drop = false) {
   return null;
 }
 
+/** Bølgesklien går rett fra midten av første til midten av siste rute: [[x, z, s], …] hver `step` meter. */
+function straightLine(points, step) {
+  const [[ax, az], [bx, bz]] = [points[0], points[points.length - 1]].map(([x, z]) => [x + 0.5, z + 0.5]);
+  const length = Math.hypot(bx - ax, bz - az);
+  const n = Math.max(1, Math.ceil(length / step));
+  return Array.from({ length: n + 1 }, (_, i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, (length * i) / n]);
+}
+
+/** Får den brede rennen plass etter plattformen: ingen vegg, søyle eller dør under midten eller sidene? */
+function roomForWave(level, pts, launch) {
+  const [[ax, az], [bx, bz]] = [pts[0], pts[pts.length - 1]];
+  const len = Math.hypot(bx - ax, bz - az) || 1;
+  const side = [(bz - az) / len, -(bx - ax) / len];
+  for (const [x, z, s] of pts) {
+    if (s < launch) continue;
+    for (const k of [-0.95, 0, 0.95]) {
+      const [cx, cz] = [Math.floor(x + side[0] * WAVE.HALF * k), Math.floor(z + side[1] * WAVE.HALF * k)];
+      const t = getTile(level, cx, cz);
+      if (t === TILE.WALL || t === TILE.PILLAR || t === TILE.DOOR || pillarsTouchBox(level, [cx, cz, cx + 1, cz + 1])) return false;
+    }
+  }
+  return true;
+}
+
 const cache = new WeakMap();
 
 /**
@@ -64,10 +95,14 @@ export function slidePath(level, slide) {
   const [sx, sz] = slide.points[0];
   // Fra etasjen over: minst over taket her (i etasjene slik de gås i ligger startruten på gulvet der oppe).
   const h0 = slide.drop ? Math.max(topFloorAt(level, sx, sz), level.height + SLAB) : topFloorAt(level, sx, sz);
-  const pts = slideCurve(slide, SLIDE.STEP, SLIDE.LAUNCH);
+  const wave = !!slide.wave && !slide.drop;
+  const half = wave ? WAVE.HALF : SLIDE.RADIUS;
+  const pts = wave ? straightLine(slide.points, SLIDE.STEP) : slideCurve(slide, SLIDE.STEP, SLIDE.LAUNCH);
   const length = pts[pts.length - 1][2];
   const launch = problem ? Math.min(SLIDE.LAUNCH, length * 0.4)
-    : launchLength(level, pts, h0, SLIDE.LAUNCH, SLIDE.RADIUS + 0.1, SLIDE.STEP);
+    : launchLength(level, pts, h0, SLIDE.LAUNCH, half + 0.1, SLIDE.STEP);
+  // Bredden sjekkes før bufferet: en søyle eller vegg som kommer til senere (motivene, editoren), skal gi en ny bane.
+  if (!problem && wave && !roomForWave(level, pts, launch)) problem = 'Not enough room for a wave slide here.';
   const key = `${h0}|${problem}|${launch}`;
   const hit = cache.get(slide);
   if (hit && hit.key === key) return hit.path;
@@ -75,7 +110,12 @@ export function slidePath(level, slide) {
   if (!problem && length - launch < 0.6) problem = 'The slide needs more room after the platform.';
   if (!problem && (h0 - h1) / Math.max(length, 1e-6) < MIN_SLOPE) problem = 'The slide is too long for its height.';
   const top = h0 + SLIDE.LIP;
-  const yAt = (s) => top + (h1 - top) * ease((s - launch) / Math.max(length - launch, 1e-6));
+  const fall = (s) => (s - launch) / Math.max(length - launch, 1e-6);
+  // Bølgene ligger oppå fallet og vokser mot bunnen; ved utløpet er de borte (sin² er 0 der).
+  const humps = (f) => (wave && f > 0 && f < 1 ? WAVE.HUMP * f * Math.sin(Math.PI * WAVE.HUMPS * f) ** 2 : 0);
+  // Bølgesklien faller jevnere (mest rett linje), så bølgene ikke forsvinner i det bratte partiet midt i den vanlige kurven.
+  const drop = (f) => (wave ? 0.65 * Math.max(0, Math.min(1, f)) + 0.35 * ease(f) : ease(f));
+  const yAt = (s) => top + (h1 - top) * drop(fall(s)) + humps(fall(s));
   const samples = pts.map(([x, z, s], i) => {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(pts.length - 1, i + 1)];
@@ -93,14 +133,20 @@ export function slidePath(level, slide) {
     const [a, b] = [samples[i - 1].side, samples[i + 1].side];
     return Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / (2 * SLIDE.STEP);
   });
-  blur(blur(raw, 5), 5).forEach((k, i) => (samples[i].bank = Math.max(-0.3, Math.min(0.3, k * 0.35)) * ease((samples[i].s - launch) / 1.2)));
+  if (!wave) blur(blur(raw, 5), 5).forEach((k, i) => (samples[i].bank = Math.max(-0.3, Math.min(0.3, k * 0.35)) * ease((samples[i].s - launch) / 1.2)));
   const supports = [];
   for (let s = SLIDE.ENTRY; s < length - 0.5; s += SLIDE.SUPPORT_EVERY) {
     const p = samples[Math.min(samples.length - 1, Math.round(s / SLIDE.STEP))];
-    const g = groundAt(level, p.x, p.z);
-    if (p.y - g > 0.3) supports.push({ x: p.x, z: p.z, y0: g, y1: p.y - 0.06 });
+    // Den brede sklien står på to ben, ett under hver side.
+    for (const k of wave ? [-0.8, 0.8] : [0]) {
+      const [x, z] = [p.x + p.side[0] * half * k, p.z + p.side[1] * half * k];
+      const g = groundAt(level, x, z);
+      if (p.y - g > 0.3) supports.push({ x, z, y0: g, y1: p.y - 0.06 });
+    }
   }
-  const path = { problem, length, launch, h0, h1, tube: !!slide.tube, color: colorOf(slide.color), samples, supports };
+  // half: halve bredden; rise: hvor høyt rennen rekker over bunnen (kollisjon, rekkverk).
+  const rise = wave ? WAVE.SIDE : slide.tube ? 2 * SLIDE.RADIUS : SLIDE.RADIUS * 1.3;
+  const path = { problem, length, launch, h0, h1, tube: !!slide.tube && !wave, wave, half, rise, color: colorOf(slide.color), samples, supports };
   cache.set(slide, { key, path });
   return path;
 }
@@ -116,9 +162,8 @@ export function slideColliders(level) {
   const hit = colliderCache.get(level.slides);
   if (hit && hit.paths.length === paths.length && hit.paths.every((p, i) => p === paths[i])) return hit.list;
   const list = [];
-  const hw = SLIDE.RADIUS + 0.1;
   for (const p of paths) {
-    const rise = p.tube ? 2 * SLIDE.RADIUS : SLIDE.RADIUS * 1.3;
+    const [hw, rise] = [p.half + 0.1, p.rise];
     for (let i = 0; i < p.samples.length - 1; i++) {
       const [a, b] = [p.samples[i], p.samples[i + 1]];
       if (b.s <= SLIDE.ENTRY) continue;
@@ -137,15 +182,19 @@ export function slideEntry(level, x, z, feet) {
     const p = slidePath(level, slide);
     if (p.problem) continue;
     const s = p.samples[0];
-    if (Math.hypot(x - s.x, z - s.z) < 0.55 && Math.abs(feet - s.y) < 0.5) return p;
+    if (Math.hypot(x - s.x, z - s.z) < Math.max(0.55, p.half * 0.8) && Math.abs(feet - s.y) < 0.5) return p; // den brede: hvor som helst på tvers
   }
   return null;
 }
 
-/** Legger til en sklie (ny liste) og løfter taket der rennen trenger plass. */
-export function addSlide(level, points, tube = false, color = DEFAULT_SLIDE_COLOR, drop = false) {
+/**
+ * Legger til en sklie (ny liste) og løfter taket der rennen trenger plass. shape: 'open', 'tube' eller 'wave' (bølgesklien,
+ * ikke fra etasjen over) – true er 'tube', som før.
+ */
+export function addSlide(level, points, shape = 'open', color = DEFAULT_SLIDE_COLOR, drop = false) {
   if (level.slides.length >= SLIDE.MAX_SLIDES || points.length < 2) return 0;
-  const slide = { points: points.slice(0, SLIDE.MAX_POINTS).map(([x, z]) => [x, z]), tube: !!tube, color: colorOf(color), ...(drop ? { drop: true } : {}) };
+  const kind = shape === true || shape === 'tube' ? 'tube' : shape === 'wave' && !drop ? 'wave' : 'open';
+  const slide = { points: points.slice(0, SLIDE.MAX_POINTS).map(([x, z]) => [x, z]), tube: kind === 'tube', ...(kind === 'wave' ? { wave: true } : {}), color: colorOf(color), ...(drop ? { drop: true } : {}) };
   level.slides = [...level.slides, slide];
   const path = slidePath(level, slide);
   // En sklie fra etasjen over får plass i trapperommet core/slide-drops.js lager (ikke her: høyere tak
@@ -171,8 +220,23 @@ export function addSlide(level, points, tube = false, color = DEFAULT_SLIDE_COLO
 export function slidesAt(level, x, z) {
   const out = [];
   level.slides.forEach((s, i) => {
-    if (s.points.some(([px, pz]) => px === x && pz === z)) out.push(i);
+    if (s.wave && !s.drop ? waveCells(s).has(`${x},${z}`) : s.points.some(([px, pz]) => px === x && pz === z)) out.push(i);
   });
+  return out;
+}
+
+const waveCache = new WeakMap();
+
+/** Rutene bølgesklien dekker – hele bredden langs den rette banen (motivene holder seg unna, viskelæret treffer den). */
+function waveCells(slide) {
+  if (waveCache.has(slide)) return waveCache.get(slide);
+  const pts = straightLine(slide.points, SLIDE.STEP);
+  const [[ax, az], [bx, bz]] = [pts[0], pts[pts.length - 1]];
+  const len = Math.hypot(bx - ax, bz - az) || 1;
+  const side = [(bz - az) / len, -(bx - ax) / len];
+  const out = new Set();
+  for (const [x, z] of pts) for (const k of [-1, -0.5, 0, 0.5, 1]) out.add(`${Math.floor(x + side[0] * WAVE.HALF * k)},${Math.floor(z + side[1] * WAVE.HALF * k)}`);
+  waveCache.set(slide, out);
   return out;
 }
 

@@ -44,14 +44,14 @@ export function hoverText(level, cell) {
   if (tile !== TILE.WALL && tile !== TILE.WATER && finish) parts.push(finish === FINISH.TILES ? 'tiled' : FINISHES[finish]?.label ?? 'finish');
   for (const i of slidesAt(level, x, z)) {
     const path = slidePath(level, level.slides[i]);
-    parts.push(path.problem ? `slide: ${path.problem}` : `${path.color} ${path.tube ? 'tube slide' : 'slide'} from ${m(path.h0)}`);
+    parts.push(path.problem ? `slide: ${path.problem}` : `${path.color} ${path.wave ? 'wave slide' : path.tube ? 'tube slide' : 'slide'} from ${m(path.h0)}`);
   }
   for (const i of objectsAt(level, x, z)) parts.push(OBJECTS[level.objects[i].id]?.label ?? 'object');
   if (tile !== TILE.WALL) parts.push(`ceiling ${m(ceilingAt(level, x, z))}`);
   return parts.join(' · ');
 }
 
-export function toolText({ tool, shape, brush, zone, doorState, slideTube, slideColor, objectId, escalatorDown }) {
+export function toolText({ tool, shape, brush, zone, doorState, slideShape, slideColor, objectId, escalatorDown }) {
   if (tool.kind === 'spawn') return `${tool.label} · click and drag to aim`;
   if (tool.kind === 'door') return `${tool.label} (${DOOR_NAMES[doorState].toLowerCase()}) · click a wall or doorway`;
   if (tool.kind === 'object') return `${tool.label} (${OBJECTS[objectId]?.label}) · click a floor cell, click again to turn`;
@@ -59,7 +59,7 @@ export function toolText({ tool, shape, brush, zone, doorState, slideTube, slide
   if (tool.kind === 'ladder') return `${tool.label} · click a floor cell under the floor above, click again to turn it`;
   if (tool.kind === 'elevator') return `${tool.label} · click to place a 4 × 4 m shaft through the building, click again to turn it`;
   if (tool.kind === 'stairs') return `${tool.label} · drag from bottom to top, ${brush} m wide`;
-  if (tool.kind === 'slide') return `${tool.label} (${slideColor} ${slideTube ? 'tube' : 'open'}) · drag from a raised floor to the water`;
+  if (tool.kind === 'slide') return `${tool.label} (${slideColor} ${slideShape ?? 'open'}) · drag from a raised floor to the water`;
   const shapeLabel = SHAPES.find((s) => s.id === shape)?.label;
   const label = tool.layer === 'finish' ? `${tool.label} (${FINISHES[zone.finish]?.label})` : tool.kind === 'zone' ? `${tool.label} ${m(zone[tool.layer])}` : tool.label;
   return `${label} · ${shapeLabel}, ${brush} m`;

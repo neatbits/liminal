@@ -1,5 +1,6 @@
 // Fil-handlinger: nytt rom, eksempler, lagring, deling, import/eksport og generering.
 import { spotDialog, descentDialog, runResultDialog, noclipDialog, noclipEndingDialog } from '../ui/run-dialogs.js';
+import { shiftDialog, shiftResultDialog } from '../ui/shift-dialog.js';
 import { startRun } from '../view3d/game-mode.js';
 import { loadRuns, saveSettings } from '../core/storage.js';
 import { applySnapshot } from '../core/history.js';
@@ -9,8 +10,9 @@ import { encodeLevel, levelFromJSON, levelToJSON } from '../core/serialize.js';
 import { listRooms, loadRoom, saveRoom, deleteRoom } from '../core/storage.js';
 import { generateBuilding, newBuilding } from '../gen/new-building.js';
 import { regenerateStorey } from '../gen/regen-floor.js';
+import { closeExits } from '../gen/exits.js';
 import { storeyCount } from '../core/storeys.js';
-import { newRoomDialog, examplesDialog, myRoomsDialog, shareDialog } from '../ui/dialogs.js';
+import { newRoomDialog, examplesDialog, myRoomsDialog, shareDialog, nameDialog } from '../ui/dialogs.js';
 import { gameModeDialog } from '../ui/game-dialog.js';
 import { startGame, startDaily } from '../view3d/game-mode.js';
 import { dailyDialog, dailyResultDialog } from '../ui/daily-dialog.js';
@@ -34,6 +36,13 @@ async function confirmReplace(app) {
   );
 }
 
+/** Bytter til et annet rom etter å ha spurt om ulagret arbeid (opplæringen, ui/tutorial.js). Gir false om man angrer. */
+export async function replaceRoom(app, level) {
+  if (!(await confirmReplace(app))) return false;
+  app.setLevel(level);
+  return true;
+}
+
 /** draft: ved oppstart med et utkast fra forrige gang (da er «Continue» hovedvalget). */
 export function newRoom(app, { startup = false, draft = false } = {}) {
   newRoomDialog({
@@ -47,6 +56,7 @@ export function newRoom(app, { startup = false, draft = false } = {}) {
       const seed = parseSeed(o.seed) ?? randomSeed();
       const { template, ...options } = o;
       const room = newBuilding(template, { ...options, seed, name: 'New room' });
+      closeExits(room); // ingen dører ut av et eget rom (view3d/explore.js homeWalk)
       app.setLevel(room);
       const n = storeyCount(room);
       if (n < o.floors) toast(`Only ${n} of ${o.floors} floors could be joined by stairs or ladders in this room size.`, { error: true });
@@ -83,9 +93,11 @@ export function playGame(app, mode = 'tapes', { back } = {}) {
  */
 export function playRun(app, run, { back, jump = null } = {}) {
   const again = () => playRun(app, run, { back });
-  app.viewer.options.onRun = (result) => runResultDialog(result, { again, onBack: back });
+  app.viewer.options.onRun = (result) => (result.mode === 'shift'
+    ? shiftResultDialog(result, { again: () => startShift(app, result.night, back), next: () => startShift(app, result.next, back), onBack: back })
+    : runResultDialog(result, { again, onBack: back }));
   app.viewer.options.onEnding = (info) => noclipEndingDialog(info, { onBack: back }); // slutten på Noclip (view3d/noclip-ending.js)
-  const dialog = { spot: spotDialog, noclip: noclipDialog }[run] ?? descentDialog;
+  const dialog = { spot: spotDialog, noclip: noclipDialog, shift: shiftDialog }[run] ?? descentDialog;
   dialog({
     records: loadRuns()[run],
     mood: app.settings.noclipMood, // Noclip: den verste stemningen, sist valgt
@@ -99,6 +111,11 @@ export function playRun(app, run, { back, jump = null } = {}) {
       startedGame(app, startRun(app.viewer, run, () => (app.walk(), app.viewer.mode === 'walk'), options), back);
     },
   });
+}
+
+/** Night Shift: rett inn i natten (fra resultatsiden: samme natt igjen, eller neste). */
+function startShift(app, night, back) {
+  startedGame(app, startRun(app.viewer, 'shift', () => (app.walk(), app.viewer.mode === 'walk'), { night }), back);
 }
 
 /** Daily level (forsiden → app/#daily og menyene): dagens nivå på tid, likt for alle. back: som playGame. */
@@ -150,7 +167,13 @@ export function openMine(app) {
   });
 }
 
-export function save(app, { copy = false } = {}) {
+/** Lagrer i My rooms. Første gang et rom lagres, spør den om navnet (så listen ikke blir full av «New room»). */
+export async function save(app, { copy = false } = {}) {
+  if (!copy && app.level.id == null) {
+    const name = await nameDialog(app.level.name);
+    if (name === null) return;
+    if (name !== app.level.name) app.rename(name);
+  }
   if (copy) {
     const dup = cloneLevel(app.level);
     dup.id = null;
@@ -240,6 +263,7 @@ export function generateInto(app, seed = null, floors = 'random') {
     const multi = storeyCount(app.level) > 1;
     ed.checkpoint(multi);
     const used = regenerateStorey(app.level, ed.storey, s);
+    if (used !== null) closeExits(app.level, ed.storey);
     if (used === null) {
       ed.settle();
       toast('Couldn’t connect a new floor here to the floors around it – try another seed', { error: true });
@@ -251,6 +275,7 @@ export function generateInto(app, seed = null, floors = 'random') {
   }
   const wanted = floors === 'random' ? floors : +floors;
   const fresh = generateBuilding({ theme: app.level.theme, w, h, seed: s, floors: wanted, height, waterDepth, name });
+  closeExits(fresh);
   ed.checkpoint(true);
   applySnapshot(app.level, fresh);
   app.level.storeys = fresh.storeys ?? [];

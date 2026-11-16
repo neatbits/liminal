@@ -17,6 +17,9 @@ import { WalkSession } from './walk-session.js';
 import { staticLevel, humLevel } from './walk-sounds.js';
 import { crawlPrompt } from '../core/crawl.js';
 import { Flashlight } from './flashlight.js';
+import { lockedDoor } from '../audio/tape-hum.js';
+
+const SEALED = 'Locked.'; // dørene til ingensteds i en etasje med `sealed` (trapperommet, gen/stairwell.js)
 
 // Input når noe annet har tatt tastene og musa (steer): man står stille.
 const STILL = { forward: 0, strafe: 0, running: false, jumping: false, consumeLook: () => [0, 0] };
@@ -40,6 +43,7 @@ export class WalkMode {
     this.climb = null; // stiger mellom etasjer (view3d/climb.js, settes av view3d/storeys.js)
     this.lift = null; // heiser (view3d/lifts.js, settes av view3d/storeys.js)
     this.interact = null; // annet man bruker med E: { use(), prompt() } (sikringsskap, view3d/lights-out.js)
+    this.doorLock = null; // (i) → tekst når døren i rute i er låst (Noclip: view3d/noclip-things.js), ellers null
     this.steer = null; // (dt, input) → true når noe annet bruker tastene og musa denne rammen (det store kartet, view3d/minimap.js)
     this.power = 1; // strømmen (0..1): settes under strømbrudd (view3d/explore.js)
     this.mood = null; // stemningen (gen/moods.js), settes av visningen
@@ -64,7 +68,7 @@ export class WalkMode {
     this.lift?.sync(); // lukkede heisdører stenger døråpningen i kopien (view3d/lifts.js)
     this.doors = doors;
     this.play.setWorld(this.level, extras.objects, extras.balls, extras.water);
-    this.screens = glowSources(this.level);
+    this.screens = glowSources(this.level).filter((g) => !g.lamp); // skjermene suser (lyktene, glowAt, gjør ikke det)
     this.loops = this._loops(theme); // ganger som er lengre innenfra enn utenfra
     this.windows = windows(this.level);
     this.drift.reset();
@@ -135,13 +139,18 @@ export class WalkMode {
     if (on && this.active && !this.paused) this.audio.start(this.theme);
   }
 
-  /** Uendelige ganger – bare når stemningen har avvik (mood.anomalies.loops). */
+  /** Uendelige ganger – når stemningen har avvik (mood.anomalies.loops), eller alltid i et nivå med `endless` (glassbroen). */
   _loops(theme) {
-    return new Loops(this.level, Math.random, this.mood?.anomalies.loops && !this.noLoops ? [1, 2] : [0, 0], textureRepeats(theme)); // noLoops: Noclip
+    const laps = this.level.endless ?? (this.mood?.anomalies.loops && !this.noLoops ? [1, 2] : [0, 0]); // noLoops: Noclip
+    return new Loops(this.level, Math.random, laps, textureRepeats(theme));
   }
 
-  /** En dør til ingensteds (med dørblad) – i gåmodus fører den videre (onExit). */
+  /**
+   * En dør til ingensteds (med dørblad) – i gåmodus fører den videre (onExit), men ikke i et eget rom (exitsOff,
+   * view3d/explore.js homeWalk): da er den bare en dør som ikke går opp.
+   */
   isExit(x, z) {
+    if (this.exitsOff?.()) return false;
     const d = doorInfo(this.level, x, z);
     return !!d?.oneSided && d.state !== DOOR.NONE;
   }
@@ -150,22 +159,31 @@ export class WalkMode {
   useDoor() {
     if (!this.active || this.paused || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved en stige, en heis eller et skap
     const w = this.walker;
-    const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: true });
+    const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     if (!door || this.rider.active) return;
+    if (door.info.oneSided && this.level.sealed) return void this._locked(SEALED);
     if (door.info.oneSided) return this.onExit?.(door);
+    const lock = this.doorLock?.(door.i);
+    if (lock) return void this._locked(lock);
     const state = toggleDoor(this.level, door.i, w.x, w.z, 0.28);
     if (state === null) return;
     this.doors?.set(door.i, state);
     if (this.sound) this.audio.door(state === DOOR.OPEN);
   }
 
+  /** En låst dør: håndtaket gir ikke etter (lyden fra kassettjakten, audio/tape-hum.js), og teksten. */
+  _locked(text) {
+    if (this.sound) lockedDoor(this.audio);
+    this.hud.flash(text, 2200);
+  }
+
   _prompt() {
     const climb = !this.rider.active && (this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
     if (climb) return this.hud.setPrompt(climb);
     const w = this.walker;
-    const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: true });
+    const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     const verb = door?.info.oneSided ? 'go through' : door?.info.state === DOOR.CLOSED ? 'open' : 'close';
-    const locked = door?.info.oneSided ? this.exitLock?.() : null; // kassettjakten (view3d/tape-hunt.js)
+    const locked = door?.info.oneSided ? (this.level.sealed ? SEALED : this.exitLock?.()) : door ? this.doorLock?.(door.i) ?? null : null; // kassettjakten (view3d/tape-hunt.js), låste dører i Noclip
     const crawl = this.rider.active ? null : crawlPrompt(w, this.level, this.session.touch);
     this.hud.setPrompt(door ? locked ?? `${this.session.touch ? 'Tap Use to' : 'E –'} ${verb} the door` : crawl);
   }
@@ -213,8 +231,11 @@ export class WalkMode {
       const surface = this.walker.update(dt, (held ? null : this.drift.input(dt)) ?? input, this.level, this.theme);
       this.loops.update(px, pz, this.walker); // flyttes sømløst én periode tilbake i en uendelig gang
       if (surface && this.sound) this.audio.step(surface, this.walker.down ? 0.45 : 1);
+      if (surface) this.onStep?.(surface, this.walker.down ? 0.45 : 1); // ekkoet i noen nivåer i Noclip (view3d/noclip-events.js)
       if (this.walker.splash) this._splash(this.walker.x, this.walker.z, this.walker.splash);
       this.walker.splash = 0;
+      if (this.walker.bounced && this.sound) this.audio.step('foam', Math.min(1.6, 0.6 + this.walker.bounced * 0.12)); // duken på en trampoline
+      this.walker.bounced = 0;
       this.walker.applyToCamera(camera);
       if (!held) this._maybeSlide();
     }
@@ -234,7 +255,7 @@ export class WalkMode {
       const w = this.walker;
       this.audio.listen({ level: this.level, x: w.x, z: w.z, y: w.floorY, yaw: w.yaw, windows: this.windows, power:this.power });
       this.audio.update(dt, humLevel(this.field, this.walker, flickerValues) * this.power);
-      this.audio.static(staticLevel(this.screens, this.walker));
+      this.audio.static(this.staticLevel ?? staticLevel(this.screens, this.walker)); // staticLevel: satt av Night Shift (TV-en viser kamerabildet)
     }
 
     this._statsIn -= dt;

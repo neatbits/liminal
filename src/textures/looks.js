@@ -17,12 +17,18 @@ const WALLS = { Blue: '#b6c2cc', Green: '#b9c4b2', Beige: '#d3c6a8', Dark: '#8d9
 const CARPETS = { Blue: [58, 78, 118], Green: [66, 92, 78], Brown: [104, 88, 70], Charcoal: [52, 54, 60], Rust: [138, 78, 44] };
 
 const POOL = { Seafoam: [[188, 226, 214], '#8fb5aa'], Blush: [[240, 208, 208], '#c4a0a2'], Sand: [[226, 208, 172], '#b29f7c'], Black: [[38, 42, 46], '#6e7a7e'],
-  Cyan: [[118, 212, 224], '#5fa9b4'], Navy: [[46, 78, 132], '#9fb4d6'], Terracotta: [[192, 120, 90], '#8a5a46'], Mint: [[200, 236, 214], '#93bfa6'] };
+  Cyan: [[118, 212, 224], '#5fa9b4'], Navy: [[46, 78, 132], '#9fb4d6'], Terracotta: [[192, 120, 90], '#8a5a46'], Mint: [[200, 236, 214], '#93bfa6'],
+  Lilac: [[212, 198, 232], '#a596bd'], Butter: [[242, 228, 172], '#c2b27e'] };
 const PINK = [[238, 150, 190], '#c07a9a']; // båndet i «Pink & cyan»
 const PLAY = {
   Pastel: [['#f0e6ee', '#f1dcae', '#dce8ee'], ['#efa8a8', '#f4dc9c', '#a8cce8', '#b0dcb4'], ['#e0a0a0', '#9cc0e0', '#ecd690', '#a4d0ac']],
   Faded: [['#c9c2b4', '#b8a878', '#b4b8b4'], ['#94504a', '#a68a44', '#4c6680', '#58765c'], ['#8c4c46', '#486078', '#9c8444', '#54705a']],
   Neon: [['#1c1830', '#2a2048', '#16283a'], ['#ff2e88', '#ffe600', '#00e0ff', '#39ff14'], ['#c0186a', '#00a0c8', '#c8b400', '#28c010']],
+  // Sukkertøy (rosa, mint, lilla), hav (blått og turkis), jungel (grønt og jord) og hvitt (nesten uten farge).
+  Candy: [['#f9e4ef', '#f7c6dc', '#d8ecf2'], ['#f27fb0', '#9fe0c8', '#c49cf0', '#ffd27a'], ['#ec88b4', '#a4dcc8', '#bca0e8', '#f6cc84']],
+  Ocean: [['#dcecf4', '#f2f6f8', '#bcdcec'], ['#1f6fb4', '#2aa6b8', '#7fc8e8', '#16508c'], ['#2a78b8', '#34a8b4', '#8cc8e0', '#1c5890']],
+  Jungle: [['#e4e8cc', '#e0c870', '#b8d0a0'], ['#3c8a48', '#8cb43c', '#a8743c', '#256a4c'], ['#448c4c', '#90b048', '#a07844', '#2c6c50']],
+  Mono: [['#eeeeec', '#e2e2de', '#e6e8e8'], ['#f4f4f2', '#d0d0cc', '#e4e4e0', '#bcbcb8'], ['#ecece8', '#d4d4d0', '#e0e0dc', '#c4c4c0']],
 };
 
 const SCHOOL = { Blue: '#a9bdd2', Peach: '#e0bfa4', Yellow: '#e2cf8c' };

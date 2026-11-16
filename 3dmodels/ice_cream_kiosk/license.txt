@@ -1,0 +1,11 @@
+Model Information:
+* title:	Summer Ice Cream Kiosk
+* source:	https://sketchfab.com/3d-models/summer-ice-cream-kiosk-8969cb5f3e4d428a99c93a2fc92b13ff
+* author:	Kirill (https://sketchfab.com/Kirillwq)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Summer Ice Cream Kiosk" (https://sketchfab.com/3d-models/summer-ice-cream-kiosk-8969cb5f3e4d428a99c93a2fc92b13ff) by Kirill (https://sketchfab.com/Kirillwq) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

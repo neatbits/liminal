@@ -3,7 +3,7 @@ import { TILE, LIGHT } from '../src/core/level.js';
 import { doorInfo } from '../src/core/doors.js';
 import { mulberry32 } from '../src/core/rng.js';
 import { reachableCells } from '../src/gen/tapes.js';
-import { SEAM, zoneLevel, addSeams, zoneOffset, seamWest, seamEast } from '../src/gen/zones.js';
+import { SEAM, zoneLevel, addSeams, zoneOffset, seamWest, seamEast, seamDoorX } from '../src/gen/zones.js';
 import { NOCLIP_LEVELS } from '../src/gen/noclip-levels.js';
 
 /** Et område med ganger, som view3d/zones.js lager det. */
@@ -24,15 +24,17 @@ describe('områdene i Noclip', () => {
     expect(zone(1, 3, false).level.theme).toBe('backrooms');
   }, 60000);
 
-  it('gangene ved kanten er like: tre ruter brede, massiv vegg rundt, samme takhøyde og lamper', () => {
+  it('gangene ved kanten er like: tre ruter brede, massiv vegg rundt, samme takhøyde og lamper, og en døråpning ved skjøten', () => {
     for (const seed of [1, 2, 3, 4]) {
       const { level, entry, exit } = zone(2, seed);
       for (const [x0, z] of [[0, entry], [level.w - SEAM.S, exit]]) {
+        const door = seamDoorX(level, x0 === 0);
         for (let x = x0; x < x0 + SEAM.S; x++) {
           for (let r = 0; r < level.h; r++) {
-            const inside = r >= z && r < z + SEAM.ROWS;
-            expect(level.tiles[r * level.w + x], `${level.theme} ${x},${r}`).toBe(inside ? TILE.FLOOR : TILE.WALL);
-            if (inside) expect(level.ceilings[r * level.w + x]).toBe(SEAM.CEIL);
+            const inside = r >= z && r < z + SEAM.ROWS && (x !== door || r === z + 1);
+            const want = !inside ? TILE.WALL : x === door ? TILE.DOOR : TILE.FLOOR;
+            expect(level.tiles[r * level.w + x], `${level.theme} ${x},${r}`).toBe(want);
+            if (inside && x !== door) expect(level.ceilings[r * level.w + x]).toBe(SEAM.CEIL);
           }
         }
         for (const lx of SEAM.LAMPS) expect(level.lights[(z + 1) * level.w + x0 + lx]).toBe(LIGHT.ON);
@@ -57,8 +59,9 @@ describe('områdene i Noclip', () => {
     const [dx, dz] = zoneOffset(a, b);
     for (let x = 0; x < SEAM.S; x++) {
       for (let r = 0; r < SEAM.ROWS; r++) {
-        expect(a.level.tiles[(b.entry + r + dz) * a.level.w + x + dx]).toBe(TILE.FLOOR);
-        expect(b.level.tiles[(b.entry + r) * b.level.w + x]).toBe(TILE.FLOOR);
+        const want = x !== seamDoorX(b.level, true) ? TILE.FLOOR : r === 1 ? TILE.DOOR : TILE.WALL; // døråpningen på samme sted
+        expect(a.level.tiles[(b.entry + r + dz) * a.level.w + x + dx]).toBe(want);
+        expect(b.level.tiles[(b.entry + r) * b.level.w + x]).toBe(want);
       }
     }
     expect(seamEast(a.level)).toBeCloseTo(dx + seamWest());

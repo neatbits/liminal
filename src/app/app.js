@@ -21,6 +21,8 @@ import { DraftSaver } from './draft.js';
 import { toolMethods } from './tool-methods.js';
 import { storeyCount } from '../core/storeys.js';
 import { runSummaryDialog } from '../ui/run-dialogs.js';
+import { Tutorial } from '../ui/tutorial.js';
+import { replaceRoom } from './actions.js';
 
 export class App {
   constructor() {
@@ -47,6 +49,7 @@ export class App {
         }
         $('#btn-walk-top').classList.toggle('active', mode === 'walk');
         $('#view-settings').hidden = mode === 'walk'; // gåmodus har egne knapper i HUD-en
+        this.tutorial?.poke();
       },
       onSettingsChange: () => saveSettings(this.settings),
     });
@@ -57,12 +60,13 @@ export class App {
       toggle: $('#layout-toggle'),
       splitter: $('#splitter'),
       workspace: $('.workspace'),
-      onChange: (layout) => this._show3D(layout !== '2d'),
+      onChange: (layout) => (this._show3D(layout !== '2d'), this.tutorial?.poke()),
     });
     buildMenus($('#menus'), menuConfig(this));
     bindShortcuts(this);
     bindButtons(this);
     this.setTool('floor');
+    this.tutorial = new Tutorial(this, (level) => replaceRoom(this, level)); // opplæringen (core/tutorial.js)
   }
 
   /** Bytter til et nytt rom (nullstiller angre-historikken). */
@@ -73,6 +77,7 @@ export class App {
     this._refreshUI();
     this._rebuild();
     this._saveDraftSoon();
+    this.tutorial?.poke();
   }
 
   /** Kalles ved hver endring. 'live' = mens man tegner (strupet), 'commit' = ferdig. */
@@ -82,6 +87,7 @@ export class App {
     // Store rom venter til penselen hviler; små rom får fortsatt løpende 3D-forhåndsvisning.
     this._schedule3D(kind === 'live' ? 160 : 30, kind === 'live' && this.level.w * this.level.h < 4096);
     this._saveDraftSoon();
+    this.tutorial?.poke();
   }
 
   /** Endring gjort utenfor editoren: lag angre-punkt først med editor.checkpoint(). */
@@ -94,6 +100,7 @@ export class App {
     this.dirty = false;
     this._refreshBadge();
     this._saveDraftSoon();
+    this.tutorial?.poke();
   }
 
   rename(name) {
@@ -209,6 +216,7 @@ export class App {
   _syncTool() {
     this.sidebar.syncTool(this.editor);
     $('#status-tool').textContent = toolText(this.editor);
+    this.tutorial?.poke(); // formen (Rectangle) og verktøyet i opplæringen
   }
 
   _refreshBadge() {

@@ -46,7 +46,7 @@ vec3 gloss(vec2 gUv, float amount, vec3 light) {
   float mask = smoothstep(0.03, 0.07, edge) * amount;
   if (mask <= 0.0) return vec3(0.0);
   vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)));
-  vec3 V = normalize(cameraPosition - vPos);
+  vec3 V = normalize(cameraPosition - vWorld); // verdenskoordinater: i Noclip er områdene flyttet (vPos er lokal)
   if (dot(N, V) < 0.0) N = -N;
   vec2 c = floor(gUv);
   vec3 tilt = (vec3(tileHash(c), tileHash(c + 17.0), tileHash(c + 41.0)) - 0.5) * 0.025;
@@ -54,7 +54,7 @@ vec3 gloss(vec2 gUv, float amount, vec3 light) {
   float fres = 0.05 + 0.95 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
   vec3 shine = (lampGlint(vPos, N, V) + light * 0.25) * fres * mask;
   #ifdef USE_FLOOR_MIRROR
-  shine += floorReflection(vPos, N, V, mask);
+  shine += floorReflection(vPos, vWorld, N, V, mask);
   #endif
   return shine;
 }`;

@@ -18,7 +18,7 @@ export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = f
     let b = a + randInt(rand, 7, 11) - 1;
     if (x1 - b < 8) b = x1;
     if (b < x1) fillRect(level, b + 1, z0, b + 1, z1, TILE.WALL);
-    const closed = rand() < closedShare;
+    const closed = rand() < (level.traits?.closed ?? closedShare); // varianten (gen/variants.js) kan stenge flere eller ingen
     if (list.length === court && b < x1) {
       openArcadeCourt(level, { x0: a, x1: b, front }, north);
       a = b + 2;

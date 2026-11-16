@@ -29,9 +29,11 @@ export function exitSpots(level) {
 }
 
 export class Autopilot {
-  constructor(level, rand = Math.random) {
+  /** exits: false – går aldri mot en dør til ingensteds (et eget rom, view3d/explore.js homeWalk). */
+  constructor(level, rand = Math.random, { exits = true } = {}) {
     this.level = level;
     this.rand = rand;
+    this.exits = exits;
     this.visits = new Uint8Array(level.w * level.h);
     this.target = null;
     this.map = null;
@@ -44,7 +46,7 @@ export class Autopilot {
   _plan(x, z) {
     const { w } = this.level;
     const from = distanceMap(this.level, Math.floor(x), Math.floor(z), true);
-    const exits = exitSpots(this.level).filter((e) => from[e.fz * w + e.fx] < Infinity);
+    const exits = this.exits ? exitSpots(this.level).filter((e) => from[e.fz * w + e.fx] < Infinity) : [];
     this.legs++;
     if (this.legs > this.exitAfter && exits.length) {
       const e = exits[Math.floor(this.rand() * exits.length)];

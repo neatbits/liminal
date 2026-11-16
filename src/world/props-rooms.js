@@ -1,21 +1,9 @@
 // Innredning av enkle former (core/object-catalog-rooms.js), forsiden mot +z og bunnen i y = 0:
-// nattbord, toalett, vask, vaskemaskin, kopimaskin, arkivhyller, heisdører og rammen til glassvegger.
-import { box, cylinder, parts } from './props-geo.js';
+// speil, arkivhyller, heisdører og rammen til glassvegger (nattbordet og kopimaskinen er modeller).
+import { box, parts } from './props-geo.js';
 import { HALF_WALL, GLASS_WALL } from '../core/half-walls.js';
 
-const WHITE = '#e8e8e2';
-const STEEL = '#9aa0a4';
 const DARK = '#2c2e31';
-
-export function nightstand() {
-  const [w, h, d] = [0.46, 0.55, 0.42];
-  return parts([
-    { color: '#5a3a22', geoms: [box(w, 0.42, d, 0, 0.34, 0), box(w + 0.02, 0.025, d + 0.02, 0, h - 0.0125, 0),
-      ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.04, 0.13, 0.04, x * (w / 2 - 0.03), 0.065, z * (d / 2 - 0.03))))] },
-    { color: '#6d4a2e', geoms: [box(w - 0.05, 0.16, 0.012, 0, 0.44, d / 2 + 0.002), box(w - 0.05, 0.16, 0.012, 0, 0.25, d / 2 + 0.002)] },
-    { color: '#c9a45a', geoms: [box(0.08, 0.012, 0.02, 0, 0.44, d / 2 + 0.015), box(0.08, 0.012, 0.02, 0, 0.25, d / 2 + 0.015)] },
-  ]);
-}
 
 /** Firkanten på lagerveggen i Noclip: en tegnet ramme som en dør, med skrå streker innenfor (som kritt eller tusj). */
 export function noclipmark() {
@@ -68,15 +56,6 @@ export function mirror() {
   return parts([
     { color: '#aebabd', geoms: [box(0.52, 0.72, 0.012, 0, 0.38, 0.004)] },
     { color: DARK, geoms: [box(0.56, 0.76, 0.008, 0, 0.38, -0.006)] },
-  ]);
-}
-
-export function copier() {
-  return parts([
-    { color: '#d4d3cc', geoms: [box(0.8, 0.86, 0.68, 0, 0.47, 0), box(0.8, 0.14, 0.62, 0, 0.98, -0.03)] },
-    { color: '#6c7074', geoms: [box(0.72, 0.03, 0.56, 0, 1.065, -0.03), box(0.74, 0.012, 0.012, 0, 0.24, 0.345), box(0.74, 0.012, 0.012, 0, 0.44, 0.345), box(0.74, 0.012, 0.012, 0, 0.64, 0.345)] },
-    { color: DARK, geoms: [box(0.7, 0.04, 0.6, 0, 0.02, 0), box(0.3, 0.06, 0.15, 0.2, 1.1, 0.24)] },
-    { color: '#79c2a0', unlit: true, geoms: [box(0.1, 0.03, 0.005, 0.2, 1.115, 0.318)] },
   ]);
 }
 

@@ -74,4 +74,13 @@ describe('kartet lagres med turen (packSeen/unpackSeen)', () => {
     expect(unpackSeen('1.x!', 4)).toBeNull();
     expect(unpackSeen(undefined, 4)).toBeNull();
   });
+
+  it('ser også fra hevet gulv (oppe på bakken i Level 0): øyet er over gulvet man står på', () => {
+    const level = createLevel({ theme: 'backrooms', w: 22, h: 10, height: 6 });
+    fillRect(level, 1, 1, 20, 8, TILE.FLOOR);
+    for (let z = 1; z <= 8; z++) for (let x = 1; x <= 9; x++) level.floors[z * level.w + x] = 28; // 2,8 m opp
+    const seen = new Uint8Array(level.w * level.h);
+    expect(reveal(level, seen, 5.5, 4.5, cellHeights(level), SIGHT, 2.8)).toBeGreaterThan(30);
+    expect(seen[4 * level.w + 14]).toBe(1); // nede på gulvet et stykke ut i salen (rett under kanten skjuler kanten selv)
+  });
 });

@@ -3,18 +3,25 @@
 // Returnerer deler i samme format som de lastede modellene.
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
-import { shelf, wallshelf, counter } from './props-shop.js';
+import { shelf, counter } from './props-shop.js';
 import { soft, SOFT_COLORS } from './props-soft.js';
 import { kiosk, SIGNS, THEME_SIGNS, KIOSK } from './props-kiosk.js';
 import { ceilingAt, floorAt } from '../core/heights.js';
+import { WATER_SURFACE } from '../core/level.js';
 import { playball } from './props-ball.js';
 import { halfwall } from './props-half-wall.js';
-import { nightstand, mirror, noclipmark, letter, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall } from './props-rooms.js';
-import { bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar } from './props-institution.js';
+import { mirror, noclipmark, letter, darkwindow, floorvent, archiveshelf, elevator, glasswall } from './props-rooms.js';
+import { hoop, ortable, surgicallamp, morguewall, gurney, coveredcar } from './props-institution.js';
 import { boiler } from './props-cellar.js';
 import { picketfence, picketfence3, housewindow } from './props-meadow.js';
 import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport.js';
-import { chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, tallone } from './props-story.js';
+import { chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, doorkey, radio } from './props-story.js';
+import { lanerope, startblock, shower } from './props-pool.js';
+import { trampoline, TRAMPOLINE_LOOK } from './props-play.js';
+import { courtlines, COURT_LOOK } from './props-court.js';
+import { lotlamp, stallrow, busshelter, litwindow } from './props-lot.js';
+import { courtFrame } from '../core/court.js';
+import { looksOf } from '../core/looks.js';
 
 /** Hvilken variant en gjenstand får (fast for samme rute): nøkkel til bufferet av ferdige deler. */
 export function propKey(def, level, o) {
@@ -22,8 +29,18 @@ export function propKey(def, level, o) {
   if (def.build === 'coveredcar') return `coveredcar:${o.v ?? (o.x * 7 + o.z * 13) % 3}`;
   if (def.build === 'playball') return `playball:${(o.v ?? (o.x * 7 + o.z * 13)) % 4}`;
   if (def.build === 'soft') return `soft:${o.id}:${(o.v ?? (o.x * 7 + o.z * 13)) % SOFT_COLORS.length}`;
+  // Trampolinene: fargen på duken, og i neonrommet lyser duken og stripene selv (som under UV-lys).
+  if (def.build === 'trampoline') return `trampoline:${o.id}:${(o.v ?? (o.x * 7 + o.z * 13)) % TRAMPOLINE_LOOK.MATS.length}:${looksOf(level.theme)?.[level.look ?? 0]?.label === 'Neon' ? 1 : 0}`;
+  // Baneoppmerkingen: målene på idrettsgulvet rundt ruten (core/court.js) og fargene.
+  if (def.build === 'courtlines') {
+    const { L, W, dx, dz } = courtFrame(level, o);
+    return `courtlines:${L}:${W}:${dx * 2}:${dz * 2}:${(o.v ?? (o.x * 7 + o.z * 13)) % COURT_LOOK.length}`;
+  }
+  if (def.build === 'stallrow') return `stallrow:${o.v ?? 4}`; // antall felt (gen/empty-lot.js)
   if (def.build === 'chalk') return `chalk:${o.v ?? 0}:${def.small ? 1 : 0}`; // teksten (gen/story.js CHALK)
   if (def.build === 'chalkfloor') return `chalkfloor:${o.v ?? 10}`;
+  // Banetauet: lengden (o.v, meter) og vannflaten over bassengbunnen der det står (cm), så flottørene ligger i flaten.
+  if (def.build === 'lanerope') return `lanerope:${o.v ?? 10}:${Math.round((WATER_SURFACE - floorAt(level, o.x, o.z)) * 100)}`;
   if (def.build !== 'kiosk') return def.build;
   // Kiosken er bygget inn i veggen (props-kiosk.js): skiltet, temaets tapet, høyden opp til taket der den står og tilstanden
   // (gitteret oppe halvparten av gangene, halvveis nede eller nede ellers; ett dødt lysrør hver tredje gang).
@@ -90,9 +107,10 @@ function cafe() {
   ]);
 }
 
-const BUILDERS = { kiosk, cafe, shelf, wallshelf, counter, soft, playball, halfwall, nightstand, mirror, noclipmark, letter, darkwindow, floorvent, copier, archiveshelf, elevator, glasswall, bookshelf, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar, boiler,
-  fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, tallone,
-  picketfence, picketfence3, housewindow };
+const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror, noclipmark, letter, darkwindow, floorvent, archiveshelf, elevator, glasswall, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar, boiler,
+  fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, doorkey, radio,
+  picketfence, picketfence3, housewindow, lanerope, startblock, shower, trampoline, courtlines,
+  lotlamp, stallrow, busshelter, litwindow };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

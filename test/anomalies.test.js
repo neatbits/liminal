@@ -99,9 +99,9 @@ describe('flytting som går opp i teksturene', () => {
 });
 
 describe('neste nivå', () => {
-  it('bytter alltid tema til neste nivå – også i korridorene og betongsalene', { timeout: 60000 }, () => {
+  it('bytter alltid tema til neste nivå – også i korridorene og betongsalene', { timeout: 120000 }, () => {
     const odds = { corridor: 0.25 };
-    for (const prev of ['backrooms', 'pool', 'office', 'hotel', 'basement', 'school', 'mall', 'concrete']) {
+    for (const prev of ['backrooms', 'pool', 'office', 'hotel', 'basement', 'school', 'mall', 'concrete', 'cistern', 'dunes']) {
       for (let s = 1; s <= 30; s++) {
         const { level, kind } = nextLevel(3, prev, mulberry32(s), odds);
         expect(level.theme, `${prev} → ${kind} (seed ${s})`).not.toBe(prev);
@@ -114,7 +114,7 @@ describe('neste nivå', () => {
       expect(Object.keys(mood.anomalies).sort(), id).toEqual(['corridor', 'loops']);
       const kinds = new Set();
       for (let s = 1; s <= 40; s++) kinds.add(nextLevel(4, 'basement', mulberry32(s), mood.anomalies).kind);
-      for (const kind of kinds) expect(['room', 'corridor', 'halls'], id).toContain(kind);
+      for (const kind of kinds) expect(['room', 'corridor', 'halls', 'rare'], id).toContain(kind); // rare: gen/rare-levels.js
     }
   });
 

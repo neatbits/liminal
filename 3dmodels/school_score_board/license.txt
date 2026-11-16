@@ -1,0 +1,11 @@
+Model Information:
+* title:	School Score Board Sign
+* source:	https://sketchfab.com/3d-models/school-score-board-sign-6bda945c77254716978a2a437b9b4776
+* author:	Fezy (https://sketchfab.com/Fezy)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "School Score Board Sign" (https://sketchfab.com/3d-models/school-score-board-sign-6bda945c77254716978a2a437b9b4776) by Fezy (https://sketchfab.com/Fezy) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

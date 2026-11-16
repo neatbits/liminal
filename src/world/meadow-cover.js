@@ -1,0 +1,69 @@
+// Gresset og blomstene i landskapet (world/meadow-grass.js) slår opp i to små kart over feltet, laget her: høyden og hvor det er
+// gress (hvert halve meter), og lyset (hver meter, midt i rutene – der bakken også bakes, så lysfeltets buffer gjenbrukes). Gress
+// er det i terrengruter under åpen himmel, unntatt på stien: kanten går der stiverdien er ½ (world/terrain-floor.js pathValue),
+// så strået slutter der gruset begynner. Ren logikk.
+import { TILE } from '../core/level.js';
+import { outdoorMask, terrainAt, terrainNormal } from '../core/terrain.js';
+import { FINISH } from '../core/zones.js';
+import { getTheme } from '../core/themes.js';
+import { pathValue } from './terrain-floor.js';
+
+export const COVER_RES = 2; // punkter per meter i høyde-/gresskartet
+
+/**
+ * { w, h, ground, light } eller null (temaer med tak, og utendørs temaer uten `meadow` på gulvet). ground: Float32Array(w · COVER_RES × h · COVER_RES × 4), RGBA = høyde,
+ * gress (0–1, gress over ½), 0, 1 – punkt (i, j) ligger i ((i + ½) / COVER_RES, (j + ½) / COVER_RES). light: Float32Array(w × h × 4),
+ * lyset på bakken midt i hver rute (RGB, lineært).
+ */
+export function meadowCover(level, field) {
+  const mask = outdoorMask(level);
+  if (!mask || !getTheme(level.theme).surfaces.floor?.meadow) return null; // bare engen har gress (ikke dynene)
+  const { w, h } = level;
+  const at = (x, z) => z * w + x;
+  const terrain = (x, z) => x >= 0 && z >= 0 && x < w && z < h && mask[at(x, z)] === 1 && level.tiles[at(x, z)] === TILE.FLOOR && !level.decks[at(x, z)];
+  const path = (x, z) => level.finish[at(x, z)] === FINISH.TILES;
+  // Stiverdien midt i hver rute; det som ikke er terreng (vegger, hus, vann), regnes som sti: ikke noe gress.
+  const pv = new Float32Array(w * h);
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) pv[at(x, z)] = terrain(x, z) ? pathValue((a, b) => (terrain(a, b) && path(a, b) ? 1 : 0), x, z) : 1;
+  const pvAt = (x, z) => pv[at(Math.min(w - 1, Math.max(0, x)), Math.min(h - 1, Math.max(0, z)))];
+  const [W, H] = [w * COVER_RES, h * COVER_RES];
+  const ground = new Float32Array(W * H * 4);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const [x, z] = [(i + 0.5) / COVER_RES, (j + 0.5) / COVER_RES];
+      const [cx, cz] = [Math.floor(x), Math.floor(z)];
+      const k = (j * W + i) * 4;
+      ground[k + 3] = 1;
+      if (!terrain(cx, cz)) continue;
+      ground[k] = terrainAt(level, x, z);
+      // Bilineært mellom rutemidtene, som marching squares i terrain-floor.js.
+      const [gx, gz] = [x - 0.5, z - 0.5];
+      const [x0, z0] = [Math.floor(gx), Math.floor(gz)];
+      const [fx, fz] = [gx - x0, gz - z0];
+      const top = pvAt(x0, z0) + (pvAt(x0 + 1, z0) - pvAt(x0, z0)) * fx;
+      const bottom = pvAt(x0, z0 + 1) + (pvAt(x0 + 1, z0 + 1) - pvAt(x0, z0 + 1)) * fx;
+      ground[k + 1] = 1 - (top + (bottom - top) * fz);
+    }
+  }
+  const light = new Float32Array(w * h * 4);
+  for (let z = 0; z < h; z++) {
+    for (let x = 0; x < w; x++) {
+      const k = at(x, z) * 4;
+      light[k + 3] = 1;
+      if (!terrain(x, z)) continue;
+      const [px, pz] = [x + 0.5, z + 0.5];
+      const n = terrainNormal(level, px, pz);
+      const s = field ? field.sample(px, terrainAt(level, px, pz), pz, n[0], n[1], n[2]) : [1, 1, 1];
+      light.set([s[0], s[1], s[2]], k);
+    }
+  }
+  // Rutene uten gress får lyset fra en nabo med gress, så lyset ikke blir mørkt der kartet filtreres mot kanten av stien.
+  for (let z = 0; z < h; z++) {
+    for (let x = 0; x < w; x++) {
+      if (terrain(x, z)) continue;
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dz]) => terrain(x + dx, z + dz));
+      if (near) light.copyWithin(at(x, z) * 4, at(x + near[0], z + near[1]) * 4, at(x + near[0], z + near[1]) * 4 + 3);
+    }
+  }
+  return { w, h, ground, light };
+}

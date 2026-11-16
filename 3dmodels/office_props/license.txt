@@ -1,0 +1,11 @@
+Model Information:
+* title:	Office props
+* source:	https://sketchfab.com/3d-models/office-props-427376a19b6943aba725d9b82fe0ba81
+* author:	SyYed Dawood (https://sketchfab.com/mrangeryman)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Office props" (https://sketchfab.com/3d-models/office-props-427376a19b6943aba725d9b82fe0ba81) by SyYed Dawood (https://sketchfab.com/mrangeryman) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

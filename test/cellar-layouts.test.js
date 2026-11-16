@@ -74,7 +74,7 @@ describe('mall and basement layouts', () => {
   it('the service corridors are low, with stockrooms full of shelves', () => {
     const { level: l, rooms } = make('mall', 'service');
     expect(rooms.some((r) => r.kind === 'stockroom')).toBe(true);
-    expect(count(l, 'shelf')).toBeGreaterThan(5);
+    expect(count(l, 'wallshelf') + count(l, 'metalshelf')).toBeGreaterThan(5);
     expect(ceilingAt(l, l.spawn.x | 0, l.spawn.z | 0)).toBeCloseTo(2.8);
   });
 

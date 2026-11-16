@@ -11,12 +11,14 @@ import './styles/panes.css';
 import './styles/hud.css';
 import './styles/hud-fx.css';
 import './styles/hud-letter.css';
+import './styles/shift.css';
 import './styles/letters-reader.css';
 import './styles/hud-pause.css';
 import './styles/overlays.css';
 import './styles/mobile-player.css';
 import './styles/start-screen.css';
 import './styles/start-menu.css';
+import './styles/tutorial.css';
 import { decodeLevel } from './core/serialize.js';
 import { loadDraft } from './core/storage.js';
 import { presetById } from './gen/index.js';
@@ -54,7 +56,7 @@ function presetFromHash() {
 
 /** Spillkortene på forsiden: #play (Game mode), #lights (Lights out), #daily (Daily level). Ellers false. */
 function gameFromHash() {
-  const game = { '#play': 'play', '#lights': 'lights', '#daily': 'daily', '#spot': 'spot', '#descent': 'descent', '#noclip': 'noclip' }[location.hash] ?? false;
+  const game = { '#play': 'play', '#lights': 'lights', '#daily': 'daily', '#spot': 'spot', '#descent': 'descent', '#noclip': 'noclip', '#shift': 'shift' }[location.hash] ?? false;
   if (game) history.replaceState(null, '', location.pathname + location.search);
   return game;
 }
@@ -83,7 +85,7 @@ async function start() {
   if (shared) toast(`Shared room: “${shared.name}”. Press “Walk the room” to explore.`, { ms: 5000 });
   if (desktop()) bindStartMenu(app); // programmet: logoen åpner startmenyen
   if (game === 'daily') playDaily(app);
-  else if (game === 'spot' || game === 'descent' || game === 'noclip') playRun(app, game, { jump });
+  else if (game === 'spot' || game === 'descent' || game === 'noclip' || game === 'shift') playRun(app, game, { jump });
   else if (game) playGame(app, game === 'lights' ? 'lights' : 'tapes');
   else if (!shared && !preset) desktop() ? startMenu(app) : newRoom(app, { startup: true, draft: !!draft });
 }

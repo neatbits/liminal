@@ -1,0 +1,95 @@
+/* Night Shift: kamerabildet på skjermen i vaktrommet (view3d/shift-screen.js). */
+.shift-screen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color: #e9f0e4;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+.shift-screen[hidden] {
+  display: none;
+}
+
+/* Glasset på TV-en: plassert av view3d/shift-screen.js når man har zoomet inn. */
+.shift-feed {
+  position: absolute;
+  border-radius: 4% / 6%;
+  overflow: hidden;
+  /* Linjer og et svakt flimmer, som en gammel overvåkningsskjerm. */
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  animation: shift-flicker 0.12s steps(2) infinite;
+}
+
+.shift-feed[hidden] {
+  display: none;
+}
+
+.shift-feed.cut {
+  animation: shift-cut 0.35s steps(4), shift-flicker 0.12s steps(2) infinite;
+}
+
+.shift-label,
+.shift-stamp,
+.shift-rec,
+.shift-status {
+  position: absolute;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 3px #000, 0 1px 1px #000; /* lesbar også på sne (gen/shift-gaze.js) */
+}
+
+.shift-label { left: 5%; top: 6%; }
+.shift-rec { right: 5%; top: 6%; color: #ff5d4e; }
+.shift-stamp { right: 5%; bottom: 7%; }
+.shift-status { left: 5%; bottom: 7%; color: #f3e1a0; }
+
+.shift-keys {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.shift-keys[hidden] {
+  display: none;
+}
+
+.shift-clock {
+  position: absolute;
+  right: 18px;
+  top: 14px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.shift-screen.on-monitor .shift-clock {
+  display: none;
+}
+
+@keyframes shift-flicker {
+  50% { opacity: 0.94; }
+}
+
+@keyframes shift-cut {
+  0% { background-color: rgba(200, 210, 200, 0.85); }
+  100% { background-color: transparent; }
+}
+
+/* Nattene på startsiden (ui/shift-dialog.js). */
+.shift-nights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.shift-nights button[aria-pressed='true'] {
+  background: var(--accent, #c9a43a);
+  color: #111;
+}

@@ -119,8 +119,8 @@ function onUp(ed) {
     const drop = !s.erase && dropTarget(ed.room, ed.storey, s.points);
     const undrop = s.erase && below && slidesAt(below, x, z).some((i) => below.slides[i].drop);
     ed.checkpoint(!!(drop || undrop)); // etasjen under endres også
-    if (drop) addSlide(drop, s.points, ed.slideTube, ed.slideColor, true);
-    else applySlide(ed.level, s.points, { tube: ed.slideTube, color: ed.slideColor }, s.erase);
+    if (drop) addSlide(drop, s.points, ed.slideShape, ed.slideColor, true);
+    else applySlide(ed.level, s.points, { shape: ed.slideShape, color: ed.slideColor }, s.erase);
     if (undrop) removeDropsAt(below, x, z);
     // Et basseng her rett over bassenget under (en kopiert etasje): sklien her virker ikke, si hvorfor.
     const [ex, ez] = s.points[s.points.length - 1];

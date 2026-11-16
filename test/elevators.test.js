@@ -139,6 +139,32 @@ describe('heiser', () => {
     expect(inCar(lamps.call)).toBe(false);
   });
 
+  it('retro innvendig: stål med UV i meter, messingen for seg, og taklyset som speiler seg i metallet (world/metal.js)', async () => {
+    const { MeshData } = await import('../src/world/mesher.js');
+    const { buildLifts } = await import('../src/world/lifts.js');
+    const { metalLamps } = await import('../src/world/metal.js');
+    const room = building(3);
+    toggleElevator(room, 6, 5);
+    const level = walkLevels(room).levels[1];
+    const [steel, floor, trim] = [new MeshData(), new MeshData(), new MeshData()];
+    buildLifts(level, steel, floor, trim);
+    expect(trim.quadCount).toBeGreaterThan(40); // tre håndlister med braketter, karmen, knappepanelene og etasjeplaten
+    expect(floor.quadCount).toBe(1);
+    expect(Math.max(...steel.uv)).toBeGreaterThan(1.9); // veggene er 2 m brede: panelene på en halv meter, ikke strukket
+    const [lamp, ...rest] = metalLamps(level).value;
+    const [lift] = level.lifts;
+    const car = footprint(room.elevators[0]).car;
+    const xs = car.map(([x]) => x);
+    const zs = car.map(([, z]) => z);
+    expect(lamp.x).toBeGreaterThan(Math.min(...xs));
+    expect(lamp.x).toBeLessThan(Math.max(...xs) + 1);
+    expect(lamp.z).toBeGreaterThan(Math.min(...zs));
+    expect(lamp.z).toBeLessThan(Math.max(...zs) + 1);
+    expect(lamp.y).toBeCloseTo(lift.head, 1); // under taket i vognen
+    expect(lamp.w).toBe(1);
+    expect(rest.every((v) => v.w === 0)).toBe(true); // ingen andre heiser
+  });
+
   it('nøytral innvendig: lyset uten temaets farge, kledd helt inne, og temaets armatur tegnes ikke i vognen', async () => {
     const { neutralField, luma } = await import('../src/world/lifts.js');
     const { collectLights } = await import('../src/world/lighting.js');

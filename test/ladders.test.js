@@ -119,4 +119,19 @@ describe('runde hull i 3D', () => {
     holeShaft(shaft, 5, 4, HOLE_R, 3, 3.3);
     for (let k = 0; k < shaft.pos.length; k += 3) expect(Math.hypot(shaft.pos[k] - 5.5, shaft.pos[k + 2] - 4.5)).toBeCloseTo(HOLE_R, 6);
   });
+
+  it('veggen bak hullet tegnes: hullet er vegg for kollisjonen, og vegg mot vegg får ellers ingen flate', async () => {
+    const { buildSurfaces } = await import('../src/world/surfaces.js');
+    const room = building();
+    toggleLadder(room, 0, 5, 1); // ryggen mot veggen i z = 0, også der oppe
+    const upper = walkLevels(room).levels[1];
+    const { wall } = buildSurfaces(upper, null);
+    let face = 0; // høyeste trekant i veggplanet z = 1 midt over hullruten
+    for (let k = 0; k < wall.index.length; k += 3) {
+      const v = [0, 1, 2].map((j) => wall.index[k + j] * 3).map((o) => wall.pos.slice(o, o + 3));
+      const mid = v.reduce((m, p) => m + p[0], 0) / 3;
+      if (v.every((p) => Math.abs(p[2] - 1) < 1e-9) && mid > 5 && mid < 6) face = Math.max(face, ...v.map((p) => p[1]));
+    }
+    expect(face).toBeCloseTo(ceilingAt(upper, 5, 1)); // fra gulvet helt opp til taket
+  });
 });

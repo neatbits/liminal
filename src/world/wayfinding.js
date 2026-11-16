@@ -17,8 +17,9 @@ export function buildWayfinding(level, field) {
     if (getTile(level, x, z) !== TILE.FLOOR || cornerShape(level, x, z)) continue;
     const hash = ((x * 73856093) ^ (z * 19349663)) >>> 0;
     if (hash % 13 || placed.length >= 24 || placed.some(([px, pz]) => (x - px) ** 2 + (z - pz) ** 2 < 36)) continue;
+    // Hullet til en stige (core/ladders.js) er vegg bare for kollisjonen: ikke noe å henge skilt på.
     const side = SIDES.find(({ dx, dz }) => getTile(level, x + dx, z + dz) === TILE.WALL
-      && !windowInfo(level, x + dx, z + dz) && !cornerShape(level, x + dx, z + dz));
+      && !level.seams?.hole.has((z + dz) * level.w + x + dx) && !windowInfo(level, x + dx, z + dz) && !cornerShape(level, x + dx, z + dz));
     if (!side) continue;
     const floor = floorAt(level, x, z);
     const top = deckAt(level, x, z) ? deckAt(level, x, z) - SLAB : ceilingAt(level, x, z);

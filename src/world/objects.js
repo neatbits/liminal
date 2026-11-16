@@ -25,6 +25,7 @@ const URLS = Object.fromEntries(
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
+export { URLS as MODEL_URLS, loader as modelLoader }; // den høye i Night Shift (view3d/shift-figure.js)
 
 /** Attributt som Float32 (modellene er kvantiserte/normaliserte etter komprimeringen). */
 function toFloat(attr, size) {
@@ -42,7 +43,10 @@ function loadProp(key) {
   return cache.get(key);
 }
 
-/** Midt på i x/z og bunnen i y = 0 (deler som stikker utenfor fotavtrykket, overhang, teller ikke). */
+/**
+ * Midt på i x/z og bunnen i y = 0 (deler som stikker utenfor fotavtrykket, overhang, teller ikke). Er alt overhang
+ * (baneoppmerkingen, props-court.js), blir gjenstanden liggende slik den er bygget.
+ */
 function center(parts) {
   const box = new THREE.Box3();
   for (const p of parts) {
@@ -50,6 +54,7 @@ function center(parts) {
     p.geometry.computeBoundingBox();
     box.union(p.geometry.boundingBox);
   }
+  if (box.isEmpty()) return parts;
   const c = box.getCenter(new THREE.Vector3());
   for (const p of parts) p.geometry.translate(-c.x, -box.min.y, -c.z);
   return parts;
@@ -105,6 +110,7 @@ export function createObjects(level, field, shared) {
   const owned = [];
   let disposed = false;
   const materials = new Map(); // én per modelldel
+  const screens = [];
   const materialFor = (part, def) => {
     if (!materials.has(part)) {
       const uniforms = Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), shared, {
@@ -116,11 +122,16 @@ export function createObjects(level, field, shared) {
         uAlphaTest: { value: part.alphaTest },
         uUnlit: { value: part.unlit ? 1 : 0 },
         uScreen: { value: new THREE.Vector4(...(def.screen ?? [0, 0, 0, 0])) },
+        uFeed: { value: null },
+        uFeedOn: { value: 0 },
       });
       const m = new THREE.ShaderMaterial({ uniforms, defines: part.vinyl ? { SOFT_VINYL: 1 } : {},
-        vertexShader: VERT, fragmentShader: FRAG, fog: true, side: part.side });
+        vertexShader: VERT, fragmentShader: FRAG, fog: true, side: part.side,
+        // Kritt og annet som ligger flatt på en flate (props-story.js decal): foran den, ikke i samme plan.
+        ...(part.decal ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) });
       materials.set(part, m);
       owned.push(m);
+      if (def.screen) screens.push(m); // skjermene (TV-ene): kan vise et kamerabilde (setFeed)
     }
     return materials.get(part);
   };
@@ -141,7 +152,7 @@ export function createObjects(level, field, shared) {
     else if (!def.screen) parts = mergeParts(parts);
     if (disposed) return;
     const pose = poseOf(o);
-    const s = def.scale ?? 1;
+    const s = (def.scale ?? 1) * (o.scale ?? 1); // o.scale: en mindre utgave (den høye under et lavt tak, gen/story.js)
     // Dreid med rot – og veltet (o.tip: stolene i haugene), med bunnpunktet der veltingen legger det.
     const origin = new THREE.Vector3(...tipOrigin(pose, def.size));
     const turn = new THREE.Quaternion(...tipQuaternion(pose, def.size));
@@ -158,9 +169,11 @@ export function createObjects(level, field, shared) {
       item.add(new THREE.Mesh(geometry, materialFor(part, def)));
     }
     items[index] = item;
+    item.userData.object = o; // gjenstanden i nivået (view3d/tall-one.js finner den høye igjen)
     if (def.spin) spinners.push([item, def.spin]);
     group.add(item);
-    if (!def.floats && !def.soft && !def.loose && !def.spin && !def.pickup) fixed.push(item); // pickup: brevene (view3d/letters.js)
+    // pickup: brevene (view3d/letters.js); vanish: den høye, som blir borte (view3d/tall-one.js); gate: sperrens ting i Noclip (view3d/noclip-gate.js)
+    if (!def.floats && !def.soft && !def.loose && !def.spin && !def.pickup && !o.vanish && !o.gate) fixed.push(item);
     const shadow = makeShadow(o);
     if (!shadow) return;
     item.userData.shadow = shadow; // følger med når fysikken flytter gjenstanden (view3d/softplay.js)
@@ -172,7 +185,8 @@ export function createObjects(level, field, shared) {
     owned.push(...made.materials);
     if (disposed) return;
     items[index] = made.item;
-    mixers.push(made.mixer);
+    if (o.still) made.mixer.update(0); // urørlig (ekspeditøren på mezzaninen, gen/mezzanine.js): første bilde av animasjonen, og ikke mer
+    else mixers.push(made.mixer);
     group.add(made.item);
     const shadow = makeShadow(o);
     if (shadow) group.add(shadow);
@@ -191,6 +205,17 @@ export function createObjects(level, field, shared) {
   });
 
   return {
+    /** Et kamerabilde (tekstur) på skjermene i stedet for sne-støyen, eller null for støyen igjen (Night Shift, view3d/shift-run.js). */
+    setFeed(texture) {
+      for (const m of screens) {
+        m.uniforms.uFeed.value = texture;
+        m.uniforms.uFeedOn.value = texture ? 1 : 0;
+      }
+    },
+    /** Hvor rent kamerabildet er (1) – lavere gir forstyrrelse, 0 bare sne (Night Shift, gen/shift-gaze.js). */
+    setSignal(k) {
+      for (const m of screens) if (m.uniforms.uFeed.value) m.uniforms.uFeedOn.value = k;
+    },
     group,
     items,
     ready,

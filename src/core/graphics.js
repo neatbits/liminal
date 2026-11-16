@@ -32,6 +32,9 @@ export const TEXTURE_FILTER = [
   [16, 'Ultra – sharpest floors at a distance'],
 ];
 
+/** Hvor tett gresset og blomstene i landskapet står (world/meadow-grass.js): færre med Effects: Reduced. */
+export const grassDensity = (settings) => (settings.effects === 'reduced' ? 0.45 : 1);
+
 /**
  * @param settings innstillingene (core/storage.js)
  * @param maxAnisotropy det skjermkortet klarer

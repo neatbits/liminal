@@ -27,7 +27,7 @@ export const MORE_THEMES = {
     bloom: 0.4,
     water: { tint: '#4a3a34', absorb: [1.3, 1.1, 1.1], wave: 0.2 },
     sound: { hum: 0.004, buzz: 0.01, room: 0.045, reverb: 0.75, reverbTime: 4.8, step: 'concrete',
-      eerie: ['boom', 'groan', 'footsteps', 'knocks'] },
+      eerie: ['boom', 'groan', 'footsteps', 'knocks', 'transformer', 'wind', 'rattle'] },
     plan: { floor: '#e8d4ca', water: '#a9cbd6' },
   },
 
@@ -55,7 +55,7 @@ export const MORE_THEMES = {
     bloom: 0.5,
     water: { tint: '#4a4232', absorb: [1.3, 1.1, 1.2], wave: 0.2 },
     sound: { hum: 0.014, buzz: 0.01, room: 0.018, reverb: 0.1, reverbTime: 0.6, step: 'carpet',
-      eerie: ['creak', 'footsteps', 'boom', 'knocks', 'whisper'] },
+      eerie: ['creak', 'footsteps', 'boom', 'knocks', 'whisper', 'pipes', 'transformer', 'drip'] },
     plan: { floor: '#ece1cc', water: '#a9cbd6' },
   },
 
@@ -86,13 +86,14 @@ export const MORE_THEMES = {
     bloom: 0.45,
     water: { tint: '#3a9fb2', absorb: [0.9, 0.32, 0.22], wave: 0.4 },
     sound: { hum: 0.03, buzz: 0.05, room: 0.02, reverb: 0.35, reverbTime: 2.2, step: 'foam', splash: 'balls',
-      eerie: ['musicbox', 'footsteps', 'creak', 'whisper', 'musicbox', 'knocks'] },
+      eerie: ['musicbox', 'footsteps', 'creak', 'whisper', 'musicbox', 'knocks', 'ball', 'squeak', 'swing'] },
     plan: { floor: '#efe3c8', water: '#e8b52c' },
   },
 
   mall: {
     id: 'mall',
     label: 'The Mall',
+    atrium: true, // glasskuppel, fontener med kant og glassrekkverk (core/themes.js hasAtrium)
     description: 'Quiet escalators, pastel shopfronts and an empty atrium. The music is still playing.',
     surfaces: {
       wall: { tex: 'mallWall', size: [2, 2] },
@@ -116,7 +117,7 @@ export const MORE_THEMES = {
     bloom: 0.5,
     water: { tint: '#456d69', absorb: [0.65, 0.42, 0.36], wave: 0.1 },
     sound: { hum: 0.02, buzz: 0.05, room: 0.03, reverb: 0.6, reverbTime: 4.5, step: 'tile',
-      eerie: ['muzak', 'chime', 'footsteps', 'boom', 'muzak', 'whisper'] },
+      eerie: ['muzak', 'chime', 'footsteps', 'boom', 'muzak', 'whisper', 'trolley', 'announce', 'liftding'] },
     plan: { floor: '#ece4d4', water: '#789e96' },
   },
   school: {
@@ -145,7 +146,7 @@ export const MORE_THEMES = {
     bloom: 0.45,
     water: { tint: '#3a8fa2', absorb: [0.9, 0.35, 0.25], wave: 0.3 },
     sound: { hum: 0.04, buzz: 0.15, room: 0.025, reverb: 0.35, reverbTime: 1.8, step: 'tile',
-      eerie: ['bell', 'footsteps', 'knocks', 'whisper', 'bell', 'creak'] },
+      eerie: ['bell', 'footsteps', 'knocks', 'whisper', 'bell', 'creak', 'tick', 'ball', 'doorclose'] },
     plan: { floor: '#e6e1d3', water: '#a9d3df' },
   },
 
@@ -172,7 +173,7 @@ export const MORE_THEMES = {
     bloom: 0.5,
     water: { tint: '#3a8fa2', absorb: [0.9, 0.35, 0.25], wave: 0.3 },
     sound: { hum: 0.05, buzz: 0.2, room: 0.03, reverb: 0.3, reverbTime: 1.6, step: 'tile',
-      eerie: ['monitor', 'footsteps', 'phone', 'whisper', 'monitor', 'knocks'] },
+      eerie: ['monitor', 'footsteps', 'phone', 'whisper', 'monitor', 'knocks', 'trolley', 'doorclose', 'tubestart'] },
     plan: { floor: '#dbe8e3', water: '#a9d3df' },
   },
 
@@ -203,7 +204,7 @@ export const MORE_THEMES = {
     exposure: 0.92,
     bloom: 0.22,
     water: { tint: '#4a5a5a', absorb: [0.8, 0.6, 0.5], wave: 0.1 },
-    sound: { hum: 0.02, buzz: 0.02, room: 0.02, reverb: 0.25, reverbTime: 1.2, step: 'tile', eerie: ['footsteps', 'chime', 'muzak'] },
+    sound: { hum: 0.02, buzz: 0.02, room: 0.02, reverb: 0.25, reverbTime: 1.2, step: 'tile', eerie: ['footsteps', 'chime', 'muzak', 'trolley', 'announce', 'birds'] },
     plan: { floor: '#efece4', water: '#a9cbd6' },
   },
 };

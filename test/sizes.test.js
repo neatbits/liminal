@@ -39,7 +39,7 @@ describe('størrelsen på de uendelige nivåene', () => {
         if (ROAM_THEMES.includes(theme)) expect(exits(level), `${theme} ${id}`).toBeGreaterThan(0); // landskapet har ingen utganger
       }
     }
-  }, 30_000); // mange store nivåer: ca. 4 s alene, mer under full testkjøring
+  }, 120_000); // mange store nivåer: ca. 4 s alene, opptil 30 s under full testkjøring
 
   it('nextLevel lager større rom og lengre korridorer med større skala', () => {
     const room = (scale) => nextLevel(1, 'backrooms', mulberry32(5), { corridor: 0 }, scale).level;

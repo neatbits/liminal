@@ -1,0 +1,11 @@
+Model Information:
+* title:	VR ready hospital props
+* source:	https://sketchfab.com/3d-models/vr-ready-hospital-props-e3423f6c753041f0a95da030e674aa28
+* author:	Grish_Avetisyan (https://sketchfab.com/Grish_Avetisyan)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "VR ready hospital props" (https://sketchfab.com/3d-models/vr-ready-hospital-props-e3423f6c753041f0a95da030e674aa28) by Grish_Avetisyan (https://sketchfab.com/Grish_Avetisyan) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

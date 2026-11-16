@@ -11,10 +11,11 @@ export function placeLevelTapes(ex, rand, avoidLoops) {
   // Bestemmer modusen antallet (tapeCount), ligger alle i etasjen man er i.
   const s = v.storeys;
   const wanted = ex.tapeCount?.(ex.depth);
+  const never = s.levels[0]?.wrap?.top ?? Infinity; // trapperommets etasjer fra `top` og opp kommer man aldri inn i (gen/stairwell.js)
   const floors = s.levels.map((level, k) => {
     if (k === s.current) return { level: v.walk.level, field: v.world.field, spawn: v.walk.walker, skip: inLoop, base: s.at[k], count: wanted };
     const spawn = s.entry(k);
-    return { level, field: s.all[k].field, spawn, base: s.at[k], count: spawn && wanted == null ? 1 : 0 }; // 0 fra modusen: ingen i det hele tatt
+    return { level, field: s.all[k].field, spawn, base: s.at[k], count: spawn && wanted == null && k < never ? 1 : 0 }; // 0 fra modusen: ingen i det hele tatt
   });
   ex.total = ex.found + ex.tapes.placeFloors(floors, rand);
 }

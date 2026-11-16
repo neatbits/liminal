@@ -111,6 +111,7 @@ export function textureRepeats(theme) {
   const out = [];
   for (const def of [s.floor, s.ceiling]) if (def?.size) out.push(...def.size);
   for (const def of [s.wall, s.wall2, theme.tiles?.floor, theme.tiles?.wall]) if (def?.size) out.push(def.size[0]);
+  out.push(...(theme.loopRepeats ?? [])); // det som ellers gjentar seg (utsikten fra glassbroen, core/window-views.js period)
   return out;
 }
 

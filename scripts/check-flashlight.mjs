@@ -41,7 +41,11 @@ export async function checkFlashlight(browser, origin) {
     const hint = !v.hud.message.hidden && /dark.*Press F/.test(v.hud.message.textContent);
     key('KeyF'); run(0.5);
     const on = light(), edge = light(0.47);
-    window.__state = { off, on, edge, early, hint };
+    // Kroppen (view3d/player-body.js): høyrearmen løftes med lykten i hånden, så den synes i speilene.
+    await v.body.load();
+    for (let i = 0; i < 30; i++) v.body.update(1 / 30, walk.walker, 0, null, walk.flashlight.level);
+    const body = { torch: v.body.torch.group.visible, raised: v.body.flash > 0.9, inHand: v.body.torch.group.parent === v.body.bones.rHand };
+    window.__state = { off, on, edge, early, hint, body };
     return true;
   })()`);
   assert.equal(result, true);
@@ -65,6 +69,7 @@ export async function checkFlashlight(browser, origin) {
     return { ...window.__state, blackout, stillOn, exited: { on: walk.flashlight.on, w: walk.flashlight.level }, linked, lost: gl.isContextLost() };
   })()`);
   assert.deepEqual([after.early, after.hint], [true, true], 'a hint about F after a while in the dark');
+  assert.deepEqual(after.body, { torch: true, raised: true, inHand: true }, 'the body holds the flashlight up in its right hand');
   assert.ok(after.on > after.off + 40, `lights up a dark room: ${after.off} → ${after.on}`);
   assert.ok(after.on > after.edge + 30, `a beam, not a lamp: middle ${after.on}, edge ${after.edge}`);
   assert.ok(after.blackout > after.on * 0.8, `not dimmed by a blackout: ${after.blackout}`);
@@ -73,5 +78,5 @@ export async function checkFlashlight(browser, origin) {
   assert.equal(after.linked, true);
   assert.equal(after.lost, false);
   assert.deepEqual(browser.errors, []);
-  console.log('PASS flashlight: F, beam in a dark room, blackout, pause, exit, shaders and GPU pixels');
+  console.log('PASS flashlight: F, beam in a dark room, held up in the body\'s hand, blackout, pause, exit, shaders and GPU pixels');
 }

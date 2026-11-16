@@ -50,6 +50,7 @@ export function landscapeMaterial(sky, theme) {
       uLayout: { value: new THREE.Vector4(view.firstRow, view.rowGap, view.spacing, view.groundY) },
       uAtmosphere: { value: new THREE.Vector3(view.fog, view.windows, view.lit) },
       uGroundStyle: { value: view.groundStyle },
+      uCityPeriod: { value: view.period }, // byen gjentar seg (world/basement-city.js cityKey)
       uNight: { value: sky.sun ? 0 : 1 },
       uGain: { value: 1 / theme.exposure / (1 + theme.bloom * 0.5) },
       // Skikkelsen utenfor vinduet (view3d/window-ghost.js): av til den settes.

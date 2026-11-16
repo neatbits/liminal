@@ -17,7 +17,7 @@ const seeds = (n) => Array.from({ length: n }, (_, k) => k + 1);
 describe('variantene i katalogen (gen/variants.js)', () => {
   it('peker bare på utseender, planløsninger, lysfarger og himler som finnes', () => {
     for (const [theme, list] of Object.entries(VARIANTS)) {
-      const labels = LOOKS[theme].map((l) => l.label);
+      const labels = (LOOKS[theme] ?? []).map((l) => l.label); // kjøpesenteret har ingen egne utseender
       for (const v of list) {
         for (const look of v.looks ?? []) expect(labels, `${theme}/${v.id}`).toContain(look);
         for (const id of Object.keys(v.layouts ?? {})) expect(LAYOUTS[theme], `${theme}/${v.id}`).toHaveProperty(id);
@@ -53,7 +53,7 @@ describe('variantene i katalogen (gen/variants.js)', () => {
     }
     expect(counts.classic).toBeGreaterThan(counts.harsh * 2.5); // vekt 4 mot 1
     expect(Object.keys(counts)).toHaveLength(VARIANTS.backrooms.length);
-    expect(pickVariant('mall', rand).id).toBe('classic');
+    expect(pickVariant('airport', rand).id).toBe('classic'); // flyplassen har ingen varianter
   });
 });
 

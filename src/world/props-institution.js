@@ -1,35 +1,10 @@
 // Innredning av enkle former til skole, sykehus og parkering (core/object-catalog-rooms.js), forsiden mot +z og
-// bunnen i y = 0: bokhylle, basketkurv, operasjonsbord og -lampe, likskap, båre og tildekket bil.
+// bunnen i y = 0: basketkurv, operasjonsbord og -lampe, likskap, båre og tildekket bil.
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
 
 const STEEL = '#a8aeb1';
 const DARK = '#2c2e31';
-
-/** Står fritt i rader: bøker på begge sider, en tynn midtvegg imellom. */
-export function bookshelf() {
-  const [w, h, d] = [1.8, 2.1, 0.36];
-  const levels = [0.08, 0.5, 0.92, 1.34, 1.76];
-  const spines = [[], [], [], []];
-  levels.forEach((y, k) => {
-    let x = -w / 2 + 0.05;
-    for (let i = 0; x < w / 2 - 0.1; i++) {
-      const hash = (k * 31 + i * 17) % 23;
-      const t = 0.06 + (hash % 5) * 0.02;
-      const tall = 0.24 + (hash % 7) * 0.016;
-      if (hash % 11 !== 3) for (const side of [-1, 1]) spines[hash % 4].push(box(t, tall, 0.14, x + t / 2, y + 0.02 + tall / 2, side * 0.09));
-      x += t + 0.004;
-    }
-  });
-  return parts([
-    { color: '#6b4a2c', geoms: [box(0.03, h, d, -w / 2, h / 2, 0), box(0.03, h, d, w / 2, h / 2, 0), box(w, h, 0.02, 0, h / 2, 0), box(w, 0.03, d, 0, h - 0.015, 0),
-      ...levels.map((y) => box(w, 0.03, d, 0, y, 0))] },
-    { color: '#7c2f2a', geoms: spines[0] },
-    { color: '#2f4a68', geoms: spines[1] },
-    { color: '#a58a4e', geoms: spines[2] },
-    { color: '#3a5a42', geoms: spines[3] },
-  ]);
-}
 
 export function hoop() {
   return parts([

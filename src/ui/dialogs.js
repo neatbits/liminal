@@ -149,6 +149,34 @@ export function myRoomsDialog({ rooms, onOpen, onDelete, onImport, onExport }) {
   });
 }
 
+/** Første gang et rom lagres: navnet (forslaget er markert, Enter lagrer). Gir navnet, eller null når man avbryter. */
+export function nameDialog(name) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      done = true;
+      resolve(value);
+    };
+    const input = h('input', { class: 'field', value: name, maxlength: 80, autofocus: true, 'aria-label': 'Room name' });
+    const modal = openModal({
+      title: 'Save room',
+      body: h('div', {}, h('p', { text: 'Give your room a name – it shows under My rooms.' }), input),
+      actions: [
+        { label: 'Cancel', onClick: () => finish(null) },
+        { label: 'Save', primary: true, onClick: () => finish(input.value.trim() || name) },
+      ],
+      onClose: () => !done && resolve(null),
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      finish(input.value.trim() || name);
+      modal.close();
+    });
+    input.select();
+  });
+}
+
 export function shareDialog({ url, onCopy }) {
   const input = h('input', { class: 'field share-link', value: url, readonly: true, onfocus: (e) => e.target.select() });
   openModal({
@@ -184,12 +212,14 @@ export function helpDialog() {
     ['C', 'Crawl'],
     ['F', 'Flashlight'],
     ['Space', 'Jump (higher from a diving board)'],
-    ['E', 'Open and close doors'],
+    ['E', 'Use: doors, ladders, elevators and things you find'],
+    ['1–8', 'Pick a floor inside an elevator'],
     ['P', 'Take a photo'],
-    ['X', 'Next mood (Normal … Nightmare)'],
+    ['X', 'Next mood (Normal … Nightmare; fixed during a Noclip run)'],
     ['G', 'Dream walk on and off'],
-    ['V / M / N', 'VHS filter / sound / music on and off (in Noclip, M shows the big map)'],
-    ['Esc', 'Release the mouse · back to the editor'],
+    ['V / M / N', 'VHS filter / sound / music on and off (in Noclip, M or Tab shows the big map)'],
+    ['Esc', 'Pause – Resume to go on, Exit to leave'],
+    ...(globalThis.window?.liminalDesktop ? [['F11', 'Fullscreen'], ['Ctrl+Q', 'Quit']] : []),
   ];
   openModal({
     title: 'Keyboard shortcuts',

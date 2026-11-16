@@ -10,10 +10,11 @@ import { EDGE, edgeShade, edgeShadeAt, cuts } from './edge-shade.js';
 import { SIDES, addCaps } from './caps.js';
 import { buildSteps, surfaceHeight, stepBreaks, stairWallSpans, rampSide } from './stairs.js';
 import { shaftWall, buildShaftWall, buildEntrance } from './shaft-walls.js';
-import { holeRing, holeShaft } from './holes.js';
+import { holeRing, holeShaft, holeWalls } from './holes.js';
 import { getTheme } from '../core/themes.js';
 import { isEscalator } from '../core/escalators.js';
 import { FINISH } from '../core/zones.js';
+import { FINISHES } from '../core/finishes.js';
 import { openSpans, clipSpans, buildDeck } from './decks.js';
 import { seamSpans, hasFloor, hasCeiling } from './seams.js';
 import { windowInfo } from '../core/windows.js';
@@ -98,8 +99,9 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
   const roof = mallRoof(level);
   const sky = outdoorSurfaces(level); // utendørs temaer (world/outdoor-surfaces.js), ellers null
   const shops = shopInteriorMap(level);
-  // Dører i en butikkfasade: fasaden over døra bygges av world/shopfronts.js, så her bygges ingen vegg over dem.
-  const shopDoors = new Set(shopfronts(level).flatMap((s) => Array.from({ length: s.x1 - s.x0 + 1 }, (_, k) => s.z * level.w + s.x0 + k)));
+  // Rutene i en butikkfasade → taket i butikken bak: fasaden opp dit bygges av world/shopfronts.js, så her bygges bare veggen over.
+  const shopDoors = new Map(shopfronts(level).flatMap((s) => Array.from({ length: s.x1 - s.x0 + 1 }, (_, k) =>
+    [s.z * level.w + s.x0 + k, ceilingAt(level, s.x0 + k, s.z - s.n)])));
   const wallUV = wallTextureMap(level);
   const { wall2, base } = getTheme(level.theme).surfaces;
   const look = { split: !!wall2, skirt: base?.h ?? 0 }; // vegg langs trapper (stairWallSpans)
@@ -110,6 +112,8 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
     ceiling: new MeshData(field),
     wall: new MeshData(field),
     tileFloor: new MeshData(field),
+    // Belegg med eget gulv (core/finishes.js floor: idrettsgulvet, gresset): én flate per belegg.
+    ...Object.fromEntries(FINISHES.filter((f) => f.floor).map((f) => [`finishFloor_${f.value}`, new MeshData(field)])),
     tileWall: new MeshData(field),
     houseFloor: new MeshData(field), // inne i husene i landskapet
     houseWall: new MeshData(field),
@@ -145,6 +149,8 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       if (hole) {
         holeRing(out.floor, cx, cz, hole.y, hole.r, true);
         horizontal(out.ceiling, cx, cz, ceilingAt(level, cx, cz), S, false, () => false, 0, CEILING_GAIN); // taket over hullet: denne etasjens
+        const tiled = level.finish[cz * level.w + cx] === FINISH.TILES;
+        holeWalls(tiled ? out.tileWall : out.wall, cx, cz, hole.y, ceilingAt(level, cx, cz), SIDES, shades, wallUV);
       }
       const hatch = level.seams?.hatch.get(cz * level.w + cx);
       if (hatch) (holeRing(out.ceiling, cx, cz, hatch.y0, hatch.r, false), holeShaft(out.wall, cx, cz, hatch.r, hatch.y0, hatch.y1));
@@ -163,7 +169,9 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       // Landskapet: inne i et hus egne flater; utendørs er belegget stien, og veggene er husenes kledning.
       const outside = sky?.open(cz * level.w + cx);
       const inside = sky && !outside;
-      const floorMesh = inside ? out.houseFloor : style>=0 ? out[`shopFloor_${style}`] : tiled ? out.tileFloor : out.floor;
+      const finish = level.finish[cz * level.w + cx];
+      const own = FINISHES[finish]?.floor ? out[`finishFloor_${finish}`] : null; // belegg med eget gulv
+      const floorMesh = inside ? out.houseFloor : style>=0 ? out[`shopFloor_${style}`] : tiled ? out.tileFloor : own ?? out.floor;
       const wallMesh = inside ? out.houseWall : sky ? out.wall : style>=0 ? out[`shopWall_${style}`] : tiled ? out.tileWall : out.wall;
       const ceilingMesh = inside ? out.houseCeiling : style>=0 ? out[`shopCeiling_${style}`] : out.ceiling;
       if (wet) {
@@ -204,7 +212,14 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
         if (isWall(nx, nz)) {
           if (sky?.border(nx, nz)) continue; // landskapet fortsetter forbi kanten
           const spans = outside ? sky.wallSpans(seamed, nx, nz, L, R, fy) : seamed;
-          if (isShopfront(level, nx, nz) && shopfrontNormal(level, nx, nz)) continue;
+          if (isShopfront(level, nx, nz) && shopfrontNormal(level, nx, nz)) {
+            // Fasaden går opp til taket i butikken; er taket høyere her (hallen foran, en inngang i fasaden), står veggen over den.
+            const top = shopDoors.get(nz * level.w + nx) ?? shopDoors.get(cz * level.w + cx);
+            for (const sp of top === undefined ? [] : clipSpans(seamed, top, Infinity)) {
+              wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [1, 1], { bottom: false, top: true }, sp.base);
+            }
+            continue;
+          }
           if (level.seams?.hole.has(nz * level.w + nx)) continue; // hullet til en stige (core/ladders.js)
           // Siden ligger i veggkilen, eller naboveggen er åpnet mot oss: ingen vegg her.
           if (sideOpened(shape, s.dx, s.dz) || sideOpened(cornerShape(level, nx, nz), -s.dx, -s.dz)) continue;
@@ -237,8 +252,12 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
         const spans = seamed;
         const ncy = ceilingAt(level, nx, nz);
         const header = outside ? sky.headerTop(nx, nz) : cy;
-        if (header !== null && ncy < header - STEP && !shopDoors.has(nz * level.w + nx)) {
-          for (const sp of clipSpans(outside ? sky.wallSpans(spans, nx, nz, L, R, fy) : spans, ncy, header)) {
+        // Mot en inngang i en butikkfasade: fasaden går opp til taket i butikken, og over den står veggen (opp til vårt tak) –
+        // også når inngangen har høyere tak enn butikken (ellers en åpen sjakt over fasaden).
+        const shopTop = shopDoors.get(nz * level.w + nx);
+        const from = shopTop === undefined ? ncy : shopTop;
+        if (header !== null && from < header - STEP) {
+          for (const sp of clipSpans(outside ? sky.wallSpans(spans, nx, nz, L, R, fy) : spans, from, header)) {
             wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [1, 1], { bottom: false, top: true }, sp.base);
           }
         }

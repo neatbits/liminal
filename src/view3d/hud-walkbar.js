@@ -28,5 +28,5 @@ export const WALKBAR_HTML = `
     <button type="button" data-act="photo" data-key="P" title="Take a photo (P)">📷 Photo</button>
     <button type="button" data-act="drift" data-key="G" title="Dream walk: drift slowly through the rooms on your own (G)">☾ Drift</button></div>
   <div class="hud-group hud-help"><h3>Controls</h3>
-    <dl>${KEYS.map(([k, what]) => `<div><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join('')}</dl></div>
+    <dl>${KEYS.map(([k, what]) => `<div${k === 'X' ? ' class="hud-key-mood"' : ''}><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join('')}</dl></div>
   <button type="button" data-act="exit" class="hud-exit" title="Leave the game">✕ Exit</button>`;

@@ -9,16 +9,23 @@ import { deskItem } from './desk-items.js';
 
 // Det som står på skrivebordene (vektet).
 const ON_DESK = [
-  ['laptop', 0.22],
-  ['pc', 0.15],
-  ['tv', 0.08],
-  ['boombox', 0.06],
+  ['laptop', 0.15],
+  ['pc', 0.11],
+  ['tv', 0.07],
+  ['boombox', 0.05],
   ['cassette', 0.02],
-  ['walkman', 0.06],
-  ['vhsplayer', 0.04],
+  ['walkman', 0.05],
+  ['vhsplayer', 0.03],
   ['console', 0.02],
-  ['mug', 0.17],
-  ['desklamp', 0.18],
+  ['mug', 0.12],
+  ['desklamp', 0.13],
+  ['deskphone', 0.06],
+  ['cactus', 0.05],
+  ['typewriter', 0.04],
+  ['fax', 0.03],
+  ['papers', 0.04],
+  ['rolodex', 0.02],
+  ['binder', 0.01],
 ];
 
 // Skrivebordet per tema: metallpulten på kontoret og sykehuset, treskrivebord ellers.
@@ -99,9 +106,26 @@ export function gaming(level, rand, x, z, sofa = false) {
   return true;
 }
 
-/** Bordet ved et gatekjøkken: et dinersett eller et kafébord. */
-export function table(rand) {
-  return rand() < 0.5 ? 'dinerset' : 'cafe';
+/**
+ * Kafébord med to til fire kafestoler rundt, vendt inn mot bordet: stolene står i naborutene, trukket inntil bordet
+ * (off, core/object-pose.js). Returnerer bordet (eller null).
+ */
+export function cafeSet(level, rand, x, z) {
+  const t = put(level, 'cafetable', x, z, 0);
+  if (!t) return null;
+  const sides = FACING.map(([dx, dz], rot) => ({ dx, dz, rot: (rot + 2) % 4 }));
+  for (let i = sides.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [sides[i], sides[j]] = [sides[j], sides[i]]; }
+  sides.forEach(({ dx, dz, rot }, k) => {
+    if (k >= 2 && rand() < 0.4) return;
+    const o = put(level, 'cafechair', x + dx, z + dz, rot);
+    if (o) o.off = [-dx * 0.38 || 0, -dz * 0.38 || 0]; // || 0: ikke −0 (blir 0 i JSON)
+  });
+  return t;
+}
+
+/** Et bord fritt på gulvet: et dinersett eller et kafébord med stoler. */
+export function table(level, rand, x, z) {
+  return rand() < 0.5 ? !!placeObject(level, x, z, 'dinerset') : !!cafeSet(level, rand, x, z);
 }
 
 /** Kiosk mot veggen, og et bord et par meter foran den (litt til siden). */
@@ -110,9 +134,8 @@ export function foodspot(level, rand, x, z) {
   if (!kiosk) return false;
   const [fx, fz] = FACING[kiosk.rot];
   const side = rand() < 0.5 ? -1 : 1;
-  const id = table(rand);
   for (const [ahead, across] of [[3, side], [3, -side], [4, 0], [3, 0]]) {
-    if (placeObject(level, x + fx * ahead - fz * across, z + fz * ahead + fx * across, id)) break;
+    if (table(level, rand, x + fx * ahead - fz * across, z + fz * ahead + fx * across)) break;
   }
   return true;
 }
@@ -145,7 +168,7 @@ export function poolside(level, rand, x, z) {
 
 /** Ventestoler på rad mot veggen (sykehus, hotell). */
 export function chairs(level, rand, x, z) {
-  if (level.theme === 'ward') return !!tryPlace(level, x, z, 'waitingchairs', 1);
+  if (level.theme === 'ward') return !!tryPlace(level, x, z, rand() < 0.6 ? 'waitingchairs' : 'hospitalbench', 1);
   return row(level, rand, x, z, ['dinerchair'], 1);
 }
 

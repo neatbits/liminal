@@ -1,0 +1,14 @@
+{
+  "drop": [
+    "Cube.080_14",
+    "Cube.076_15",
+    "Cube.077_16",
+    "Cube.101_50",
+    "Cube.102_51",
+    "Cube.103_52"
+  ],
+  "join": true,
+  "simplify": 0.04,
+  "simplifyError": 0.002,
+  "textureSize": 512
+}

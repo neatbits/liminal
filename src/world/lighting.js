@@ -51,7 +51,7 @@ export function collectLights(level) {
       const floors = d ? [floorAt(level, x, z), d] : [floorAt(level, x, z)];
       (d ? [d - SLAB, ceilingAt(level, x, z)] : [ceilingAt(level, x, z)]).forEach((ceil, k) => {
         if(roof?.mask[i] && (!d||k===1))return;
-        const low = Math.min(ceil, floors[k] + HANG);
+        const low = Math.min(ceil, floors[k] + (level.hang ?? HANG)); // level.hang: et rom som vil ha lyset lenger ned (mezzaninen)
         out.push({ cx: x, cz: z, x: x + 0.5, z: z + 0.5, y: ceil - LIGHT_DROP, top: ceil, ceil, state, group, ...(low < ceil ? { low: low - LIGHT_DROP } : {}), ...(bare.has(i) ? { bare: true } : {}) });
       });
     }

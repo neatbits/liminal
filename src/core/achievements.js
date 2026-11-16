@@ -21,7 +21,10 @@ export const ACHIEVEMENTS = [
   { id: 'TILED_CATHEDRAL', label: 'The Tiled Cathedral', hint: 'Find the cathedral of tiles.', test: (s) => s.seen.has('pool:cathedral') },
   { id: 'EVERY_POOL', label: 'Every pool', hint: 'See every kind of Poolrooms.', test: (s) => POOL_VARIANTS.every((v) => s.seen.has(`pool:${v}`)) },
   { id: 'PEACHES', label: 'Leave the tin', hint: 'Find the tin of peaches.', secret: true, test: (s) => s.picked.has(30) },
-  { id: 'IT_LOOKS_TIRED', label: 'It looks tired', hint: 'Find the tall one, sitting down.', secret: true, test: (s) => s.depth >= 100 }, // ved døren på nivå 100
+  { id: 'IT_LOOKS_TIRED', label: 'It looks tired', hint: 'Find the tall one by the door.', secret: true, test: (s) => s.depth >= 100 }, // ved døren på nivå 100
+  { id: 'IT_ONLY_ARRIVES', label: 'It only arrives', hint: 'Look away from the tall one.', secret: true, test: (s) => s.vanished >= 1 }, // view3d/tall-one.js
+  { id: 'ANSWERED', label: "Somebody's calling", hint: 'Answer a ringing phone.', test: (s) => s.answered >= 1 }, // view3d/noclip-things.js
+  { id: 'SPARE_KEY', label: 'The spare key', hint: 'Find a key and open the door it fits.', test: (s) => s.unlocked >= 1 },
 ];
 
 /** Tallene prestasjonene ser på, fra rekordene (loadRuns()) og turen man er på (live: { depth, distance }, lagres først når den slutter). */
@@ -38,6 +41,9 @@ export function achievementStats(runs = {}, live = {}) {
     returnedFrom: facts.returnedFrom ?? 0,
     dark: facts.dark ?? 0,
     seen: new Set(facts.seen ?? []),
+    answered: facts.answered ?? 0,
+    unlocked: facts.unlocked ?? 0,
+    vanished: facts.vanished ?? 0,
   };
 }
 
@@ -55,12 +61,14 @@ export function withAchievements(runs = {}, ids, date = new Date().toISOString()
 
 /**
  * Rekordene med et nytt faktum: seen (en variant man har kommet til, «tema:variant»), returnedFrom (dypeste nivå man har gått
- * tilbake til butikken fra) og dark (dypeste nivå uten å ha slått på lommelykten på turen). Tall beholder det største.
+ * tilbake til butikken fra) og dark (dypeste nivå uten å ha slått på lommelykten på turen). Tall beholder det største. answered,
+ * unlocked og vanished (telefoner besvart, låste dører åpnet, den høye borte) telles opp.
  */
-export function withFact(runs = {}, { seen, returnedFrom, dark } = {}) {
+export function withFact(runs = {}, { seen, returnedFrom, dark, answered, unlocked, vanished } = {}) {
   const facts = { ...(runs.facts ?? {}) };
   if (seen && !(facts.seen ?? []).includes(seen)) facts.seen = [...(facts.seen ?? []), seen];
   if (returnedFrom) facts.returnedFrom = Math.max(facts.returnedFrom ?? 0, returnedFrom);
   if (dark) facts.dark = Math.max(facts.dark ?? 0, dark);
+  for (const [k, n] of Object.entries({ answered, unlocked, vanished })) if (n) facts[k] = (facts[k] ?? 0) + n;
   return { ...runs, facts };
 }

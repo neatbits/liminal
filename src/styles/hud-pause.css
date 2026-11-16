@@ -255,3 +255,9 @@
 .hud.paused .hud-message {
   top: 24px;
 }
+
+/* Noclip: stemningen følger dybden og kan ikke endres underveis (view3d/mood.js lockMood). */
+.hud.mood-locked .hud-sec-mood,
+.hud.mood-locked .hud-key-mood {
+  display: none;
+}

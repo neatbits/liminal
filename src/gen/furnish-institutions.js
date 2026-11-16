@@ -2,6 +2,7 @@
 import { FACING } from '../core/objects.js';
 import { put, tryPlace } from './furnish-sets.js';
 import { edges, alongWalls, rotOf, shuffled } from './room-tools.js';
+import { gym } from './furnish-gym.js';
 
 const MAX_SEATS = 110; // stoler i aulaen
 const MAX_SHELVES = 48; // bokhyller i biblioteket
@@ -11,7 +12,7 @@ const MAX_TABLES = 30; // i kantinen
 const middle = (a, b) => Math.floor((a + b) / 2);
 
 function classroom(level, rand, r) {
-  put(level, rand() < 0.5 ? 'wallboard' : 'whiteboard', middle(r.x0, r.x1), r.z0, 0);
+  put(level, ['wallboard', 'whiteboard', 'chalkboard'][Math.floor(rand() * 3)], middle(r.x0, r.x1), r.z0, 0);
   for (let z = r.z0 + 2; z <= Math.min(r.z1 - 1, r.z0 + 6); z += 2) {
     for (let x = r.x0 + 1; x <= r.x1 - 1; x += 2) {
       if (r.fronts.has(z * level.w + x)) continue;
@@ -19,23 +20,11 @@ function classroom(level, rand, r) {
       if (desk && rand() < 0.8) put(level, 'plasticchair', x, z + 1, 2);
     }
   }
-  alongWalls(level, rand, edges(level, r, r.fronts), ['schoolcabinet', 'clock']);
+  alongWalls(level, rand, edges(level, r, r.fronts), ['schoolcabinet', 'clock', rand() < 0.5 ? 'corkboard' : 'extinguisher']);
 }
 
 function changing(level, rand, r) {
   alongWalls(level, rand, edges(level, r, r.fronts), ['mallbench', 'mallbench', 'sink', 'sink', 'toilet']);
-}
-
-function gym(level, rand, r) {
-  const wide = r.x1 - r.x0 >= r.z1 - r.z0;
-  const mid = wide ? middle(r.z0, r.z1 - 4) : middle(r.x0, r.x1 - 4);
-  if (wide) {
-    put(level, 'hoop', r.x0, mid, 3);
-    put(level, 'hoop', r.x1, mid, 1);
-  } else {
-    put(level, 'hoop', mid, r.z0, 0);
-    put(level, 'hoop', mid, r.z1, 2);
-  }
 }
 
 /** Stolrader mot scenen, med midtgang og et hull her og der. */
@@ -84,6 +73,8 @@ function cafeteria(level, rand, r) {
   let left = MAX_TABLES;
   for (let z = r.z0 + 3; z <= r.z1 - 1 && left > 0; z += 4) {
     for (let x = r.x0 + 2; x <= r.x1 - 2 && left > 0; x += 4) {
+      // På skolen langbord med benker (fire ruter bredt), ellers bord med stoler.
+      if (level.theme === 'school' && put(level, 'cafeteriatable', x, z, 0)) { left--; continue; }
       if (!put(level, 'table', x, z, 0)) continue;
       left--;
       for (const s of [-1, 1]) if (rand() < 0.75) put(level, 'plasticchair', x, z + s, s < 0 ? 0 : 2);
@@ -106,19 +97,19 @@ function nightingale(level, rand, r) {
     }
   }
   put(level, 'moderndesk', middle(r.x0, r.x1), middle(r.z0, r.z1), 0);
-  alongWalls(level, rand, edges(level, r, r.fronts), ['medicalcabinet', 'clock']);
+  alongWalls(level, rand, edges(level, r, r.fronts), ['medicalcabinet', 'clock', rand() < 0.5 ? 'ventilator' : 'computercart', 'extinguisher']);
 }
 
 function waiting(level, rand, r) {
   const free = edges(level, r, r.fronts);
-  alongWalls(level, rand, free, ['waitingchairs', 'waitingchairs', 'waitingchairs', 'waitingchairs', 'soda', 'tvbench', 'pottedplant', 'clock']);
+  alongWalls(level, rand, free, ['receptiondesk', 'waitingchairs', 'hospitalbench', 'waitingchairs', 'hospitalbench', 'soda', 'tvbench', 'pottedplant', 'clock', 'watercooler']);
 }
 
 function theatre(level, rand, r) {
   const [x, z] = [middle(r.x0, r.x1), middle(r.z0, r.z1)];
   put(level, 'ortable', x, z, 0);
   put(level, 'surgicallamp', x, z, 0);
-  alongWalls(level, rand, edges(level, r, r.fronts), ['medicalcabinet', 'medicaltrolley', 'medicaltrolley', 'clock']);
+  alongWalls(level, rand, edges(level, r, r.fronts), ['medicalcabinet', 'ventilator', 'medicaltrolley', 'computercart', 'clock']);
 }
 
 function scrub(level, rand, r) {

@@ -1,0 +1,8 @@
+{
+  "dropMaterials": ["Material.007"],
+  "glow": ["LIGHT_ON"],
+  "join": true,
+  "simplify": 0.12,
+  "matte": true,
+  "textureSize": 512
+}

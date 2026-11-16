@@ -23,6 +23,15 @@ export const GRADES = {
   store: { lift: [0.004, 0.004, 0], gain: [1.02, 1, 0.97], sat: 1.03, contrast: 1.03 },
   concrete: { lift: [0.011, 0.011, 0.015], gain: [0.98, 1, 1.03], sat: 0.7, contrast: 1.08 },
   meadow: { lift: [0.006, 0.006, 0.01], gain: [1.02, 1.01, 0.98], sat: 0.96, contrast: 1.03 }, // landskapet: varm sommerdag, litt dempet
+  // De sjeldne nivåene (core/themes-rare.js): bleke dyner, kald cisterne, gulnet trapperom, lilla skumring på broen.
+  dunes: { lift: [0.01, 0.009, 0.008], gain: [1.02, 1, 0.97], sat: 0.85, contrast: 1.02 },
+  cistern: { lift: [0, 0.004, 0.008], gain: [0.96, 1, 1.04], sat: 0.8, contrast: 1.06 },
+  stairwell: { lift: [0.008, 0.007, 0.004], gain: [1.02, 1, 0.95], sat: 0.85, contrast: 1.05 },
+  skybridge: { lift: [0.008, 0.004, 0.014], gain: [1, 0.97, 1.04], sat: 0.95, contrast: 1.04 },
+  // Flere (core/themes-rare-more.js): lilla skumring på parkeringsplassen, kald, blek snø og varmt dagslys i glassgården.
+  lot: { lift: [0.008, 0.004, 0.014], gain: [1.02, 0.97, 1.03], sat: 0.95, contrast: 1.05 },
+  whiteout: { lift: [0.012, 0.012, 0.014], gain: [0.98, 1, 1.02], sat: 0.8, contrast: 0.98 },
+  atrium: { lift: [0.008, 0.007, 0.004], gain: [1.02, 1, 0.97], sat: 0.95, contrast: 1.03 },
 };
 
 /** Stemningen: metningen og kontrasten ganges, skyggene løftes (forlatt: melkete) eller presses (Nightmare). */

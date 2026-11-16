@@ -10,7 +10,8 @@ shaderne (`world/flashlight.js`).
   `flashBeam(world)` er det samme uten flateretning (baller og vann).
 - `FLASH` er ett sett uniformer, delt av alle etasjene via `createSharedUniforms`. Er lykten av, returnerer shaderen med en gang.
 - Bruker: flatene (`materials.js`), gjenstandene (`object-shader.js`), ballene, vannet, og `withFlash` for kassetter og sikringsskap
-  (de er `MeshBasicMaterial` og dempes ellers med strømmen). Lamper, fontener og vinduer er uten: de lyser selv eller er utsikt.
+  (de er `MeshBasicMaterial` og dempes ellers med strømmen), og kroppen man går i, med `near`: strålen kommer fra øyet, så armen
+  som holder lykten ville ellers lyst hvitt rett foran det. Lamper, fontener og vinduer er uten: de lyser selv eller er utsikt.
 - Skikkelsen er med vilje svart også i strålen: den står som en silhuett mot det opplyste.
 - Batteriet er uendelig, og lykten påvirker ikke skikkelsen.
 
