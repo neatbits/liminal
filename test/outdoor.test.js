@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createLevel, TILE } from '../src/core/level.js';
 import { fillInterior, fillRect } from '../src/gen/util.js';
-import { terrainAt, terrainCorner, isOutdoor } from '../src/core/terrain.js';
+import { terrainAt, terrainCorner, terrainSpan, isOutdoor } from '../src/core/terrain.js';
 import { groundAt, headAt } from '../src/core/heights.js';
 import { moveCircle } from '../src/world/collision.js';
 import { BODY } from '../src/core/crawl.js';
@@ -126,5 +126,18 @@ describe('under åpen himmel (core/terrain.js, core/houses.js)', () => {
     expect(caps.some((z) => z >= 10 && z <= 16)).toBe(true);
     const indoor = buildWorldMeshes(field('backrooms')).meshes;
     for (const key of ['houseCeiling', 'roof', 'groundFar', 'fence']) expect(indoor[key].vertexCount, key).toBe(0);
+  });
+});
+
+describe('bakken under en gjenstand (core/terrain.js terrainSpan)', () => {
+  it('gir det samme på flat bakke (rask vei) som å prøve den, også ved siden av en skråning', () => {
+    const level = createLevel({ theme: 'meadow', w: 20, h: 20 });
+    fillInterior(level);
+    expect(terrainSpan(level, 3, 3, 12, 9)).toEqual([0, 0]);
+    for (let x = 10; x < 19; x++) for (let z = 1; z < 19; z++) level.floors[z * 20 + x] = (x - 9) * 2; // en skråning i øst
+    const [lo, hi] = terrainSpan(level, 3, 3, 14, 9);
+    expect(lo).toBeCloseTo(Math.min(terrainAt(level, 3, 3), terrainAt(level, 13.99, 8.99)), 1);
+    expect(hi).toBeGreaterThan(0.5);
+    expect(terrainSpan(level, 2, 2, 5, 5)).toEqual([0, 0]); // langt nok unna skråningen
   });
 });

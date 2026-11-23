@@ -43,8 +43,8 @@ export function tillBuffer(ctx) {
 export function typewriterBuffer(ctx) {
   const hits = [];
   let t = 0.05;
-  for (let w = 0; w < 4; w++) {
-    for (let c = 2 + Math.floor(Math.random() * 4); c > 0; c--) hits.push((t += 0.09 + Math.random() * 0.06));
+  for (let w = 0; w < 3; w++) { // tre korte ord: alltid under 4 s med vognklokken
+    for (let c = 2 + Math.floor(Math.random() * 3); c > 0; c--) hits.push((t += 0.09 + Math.random() * 0.06));
     t += 0.22;
   }
   const bell = t + 0.05;
@@ -89,6 +89,19 @@ export function clunkBuffer(ctx) {
     const roll = t > 0.35 && t < 1.2 ? noise() * 0.25 * (1 - (t - 0.35) / 0.85) * (0.6 + 0.4 * Math.sin(t * 40)) / 2 : 0;
     // Boksen klinger: ett filter, og alt som slår an i det, summert først.
     return thud(0, 1.4) + thud(0.22, 0.5) + can(ping(0, 1.4) + ping(0.22, 0.5) + roll) * 6;
+  }, 0.7);
+}
+
+/**
+ * Knokene mot en dør (Surveyorens dør, gen/scene-surveyor.js): tre slag, det siste svakere, mot en hul dør i en betongvegg – et
+ * lavt dunk i treverket og et kort klikk, ingen klang. Alltid likt (ikke de tilfeldige bankingene i audio/eerie.js).
+ */
+export function knockBuffer(ctx) {
+  const door = resonator(ctx.sampleRate, 180, 0.94);
+  return make(ctx, 1.2, (t) => {
+    let hit = 0;
+    for (const [t0, g] of [[0, 1], [0.27, 0.95], [0.52, 0.7]]) if (t >= t0) hit += (Math.sin(2 * Math.PI * 110 * (t - t0)) * 0.8 + noise() * decay(t - t0, 0.003)) * decay(t - t0, 0.035) * g;
+    return hit + door(hit) * 0.6;
   }, 0.7);
 }
 

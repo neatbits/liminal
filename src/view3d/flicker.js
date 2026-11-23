@@ -6,12 +6,19 @@ export class FlickerController {
   constructor(rand = Math.random) {
     this.rand = rand;
     this.values = new Array(FLICKER_GROUPS).fill(1);
+    this.pinned = new Map(); // gruppe → verdi (pin)
     this.groups = Array.from({ length: FLICKER_GROUPS }, () => ({
       wait: 1 + rand() * 8, // tid til neste anfall
       burst: 0, // gjenværende tid i et anfall
       hold: 0, // tid til neste av/på-skifte i anfallet
       level: 1,
     }));
+  }
+
+  /** Holder gruppen på value (0..1) i stedet for å blafre (Pool Day: dagslyset i vinduene), eller slipper den (null). */
+  pin(group, value) {
+    if (value == null) this.pinned.delete(group);
+    else this.pinned.set(group, value);
   }
 
   /**
@@ -21,6 +28,7 @@ export class FlickerController {
     const changed = [];
     const r = this.rand;
     this.groups.forEach((g, i) => {
+      if (this.pinned.has(i)) return void (this.values[i] = this.pinned.get(i)); // styrt utenfra (pin), ingen lyd
       const before = g.level;
       if (g.burst > 0) {
         g.burst -= dt;

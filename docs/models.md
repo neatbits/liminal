@@ -1,7 +1,15 @@
 # Importerte interiørmodeller
 
 Kildene beholdes i `3dmodels/<navn>/` med original `license.txt`. Appen bruker bare de
-optimaliserte `models/*.glb`. Ingen av modellene lastes ned før rommet bruker dem;
+optimaliserte `models/*.glb`.
+
+**Budsjett.** Spillet er et program (Electron) som laster filene lokalt, så det er ikke filstørrelsen som teller, men
+trekantene (lyset bakes per hjørne, og alt tegnes) og teksturenes størrelse (videominnet følger pikslene: 2048 px er ca. 21 MB på
+skjermkortet, 1024 px ca. 5 MB). Teksturene blir WebP i kvalitet 90 (`TEXTURE` i `scripts/models.mjs`) og er høyst 1024 px; normal- og okklusjonskart tas ut (de
+brukes ikke: lyset bakes, og `world/objects.js` leser bare farge og metall/ruhet); 2048 for
+store ting man ser nært og som fyller bildet (`textureSize` i `model.json`, fyret), 512 for små ting (under 0,6 m: koppen,
+videospilleren, eskene). Ikke mindre bare for å få en mindre fil. Testene sjekker trekanter og tekstur, ikke filstørrelse
+(`test/model-budget.js`: `MODEL_BUDGET`). Ingen av modellene lastes ned før rommet bruker dem;
 hver modell dekodes og bufres én gang per side. Geometri og lysdata kopieres fortsatt
 per plassert møbel, så automatisk møblering skal være sparsom.
 
@@ -11,9 +19,9 @@ Alle tolv bruker CC BY 4.0. Tittel, skaper, kilde, skaperlenke og lisens er gjen
 kildens lisensfil i `src/core/object-catalog-interiors.js`. `object-credit.js` lager
 kreditering med merknad om skalering/optimalisering; `src/about.js` viser lenkene i Credits.
 Fullstendige kildefiler beholdes i prosjektet. Geometri forenkles uten å endre silhuetten
-vesentlig; teksturer reduseres til 512–1024 px WebP og geometrien bruker Meshopt.
+vesentlig; teksturer er WebP på høyst 1024 px (se Budsjett) og geometrien bruker Meshopt.
 
-| ID | Kildefil/mappenavn | Automatisk bruk | GLB, kB | Trekanter |
+| ID | Kildefil/mappenavn | Automatisk bruk | GLB, kB (før teksturene ble 1024 px, kvalitet 90) | Trekanter |
 | --- | --- | --- | ---: | ---: |
 | armchair | arm_chair | Kontor, hotell, kjeller | 930 | 19 959 |
 | mug | coffee_mug | På pulter i kontor, skole, sykehus, hotell, kjeller | 75 | 1 032 |
@@ -58,6 +66,11 @@ Smultringen (Holly_Climpson) er et par centimeter i kilden og skalert 50× til 1
 50 ganger for stor midt i modellen – derfor `instance: false`. Den høye planten (Ingenuitee) er i ukjente enheter (20,3 høy), skalert
 til 1,4 m; Rhyzome-planten (Blizzy) er 1,8 m i kilden og skalert til 1,36 m; pothosen på stativ (AllQuad) er i meter (0,79 m).
 
+Plantene har `pot` i katalogen: bare potten stenger, så man går gjennom bladene (`core/object-pot.js`). Målene er andeler av
+gjenstanden (`size: [bredde, høyde, dybde]`, `at: [x, z]` for midten av potten), målt fra de nederste ringene i .glb-en (bredden der
+potten er bredest under bladene, høyden der stammen begynner). En ny plante bør få det samme; `object-pot.test.js` sjekker at potten
+ligger inni gjenstanden i alle fire retninger.
+
 Samlet: 104,49 MB originalmodell, geometri og teksturer → 2,71 MB GLB (97,4 % mindre).
 Katalogmål er målt fra den faktiske geometrien etter `scale`/`turn`, med forsiden mot +z.
 Toalettet (motaman) er skalert fra 8,6 enheter til 0,8 m. Vasken (Andrew.Mischenko) er i centimeter og dreid −90°, så rørene går
@@ -80,11 +93,21 @@ fra lysfeltet der gjenstanden står (ikke per vertex), og lommelykten lyser den 
 
 `model.json.color: "#rrggbb"` erstatter teksturen med én matt farge (metall 0, ruhet 1) – for skannede kunstverk der teksturen er
 kunstnerens maling. Den høye (`long_man_standing`, skannet skulptur) er malt svart, uten ansikt, som i brevene.
+Bibliotekmodellene (`core/object-catalog-library.js`, alle CC BY 4.0): lenestolen og stolen er i meter; bokskapet med stigen
+(`library_book_shelf`) er dreid 90° (bøkene mot +z), skalert 0,9 til 2,7 m; skapet, lampen og bordet er i
+centimeter (bordet skalert til 0,78 m høyt, `surface`, så lampen står oppå). `library_stairs` er CC BY-SA og står utenfor (`disabled`).
+`3dmodels/soviet_*` er slått av (`disabled`): Soviet-temaet ble forkastet (`soviet_station_kiosk` er dessuten CC BY-SA). Tas de i
+bruk igjen: panelblokkene trenger `"instance": false` (gjentatte vegg- og vindusdeler ble ellers instanser, og bare én av hver ble tegnet).
+`model.json.colors: { "materialnavn": "#rrggbb" }` gir materialer uten tekstur en annen grunnfarge. Vedovnen (`wood_stove`, b0ho,
+ukjente enheter, skalert til 1,15 m, forenklet fra 138 000 til 11 000 trekanter) var nesten svart (0,03 lineært) og ble en
+silhuett med bakt lys; nå er den mørkegrå med synlig dør og vindu. Innebenken (`indoor_bench`, Elasta Kristya) er i meter (1,3 m).
 `model.json.matte: true` nullstiller metall/ruhet i materialer uten tekstur før optimaliseringen. Ellers kan paletten
 (`gltf-transform optimize` slår fargede materialer sammen) få en metall/ruhet-tekstur, og den røde kanalen der leses som skygge i
 `world/objects.js` (`arm`): modellen blir mørk. Gjelder `simple_sink` og `whiteboard_standing` (tavla var mørkegrå før).
 `model.json.glow: ["materialnavn"]` gir materialer som bare lyser (emissiv farge, svart grunnfarge) lysfargen som grunnfarge: spillet
 tegner ikke emissive farger, så sifrene på resultattavla (`LIGHT_ON`) ble svarte. De lyser ikke selv, men har fargen.
+Skal en del lyse selv, og modellen har bare ett materiale (bordlampen): `glowFrom` (m i modellen, før `scale`) i katalogen skiller ut
+trekantene over den høyden som en egen del uten bakt lys (`world/object-glow.js`); lyset ut i rommet kommer fra `glow`/`glowAt`.
 `model.json.vertexColors: k` er for modeller som har fargene i hjørnene (`COLOR_0`) i stedet for teksturer, ofte skannede
 modeller delt i biter på 65k hjørner. Spillet bruker bare posisjon, normal og uv (`world/object-parts.js`), så de ble hvite.
 `scripts/model-colors.mjs` samler trekantene i k fargegrupper (k-means) og gir hver et ensfarget materiale; med `join` blir det
@@ -124,13 +147,14 @@ Pakker med flere modeller i én fil deles med `model.json split` og nøyaktige n
 | trailer_park_props | fusebox, alarmclock, kettle, stove, fridge, trashcan, garbagebag, clothesline, vase, figurine, plaidarmchair, foldingchair, homelamp | frokostblanding, kaffe, salt og brødrister med andres merker er ikke tatt med; mikrobølgeovnen og TV-en var for grove |
 | store_shelves | gondola (én av tre) | tosidig, dreid 90°; to og to i butikkene |
 | street_lamps | streetlamp, streetlampsign | landskapet, langs stien |
+| snowy_tree_pack | snowpine, snowpinetall, snowpinewide | tre furuer i én fil (`split`), skalert 0,45 fra 10–19 m; spredt i snøfeltet (`gen/whiteout.js` `PINES`), bort fra veien; ikke i `PLANS` |
 | various_inflatable_rings | ringpink, ringyellow, ringorange, ringmelon | to av seks (smultringene) er like den gamle `donut` |
 | ice_cream_kiosk | icecream | isbøttene (480 000 trekanter hver) fjernet (`drop`), forenklet til 25 000 trekanter |
 | rack, metal_shelf | wallshelf (erstatter den bygde), metalshelf | |
 | airport_seats, cafe_table, cafe_chair, fax_machine, store_three_tier_stand, book_shelf_2 | airportseats, cafetable, cafechair, fax, displaytable, smallbookshelf | kafébordet står med 2–4 stoler (`cafeSet`) |
 | night_stand, copy_machine, book_shelf_3 | nightstand, copier, bookshelf | erstatter de bygde formene med samme id |
 
-`test/pack-models.test.js` sjekker kreditering, mål etter `scale`/`turn`, filstørrelse, trekanter, objektvelgeren og at hver gjenstand
+`test/pack-models.test.js` sjekker kreditering, mål etter `scale`/`turn`, teksturstørrelse, trekanter, objektvelgeren og at hver gjenstand
 møbleres inn et sted. Sjekk retningen visuelt (kontaktark) – flere av kildene vender mot ±x.
 
 ## Butikkreoler
@@ -183,7 +207,7 @@ samme retning. `pc-support.test.js` dekker alle PC-er/retninger og relevante tem
 
 `stop_sign_level_0` har Sketchfab Standard-lisens og er `disabled`; stoppskiltet bygges i stedet av
 enkle former med egen grafikk (`world/props-stop-sign.js`). Trestolen (`wooden_chair`, CC BY) står i
-`object-catalog-chairs.js` med `textureSize: 512`.
+`object-catalog-chairs.js`.
 
 `plastic_palm` er tatt ut etter brukerens ønske. `model.json.disabled` markerer den
 som utelatt fra modellbygg, også med `--all`. Ingen GLB eller katalogoppføring
@@ -206,7 +230,7 @@ omtales som CC BY 4.0. Eventuell senere bruk krever at prosjektets lisensvalg vu
 - `npm run models` bygger nye/endrede kilder; `--all` tvinger ombygging av tillatte kilder.
   `model.json.disabled` gjelder også ved `--all`.
 - `model.json.split`: et navn som slutter på `$` er nøyaktig det nodenavnet (`Object_3$` tar ikke med `Object_30`), ellers prefiks.
-- `model.json`: `textureSize`, `simplify` og `simplifyError` styrer komprimeringen. `join: true` slår
+- `model.json`: `textureSize` (største tekstur, se Budsjett), `simplify` og `simplifyError` styrer komprimeringen. `join: true` slår
   sammen delene først – nødvendig når en modell er kuttet i biter på 65k hjørner (låste kanter
   stopper ellers forenklingen; yuccaen `potted_plant_03` gikk fra 2,67 mill. til 16k trekanter).
   `drop` fjerner noder, `split` deler en kilde i flere modeller. Se `scripts/models.mjs`.
@@ -230,3 +254,10 @@ Monterte gjenstander skal aldri bruke møbler som underlag i `core/object-pose.j
 `object-shader.js` velger riktig side med `gl_FrontFacing` og ganger begge med `uTint`.
 Dette unngår svarte trekantfelt på stoff der baksiden vender mot kameraet. Bare tosidige
 deler får de ekstra attributtene/prøvene; ensidige deler beholder sitt gamle budsjett.
+
+## Bjørnen i utsikten (Pool Day)
+
+`bear_animated_walk` («Bear Walk», LostBoyz2078, CC BY 4.0) er ingen gjenstand i katalogen: `world/alpine-bear.js` tegner den fra siden
+inn i en liten tekstur som utsikten bruker som kort (kreditert via `core/landscape-credits.js`). Skjelettet og gåanimasjonen beholdes
+(`model.json`: bare `textureSize` 512 – den er liten i bildet); animasjonen går på stedet, så kortet flyttes i koden. Kilden har
+`alphaMode: BLEND` på pelsen langs ryggen, som skjæres ut med `alphaTest`.

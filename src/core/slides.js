@@ -146,7 +146,8 @@ export function slidePath(level, slide) {
   }
   // half: halve bredden; rise: hvor høyt rennen rekker over bunnen (kollisjon, rekkverk).
   const rise = wave ? WAVE.SIDE : slide.tube ? 2 * SLIDE.RADIUS : SLIDE.RADIUS * 1.3;
-  const path = { problem, length, launch, h0, h1, tube: !!slide.tube && !wave, wave, half, rise, color: colorOf(slide.color), samples, supports };
+  // inlet: åpen i starten, uten balje og håndtak (Pool Day: sklien begynner nede i bassenget, og vannet og endene renner rett inn).
+  const path = { problem, length, launch, h0, h1, tube: !!slide.tube && !wave, wave, half, rise, color: colorOf(slide.color), samples, supports, inlet: !!slide.inlet };
   cache.set(slide, { key, path });
   return path;
 }

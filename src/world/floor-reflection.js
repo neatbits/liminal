@@ -26,6 +26,7 @@ const HIDDEN = ['floor', 'shopFloor', 'escalatorFloor', 'water', 'mallRoofGlass'
 const MIRROR_OBJECTS = 12; // m: furniture farther away than this is not drawn into the floor mirror
 const sphere = new THREE.Sphere();
 const origin = new THREE.Vector3();
+const toLocal = new THREE.Matrix4();
 
 /** A piece of furniture (or a batch of it) entirely farther than MIRROR_OBJECTS from the camera. */
 function farObject(o, camera) {
@@ -42,7 +43,11 @@ export function createFloorReflection(level, shared) {
   reflector.rotation.x = -Math.PI / 2;
   Object.assign(shared, {
     uFloorMirror: { value: reflector.getRenderTarget().texture },
-    uFloorMatrix: reflector.material.uniforms.textureMatrix,
+    // Reflektorens textureMatrix tar punkter i speilflatens egne koordinater (den er dreid og flyttet til midten av rommet);
+    // gulvet slår opp med verdenskoordinater, så den ganges med den inverse plasseringen (worldMatrix). Med textureMatrix
+    // rett på verdenspunkter hentet hver piksel speilbildet fra et helt annet sted: store, skarpe lyse kiler som gled over
+    // gulvet mens man gikk.
+    uFloorMatrix: { value: new THREE.Matrix4() },
     uFloorHeight: { value: 0 },
     uFloorMirrorOn: { value: 0 },
   });
@@ -80,7 +85,10 @@ export function createFloorReflection(level, shared) {
       shared.uFloorMirrorOn.value = 0;
       if (self?.parent !== scene) self = scene.getObjectByName('playerBody') ?? null; // kroppen man går i, speilet i gulvet (view3d/player-body.js)
       if (self) self.visible = true;
-      try { reflector.onBeforeRender(renderer, scene, camera); }
+      try {
+        reflector.onBeforeRender(renderer, scene, camera);
+        shared.uFloorMatrix.value.multiplyMatrices(reflector.material.uniforms.textureMatrix.value, toLocal.copy(reflector.matrixWorld).invert());
+      }
       finally { for (const o of hidden) o.visible = true; shared.uFloorMirrorOn.value = 1; if (self) self.visible = false; }
     },
     dispose() { reflector.dispose(); geometry.dispose(); },

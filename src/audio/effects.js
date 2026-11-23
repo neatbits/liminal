@@ -1,6 +1,6 @@
 // Lydeffekter fra gåmodus som ikke hører til selve lydbildet: vannsus i sklien, plask,
 // dører og kameralukker. Funksjonene tar lydmotoren (AudioEngine) og bruker dens graf og én-skudd.
-import { splashBuffer, ballsBuffer } from './synth.js';
+import { splashBuffer, ballsBuffer, lapBuffer, plopBuffer } from './synth.js';
 export { playImpact as bump } from './contact-impact.js';
 
 /** Vannsus i sklien: 0 = stille, ellers farten (m/s) – lysere og sterkere jo fortere. */
@@ -31,6 +31,20 @@ export function splash(engine, speed, gain = 1) {
   const key = balls ? 'ballsSound' : 'splashSound';
   engine[key] ??= balls ? ballsBuffer(engine.ctx) : splashBuffer(engine.ctx);
   engine._oneShot(engine[key], splashGain(speed) * gain, 0.9 + Math.random() * 0.15);
+}
+
+/** Bølgen som skvulper mot kanten (Pool Day, view3d/pool-controls.js): et mykt sus, ikke et plask. strength 0–1 etter bølgehøyden. */
+export function waveLap(engine, strength) {
+  if (!engine.ctx || !engine.graph) return;
+  engine.lapSound ??= lapBuffer(engine.ctx);
+  engine._oneShot(engine.lapSound, 0.08 + 0.14 * Math.min(1, Math.max(0, strength)), 0.85 + Math.random() * 0.25);
+}
+
+/** En and som lander i vannet (Pool Day, view3d/pool-day.js): et lite blopp. gain etter avstand og hvor hardt den landet. */
+export function duckPlop(engine, gain) {
+  if (!engine.ctx || !engine.graph || gain <= 0.005) return;
+  engine.plopSound ??= plopBuffer(engine.ctx);
+  engine._oneShot(engine.plopSound, Math.min(0.3, gain), 0.85 + Math.random() * 0.35);
 }
 
 /** Hvor sterkt plasket høres ved en fart (m/s): stiger med farten, men flater ut, så store hopp ikke smeller. */

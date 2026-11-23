@@ -99,7 +99,8 @@ export const MORE_THEMES = {
       wall: { tex: 'mallWall', size: [2, 2] },
       wall2: { tex: 'mallStone', size: [1.2, 1.2], split: 1.2, trim: { h: 0.05, color: '#b8a98c' } },
       base: null,
-      floor: { tex: 'mallFloor', size: [2.4, 2.4], gloss: { amount: 0.85, grid: 8 }, mirror: true },
+      // Polert: flisene ligger nesten helt plant (tilt), så lampene speiler seg rolig og ikke glitrer fra flis til flis når man går.
+      floor: { tex: 'mallFloor', size: [2.4, 2.4], gloss: { amount: 0.85, grid: 8, tilt: 0.004 }, mirror: true },
       ceiling: { tex: 'mallCeiling', size: [2.4, 2.4] },
       basin: { tex: 'mallMosaic', size: [0.8, 0.8], caustics: false },
     },
@@ -109,6 +110,7 @@ export const MORE_THEMES = {
     defaultHeight: 7.8,
     lightSpacing: 4,
     light: { color: '#ffe9e2', intensity: 0.8, falloff: 3.2, radius: 11, ambient: '#5a5157' },
+    bounce: { power: 1, color: '#d6c8c4' }, // det lyse, blanke gulvet kaster mye tilbake (world/bounce.js)
     fixture: { shape: 'disc', size: [0.5, 0.05, 0.5], color: '#fff8ea', glow: 3, frame: null },
     door: { frame: '#b8a98c', leaf: 'doorFlatCream', knob: '#c9ced2', kick: true },
     railing: { rail: '#b8a078', bars: '#547773' },

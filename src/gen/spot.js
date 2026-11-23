@@ -22,10 +22,10 @@ const DOOR_Z = 7;
 const ITEMS = {
   backrooms: ['woodenchair', 'plasticchair', 'tv', 'clock', 'boombox', 'woodenchair'],
   office: ['moderndesk', 'officechair', 'whiteboard', 'pottedplant', 'clock', 'soda'],
-  hotel: ['armchair', 'sofa', 'pottedplant', 'clock', 'yucca', 'tvbench'],
+  hotel: ['tubchair', 'sofa', 'pottedplant', 'clock', 'yucca', 'tvbench'],
   school: ['schoolcabinet', 'whiteboard', 'plasticchair', 'clock', 'desk2', 'plasticchair'],
   ward: ['hospitalbed', 'waitingchairs', 'medicalcabinet', 'clock', 'medicaltrolley', 'pottedplant'],
-  basement: ['sofa', 'armchair', 'tvbench', 'clock', 'hifi', 'pottedplant'],
+  basement: ['sofa', 'plaidarmchair', 'tvbench', 'clock', 'hifi', 'pottedplant'],
 };
 
 // Fra det man ser med en gang til det man må lete etter. Lengre rekke gir vanskeligere endringer.

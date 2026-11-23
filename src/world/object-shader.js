@@ -55,6 +55,10 @@ uniform vec4 uScreen;
 uniform sampler2D uFeed; // et kamerabilde i stedet for sne-støyen (uFeedOn: Night Shift, view3d/shift-run.js)
 uniform float uFeedOn;
 uniform float uUnlit;
+#ifdef PHOTO
+uniform sampler2D uPhoto; // bildet i en ramme (Noclip, view3d/noclip-photos.js): grunnfargen, lyst av rommet som papir
+uniform float uPhotoOn;
+#endif
 varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vWorld;
@@ -72,6 +76,11 @@ void main() {
   vec4 tex = uHasMap > 0.5 ? texture2D(map, vUv) : vec4(1.0);
   if (uAlphaTest > 0.0 && tex.a < uAlphaTest) discard;
   vec3 albedo = uColor * tex.rgb;
+  #ifdef PHOTO
+  // Uten bilde: et blekt, nesten hvitt fotografi med en svak flekk av noe.
+  vec3 blank = vec3(0.93, 0.91, 0.86) - 0.05 * smoothstep(0.45, 0.0, length(vUv - vec2(0.42, 0.55)));
+  albedo = uPhotoOn > 0.5 ? texture2D(uPhoto, vUv).rgb : blank;
+  #endif
   float ao = uHasArm > 0.5 ? mix(1.0, texture2D(arm, vUv).r, 0.8) : 1.0;
   vec3 light = vLight;
   #ifdef DOUBLE_SIDED

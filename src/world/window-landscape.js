@@ -15,7 +15,8 @@ varying vec3 vWorld;
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorld = world.xyz;
-  gl_Position = projectionMatrix * viewMatrix * world;
+  vec4 mvPosition = viewMatrix * world; // klippes til sitt område i Noclip (world/clip.js)
+  gl_Position = projectionMatrix * mvPosition;
 }`;
 
 export function landscapeMaterial(sky, theme) {

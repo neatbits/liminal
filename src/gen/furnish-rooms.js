@@ -11,6 +11,7 @@ import { CELLAR_ROOMS } from './furnish-cellar.js';
 import { HALL_ROOMS } from './furnish-halls.js';
 import { AIRPORT_ROOMS, AIRPORT_ITEMS } from './furnish-airport.js';
 import { PLAY_ROOMS } from './trampolines.js';
+import { LIBRARY_ROOMS } from './furnish-library.js';
 
 const PLANTS = ['pottedplant', 'palmplant', 'yucca', 'slimplant', 'leafyplant', 'pothos'];
 const MAX_SHELVES = 30;
@@ -19,14 +20,15 @@ const BUDGET = 280; // gjenstander i ett bygg: i de største byggene blir noen r
 
 /** Det som kan stå i rommene i planløsningene, i tillegg til temaets vanlige liste (`PLANS`). */
 export const ROOM_ITEMS = ['double_bed', 'nightstand', 'desklamp', 'toilet', 'sink', 'mirror', 'washer', 'copier', 'archiveshelf', 'elevator', 'glasswall', 'halfwall',
-  'counter', 'register', 'wallshelf', 'cafe', 'sofa', 'armchair', 'tvbench', 'tv', 'minifridge', 'schoolcabinet', 'whiteboard', 'wallboard', 'pottedpalm', 'pottedplant', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'clock', 'officechair', 'table', 'soda',
-  'bookshelf', 'hoop', 'courtlines', 'hoopstand', 'scoreboard', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'coveredcar', 'mallbench', 'plasticchair', 'desk2', 'moderndesk', 'medicalcabinet', 'medicaltrolley', 'medicalscreen', 'hospitalbed', 'waitingchairs',
+  'counter', 'register', 'wallshelf', 'cafe', 'sofa', 'tvbench', 'tv', 'minifridge', 'schoolcabinet', 'whiteboard', 'wallboard', 'pottedpalm', 'pottedplant', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'clock', 'officechair', 'table', 'soda',
+  'bookshelf', 'hoop', 'courtlines', 'hoopstand', 'scoreboard', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'coveredcar', 'mallbench', 'indoorbench', 'woodstove', 'plaidarmchair', 'librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'tubchair', 'plasticchair', 'desk2', 'moderndesk', 'medicalcabinet', 'medicaltrolley', 'medicalscreen', 'hospitalbed', 'waitingchairs',
   'dinerset', 'cafe', 'kiosk', 'pottedtree', 'shelf', 'boombox', 'woodenchair', 'boiler', 'bunkbed', 'darkwindow', 'floorvent',
   'classicsofa', 'classicarmchair', 'classictable', 'sedan', 'smallcar', 'chalkboard', 'cafeteriatable', ...AIRPORT_ITEMS,
   // Fra modellpakkene (core/object-catalog-packs.js, object-catalog-home.js).
   'cafetable', 'cafechair', 'tablelamp', 'alarmclock', 'suitcase', 'tubchair', 'sidetable', 'metalshelf', 'fridge', 'stove', 'coffeebrewer', 'kettle',
   'corkboard', 'watercooler', 'deskbell', 'bellcart', 'exitsign', 'extinguisher', 'fusebox', 'mopbucket', 'clothesline', 'icecream', 'gondola', 'displaytable',
-  'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'airportseats', 'hospitalbench', 'ventilator', 'computercart', 'cardbox', 'garbagebag', 'foldingchair', 'smallbookshelf', 'vase', 'figurine', 'receptiondesk'];
+  'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'airportseats', 'hospitalbench', 'ventilator', 'computercart', 'cardbox', 'garbagebag', 'foldingchair', 'smallbookshelf', 'vase', 'figurine', 'receptiondesk',
+  'lanerope', 'startblock', 'shower']; // konkurransehallen og badehuset i Poolrooms (gen/pool-halls.js, gen/furnish-baths.js)
 
 function bedroom(level, rand, r) {
   const [x, z] = r.bed;
@@ -40,7 +42,7 @@ function bedroom(level, rand, r) {
   }
   const spots = edges(level, r, r.fronts).filter(([cx, cz]) => Math.abs(cx - x) + Math.abs(cz - z) > 1);
   const [cx, cz] = shuffled(rand, spots)[0] ?? [];
-  if (cx !== undefined && rand() < 0.7 && !tvstand(level, rand, cx, cz, 1)) tryPlace(level, cx, cz, rand() < 0.4 ? 'tubchair' : 'armchair', 1);
+  if (cx !== undefined && rand() < 0.7 && !tvstand(level, rand, cx, cz, 1)) tryPlace(level, cx, cz, rand() < 0.4 ? 'tubchair' : 'plaidarmchair', 1);
   if (rand() < 0.4) alongWalls(level, rand, spots, [PLANTS[Math.floor(rand() * PLANTS.length)]]);
   if (rand() < 0.25) alongWalls(level, rand, spots, ['suitcase']); // noen har ikke pakket ut
 }
@@ -79,12 +81,12 @@ function office(level, rand, r) {
     if (rand() < 0.35) placeObject(level, x, z, 'desklamp');
     break;
   }
-  alongWalls(level, rand, spots, [rand() < 0.5 ? 'schoolcabinet' : 'pottedplant', rand() < 0.3 ? 'wallboard' : rand() < 0.4 ? 'corkboard' : 'yucca', rand() < 0.3 ? 'armchair' : 'pottedplant']);
+  alongWalls(level, rand, spots, [rand() < 0.5 ? 'schoolcabinet' : 'pottedplant', rand() < 0.3 ? 'wallboard' : rand() < 0.4 ? 'corkboard' : 'yucca', rand() < 0.3 ? 'tubchair' : 'pottedplant']);
 }
 
 function lounge(level, rand, r) {
   const classic = rand() < 0.4; // det klassiske møbelsettet (skinn og tre) av og til
-  alongWalls(level, rand, edges(level, r, r.fronts), [classic ? 'classicsofa' : 'sofa', classic ? 'classicarmchair' : rand() < 0.4 ? 'tubchair' : 'armchair',
+  alongWalls(level, rand, edges(level, r, r.fronts), [classic ? 'classicsofa' : 'sofa', classic ? 'classicarmchair' : rand() < 0.4 ? 'tubchair' : 'plaidarmchair',
     PLANTS[Math.floor(rand() * PLANTS.length)], rand() < 0.5 ? 'tvbench' : 'palmplant', rand() < 0.4 ? 'sidetable' : 'smallbookshelf']);
 }
 
@@ -138,7 +140,7 @@ function lobby(level, rand, r) {
     if (objectsAt(level, x, z).length) continue;
     if (rand() < 0.5) { classicGroup(level, x, z, fx, fz, wide); continue; }
     put(level, 'sofa', x, z, rotOf([-fx, -fz]));
-    put(level, 'armchair', x + (wide ? 2 : fx * 2), z + (wide ? fz * 2 : 2), 0);
+    put(level, 'tubchair', x + (wide ? 2 : fx * 2), z + (wide ? fz * 2 : 2), 0);
     put(level, 'table', x + fx * -2, z + fz * -2, 0);
   }
 }
@@ -165,7 +167,7 @@ function lifts(level, rand, r) {
   alongWalls(level, rand, edges(level, r, r.fronts), ['elevator', 'elevator', 'pottedplant', 'clock'], 0);
 }
 
-const ROOMS = { ...PLAY_ROOMS, ...INSTITUTION_ROOMS, ...BATH_ROOMS, ...CELLAR_ROOMS, ...HALL_ROOMS, ...AIRPORT_ROOMS, bedroom, bath, wc, storage, laundry, copy, kitchen, office, lounge, meeting, archive, lobby, ballroom, lifts,
+const ROOMS = { ...PLAY_ROOMS, ...LIBRARY_ROOMS, ...INSTITUTION_ROOMS, ...BATH_ROOMS, ...CELLAR_ROOMS, ...HALL_ROOMS, ...AIRPORT_ROOMS, bedroom, bath, wc, storage, laundry, copy, kitchen, office, lounge, meeting, archive, lobby, ballroom, lifts,
   cubicles: (level, rand, r) => { for (const pod of r.pods ?? []) podDesk(level, rand, pod); } };
 
 const inside = (o, r) => o.x >= r.x0 - 3 && o.x <= r.x1 + 3 && o.z >= r.z0 - 3 && o.z <= r.z1 + 3;

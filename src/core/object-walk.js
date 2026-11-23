@@ -4,6 +4,10 @@
 // etter når man står på den, og man spretter høyt (view3d/walker.js TRAMPOLINE). Ren logikk.
 import { OBJECTS } from './object-catalog.js';
 import { FACING, poser } from './object-pose.js';
+import { TILE, getTile, WATER_SURFACE } from './level.js';
+
+// Den som svømmer, har kroppen i vannflaten, ikke på bunnen: så langt under (m) og hodet så langt over.
+export const SWIM_BODY = { DOWN: 1.2, UP: 0.35 };
 
 /** Stripene i rommet: { x, z, fx, fz, len, half, y, top, climb, spring } (midtpunkt, retning fram, …). */
 function strips(level) {
@@ -49,11 +53,13 @@ export function objectGround(level, x, z, reach = Infinity) {
 /**
  * Bokser [x0, z0, x1, z1] for den delen av gangflatene i ruten (cx, cz) som ligger for høyt til å gå
  * rett opp på fra høyden base (mer enn stepUp over). Er man over flaten, eller den over hodet, er
- * den ingen hindring.
+ * den ingen hindring. Svømmer man (under vannflaten i en vannrute), regnes kroppen i flaten (SWIM_BODY): en brygge stenger,
+ * et stupebrett svømmer man under.
  */
 export function walkBlockers(level, cx, cz, base, stepUp, body) {
   const out = [];
   if (!level.objects?.length) return out;
+  if (base + body < WATER_SURFACE && getTile(level, cx, cz) === TILE.WATER) [base, body] = [WATER_SURFACE - SWIM_BODY.DOWN, SWIM_BODY.DOWN + SWIM_BODY.UP];
   for (const s of strips(level)) {
     if (s.y + s.top <= base + stepUp || s.y >= base + body) continue;
     const rise = base + stepUp - s.y; // høyeste del av trinnet man kommer opp på

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createLevel, TILE, LIGHT, CRAWL_HEIGHT, setLight } from '../src/core/level.js';
 import { autoLights } from '../src/core/ops.js';
 import { ceilingAt, headAt } from '../src/core/heights.js';
-import { CRAWL, canStand, crawlAhead, crawlPrompt, crawlNooks } from '../src/core/crawl.js';
+import { CRAWL, canStand, crawlAhead, crawlPrompt } from '../src/core/crawl.js';
 import { levelToJSON, levelFromJSON } from '../src/core/serialize.js';
 import { moveCircle } from '../src/world/collision.js';
 import { Walker } from '../src/view3d/walker.js';
@@ -125,12 +125,6 @@ describe('crawlways', () => {
     expect(passable(l, 8, 6, true)).toBe(false); // drømmegangen
     expect(distanceMap(l, 3, 6)[6 * l.w + 14]).toBeLessThan(Infinity);
     expect(distanceMap(l, 3, 6, false, true)[6 * l.w + 14]).toBe(Infinity);
-  });
-
-  it('finds the 2 × 2 nook at the end of a dead end', () => {
-    const l = createLevel({ w: 12, h: 12 });
-    for (const [x, z] of [[3, 3], [4, 3], [5, 3], [5, 4], [6, 3], [6, 4]]) l.tiles[z * l.w + x] = TILE.CRAWL;
-    expect(crawlNooks(l)).toEqual([3 * l.w + 5]);
   });
 
   it('never has lights, so it stays dark', () => {

@@ -24,11 +24,11 @@ const STAFF = 7; // veggen mellom lageret og personaltoalettet
 
 /** Utstillingene: [id, x, z, rot]. Stuer, et soverom, en spisestue, et hjemmekontor og planter. */
 const SHOWROOM = [
-  ['sofa', 5, 13, 2], ['table', 5, 11, 0], ['tvbench', 5, 9, 0], ['armchair', 8, 11, 1], ['pottedplant', 2, 14, 1],
+  ['sofa', 5, 13, 2], ['table', 5, 11, 0], ['tvbench', 5, 9, 0], ['tubchair', 8, 11, 1], ['pottedplant', 2, 14, 1],
   ['double_bed', 13, 14, 2], ['nightstand', 11, 15, 2], ['nightstand', 15, 15, 2], ['desklamp', 11, 15, 2],
   ['table', 20, 12, 1], ['woodenchair', 19, 12, 3], ['woodenchair', 21, 12, 1], ['pottedplant', 23, 14, 3],
   ['desk2', 4, 4, 0], ['officechair', 4, 5, 2], ['bookshelf', 1, 7, 3], ['bookshelf', 1, 10, 3],
-  ['pottedplant', 10, 2, 0], ['yucca', 16, 7, 0], ['armchair', 23, 8, 0], ['armchair', 27, 8, 0], ['pottedplant', 25, 8, 0],
+  ['pottedplant', 10, 2, 0], ['yucca', 16, 7, 0], ['tubchair', 23, 8, 0], ['tubchair', 27, 8, 0], ['pottedplant', 25, 8, 0],
   ['counter', 28, 5, 0], ['counter', 30, 5, 0], ['register', 28, 5, 2], ['cashier', 28, 4, 0], ['clock', 16, 15, 2],
   // Det klassiske settet ved vinduene: sofa, salongbord og to lenestoler som vender mot bordet.
   ['classicsofa', 20, 3, 0], ['classictable', 20, 5, 0], ['classicarmchair', 18, 5, 3], ['classicarmchair', 22, 5, 1],
@@ -50,9 +50,9 @@ const STOREROOM = [
   // Midtrekka: bord med stoler, lenestoler og nattbord som står tett.
   ['table', 11, 20, 0], ['desklamp', 11, 20, 0], ['woodenchair', 10, 19, 0], ['woodenchair', 12, 19, 0],
   ['woodenchair', 14, 19, 0], ['woodenchair', 15, 19, 0], ['woodenchair', 14, 20, 0], ['woodenchair', 15, 20, 0],
-  ['armchair', 17, 20, 1], ['classicarmchair', 18, 20, 3], ['classictable', 20, 20, 0], ['classicarmchair', 22, 20, 1],
+  ['classicarmchair', 17, 20, 1], ['classicarmchair', 18, 20, 3], ['classictable', 20, 20, 0], ['classicarmchair', 22, 20, 1],
   ['nightstand', 23, 19, 0], ['nightstand', 24, 19, 0], ['nightstand', 23, 20, 0],
-  ['classictable', 29, 20, 0], ['armchair', 28, 19, 2], ['armchair', 30, 19, 2], ['officechair', 31, 20, 3], ['palmplant', 32, 22, 3],
+  ['classictable', 29, 20, 0], ['tubchair', 28, 19, 2], ['tubchair', 30, 19, 2], ['officechair', 31, 20, 3], ['palmplant', 32, 22, 3],
 ];
 
 /** Den vanlige butikken. level.noclip = { x, z, dx, dz }: ruten foran firkanten og retningen mot veggen. */
@@ -72,6 +72,8 @@ export function storeLevel() {
   level.objects = [...SHOWROOM, ...STAFFROOM, ...STOREROOM].map(([id, x, z, rot]) => ({ id, x, z, rot }));
   const mark = { x: 20, z: H - 2, dx: 0, dz: 1 };
   level.objects.push({ id: NOCLIP.MARK, x: mark.x, z: mark.z, rot: 2 });
+  // En krittbit på gulvet rett ved siden av firkanten, inntil veggen (view3d/noclip-chalk.js: E tar den).
+  level.objects.push({ id: 'chalkstick', x: mark.x + 1, z: mark.z, rot: 0, off: [-0.25, 0.15] });
   level.noclip = mark;
   level.spawn = { x: W / 2 + 0.5, z: 3.5, a: yawFromDir(0, 1) };
   return level;

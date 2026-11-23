@@ -141,3 +141,49 @@ export function ballsBuffer(ctx) {
   normalize(d, 0.8);
   return b;
 }
+
+/**
+ * Bølgen som skvulper mot bassengkanten (Pool Day, Waves på kontrollbordet): et mykt, mørkt sus som vokser og legger seg igjen – ingen
+ * anslag, ikke noe plask. Støy gjennom et lavpass som åpner seg litt på toppen (filteret regnes fra Hz og samplefrekvensen), og et
+ * svakt lysere sus over.
+ */
+export function lapBuffer(ctx) {
+  const b = buffer(ctx, 2.2);
+  const d = b.getChannelData(0);
+  const rate = ctx.sampleRate;
+  const pole = (hz) => 1 - Math.exp((-2 * Math.PI * hz) / rate);
+  let low = 0, low2 = 0, under = 0, hiss = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate;
+    const n = Math.random() * 2 - 1;
+    const rise = t < 0.55 ? Math.sin((Math.PI / 2) * (t / 0.55)) ** 2 : Math.exp(-(t - 0.55) / 0.5); // opp, så ned
+    low += pole(180 + 420 * rise) * (n - low);
+    low2 += pole(180 + 420 * rise) * (low - low2);
+    under += pole(380) * (n - under); // det over 380 Hz …
+    hiss += pole(1400) * (n - under - hiss); // … og under 1,4 kHz: suset
+    const fade = Math.min(1, (b.duration - t) / 0.2); // ingen klikk i enden
+    d[i] = (low2 * 4 + hiss * 0.25 * rise) * rise * fade;
+  }
+  normalize(d, 0.6);
+  return b;
+}
+
+/**
+ * En badeand som lander i vannet (Pool Day): et lite, mykt «blopp» – en tone som faller fort, med litt vann rundt. Ikke plasket fra et hopp.
+ */
+export function plopBuffer(ctx) {
+  const b = buffer(ctx, 0.35);
+  const d = b.getChannelData(0);
+  const rate = ctx.sampleRate;
+  const pole = 1 - Math.exp((-2 * Math.PI * 700) / rate);
+  let phase = 0, wet = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate;
+    phase += (2 * Math.PI * (620 * Math.exp(-t / 0.05) + 260)) / rate;
+    wet += pole * (Math.random() * 2 - 1 - wet);
+    const env = Math.min(1, t / 0.006) * Math.exp(-t / 0.07);
+    d[i] = (Math.sin(phase) * 0.8 + wet * 0.5) * env;
+  }
+  normalize(d, 0.5);
+  return b;
+}

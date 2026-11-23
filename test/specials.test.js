@@ -31,7 +31,9 @@ describe('spesialrom', () => {
     expect(rooms).toEqual([42, 56, 192]);
   });
 
-  it.each(SPECIALS.map((s) => s.id))('%s: får plass, gjør noe og stenger ingenting inne', (id) => {
+  // Gangen i falskt perspektiv trenger et avlangt rom med dører bare i endene, som bygget her ikke har: egen test i wrong-proportions.test.js.
+  const OWN_TEST = ['perspective'];
+  it.each(SPECIALS.map((s) => s.id).filter((id) => !OWN_TEST.includes(id)))('%s: får plass, gjør noe og stenger ingenting inne', (id) => {
     const s = SPECIALS.find((k) => k.id === id);
     const theme = ['office', 'hotel', 'school', 'basement'].find((t) => !s.not?.includes(t) && (!s.themes || s.themes.includes(t)));
     const level = building(theme);

@@ -48,7 +48,7 @@ function inShed(here, west, x, z) {
   return into > 0 && z >= row && z <= row + rows;
 }
 
-/** Hver ramme: i et landskap synes naboene bare fra skuret (se inShed); ellers alltid, hele. (x, z): der man står. */
+/** Hver ramme: i et landskap synes bare naboene, og bare fra skuret (se inShed); ellers alltid, hele. (x, z): der man står. */
 export function showNeighbours(list, c, x, z) {
   const here = list[c];
   const open = isOutdoor(here.level);
@@ -56,7 +56,8 @@ export function showNeighbours(list, c, x, z) {
   list.forEach((zone, i) => {
     if (!zone?.world || zone === here) return;
     const near = open && Math.abs(i - c) === 1;
-    const shown = !near || inShed(here, i < c, x, z);
+    // Ute synes bare naboen, og bare fra skuret: områdene lenger unna ville stått i disen bak kaien (havet, nivå 78).
+    const shown = !open || (near && inShed(here, i < c, x, z));
     zone.world.group.visible = shown;
     // Bakken utenfor et landskap (world/outdoor-ground.js) går hundrevis av meter ut, og åsene ville stukket opp gjennom gulvet
     // i nivåene ved siden av: den synes bare når man står i landskapet selv.

@@ -70,7 +70,8 @@ export async function checkFlashlight(browser, origin) {
   })()`);
   assert.deepEqual([after.early, after.hint], [true, true], 'a hint about F after a while in the dark');
   assert.deepEqual(after.body, { torch: true, raised: true, inHand: true }, 'the body holds the flashlight up in its right hand');
-  assert.ok(after.on > after.off + 40, `lights up a dark room: ${after.off} → ${after.on}`);
+  // Minst +30 og dobbelt så lyst: tapetet i Level 0 er blekere og gløden strammere enn før (textures/yellow.js, theme.bloomRadius).
+  assert.ok(after.on > after.off + 30 && after.on > after.off * 2, `lights up a dark room: ${after.off} → ${after.on}`);
   assert.ok(after.on > after.edge + 30, `a beam, not a lamp: middle ${after.on}, edge ${after.edge}`);
   assert.ok(after.blackout > after.on * 0.8, `not dimmed by a blackout: ${after.blackout}`);
   assert.equal(after.stillOn, true, 'F does nothing on pause');

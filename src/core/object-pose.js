@@ -7,6 +7,7 @@ import { floorAt, ceilingAt } from './heights.js';
 import { OBJECTS } from './object-catalog.js';
 import { playBallOffset, pitBallSupport } from './play-balls.js';
 import { tipFrame } from './object-tip.js';
+import { objectSize, scaleOf, surfaceOf } from './object-scale.js';
 import { onTerrain, terrainAt, terrainSpan } from './terrain.js';
 
 const WALL_GAP = 0.03; // avstand fra veggen bak
@@ -29,7 +30,7 @@ export function objectBox(p) {
 
 /** Plassering uten hensyn til flater: på gulvet (eller i vannet), inntil veggen bak. */
 function basePose(level, o) {
-  const [w, h, d] = tipFrame(o.tip ?? 0, OBJECTS[o.id].size).size; // veltet: annen utstrekning (object-tip.js)
+  const [w, h, d] = tipFrame(o.tip ?? 0, objectSize(o)).size; // veltet: annen utstrekning (object-tip.js); o.scale: object-scale.js
   const [fx, fz] = FACING[o.rot & 3];
   let x = o.x + 0.5;
   let z = o.z + 0.5;
@@ -61,9 +62,10 @@ function basePose(level, o) {
   const ground = !def.mount && onTerrain(level, o.x, o.z);
   const span = ground && !def.edge ? terrainSpan(level, x - hw, z - hd, x + hw, z + hd) : null;
   const floor = span ? span[0] : ground ? terrainAt(level, x, z) : floorAt(level, o.x, o.z);
-  // Det som står fast i vannet (inWater: banetauet), står på bassengbunnen; det som flyter, ligger i vannflaten.
-  const y = water ? (def.pit ? pitBallSupport(x, z) : def.inWater ? floor : WATER_SURFACE - FLOAT_DEPTH) :
-    def.mount === 'ceiling' ? ceilingAt(level, o.x, o.z) - h - 0.01 : floor + (def.lift ?? 0) + (o.lift ?? 0);
+  // Det som står fast i vannet (inWater: banetauet), står på bassengbunnen – eller sink m under vannflaten (bryggen på havet, uansett
+  // dybde); det som flyter, ligger i vannflaten.
+  const y = water ? (def.pit ? pitBallSupport(x, z) : def.sink != null ? WATER_SURFACE - def.sink : def.inWater ? floor : WATER_SURFACE - FLOAT_DEPTH) :
+    def.mount === 'ceiling' ? ceilingAt(level, o.x, o.z) - h - 0.01 : floor + (def.lift ?? 0) * scaleOf(o) + (o.lift ?? 0);
   return { x, y, z, rot: o.rot & 3, tip: o.tip ?? 0, w: across ? w : d, d: across ? d : w, h };
 }
 
@@ -89,7 +91,7 @@ export function poser(level) {
       const def = OBJECTS[q.id];
       if (!def?.surface) continue;
       const box = boxOf(q);
-      const top = baseOf(q).y + def.surface;
+      const top = baseOf(q).y + surfaceOf(q);
       if (x >= box[0] - 0.01 && x <= box[2] + 0.01 && z >= box[1] - 0.01 && z <= box[3] + 0.01 && (!best || top > best.top)) best = { top, box };
     }
     return best;

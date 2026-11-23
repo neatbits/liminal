@@ -18,13 +18,14 @@ export function cylinder(r, h, x, y, z, seg = 16) {
 }
 
 /**
- * Slår sammen geometriene for hver del: [{ geometry, color, map, unlit, overhang }]. overhang: delen
- * stikker utenfor fotavtrykket (kioskens markise) og teller ikke når gjenstanden sentreres.
+ * Slår sammen geometriene for hver del: [{ geometry, color, map, unlit, overhang, photo }]. overhang: delen
+ * stikker utenfor fotavtrykket (kioskens markise) og teller ikke når gjenstanden sentreres. photo: bildet i en ramme (PHOTO i
+ * world/object-shader.js; setPhoto i world/objects.js).
  */
 export function parts(groups) {
-  return groups.map(({ geoms, color, map = null, unlit = false, overhang = false }) => {
+  return groups.map(({ geoms, color, map = null, unlit = false, overhang = false, photo = false }) => {
     const geometry = mergeGeometries(geoms.map((g) => g.toNonIndexed()));
     for (const g of geoms) g.dispose();
-    return { geometry, map, arm: null, color: new THREE.Color(color), alphaTest: 0, side: THREE.FrontSide, unlit, overhang };
+    return { geometry, map, arm: null, color: new THREE.Color(color), alphaTest: 0, side: THREE.FrontSide, unlit, overhang, photo };
   });
 }

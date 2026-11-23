@@ -131,8 +131,9 @@
 }
 
 .toast {
-  padding: 8px 14px;
+  padding: 10px 20px;
   border-radius: 999px;
+  font-size: 16px; /* lesbart på en stor skjerm (var arvet 13 px) */
   background: #2b2a27;
   color: #fbfaf7;
   box-shadow: var(--shadow);
@@ -186,4 +187,11 @@
   margin: 8px 0 6px;
   resize: none;
   font-size: 12px;
+}
+
+/* Pool Day: setningen når man går ut (ui/run-dialogs.js) */
+.pool-day-line {
+  margin: 10px 0 6px;
+  font-size: 22px;
+  line-height: 1.35;
 }

@@ -4,8 +4,8 @@ import { THEME_IDS } from '../src/core/themes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { addCrawlways, crawlCount, NO_CRAWLWAYS } from '../src/gen/crawlways.js';
 import { fillInterior } from '../src/gen/util.js';
-import { reachableCells, placeTapes } from '../src/gen/tapes.js';
-import { crawlNooks, crawlFronts } from '../src/core/crawl.js';
+import { reachableCells } from '../src/gen/tapes.js';
+import { crawlFronts } from '../src/core/crawl.js';
 import { poser, objectBox } from '../src/core/object-pose.js';
 import { OBJECTS } from '../src/core/objects.js';
 import { mulberry32 } from '../src/core/rng.js';
@@ -49,7 +49,10 @@ describe('generated crawlways', () => {
     for (const theme of THEME_IDS.filter((t) => !NO_CRAWLWAYS.includes(t))) {
       let n = 0;
       for (let seed = 1; seed <= 6; seed++) n += ways(generateLevel({ theme, w: 48, h: 48, seed })).length;
-      if (n < (theme === 'hotel' || theme === 'pool' ? 1 : 3)) missing.push(`${theme}: ${n}`); // tett bygd, eller mest vann
+      // Tett bygd (få steder å krysse en blokk: gangene går alltid gjennom), mest vann, eller åpne haller (lekerommet: krypehullene
+      // var mest i den myke labyrinten, som nå er sjelden).
+      // Biblioteket: store, åpne saler, få blokker å krysse.
+      if (n < (['hotel', 'basement', 'pool', 'playroom', 'library'].includes(theme) ? 1 : 3)) missing.push(`${theme}: ${n}`);
     }
     expect(missing).toEqual([]);
   }, 60000);
@@ -132,18 +135,19 @@ describe('generated crawlways', () => {
     expect(ways(l).length).toBeGreaterThan(0);
   });
 
-  it('often hide a tape at the end of a dead end, where it can be reached', () => {
-    let hidden = 0;
-    for (let seed = 1; seed <= 12; seed++) {
-      const l = hall();
-      addCrawlways(l, mulberry32(seed), 3);
-      if (!crawlNooks(l).length) continue;
-      const tapes = placeTapes(l, l.spawn, mulberry32(seed + 100), 2);
-      const inside = tapes.filter((t) => l.tiles[Math.floor(t.z) * l.w + Math.floor(t.x)] === TILE.CRAWL);
-      hidden += inside.length;
-      expect(inside.length).toBeLessThanOrEqual(1);
+  it('always come out on the other side: never a dead end you just have to turn around in', () => {
+    let n = 0;
+    for (const theme of ['backrooms', 'office', 'garage', 'basement', 'school', 'ward']) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const l = generateLevel({ theme, w: 48, h: 48, seed });
+        for (const way of ways(l)) {
+          const mouths = new Set(way.flatMap((i) => [1, -1, l.w, -l.w].map((d) => i + d)).filter((j) => l.tiles[j] === TILE.FLOOR));
+          expect(mouths.size, `${theme} ${seed}`).toBeGreaterThanOrEqual(2);
+          n++;
+        }
+      }
     }
-    expect(hidden).toBeGreaterThan(0);
+    expect(n).toBeGreaterThan(10);
   });
 
   it('stronger moods add more on generated levels, but never in your own room', () => {

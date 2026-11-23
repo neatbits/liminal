@@ -21,6 +21,7 @@ import { objectsReady } from './objects-ready.js';
 import { DOOR } from '../core/doors.js';
 import { updateTallOne } from './tall-one.js';
 import { NoclipThings } from './noclip-things.js';
+import { NoclipChalk } from './noclip-chalk.js';
 
 const STORE_HINT = 'Just a furniture store. Have a look around – the storeroom is at the back.'; // hver ny tur (ikke første gang)
 
@@ -35,6 +36,7 @@ export class NoclipRun {
     this.ending = new NoclipEnding(this); // døren på nivå 100, tilbake i butikken: slutten (view3d/noclip-ending.js)
     this.intro = new NoclipIntro(this); // første tur: hintene i butikken (view3d/noclip-intro.js)
     this.things = new NoclipThings(this); // telefonen som ringer og den låste døren (view3d/noclip-things.js)
+    this.chalk = new NoclipChalk(this); // krittbiten i lageret og sporet man tegner (view3d/noclip-chalk.js)
     explorer.v.walk.doorLock = (i) => this.things.doorLock(i);
     this.zones.letterFor = (i) => (this.run ? this.letters.forZone(i) : null);
     // Et brev man har tatt, er borte fra området, også om det bygges på nytt når man går tilbake.
@@ -67,6 +69,8 @@ export class NoclipRun {
     clearTimeout(this._hint);
     this.ending.reset();
     this.things.reset();
+    this.things.photos.start({ fresh: !resume, save: !test }); // bildene fra forrige tur er borte (view3d/noclip-photos.js)
+    this.chalk.start({ resume, test });
     if (test) setTimeout(() => this.run && ex.v.hud.flash('Test run – PageDown: next level · PageUp: previous · nothing is saved', 6000), 1800);
     if (resume) {
       this._resume(resume, test ? null : undefined);
@@ -177,6 +181,7 @@ export class NoclipRun {
       if (deeper) this._noteLevel();
     });
     this.letters.update();
+    this.chalk.update();
     this.ending.update(dt);
     this.things.update(dt);
     if (this.zones.active) {
@@ -279,6 +284,7 @@ export class NoclipRun {
         saveRuns({ ...runs, noclip: recordNoclip(runs.noclip, { depth: this.run.best, distance: this.run.far }) });
       }
       this.letters.reset();
+      this.chalk.stop();
       this.intro.stop(); // ikke ferdig: den kommer neste gang
       this.zones.clear();
       this.map.show(false);

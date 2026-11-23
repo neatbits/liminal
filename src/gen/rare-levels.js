@@ -8,8 +8,9 @@ import { skybridgeLevel, SKYBRIDGE_THEME } from './skybridge.js';
 import { lotLevel, LOT_THEME } from './empty-lot.js';
 import { whiteoutLevel, WHITEOUT_THEME } from './whiteout.js';
 import { atriumLevel, ATRIUM_THEME } from './atrium.js';
+import { stacksLevel, STACKS_THEME } from './book-stacks.js';
 
-export const RARE_CHANCE = 0.08; // til sammen, for de sju under (betongsalene i tillegg: 0,05)
+export const RARE_CHANCE = 0.08; // til sammen, for de åtte under (betongsalene i tillegg: 0,05)
 
 /** id → { theme, build(rand, name, scale) }. */
 export const RARE_LEVELS = {
@@ -20,6 +21,7 @@ export const RARE_LEVELS = {
   lot: { theme: LOT_THEME, build: lotLevel },
   whiteout: { theme: WHITEOUT_THEME, build: whiteoutLevel },
   atrium: { theme: ATRIUM_THEME, build: atriumLevel },
+  bookstacks: { theme: STACKS_THEME, build: (rand, name) => stacksLevel(rand, name) }, // bokgangen (gen/book-stacks.js)
 };
 
 export const RARE_THEMES_IDS = Object.values(RARE_LEVELS).map((r) => r.theme);

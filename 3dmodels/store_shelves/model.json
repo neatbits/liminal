@@ -1,1 +1,9 @@
-{ "split": { "gondola": ["grocery_shelf_001$"] }, "simplify": 0.5, "simplifyError": 0.001, "textureSize": 512 }
+{
+  "split": {
+    "gondola": [
+      "grocery_shelf_001$"
+    ]
+  },
+  "simplify": 0.5,
+  "simplifyError": 0.001
+}

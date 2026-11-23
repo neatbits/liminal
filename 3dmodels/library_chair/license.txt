@@ -1,0 +1,11 @@
+Model Information:
+* title:	Chair - Library Wooden
+* source:	https://sketchfab.com/3d-models/chair-library-wooden-965448ec05d74a90a218f9e0e5c1630d
+* author:	Ian Valeta (https://sketchfab.com/ian.valeta)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Chair - Library Wooden" (https://sketchfab.com/3d-models/chair-library-wooden-965448ec05d74a90a218f9e0e5c1630d) by Ian Valeta (https://sketchfab.com/ian.valeta) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

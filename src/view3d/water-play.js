@@ -6,12 +6,15 @@ import { waterCell } from '../core/pillar-water.js';
 import { Floaters } from '../world/floaters.js';
 import { Ripples } from '../world/ripples.js';
 import { SoftPlay } from './softplay.js';
+import { roomSwell, roomScale, swellAt, swellSlope, waterFade } from '../world/swell.js';
+import { seaCalm } from '../world/sea.js';
 
 const BODY_RADIUS = 0.28;
 
 export class WaterPlay {
   /** @param walk gåmodusen (lyd til klossene) */
   constructor(walk) {
+    this.walk = walk;
     this.soft = new SoftPlay(walk);
     this.soft.onSplash = (x, z, strength) => {
       this.splash(x, z, strength);
@@ -59,6 +62,7 @@ export class WaterPlay {
     if (!this.floaters) return;
     this.soft.update(dt, walker, riding);
     const player = riding ? null : { x: walker.x, z: walker.z, vx: walker.vx, vz: walker.vz, r: BODY_RADIUS };
+    this._waves(walker);
     if (this.floaters.bodies.length) {
       this.floaters.step(dt, player);
       this._apply();
@@ -73,12 +77,35 @@ export class WaterPlay {
     }
   }
 
+  /**
+   * Bølgene i rommet (level.waves, Waves i editoren; world/swell.js): det som flyter, ligger på dem og vipper etter dem, og den som
+   * svømmer, følger dem (walker.waveLift). Samme tid som vannet (uTime). Pool Day styrer sine egne (view3d/pool-controls.js).
+   */
+  _waves(walker) {
+    const amp = roomSwell(this.level);
+    if (!amp) {
+      if (this.floaters.wave) [this.floaters.wave, walker.waveLift] = [null, 0];
+      return;
+    }
+    const t = this.walk.world?.shared?.uTime.value ?? 0, level = this.level;
+    const isWater = (cx, cz) => waterCell(level, cx, cz);
+    const fade = level.sea ? seaCalm(level) : (x, z) => waterFade(isWater, x, z); // havet: roligere inn mot land (world/sea.js)
+    const s = roomScale(level);
+    const lift = (x, z) => amp * fade(x, z) * swellAt(x, z, t, s);
+    const slope = (x, z) => {
+      const k = amp * fade(x, z), [gx, gz] = swellSlope(x, z, t, s);
+      return [gx * k, gz * k];
+    };
+    this.floaters.wave = { lift, slope };
+    walker.waveLift = isWater(Math.floor(walker.x), Math.floor(walker.z)) ? lift(walker.x, walker.z) : 0;
+  }
+
   _apply() {
     for (const p of this.floaters.poses()) {
       const item = this.objects?.items?.[p.i];
       if (!item) continue; // modellen er ikke lastet ennå
       item.position.set(p.x, p.y, p.z);
-      item.rotation.set(p.tilt, p.yaw, 0, 'YXZ');
+      item.rotation.set(p.tilt, p.yaw, p.roll ?? 0, 'YXZ');
     }
   }
 }

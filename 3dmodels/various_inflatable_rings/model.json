@@ -1,1 +1,16 @@
-{ "split": { "ring_pink": ["Inflatable_Ring_01$"], "ring_yellow": ["Inflatable_Ring_02$"], "ring_orange": ["Inflatable_Ring_03$"], "ring_melon": ["Inflatable_Ring_04$"] }, "textureSize": 512 }
+{
+  "split": {
+    "ring_pink": [
+      "Inflatable_Ring_01$"
+    ],
+    "ring_yellow": [
+      "Inflatable_Ring_02$"
+    ],
+    "ring_orange": [
+      "Inflatable_Ring_03$"
+    ],
+    "ring_melon": [
+      "Inflatable_Ring_04$"
+    ]
+  }
+}

@@ -12,7 +12,9 @@ import { arcadeParts } from './arcade-textures.js';
 import { contactShadows } from './contact-shadows.js';
 import { batchMeshes } from './object-batches.js';
 import { mergeParts } from './object-parts.js';
+import { glowingParts } from './object-glow.js';
 import { tipOrigin, tipQuaternion } from '../core/object-tip.js';
+import { objectSize } from '../core/object-scale.js';
 import { animatedItem } from './animated-objects.js';
 
 // Konverterte modeller (npm run models) – Vite gir hver fil en URL med hash.
@@ -111,6 +113,8 @@ export function createObjects(level, field, shared) {
   let disposed = false;
   const materials = new Map(); // én per modelldel
   const screens = [];
+  const photos = [];
+  let photo = null; // bildet i rammene (Noclip, view3d/noclip-photos.js): settes også på rammer som lastes etterpå
   const materialFor = (part, def) => {
     if (!materials.has(part)) {
       const uniforms = Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), shared, {
@@ -124,14 +128,18 @@ export function createObjects(level, field, shared) {
         uScreen: { value: new THREE.Vector4(...(def.screen ?? [0, 0, 0, 0])) },
         uFeed: { value: null },
         uFeedOn: { value: 0 },
+        uPhoto: { value: part.photo ? photo : null },
+        uPhotoOn: { value: part.photo && photo ? 1 : 0 },
       });
-      const m = new THREE.ShaderMaterial({ uniforms, defines: part.vinyl ? { SOFT_VINYL: 1 } : {},
+      const defines = { ...(part.vinyl ? { SOFT_VINYL: 1 } : {}), ...(part.photo ? { PHOTO: 1 } : {}) };
+      const m = new THREE.ShaderMaterial({ uniforms, defines,
         vertexShader: VERT, fragmentShader: FRAG, fog: true, side: part.side,
         // Kritt og annet som ligger flatt på en flate (props-story.js decal): foran den, ikke i samme plan.
         ...(part.decal ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) });
       materials.set(part, m);
       owned.push(m);
       if (def.screen) screens.push(m); // skjermene (TV-ene): kan vise et kamerabilde (setFeed)
+      if (part.photo) photos.push(m); // bildet i en ramme (setPhoto)
     }
     return materials.get(part);
   };
@@ -149,13 +157,15 @@ export function createObjects(level, field, shared) {
     let parts = await (def.build ? loadProp(propKey(def, level, o)) : loadModel(def.file, def.turn));
     if (o.id === 'arcade2') parts = await arcadeParts(parts, o);
     // Skjermstøy (uScreen) og arkadekassene avhenger av UV-ene og navnene på enkeltdelene.
-    else if (!def.screen) parts = mergeParts(parts);
+    else if (!def.screen && !def.photo) parts = mergeParts(parts); // bildet er en egen del (photo)
+    if (def.glowFrom !== undefined) parts = glowingParts(parts, def.glowFrom); // skjermen på den tente lampen (world/object-glow.js)
     if (disposed) return;
     const pose = poseOf(o);
     const s = (def.scale ?? 1) * (o.scale ?? 1); // o.scale: en mindre utgave (den høye under et lavt tak, gen/story.js)
     // Dreid med rot – og veltet (o.tip: stolene i haugene), med bunnpunktet der veltingen legger det.
-    const origin = new THREE.Vector3(...tipOrigin(pose, def.size));
-    const turn = new THREE.Quaternion(...tipQuaternion(pose, def.size));
+    const size = objectSize(o); // o.scale (core/object-scale.js)
+    const origin = new THREE.Vector3(...tipOrigin(pose, size));
+    const turn = new THREE.Quaternion(...tipQuaternion(pose, size));
     const matrix = new THREE.Matrix4().compose(origin, turn, new THREE.Vector3(s, s, s));
     const item = new THREE.Group();
     item.position.copy(origin);
@@ -210,6 +220,14 @@ export function createObjects(level, field, shared) {
       for (const m of screens) {
         m.uniforms.uFeed.value = texture;
         m.uniforms.uFeedOn.value = texture ? 1 : 0;
+      }
+    },
+    /** Bildet i rammene (en tekstur), eller null for et blankt, blekt fotografi (Noclip, view3d/noclip-photos.js). */
+    setPhoto(texture) {
+      photo = texture;
+      for (const m of photos) {
+        m.uniforms.uPhoto.value = texture;
+        m.uniforms.uPhotoOn.value = texture ? 1 : 0;
       }
     },
     /** Hvor rent kamerabildet er (1) – lavere gir forstyrrelse, 0 bare sne (Night Shift, gen/shift-gaze.js). */

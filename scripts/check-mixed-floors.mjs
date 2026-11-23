@@ -59,7 +59,9 @@ async function checkEditor(browser, origin) {
   await click('🎲 Random');
   assert.equal(await floors(), 2, 'Random builds the chosen number of floors');
   assert.equal(await evaluate('liminal.editor.storey'), 0, 'back on the ground floor');
-  const first = await evaluate(`[liminal.level.seed, Array.from(liminal.level.storeys[0].tiles).join('')]`);
+  // Etasjen som tekst: rutene og gjenstandene (et parkeringshus kan ha samme rutenett med et annet frø, bare bilene står annerledes).
+  const floor2 = "Array.from(liminal.level.storeys[0].tiles).join('') + JSON.stringify(liminal.level.storeys[0].objects ?? [])";
+  const first = await evaluate(`[liminal.level.seed, ${floor2}]`);
   await evaluate(`document.querySelector('#btn-undo').click()`);
   assert.equal(await floors(), 3, 'Ctrl+Z brings the old building back');
   assert.equal(await seed(), before);
@@ -69,7 +71,7 @@ async function checkEditor(browser, origin) {
   await evaluate(`(() => { const input = document.querySelector('.seed-row input'); input.value = ${JSON.stringify(String(first[0]))};
     document.querySelector('select[title^="How many floors"]').value = '2'; })()`);
   await click('Generate');
-  assert.deepEqual(await evaluate(`[liminal.level.seed, Array.from(liminal.level.storeys[0].tiles).join('')]`), first, 'same seed, same building');
+  assert.deepEqual(await evaluate(`[liminal.level.seed, ${floor2}]`), first, 'same seed, same building');
   // Bare etasjen man tegner (gen/regen-floor.js): etasjen under får bare en ny trapp eller stige opp, temaene står.
   await evaluate(`liminal.editor.setStorey(1)`);
   assert.equal(await evaluate(`document.querySelector('select[title^="How many floors"]').value`), 'this', 'switching floor picks This floor only');
@@ -80,7 +82,7 @@ async function checkEditor(browser, origin) {
   let regen = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     await click('🎲 Random');
-    regen = await evaluate(`({ tiles: Array.from(liminal.level.storeys[0].tiles).join(''), seed: liminal.level.storeys[0].seed,
+    regen = await evaluate(`({ tiles: ${floor2}, seed: liminal.level.storeys[0].seed,
       toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).at(-1) ?? '' })`);
     if (regen.tiles !== first[1] || !/Couldn.t connect/.test(regen.toast)) break;
   }

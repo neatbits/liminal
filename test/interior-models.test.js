@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { MODEL_BUDGET, glbBudget } from './model-budget.js';
 import { INTERIOR_OBJECTS } from '../src/core/object-catalog-interiors.js';
 import { createLevel, TILE } from '../src/core/level.js';
-import { objectFits, objectPose, placeObject } from '../src/core/objects.js';
+import { objectFits, objectPose, placeObject, OBJECTS, RETIRED } from '../src/core/objects.js';
 import { levelFromJSON, levelToJSON, encodeLevel, decodeLevel } from '../src/core/serialize.js';
 import { generateLevel } from '../src/gen/index.js';
 
@@ -24,18 +25,13 @@ describe('nye interiørmodeller', () => {
     }
   });
 
-  it('leverer kompakte GLB-er med avgrenset geometri for gjentatt møblering', () => {
-    let bytes = 0;
+  it('leverer GLB-er med avgrenset geometri og teksturer for gjentatt møblering', () => {
     for (const def of Object.values(INTERIOR_OBJECTS)) {
       const file = `models/${def.file}.glb`;
-      bytes += statSync(file).size;
-      expect(statSync(file).size, file).toBeLessThan(1024 * 1024);
-      const data = readFileSync(file);
-      const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
-      const triangles = gltf.meshes.flatMap(m => m.primitives).reduce((sum, p) => sum + gltf.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0);
-      expect(triangles, file).toBeLessThan(22000);
+      const { triangles, textures } = glbBudget(file);
+      expect(triangles, file).toBeLessThan(MODEL_BUDGET.TRIANGLES);
+      for (const size of textures) expect(Math.max(...size), file).toBeLessThanOrEqual(MODEL_BUDGET.TEXTURE);
     }
-    expect(bytes).toBeLessThan(3 * 1024 * 1024);
   });
 
   it('holder de to utsatte lisensene utenfor katalog og bygg', () => {
@@ -81,10 +77,10 @@ describe('nye interiørmodeller', () => {
   it('møblerer nye modeller i riktige temaer uten geometrisk overlapp', () => {
     const seen = new Set();
     const expected = {
-      office: ['moderndesk', 'mug', 'desklamp', 'armchair', 'whiteboard', 'wallboard'],
+      office: ['moderndesk', 'mug', 'desklamp', 'whiteboard', 'wallboard'], // den rutete lenestolen er tatt ut (RETIRED, core/objects.js)
       school: ['schoolcabinet', 'whiteboard', 'wallboard'],
       ward: ['hospitalbed', 'medicalscreen', 'medicalcabinet', 'medicaltrolley', 'waitingchairs'],
-      hotel: ['armchair'], basement: ['armchair'],
+      hotel: [], basement: ['woodstove'], // hotellet og kjelleren gås gjennom for at alle modellene skal sees (vedovnen i kjelleren)
     };
     for (const [theme, wanted] of Object.entries(expected)) {
       const themed = new Set();
@@ -104,4 +100,22 @@ describe('nye interiørmodeller', () => {
       expect(l.objects.some(o => INTERIOR_OBJECTS[o.id])).toBe(false);
     }
   }, 30000); // 54 hele nivåer: rundt 2,5 s, men over 5 s når maskinen er travel
+});
+
+describe('gjenstander som er tatt ut (core/objects.js RETIRED)', () => {
+  it('den rutete lenestolen finnes ikke lenger, og lagrede rom og lenker får en annen lenestol i stedet', async () => {
+    expect(OBJECTS.armchair).toBeUndefined();
+    expect(OBJECTS[RETIRED.armchair]).toBeTruthy();
+    const l = fixture();
+    const data = levelToJSON(l);
+    data.objects = [{ id: 'armchair', x: 3, z: 3, rot: 1 }];
+    expect(levelFromJSON(data).objects).toEqual([{ id: 'tubchair', x: 3, z: 3, rot: 1 }]);
+    for (const theme of ['office', 'hotel', 'basement', 'library']) {
+      expect(generateLevel({ theme, w: 44, h: 38, seed: 3 }).objects.some((o) => o.id === 'armchair'), theme).toBe(false);
+    }
+  });
+
+  it('flipperspillet står ikke i Level 0 lenger', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) expect(generateLevel({ theme: 'backrooms', w: 56, h: 56, seed }).objects.some((o) => o.id === 'pinball'), seed).toBe(false);
+  });
 });

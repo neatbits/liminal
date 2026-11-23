@@ -1,6 +1,6 @@
 // TV-ene som viser deg selv i Noclip (gen/cctv.js, view3d/noclip-cctv.js) og det man hører i telefonen (audio/phone-calls.js).
 import { describe, expect, it } from 'vitest';
-import { CCTV, cctvLevel, cctvMount, cctvFront } from '../src/gen/cctv.js';
+import { CCTV, cctvLevel, cctvMount, cctvFront, objectInWay } from '../src/gen/cctv.js';
 import { TILE } from '../src/core/level.js';
 import { GATES } from '../src/gen/gate-items.js';
 import { makeZone } from '../src/gen/zones.js';
@@ -17,7 +17,7 @@ const peak = (b) => b.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)
 describe('TV-ene som viser deg selv', () => {
   it('på de faste nivåene og der tingen ved sperren slår dem over, henger kameraet ved en vegg med fri sikt til stedet foran TV-en', () => {
     const feeds = GATES.map((g, k) => (g.event === 'feed' ? k + 1 : 0)).filter(Boolean);
-    expect(feeds).toEqual([50, 92]);
+    expect(feeds).toEqual([92]); // TV-en på 50 ble den åpne boka i bokgangen (gen/book-stacks.js)
     for (const depth of [...CCTV.LEVELS, ...feeds]) {
       const { level } = makeZone({ index: depth - 1, letter: depth - 1 });
       const tvs = level.objects.filter((o) => o.id === 'tv');
@@ -32,8 +32,11 @@ describe('TV-ene som viser deg selv', () => {
         expect(d).toBeGreaterThanOrEqual(CCTV.TIGHT); // helst MIN, men i et bitte lite rom tett på
         expect(d).toBeLessThanOrEqual(CCTV.MAX + 1);
         expect(lineOfSight(level, m.x, m.z, tx, tz, cellHeights(level), m.y, CCTV.EYE)).toBe(true);
+        // Heller ingen høy gjenstand imellom (på nivå 1 filmet kameraet siden av en gatekiosk i stedet for deg).
+        expect(objectInWay(level, pose, [m.x, m.y, m.z], [tx, tz]), `nivå ${depth}: gjenstand i veien`).toBe(false);
       }
     }
+    expect(cctvLevel(1)).toBe(true); // TV-en i det første nivået
     expect(cctvLevel(16)).toBe(true);
     expect(cctvLevel(17)).toBe(false);
   }, 120000);

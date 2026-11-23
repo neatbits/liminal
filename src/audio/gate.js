@@ -5,7 +5,7 @@ import { make, decay, noise } from './buffers.js';
 import { eerieBuffer } from './eerie.js';
 import { ringBuffer, staticBuffer } from './phone.js';
 import { radioBuffer } from './radio.js';
-import { dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer } from './gate-sounds.js';
+import { dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer, knockBuffer } from './gate-sounds.js';
 
 /** Slåen: metall som skraper (filtrert støy), et klikk og et lavt dunk når den går i bunn. */
 function unlockBuffer(ctx) {
@@ -23,7 +23,7 @@ function unlockBuffer(ctx) {
 const OWN = {
   ring: ringBuffer, static: staticBuffer, unlock: unlockBuffer,
   ding: (ctx) => dingBuffer(ctx), ding2: (ctx) => dingBuffer(ctx, { times: 2 }), dingsoft: (ctx) => dingBuffer(ctx, { soft: true }),
-  till: tillBuffer, typewriter: typewriterBuffer, riffle: riffleBuffer, clunk: clunkBuffer, blip: blipBuffer,
+  till: tillBuffer, typewriter: typewriterBuffer, riffle: riffleBuffer, clunk: clunkBuffer, blip: blipBuffer, knock: knockBuffer,
 };
 
 /** Lydene sperren har selv, i tillegg til de skumle (audio/eerie.js EERIE_SOUNDS): navnene tingene kan bruke (gen/gate-items.js). */

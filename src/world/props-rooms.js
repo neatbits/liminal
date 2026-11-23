@@ -1,6 +1,6 @@
 // Innredning av enkle former (core/object-catalog-rooms.js), forsiden mot +z og bunnen i y = 0:
 // speil, arkivhyller, heisdører og rammen til glassvegger (nattbordet og kopimaskinen er modeller).
-import { box, parts } from './props-geo.js';
+import { box, cylinder, parts } from './props-geo.js';
 import { HALF_WALL, GLASS_WALL } from '../core/half-walls.js';
 
 const DARK = '#2c2e31';
@@ -30,6 +30,40 @@ export function letter() {
   }
   const staple = tilt(box(0.012, 0.003, 0.004, 0, h - 0.012, 0.009));
   return parts([{ color: '#f4f2ec', geoms: sheet }, { color: '#4a5266', geoms: lines }, { color: '#8a8f93', geoms: [staple] }]);
+}
+
+/**
+ * Et innrammet fotografi (Noclip, gen/noclip-photos.js): mørk treramme med lyst passepartout, og selve bildet som egen del (photo)
+ * – forsiden av den tynne boksen har UV 0–1 over hele bildet. Bunnen i y = 0, baksiden mot veggen.
+ */
+export function photo() {
+  const [w, h, t, b] = [0.62, 0.48, 0.03, 0.035]; // rammen: bredde, høyde, dybde, kant
+  const frame = [box(w, b, t, 0, b / 2, 0), box(w, b, t, 0, h - b / 2, 0), box(b, h, t, -w / 2 + b / 2, h / 2, 0), box(b, h, t, w / 2 - b / 2, h / 2, 0)];
+  const [pw, ph] = [w - 2 * b, h - 2 * b];
+  const [iw, ih] = [pw - 0.06, ph - 0.06]; // bildet innenfor passepartouten
+  return parts([
+    { color: '#3a2a1e', geoms: frame },
+    { color: '#ece8de', geoms: [box(pw, ph, 0.004, 0, h / 2, -0.006)] },
+    { color: '#ffffff', geoms: [box(iw, ih, 0.002, 0, h / 2 + 0.006, -0.002)], photo: true },
+  ]);
+}
+
+/**
+ * En dør i veggen som ikke går opp (Noclip, feil skala: gen/noclip-doors.js): karm, et malt dørblad med fire fyllinger og en
+ * messingknott. Vanlig størrelse; o.scale gjør den bitte liten nede ved gulvet eller altfor høy. Bunnen i y = 0, baksiden mot veggen.
+ */
+export function walldoor() {
+  const [w, h, t] = [1, 2.15, 0.07]; // karmen ytterst
+  const [dw, dh] = [0.84, 2.07]; // dørbladet
+  const frame = [box(0.08, h, t, -w / 2 + 0.04, h / 2, 0), box(0.08, h, t, w / 2 - 0.04, h / 2, 0), box(w, 0.08, t, 0, h - 0.04, 0)];
+  const panels = [];
+  for (const [y, ph] of [[0.25, 0.75], [1.12, 0.78]]) for (const x of [-0.2, 0.2]) panels.push(box(0.3, ph, 0.012, x, y + ph / 2, -0.004));
+  const knob = cylinder(0.028, 0.06, 0, 0, 0, 12).rotateX(Math.PI / 2).translate(0.32, 1.02, 0.02); // stikker ut fra bladet
+  return parts([
+    { color: '#bdb6a6', geoms: frame },
+    { color: '#d9d4c7', geoms: [box(dw, dh, 0.025, 0, dh / 2, -0.02), ...panels] },
+    { color: '#b08d3c', geoms: [knob] },
+  ]);
 }
 
 /** Et mørkt vindu inn til et rom uten lys: brun karm og nesten svart glass (hallene i Level 0). */

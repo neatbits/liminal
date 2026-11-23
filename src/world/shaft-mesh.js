@@ -17,7 +17,8 @@ varying vec3 vWorld;
 void main() {
   vShaft = aShaft;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); // klippes til sitt område i Noclip (world/clip.js)
+  gl_Position = projectionMatrix * mvPosition;
 }`;
 
 const FRAG = /* glsl */ `

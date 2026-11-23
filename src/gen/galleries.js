@@ -25,7 +25,7 @@ export const GALLERY = {
   PILLARS: 4, // ruter mellom søylene under kanten
   AREA: 80, // minste rom (ruter); i store åpne flater (Level 0) blir taket høyere bare i en bukt rundt galleriet
   BAY: 6, // ruter foran galleriet med høyere tak
-  NOT: ['mall', HALLS_THEME, 'cistern', 'skybridge', 'atrium'], // har gallerier fra før (kjøpesenteret, betongsalene), eller er vann og en smal bro (gen/rare-levels.js)
+  NOT: ['mall', HALLS_THEME, 'cistern', 'skybridge', 'atrium', 'bookstacks'], // har gallerier fra før (kjøpesenteret, betongsalene), eller er vann og en smal bro (gen/rare-levels.js)
 };
 
 /** Prøver nivå nr. depth å få et galleri? Fast for alle (som resten av planen, gen/noclip-levels.js). */

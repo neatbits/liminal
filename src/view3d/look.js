@@ -55,6 +55,7 @@ export function applyLook(viewer) {
     exposure,
     fog: fogDensity,
     bloom: walking ? theme.bloom : theme.bloom * 0.5,
+    bloomRadius: theme.bloomRadius,
     grain: walking ? g.grain : 0, // filmkornet: Off … Strong (core/graphics.js)
     vignette: walking ? 0.65 : 0.1,
     aberration: walking ? 0.0025 : 0,

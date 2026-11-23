@@ -16,10 +16,10 @@ export const PLACE = {
 /** Lyden tingen lager mens den venter (kan overstyres per ting). */
 export const HINTS = {
   alarmclock: 'tick', clock: 'tick', deskbell: 'ding', kettle: 'drip', mug: 'drip', vase: 'drip', mopbucket: 'drip', typewriter: 'typewriter',
-  laptop: 'typing', fax: 'printer', rolodex: 'riffle', suitcase: 'keys', register: 'till', radio: 'radio', deskphone: 'ring', tablelamp: 'buzz',
+  laptop: 'typing', fax: 'printer', rolodex: 'riffle', suitcase: 'keys', register: 'till', radio: 'radio', deskphone: 'ring', tablelamp: 'buzz', tablelamplit: 'buzz',
   homelamp: 'buzz', exitsign: 'buzz', vhsplayer: 'buzz', soda: 'buzz', tv: 'static', fusebox: 'transformer', figurine: 'creak', binder: 'creak',
-  cassette: 'musicbox', walkman: 'musicbox', boombox: 'muzak', coffeebrewer: 'gurgle', papers: 'wind', corkboard: 'wind',
-  cactus: 'wind', extinguisher: 'rattle', cardbox: 'rattle', luggage: 'trolley', gamepad: 'blip',
+  cassette: 'musicbox', walkman: 'musicbox', boombox: 'muzak', coffeebrewer: 'gurgle', papers: 'wind', corkboard: 'wind', openbook: 'wind', bankerslamp: 'buzz', librarychair: 'creak',
+  cactus: 'wind', extinguisher: 'rattle', cardbox: 'rattle', luggage: 'trolley', gamepad: 'blip', clipboard: 'wind',
 };
 
 const g = (id, verb, does, text, more = {}) => ({ id, verb, does, text, ...more });
@@ -39,7 +39,7 @@ export const GATES = [
   /* 11 */ g('rolodex', 'turn the card file', 'text', 'Every card has the same name on it, in different handwriting: OCCUPANT.'),
   g('tablelamp', 'switch on the lamp', 'event', 'You switch it on. Outside, all at once, the day goes out.', { event: 'night' }), // landskapet: natt med måne
   g('figurine', 'pick up the figurine', 'event', 'It is warmer than the room. You put it back facing the other way – or did you?', { event: 'turn' }),
-  g('fax', 'press start', 'event', 'A page slides out. Blank, except for the time it was sent: tomorrow.', { event: 'page', sound: 'printer' }), // et ark mates ut
+  g('officechair', 'touch the chair', 'text', 'The seat is warm. Every other chair in the room is cold.', { hint: 'creak' }), // scenen: gen/scene-office.js
   g('cassette', 'play the tape', 'event', null, { event: 'far', sound: 'musicbox' }),
   g('suitcase', 'open the suitcase', 'text', 'Packed for a long stay. Folded on top: a visitor badge with no name on it.'),
   g('binder', 'open the binder', 'text', 'Floor plans. Hundreds of them. Every one has a small X in the same place: where you are standing.'),
@@ -55,7 +55,7 @@ export const GATES = [
   g('cactus', 'touch the cactus', 'text', 'Plastic. Someone has watered it anyway, every day, for years.'),
   g('register', 'open the till', 'sound', 'Empty, apart from a receipt for one bag of nothing, paid in full.', { sound: 'till' }),
   g('corkboard', 'read the notes', 'text', 'LOST: one afternoon. If found, please do not return it.'),
-  g('homelamp', 'pull the cord', 'event', null, { event: 'dark' }),
+  g('bankerslamp', 'pull the chain', 'event', null, { event: 'dark' }), // 30: lesesalene i biblioteket (gen/noclip-levels.js LIBRARY_LEVELS)
   /* 31 */ g('gamepad', 'pick up the controller', 'text', 'Player 2 is already holding START.'),
   g('vhsplayer', 'eject the tape', 'text', 'There is no tape. The machine whirs as if it is giving something back.'),
   g('mopbucket', 'move the bucket', 'sound', 'The floor under it is wet in the shape of footprints, walking away.', { sound: 'splash' }),
@@ -66,29 +66,29 @@ export const GATES = [
   g('kettle', 'switch on the kettle', 'text', 'It clicks off before it starts. The water inside has already boiled.'),
   g('soda', 'press a button', 'sound', 'A can drops. It is warm, and the flavour printed on it is just: Thursday.', { sound: 'clunk' }),
   g('clock', 'look at the clock', 'event', 'It is 3:10. When you look back, there is only a pale square on the wall.', { event: 'vanish' }),
-  /* 41 */ g('typewriter', 'read the page', 'text', 'Someone has typed the same line forty times: I will not leave the building.'),
+  /* 41 */ g('clipboard', 'read the clipboard', 'text', 'ELLIS – waiting.'), // på den siste sengen (gen/story-more.js); de andre er blanke
   g('figurine', 'turn the figurine', 'event', null, { event: 'turn' }),
   g('vase', 'tap the vase', 'event', 'It rings like a doorbell. Somewhere, a chime answers.', { event: 'everywhere', sound: 'chime', strike: 'dingsoft' }),
   g('fusebox', 'reset the breaker', 'event', 'The lights lean down, then stand up again, one row at a time.', { event: 'dim' }),
   g('radio', 'switch on the radio', 'event', 'A weather report for a town that is not on any map. Fine, all week.', { event: 'echo', sound: 'radio' }),
   g('suitcase', 'lift the suitcase', 'text', 'Too light to have anything in it. Too heavy to be empty.'),
   g('deskphone', 'dial 0', 'event', 'It rings somewhere else in the building. Nobody picks up there either.', { event: 'far', sound: 'ring' }),
-  g('tablelamp', 'straighten the lamp', 'text', 'Under the shade, a sticker: PROPERTY OF THE STORE. PLEASE RETURN.'),
+  g('tablelamp', 'read the price tag', 'text', 'The price tag is still on. The lamp you wanted, for the same price as then. You leave it on the shelf.', { dress: 'pricetag' }), // 48: gen/story-more.js dressGate
   g('rolodex', 'flip to the last card', 'text', 'Blank, apart from a phone number made of zeroes. It feels like it would work.'),
-  g('tv', 'change the channel', 'event', 'Every channel is this room, seen from a little further away.', { event: 'feed', sound: 'static' }),
+  g('openbook', 'read the open page', 'text', 'Every page is blank except the last. In your handwriting: keep writing.'), // 50: bokgangen (gen/book-stacks.js)
   /* 51 */ g('binder', 'read the last page', 'text', 'Visitors are reminded that the building is larger on the inside. Please keep to the corridors.'),
   g('cassette', 'turn the tape over', 'event', 'You put it down to look at something else. It is gone. Far off, side B begins.', { event: 'vanish', sound: 'musicbox' }),
   g('walkman', 'rewind the tape', 'event', null, { event: 'behind', sound: 'whisper' }),
-  g('papers', 'straighten the papers', 'text', 'The top page is a map of this level. You are not on it.'),
+  g('typewriter', 'read what it typed', 'text', 'Typed, word for word: “June – I’m writing this on the back of the receipt for the lamp.” The first letter.'), // gen/scene-checkin.js
   g('exitsign', 'tap the sign', 'event', 'It is the only light left. Then it isn’t. Then everything is back.', { event: 'dark' }),
   g('coffeebrewer', 'pour a cup', 'text', 'Hot water comes out, smelling faintly of chlorine.'),
   g('mug', 'turn the mug over', 'text', 'On the bottom, in marker: 57. You don’t remember counting.'),
-  g('register', 'press a key', 'event', 'The drawer stays shut. Ding – a lift arrives, somewhere above you.', { event: 'far', sound: 'liftding' }),
-  g('cactus', 'look closer', 'text', 'A tiny flag in the soil: YOU ARE DOING FINE.'),
+  g('walldoor', 'knock', 'text', 'No answer. Only the hum, and your knock coming back off the concrete a moment late.', { strike: 'knock', hint: 'creak' }), // gen/scene-surveyor.js
+  g('tablelamplit', 'turn the lamp off', 'text', 'Click. The little room goes dark. When you look back from the doorway, the lamp is on again.'), // gen/scene-surveyor.js
   g('alarmclock', 'check the time', 'text', 'The alarm is set for 3:10. Every alarm clock here is.'),
   /* 61 */ g('boombox', 'turn up the volume', 'event', null, { event: 'everywhere', sound: 'muzak' }),
   g('luggage', 'turn over a tag', 'text', 'GATE 0. Boarding: now. Boarding: now. Boarding: now.'),
-  g('kettle', 'lift the lid', 'text', 'Empty and spotless, as if it has never once been used. It is still humming.'),
+  g('sedan', 'look inside the car', 'text', 'The keys are in it. On the passenger seat lies a receipt for one reading lamp.', { hint: 'tick' }), // gen/scene-collage.js: motoren tikker
   g('corkboard', 'take down a note', 'text', '“Back in five minutes.” The pin has rusted into the cork.'),
   g('vhsplayer', 'press rewind', 'event', 'The counter runs backwards past zero and keeps going.', { event: 'flicker', sound: 'tick' }),
   g('laptop', 'wake the laptop', 'text', 'A login screen. The username is already filled in. It is yours.'),
@@ -118,9 +118,9 @@ export const GATES = [
   g('cactus', 'turn the pot', 'text', 'Sand. Fine, pale sand, all the way down.'),
   /* 91 */ g('mug', 'drink', 'text', 'It tastes like the smell of a swimming pool.'),
   g('vhsplayer', 'press play', 'event', 'A home video of this room, filmed from the far end. Someone walks towards the camera. You.', { event: 'feed', sound: 'static' }),
-  g('register', 'close the drawer', 'event', null, { event: 'echo', sound: 'till' }),
+  g('librarychair', 'push the chair in', 'text', 'You push it in. Somewhere further in, another chair scrapes out.'), // 93: magasinet i biblioteket
   g('figurine', 'put it down', 'event', 'You set it down facing the wall. It is not facing the wall.', { event: 'turn' }),
-  g('suitcase', 'close the suitcase', 'text', 'It closes with a sigh, as if it had been waiting for this.'),
+  g('fax', 'press start', 'event', 'A page slides out. Blank, except for the time it was sent: tomorrow.', { event: 'page', sound: 'printer' }), // et ark mates ut (flyttet hit fra nivå 14, der den varme stolen er)
   g('vase', 'straighten the vase', 'event', null, { event: 'dim' }),
   g('typewriter', 'type your name', 'text', 'The keys type something else: ALMOST.'),
   g('tablelamp', 'touch the shade', 'text', 'Warm. As if someone switched it off a moment ago. Everywhere.'),

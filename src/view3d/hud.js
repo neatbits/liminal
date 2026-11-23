@@ -27,6 +27,9 @@ export class Hud {
     this.prompt = el('div', 'hud-prompt');
     this.prompt.hidden = true;
     this.root.append(this.prompt);
+    this.chalkDot = el('div', 'hud-chalk'); // midt i blikket mens man tegner med kritt (R, view3d/chalk-marks.js)
+    this.chalkDot.hidden = true;
+    this.root.append(this.chalkDot);
     this.splash = el('div', 'hud-splash');
     this.root.prepend(this.splash);
     this.shot = el('div', 'hud-shot');
@@ -52,6 +55,11 @@ export class Hud {
     this.walkbar.hidden = !on || (!this._touch && !this.root.classList.contains('paused'));
     if (!on) this.hint.hidden = true;
     if (!on) this.root.classList.remove('paused');
+  }
+
+  /** Prikken krittet tegner etter, mens R holdes. */
+  setChalk(on) {
+    this.chalkDot.hidden = !on;
   }
 
   /** «Walking» eller «Sliding» i gålinjen. */

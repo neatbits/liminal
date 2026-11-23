@@ -22,9 +22,11 @@ import { meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wall
 import { liftSteel, liftFloor } from './lift.js';
 import { sand } from './sand.js';
 import { asphalt } from './asphalt.js';
+import { libraryCarpet, libraryWall, bookWall } from './library.js';
 import { snow } from './snow.js';
 import { atriumStone } from './atrium.js';
 import { courtFloor } from './court.js';
+import { spaSlats } from './spa.js';
 import { reliefStrength, reliefCanvas, isGlazed } from './relief.js';
 
 const PAINTERS = {
@@ -33,11 +35,13 @@ const PAINTERS = {
   meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome, // landskapet (textures/meadow.js)
   sand, // dynene (textures/sand.js, gen/dunes.js)
   asphalt, // parkeringsplassen (textures/asphalt.js, gen/empty-lot.js)
+  libraryCarpet, libraryWall, bookWall, // biblioteket og bokgangen (textures/library.js, gen/library.js, gen/book-stacks.js)
   snow, // snøfeltet (textures/snow.js, gen/whiteout.js)
   atriumStone, // glassgården (textures/atrium.js, gen/atrium.js)
   arcadeCarpet, arcadeWall, arcadePanel,
   retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles,
   courtFloor, // idrettsgulvet (textures/court.js)
+  spaSlats, // ribbepanelet i svømmehallen i Pool Day (textures/spa.js)
   shopSigns,
   mallMosaic,
   fountainStone,

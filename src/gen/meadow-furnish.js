@@ -7,7 +7,7 @@ import { FACING, footprintCells } from '../core/object-pose.js';
 import { walkReach, blocked } from './zone-paths.js';
 
 export const ROOMS = {
-  living: { wall: ['classicsofa', 'tvbench', 'bookshelf', 'classicarmchair', 'pottedplant', 'woodenchair'], middle: ['classictable'], hang: ['clock'] },
+  living: { wall: ['classicsofa', 'woodstove', 'tvbench', 'bookshelf', 'classicarmchair', 'pottedplant', 'woodenchair'], middle: ['classictable'], hang: ['clock'] },
   bedroom: { wall: ['double_bed', 'nightstand', 'smallbookshelf', 'pottedplant'], middle: [], hang: [] },
 };
 

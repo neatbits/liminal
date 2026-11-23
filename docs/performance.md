@@ -78,6 +78,10 @@ det gis løfter om bildefrekvens. SwiftShader egner seg til funksjonskontroll, i
   `#dec97c`), og `ceilingTiles` tar `base` og `grid`, så fargen ikke smitter over på temaene som deler himlingen. Materialendringene
   krever ingen nye renderpass. Sammenlign med `node scripts/check-scenes.mjs level0 windows-day`;
   uten argumenter kontrollerer skriptet alle referansescenene.
+  Fargene er målt på skjermen mot ekte Level 0-bilder (lyset og fargebehandlingen drar mot mettet oransje, så teksturene er
+  dempet og dratt mot grønngult: `tone`, `WALL`, `CARPET`, `CEILING` i `textures/yellow.js`). Sprettlyset fra gulvet
+  (`theme.bounce`, `world/bounce.js`) dobler antallet lyskilder i bakingen: 64 × 64 Level 0 gikk fra 1,1–1,3 s til 1,5–1,7 s
+  (Node, `buildWorldMeshes`). Gløden rundt lyspanelene er stram (`bloomRadius` 0,12 i temaet, `view3d/postfx.js`).
 - Tema-id `office` og lagrede romnavn er uendret. Temaets etikett er «The Office»;
   eksempelet «The Office at 3 AM» har eksplisitt nattehimmel.
 

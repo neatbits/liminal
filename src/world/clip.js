@@ -11,7 +11,7 @@ function clippable(material, planes) {
     if (!/vec4 mvPosition/.test(material.vertexShader)) return; // uten mvPosition: tegnes uklippet
     material.clipping = true;
     material.vertexShader = `#include <clipping_planes_pars_vertex>\n${material.vertexShader.replace(/(gl_Position\s*=[^;]*;)/, '$1\n  #include <clipping_planes_vertex>\n')}`; // linjeskift etter: noen shadere fortsetter på samme linje
-    material.fragmentShader = material.fragmentShader.replace(/void main\(\)\s*\{/, (m) => `#include <clipping_planes_pars_fragment>\n${m}\n  #include <clipping_planes_fragment>\n`);
+    material.fragmentShader = material.fragmentShader.replace(/void main\(\)\s*\{/, (m) => `\n#include <clipping_planes_pars_fragment>\n${m}\n  #include <clipping_planes_fragment>\n`); // egen linje: noen shadere står på én linje
   }
   material.needsUpdate = true;
 }

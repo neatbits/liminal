@@ -1,6 +1,6 @@
 // Kollisjon for en sirkel (spilleren sett ovenfra) mot vegger, søyler, lukkede dører,
 // rekkverk, vannsklier og gulv som ligger for høyt til å gå rett opp på.
-import { TILE, getTile } from '../core/level.js';
+import { TILE, getTile, WATER_SURFACE } from '../core/level.js';
 import { pillarContains } from '../core/pillars.js';
 import { pushFromPillars } from './pillar-collision.js';
 import { waterCell } from '../core/pillar-water.js';
@@ -8,6 +8,7 @@ import { groundAt, headAt } from '../core/heights.js';
 import { guardBoxes } from '../core/railings.js';
 import { slideColliders } from '../core/slides.js';
 import { objectColliders, objectGround, walkBlockers, STEP_OVER } from '../core/objects.js';
+import { SWIM_BODY } from '../core/object-walk.js';
 import { doorInfo } from '../core/doors.js';
 import { closedLeafBox } from './doors.js';
 import { cornerShape, pointInPolygon } from '../core/corners.js';
@@ -71,9 +72,12 @@ export function resolveCircle(level, x, z, r, base = null, body = BODY) {
         const boxes = guardBoxes(level, cx, cz, base);
         const solid = solidBox(level, cx, cz) ?? tooHigh(level, cx, cz, x, z, base, body);
         if (solid) boxes.push(solid);
-        // Gjenstander i ruten som står i kroppshøyde (ikke dem i etasjen under eller over, og ikke småting man går over).
+        // Gjenstander i ruten som står i kroppshøyde (ikke dem i etasjen under eller over, og ikke småting man går over). Den som svømmer,
+        // har kroppen i vannflaten (SWIM_BODY): holmen med fyret (havet, gen/sea.js) stenger, selv om den ikke står på bunnen.
+        const swim = base !== null && base + body < WATER_SURFACE && waterCell(level, cx, cz);
+        const [lo, hi] = swim ? [WATER_SURFACE - SWIM_BODY.DOWN, WATER_SURFACE + SWIM_BODY.UP] : [base, base + body];
         for (const o of level.objects?.length ? objectColliders(level, cx, cz) : []) {
-          if (base === null || (o.top > base + ANKLE && o.bottom < base + body)) boxes.push(o.box);
+          if (base === null || (o.top > lo + ANKLE && o.bottom < hi)) boxes.push(o.box);
         }
         if (base !== null && level.objects?.length) boxes.push(...walkBlockers(level, cx, cz, base, STEP_UP, body));
         for (const box of boxes) {

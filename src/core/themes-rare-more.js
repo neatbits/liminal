@@ -1,6 +1,6 @@
 // Flere sjeldne nivåer (gen/rare-levels.js; de første står i themes-rare.js): skjulte temaer (hidden) som bare finnes som et
 // sjeldent nivå i den uendelige utforskingen og på faste plasser i Noclip. Samme format som core/themes.js.
-// Parkeringsplassen og snøfeltet er under åpen himmel (outdoor, core/terrain.js); glassgården er inne, med kjøpesenterets atrium
+// Parkeringsplassen, snøfeltet og havet er under åpen himmel (outdoor, core/terrain.js); glassgården er inne, med kjøpesenterets atrium
 // (`atrium`: glasskuppel, fontener med kant og glassrekkverk). `daylight.own`: dagslyset i temaet er allerede tiden på døgnet, så
 // himmelens lys (world/sky-dome.js SKY_TIMES) ganges ikke inn i det bakte lyset – ellers ble gatelyktene like mørke som resten.
 export const MORE_RARE_THEMES = {
@@ -84,6 +84,47 @@ export const MORE_RARE_THEMES = {
     plan: { floor: '#f2f4f6', water: '#a9cbd6' },
   },
 
+  // Gen/sea.js: to kaier av betong i disen, åpent hav mellom og et lys over havnen på den andre siden. Ingen åser utenfor kartet
+  // (sea): havet går videre til horisonten (world/sea.js seaRing).
+  sea: {
+    id: 'sea',
+    label: 'The Crossing',
+    description: 'Two concrete quays in the haze, open sea between them and a light over the harbour on the far side.',
+    hidden: true,
+    outdoor: true,
+    sea: true,
+    fence: false,
+    surfaces: {
+      wall: { tex: 'concreteWall', size: [2, 2] },
+      base: null,
+      floor: { tex: 'concreteFloor', size: [3, 3] },
+      ceiling: { tex: 'plaster', size: [2, 2] },
+      basin: { tex: 'concreteWall', size: [3, 3] },
+      house: {
+        wall: { tex: 'concreteWall', size: [2, 2] },
+        base: null,
+        floor: { tex: 'concreteFloor', size: [3, 3] },
+        ceiling: { tex: 'plaster', size: [2, 2] },
+      },
+      roof: { tex: 'concreteWall', size: [3, 3] },
+    },
+    defaultHeight: 4,
+    lightSpacing: 4,
+    light: { color: '#ffd9a8', intensity: 0.9, falloff: 3, radius: 9, ambient: '#565e64' },
+    daylight: { sun: '#dfe4e8', sunPower: 0.05, sky: '#c2cbd1', skyPower: 0.85, dome: 1, own: true },
+    fixture: { shape: 'disc', size: [0.4, 0.07, 0.4], color: '#fff0d8', glow: 2.4, frame: null },
+    door: { frame: '#8c9296', leaf: 'doorPanelWhite', knob: '#a8adb2', handle: 'lever' },
+    railing: { rail: '#8c9296', bars: '#8c9296' },
+    window: { frame: '#8c9296', sill: 0.9, head: 2.1 },
+    fog: { color: '#a9b3b9', density: 0.03 }, // disig: kaien man kom fra, forsvinner bak en; havnen ser man bare lyset av
+    exposure: 1.0,
+    bloom: 0.4,
+    water: { tint: '#1f2e33', absorb: [1.7, 1.05, 0.95], wave: 0.55 },
+    sound: { hum: 0, buzz: 0, room: 0.001, reverb: 0.02, reverbTime: 0.4, step: 'concrete',
+      eerie: ['rattle', 'announce', 'cardoor', 'boom', 'whisper', 'footsteps'] }, // rigg som klirrer, en ferje som roper opp, en bil på kaien
+    plan: { floor: '#9a9ea2', water: '#4a6670' },
+  },
+
   // Gen/atrium.js: en innendørs hage under en glasskuppel – trær, fontener, rulletrapper opp til balkonger der ingen er, og dagslys
   // som aldri endrer seg.
   atrium: {
@@ -115,5 +156,36 @@ export const MORE_RARE_THEMES = {
     sound: { hum: 0.008, buzz: 0, room: 0.03, reverb: 0.7, reverbTime: 5, step: 'tile',
       eerie: ['splash', 'birds', 'typing', 'chime', 'footsteps', 'muzak', 'whisper'] }, // typing: fra et kontor bak balkongen
     plan: { floor: '#ece4d4', water: '#789e96' },
+  },
+
+  // Gen/book-stacks.js: en smal gang mellom bokhyller som går 14 m opp, én rekke lysrør langt der oppe, dis, og en åpen bok på
+  // gulvet. Gangen gjentar seg (world/anomalies.js): veggene, teppet og lysene går opp i LOOP meter.
+  bookstacks: {
+    id: 'bookstacks',
+    label: 'The Stacks',
+    description: 'A narrow aisle between shelves that go up into the haze. It goes on for a long time.',
+    hidden: true,
+    surfaces: {
+      wall: { tex: 'bookWall', size: [2, 2] }, // hyllene er veggen (textures/library.js)
+      base: null,
+      floor: { tex: 'libraryCarpet', size: [4, 4] },
+      ceiling: { tex: 'plaster', size: [2, 2] },
+      basin: { tex: 'libraryCarpet', size: [4, 4] },
+    },
+    loopRepeats: [48], // gangen flytter en 48 m (world/anomalies.js): veggen (2 m), teppet (4 m) og lysene (3 m) går opp i det
+    defaultHeight: 14,
+    lightSpacing: 3,
+    light: { color: '#e6f0d8', intensity: 1.15, falloff: 3.4, radius: 15, ambient: '#201e19' }, // høyt oppe: må nå ned til teppet
+    fixture: { shape: 'tube', size: [1.3, 0.07, 0.14], color: '#eef8e4', glow: 4.5, frame: '#3a3a34' },
+    door: { frame: '#4e301b', leaf: 'doorVeneer', knob: '#c9a45a', handle: 'lever' },
+    railing: { rail: '#4e301b', bars: '#4e301b' },
+    fog: { color: '#5a5a4c', density: 0.085 }, // tett dis: lysrørene forsvinner oppover og bortover
+    exposure: 1.05,
+    bloom: 0.6,
+    bloomRadius: 0.5,
+    water: { tint: '#3a3a30', absorb: [1.2, 1, 0.9], wave: 0.2 },
+    sound: { hum: 0.05, buzz: 0.14, room: 0.02, reverb: 0.55, reverbTime: 3.2, step: 'carpet',
+      eerie: ['footsteps', 'whisper', 'tubestart', 'transformer', 'keys'] }, // et lysrør som tenner, et trafoskap, nøkler langt borte
+    plan: { floor: '#d6c8c0', water: '#a9c4cc' },
   },
 };

@@ -9,13 +9,7 @@ export const INTERIOR_OBJECTS = {
       'https://sketchfab.com/3d-models/office-table-2e298de5176540f8bdf5633842604806',
       'https://sketchfab.com/cgnoobmaster'),
   },
-  armchair: {
-    label: 'Armchair',
-    file: 'arm_chair',
-    scale: 0.255,
-    size: [0.912, 0.871, 1.001],
-    ...ccBy('Arm Chair', '3dDan', 'https://sketchfab.com/3d-models/arm-chair-92aeb29d63ce4c6093b5b01ef000b95a', 'https://sketchfab.com/kellettupholstery'),
-  },
+  // Den rutete lenestolen (arm_chair) er tatt ut: lagrede rom får en annen (RETIRED i core/objects.js).
   mug: {
     label: 'Coffee mug',
     file: 'coffee_mug',
@@ -99,5 +93,21 @@ export const INTERIOR_OBJECTS = {
     mount: 'wall',
     lift: 1.05,
     ...ccBy('Whiteboard', 'Darren McNerney 3D', 'https://sketchfab.com/3d-models/whiteboard-d92927c453a14702bb5b5ba3fb6a044a', 'https://sketchfab.com/DarrenMcnerney3D'),
+  },
+  // Benken innendørs (tre på stålramme): i garderobene ved bassengene og i skolen/sykehuset, der parkbenken sto før.
+  indoorbench: {
+    label: 'Indoor bench',
+    file: 'indoor_bench',
+    size: [1.3, 0.454, 0.559],
+    ...ccBy('Modern Bench 1', 'Elasta Kristya', 'https://sketchfab.com/3d-models/modern-bench-1-caa4515e36444e4c8c100296463e83c1', 'https://sketchfab.com/luca3d'),
+  },
+  // Vedovnen, med pipestykket bak (backWall: røret mot veggen). Ukjente enheter i kilden (4,8 høy), skalert til 1,15 m.
+  woodstove: {
+    label: 'Wood stove',
+    file: 'wood_stove',
+    scale: 0.24,
+    size: [0.595, 1.151, 0.81],
+    backWall: true,
+    ...ccBy('wood stove', 'b0ho', 'https://sketchfab.com/3d-models/wood-stove-9cd4b23979c24307b884fb2b280b3676', 'https://sketchfab.com/b0ho', 'simplified and optimized for real-time rendering'),
   },
 };

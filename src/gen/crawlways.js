@@ -1,7 +1,7 @@
 // Krypeganger i genererte nivåer. De fleste vegger er bare én rute tykke, så en gang trenger en
 // blokk å gå gjennom: et rektangel fylles til massiv vegg (helst der det allerede er mest vegg), og
-// gangen graves inni: inn fra en åpning, en sving, og enten ut på den andre siden (en snarvei) eller
-// til en liten utvidelse i en blindgang. Blokken stenger aldri noe man når på vanlig vis, for
+// gangen graves inni: inn fra en åpning, en sving, og alltid ut på den andre siden (en snarvei) – en blindgang
+// man bare må snu i, er ikke verdt kryping. Blokken stenger aldri noe man når på vanlig vis, for
 // kroppen, monsteret og drømmegangen må klare seg uten gangene. Ren logikk. Se docs/crawlways.md.
 import { TILE, LIGHT, getTile, setTile } from '../core/level.js';
 import { footprintCells } from '../core/object-pose.js';
@@ -15,7 +15,6 @@ const MIN_CELLS = 4; // kortere enn dette er bare et hull i veggen
 const SPAWN_CLEAR = 6; // m fra start til blokken
 const AREA = 900; // én gang per så mange m² gulv
 const MAX = 5;
-const THROUGH = 0.45; // sjansen for en snarvei når det er rom på den andre siden
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const between = (rand, a, b) => a + Math.floor(rand() * (b - a + 1)); // begge inkludert
@@ -89,8 +88,8 @@ function mouths(level, reach, box) {
   return out;
 }
 
-/** Gangen i blokken: rett inn, en sving, og videre – ut på den andre siden eller inn til en utvidelse. */
-function route(level, reach, box, { side, u, front }, rand) {
+/** Der gangen fra åpningen kan komme ut på den andre siden: plasser q langs den, på samme gulvhøyde. */
+function farSide(level, reach, box, { side, u, front }) {
   const { W, D, at } = frame(box, side);
   const dm = level.floors[front[1] * level.w + front[0]];
   const far = [];
@@ -99,12 +98,18 @@ function route(level, reach, box, { side, u, front }, rand) {
     const [x, z] = at(q, D);
     if (standsAt(level, reach, x, z) && level.floors[z * level.w + x] === dm) far.push(q);
   }
-  const through = far.length > 0 && rand() < THROUGH;
+  return far;
+}
+
+/** Gangen i blokken: rett inn, en sving, og ut på den andre siden (mouth har farSide). */
+function route(level, reach, box, mouth, rand) {
+  const { side, u, front } = mouth;
+  const { D, at } = frame(box, side);
+  const dm = level.floors[front[1] * level.w + front[0]];
+  const far = farSide(level, reach, box, mouth);
   const turn = between(rand, 1, D - 3);
-  const free = Array.from({ length: W - 2 }, (_, k) => k + 1).filter((q) => Math.abs(q - u) !== 1);
-  const options = through ? far : free;
-  const q = options[Math.floor(rand() * options.length)];
-  const end = through ? D - 1 : between(rand, Math.min(turn + 1, D - 2), D - 2);
+  const q = far[Math.floor(rand() * far.length)];
+  const end = D - 1;
   const cells = [];
   const add = (a, v) => {
     const c = at(a, v);
@@ -113,15 +118,6 @@ function route(level, reach, box, { side, u, front }, rand) {
   for (let v = 0; v <= turn; v++) add(u, v);
   for (let a = Math.min(u, q); a <= Math.max(u, q); a++) add(a, turn);
   for (let v = turn; v <= end; v++) add(q, v);
-  if (!through) {
-    // Utvidelsen vender bort fra gangen man kom inn, så den ikke treffer den.
-    const away = Math.sign(q - u) || (rand() < 0.5 ? 1 : -1);
-    if (q + away >= 1 && q + away <= W - 2 && end - 1 >= turn) {
-      add(q, end - 1);
-      add(q + away, end - 1);
-      add(q + away, end);
-    }
-  }
   return cells.length >= MIN_CELLS ? { cells, dm } : null;
 }
 
@@ -166,7 +162,7 @@ function carve(level, box, { cells, dm }) {
   }
 }
 
-/** Én gang: de blokkene som fyller minst gulv prøves først. */
+/** Én gang: bare blokker med åpninger på to motsatte sider; de som fyller minst gulv prøves først. */
 function addOne(level, rand, keep) {
   const reach = walkable(level);
   const taken = footprintCells(level);
@@ -174,14 +170,15 @@ function addOne(level, rand, keep) {
   for (let k = 0; k < TRIES; k++) {
     const box = randomBox(level, rand);
     if (!box || !fillable(level, box, keep, taken)) continue;
+    const options = mouths(level, reach, box).filter((m) => farSide(level, reach, box, m).length);
+    if (!options.length) continue;
     let filled = 0;
     eachCell(box, (x, z) => void (filled += getTile(level, x, z) !== TILE.WALL));
-    boxes.push({ box, filled });
+    boxes.push({ box, filled, options });
   }
   boxes.sort((a, b) => a.filled - b.filled);
-  for (const { box } of boxes.slice(0, CHECKS)) {
-    const options = mouths(level, reach, box);
-    if (!options.length || !keepsAll(level, box, reach)) continue;
+  for (const { box, options } of boxes.slice(0, CHECKS)) {
+    if (!keepsAll(level, box, reach)) continue;
     const way = route(level, reach, box, options[Math.floor(rand() * options.length)], rand);
     if (!way) continue;
     carve(level, box, way);

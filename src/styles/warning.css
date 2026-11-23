@@ -1,0 +1,45 @@
+/* Advarselen om lysfølsomhet (ui/photosensitivity.js): ved oppstart hele vinduet, mørkt og rolig – ingen tapet, lysrør eller 3D bak. */
+.modal-backdrop:has(.warning-screen) {
+  background: #0d0c0a;
+}
+
+.modal.warning-screen {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: #e9e4d6;
+  outline: none; /* dialogen har fokus (Esc/tast går videre), men ingen ramme rundt teksten */
+}
+
+.warning-screen .modal-head {
+  display: none; /* tittelen står stort i body */
+}
+
+.warning-body p {
+  margin: 0 0 14px;
+  line-height: 1.55;
+}
+
+.warning-screen .warning-body p {
+  font-size: 17px;
+}
+
+.warning-title {
+  margin: 0 0 22px;
+  font: 40px/1 'VT323', ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f1d26a;
+}
+
+.warning-hint {
+  margin-top: 26px !important;
+  font: 22px/1 'VT323', ui-monospace, monospace;
+  color: #a39d8c; /* står stille: ingenting blinker på en advarsel om blinkende lys */
+}
+
+.modal.warning-dialog {
+  width: min(560px, calc(100vw - 32px));
+}

@@ -1,5 +1,5 @@
 // Innholdet i toppmenyene.
-import { newRoom, openExamples, openMine, save, share, exportFile, importFile, generateInto, playGame, playDaily, playRun, openShared } from './actions.js';
+import { newRoom, openExamples, openMine, save, share, exportFile, importFile, generateInto, playGame, playDaily, playRun, playPoolDay, openShared } from './actions.js';
 import { helpDialog } from '../ui/dialogs.js';
 import { openSettings } from './view-settings.js';
 import { openModal } from '../ui/modal.js';
@@ -7,6 +7,7 @@ import { h } from '../ui/dom.js';
 import { feedbackDialog } from '../ui/feedback.js';
 import { desktop, startMenu } from './start-menu.js';
 import { addStorey, removeCurrentStorey } from './storey-actions.js';
+import { photosensitivityWarning } from '../ui/photosensitivity.js';
 
 function about() {
   openModal({
@@ -81,6 +82,7 @@ export function menuConfig(app) {
         { label: 'Tape hunt …', action: () => playGame(app) },
         { label: 'Lights out …', action: () => playGame(app, 'lights') },
         { label: 'Daily level …', action: () => playDaily(app) },
+        { label: 'Pool Day', action: () => playPoolDay(app) },
         { label: 'The Descent …', action: () => playRun(app, 'descent') },
         { label: 'Spot the wrong …', action: () => playRun(app, 'spot') },
         { label: 'Night Shift …', action: () => playRun(app, 'shift') },
@@ -93,6 +95,7 @@ export function menuConfig(app) {
         { label: 'Suggestions & feedback …', action: () => feedbackDialog({ endpoint: '../api/feedback.php', page: 'simulator' }) },
         { label: 'Editor tutorial', action: () => app.tutorial.start() }, // «Your first room» (ui/tutorial.js)
         { label: 'Keyboard shortcuts', shortcut: '?', action: () => helpDialog() },
+        { label: 'Photosensitivity warning', action: () => photosensitivityWarning() }, // ui/photosensitivity.js
         { label: 'About Liminal', action: about },
       ],
     },

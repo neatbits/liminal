@@ -2,6 +2,7 @@
 // generering, nøkkeltall og tegnehjelp), så rommet kan nås uten å bla forbi verktøyene.
 import { THEMES, THEME_IDS, getTheme } from '../core/themes.js';
 import { SKIES } from '../core/windows.js';
+import { SWELL } from '../world/swell.js';
 import { TINTS } from '../core/tints.js';
 import { looksOf } from '../core/looks.js';
 import { STRENGTHS } from '../gen/wrong.js';
@@ -43,6 +44,8 @@ export class Sidebar {
     this.h = unitInput('m', { ...size, onchange: () => a.size(+this.w.firstChild.value, +this.h.firstChild.value) });
     this.height = unitInput('m', { min: HEIGHT_MIN, max: HEIGHT_MAX, step: 0.1, onchange: (e) => a.height(+e.target.value) });
     this.depth = unitInput('m', { min: DEPTH_MIN, max: DEPTH_MAX, step: 0.1, onchange: (e) => a.waterDepth(+e.target.value) });
+    // Bølgene i alt vannet i rommet (world/swell.js): ekte dønninger, ikke bare lyset i flaten.
+    this.waves = h('select', { class: 'field', onchange: (e) => a.waves(+e.target.value) }, SWELL.LEVELS.map((l, k) => h('option', { value: String(k), text: l.label })));
     // Tiden på døgnet for lyset i vinduene (verktøyet Window).
     this.sky = h('select', { class: 'field', onchange: (e) => a.sky(e.target.value) }, Object.entries(SKIES).map(([id, s]) => h('option', { value: id, text: s.label })));
     const room = section(
@@ -58,6 +61,7 @@ export class Sidebar {
         h('div', {}, h('label', { text: 'Ceiling height' }), this.height),
         h('div', {}, h('label', { text: 'Water depth' }), this.depth),
       ),
+      h('div', { class: 'row' }, h('label', { text: 'Waves' }), this.waves),
       h('p', { class: 'side-hint', text: 'Use the Ceiling and Depth tools to give parts of the room their own height or depth.' }),
     );
 
@@ -204,6 +208,7 @@ export class Sidebar {
     this.height.firstChild.value = level.height;
     this.depth.firstChild.value = level.waterDepth;
     this.sky.value = level.sky ?? 'day';
+    this.waves.value = String(level.waves ?? 0);
     this.tint.value = level.tint ?? 'theme';
     const looks = looksOf(level.theme);
     this.lookRow.hidden = !looks;

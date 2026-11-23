@@ -1,16 +1,18 @@
-// Publisering: kjører testene, bygger og laster opp innholdet i dist/ til webhotellet over SFTP.
+// Publisering: nettstedet er stengt, og simulatoren er bare i programmet (desktop/). Laster opp vedlikeholdssiden i web/ (index.html og
+// .htaccess, som sender alle andre adresser dit), forhåndsbildet og tilbakemeldings-API-et (api/, som programmet sender til) over SFTP.
+// dist/ (programmet) lastes ikke opp.
 //
 //   npm run deploy                      – bruker .env.deploy
 //   npm run deploy -- --env .env.deploy.neatbits
-//   npm run deploy -- --dry-run         – viser hva som ville blitt lastet opp
-//   npm run deploy -- --clean           – fjerner også gamle filer i assets/ på serveren
+//   npm run deploy -- --dry-run         – viser hva som ville blitt lastet opp (og slettet med --purge)
+//   npm run deploy -- --purge           – sletter også simulatoren på serveren (app/, about/, assets/; api/ blir)
 //
 // Tilkoblingen står i .env.deploy (se deploy.example.env) og havner aldri i git.
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative, posix } from 'node:path';
-import { execSync } from 'node:child_process';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import SftpClient from 'ssh2-sftp-client';
+import { buildWeb, WEB_OUT } from './build-web.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -32,34 +34,20 @@ function readEnv(file) {
   return env;
 }
 
-/** Alle filer under dir, som stier relativt til dir med skråstrek. */
-function listFiles(dir) {
-  const out = [];
-  const walk = (d) => {
-    for (const name of readdirSync(d)) {
-      const p = join(d, name);
-      if (statSync(p).isDirectory()) walk(p);
-      else out.push(relative(dir, p).split('\\').join('/'));
-    }
-  };
-  walk(dir);
-  return out;
-}
-
 const envFile = option('--env', '.env.deploy');
 const env = readEnv(envFile);
 const remoteRoot = env.DEPLOY_DIR || '/';
 const dry = flag('--dry-run');
 
-if (!flag('--skip-tests')) execSync('npm test', { stdio: 'inherit' });
-execSync('npm run build', { stdio: 'inherit' });
-
-// Ressursene (assets/, models osv.) først, sidene til slutt – så ingen side peker på filer
-// som ikke er lastet opp ennå.
-const files = listFiles('dist').sort((a, b) => Number(a.endsWith('.html')) - Number(b.endsWith('.html')));
+// Det som lastes opp: nettstedet slik scripts/build-web.mjs setter det sammen i dist-web/. .htaccess først, siden til slutt.
+const files = buildWeb().sort((a, b) => Number(a.endsWith('.html')) - Number(b.endsWith('.html')));
+const source = Object.fromEntries(files.map((f) => [f, join(WEB_OUT, f)]));
+/** Simulatoren slik bygget la den ut (dist/): det --purge sletter på serveren (api/ blir: programmets tilbakemeldinger). */
+const OLD = ['app', 'about', 'assets'];
 console.log(`\n${files.length} filer → ${env.DEPLOY_USER}@${env.DEPLOY_HOST}:${remoteRoot}${dry ? ' (prøvekjøring)' : ''}`);
 if (dry) {
   for (const f of files) console.log('  ' + f);
+  if (flag('--purge')) for (const d of OLD) console.log('  ✕ ' + d + '/');
   process.exit(0);
 }
 
@@ -86,18 +74,16 @@ try {
       await sftp.mkdir(dir, true).catch(() => {}); // finnes den, er det greit
       made.add(dir);
     }
-    await sftp.fastPut(join('dist', f), remote);
+    await sftp.fastPut(source[f], remote);
     console.log('  ↑ ' + f);
   }
-  if (flag('--clean')) {
-    // Bare i assets/: gamle byggfiler (med annen hash) som ingen side bruker lenger.
-    const assets = posix.join(remoteRoot, 'assets');
-    const keep = new Set(files.filter((f) => f.startsWith('assets/')).map((f) => f.slice(7)));
-    for (const item of await sftp.list(assets)) {
-      if (item.type === '-' && !keep.has(item.name)) {
-        await sftp.delete(posix.join(assets, item.name));
-        console.log('  ✕ assets/' + item.name);
-      }
+  if (flag('--purge')) {
+    // Simulatoren på serveren: mappene bygget la ut. .htaccess sender dem til vedlikeholdssiden uansett, men de skal ikke ligge der.
+    for (const d of OLD) {
+      const remote = posix.join(remoteRoot, d);
+      if (!(await sftp.exists(remote))) continue;
+      await sftp.rmdir(remote, true);
+      console.log('  ✕ ' + d + '/');
     }
   }
   console.log('\nPublisert.');

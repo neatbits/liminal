@@ -102,6 +102,7 @@ function slideEdges(level) {
       }
     }
   }
+  for (const key of level.openEdges ?? []) set.add(key); // kanter som skal stå åpne («x,z,dx,dz»): Pool Day, der båndet går over terrassekanten
   slideEdgeCache.set(level.slides, { paths, set });
   return set;
 }

@@ -42,7 +42,7 @@ describe('mezzaninen', () => {
 
   it('lyset i salen bakes fra lavt over gulvet (level.hang), ellers ble gulvet nede mørkt', () => {
     const level = mezzanineLevel(mulberry32(3), 'Level 97', { margin: SEAM.S });
-    const hall = collectLights(level).filter((l) => level.below[l.cz * level.w + l.cx]);
+    const hall = collectLights(level).filter((l) => !l.up && level.below[l.cz * level.w + l.cx]); // armaturene, ikke sprettlyset
     expect(hall.length).toBeGreaterThan(30);
     for (const l of hall) expect(l.low).toBeLessThan(MEZZANINE.HANG);
   });

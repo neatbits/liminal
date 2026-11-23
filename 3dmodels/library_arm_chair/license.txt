@@ -1,0 +1,11 @@
+Model Information:
+* title:	Armchair from a gothic library
+* source:	https://sketchfab.com/3d-models/armchair-from-a-gothic-library-513ca62a3c30489b8872f05390546bc3
+* author:	Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Armchair from a gothic library" (https://sketchfab.com/3d-models/armchair-from-a-gothic-library-513ca62a3c30489b8872f05390546bc3) by Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

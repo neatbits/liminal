@@ -32,15 +32,21 @@ export function surfaceFor(theme, tile, finish = 0, shopStyle = 0) {
   return theme.sound.step;
 }
 
-/** Svømmer man over en bunn i høyde floorY? (Vannet når over haken.) */
-export function isSwimming(floorY) {
-  return floorY + EYE < WATER_SURFACE + SWIM_EYE;
+/** Svømmer man over en bunn i høyde floorY? (Vannet når over haken.) scale: kroppens størrelse (liten i Noclip). */
+export function isSwimming(floorY, scale = 1) {
+  return floorY + EYE * scale < WATER_SURFACE + SWIM_EYE;
 }
 
-/** Øyehøyden over en bunn: man vasser til vannet blir for dypt, så flyter man. low: 1 = kryper. */
-export function eyeHeight(floorY, low = 0) {
-  return Math.max(floorY + EYE + (CRAWL.EYE - EYE) * low, WATER_SURFACE + SWIM_EYE);
+/**
+ * Øyehøyden over en bunn: man vasser til vannet blir for dypt, så flyter man. low: 1 = kryper. scale: kroppens størrelse.
+ * lift: vannflaten der man er, over den vanlige (dønningene i Pool Day, world/swell.js): den som svømmer, følger bølgen.
+ */
+export function eyeHeight(floorY, low = 0, scale = 1, lift = 0) {
+  return Math.max(floorY + (EYE + (CRAWL.EYE - EYE) * low) * scale, WATER_SURFACE + SWIM_EYE + lift);
 }
+
+/** Hvor fort størrelsen glir mot målet (per sekund): et par sekunder i gangen mellom nivåene. */
+const GROW = 0.9;
 
 /** Innstillingen Head bob (settings.headBob): hvor mye hodet går opp og ned og fra side til side når man går. */
 export const HEAD_BOB = Object.freeze({ full: 1, reduced: 0.4, off: 0 });
@@ -69,6 +75,19 @@ export class Walker {
     this.wantDown = false; // valgt med C
     this.down = false; // kryper akkurat nå: valgt, eller fordi det ikke er plass til å stå
     this.low = 0; // kameraet på vei ned (0 = står, 1 = kryper)
+    // Kroppens størrelse (1 = vanlig): size er målet (Noclip, gen/noclip-scale.js), scale glir dit. Øyne, kropp, radius, fart og
+    // skritt følger scale.
+    this.size = 1;
+    this.scale = 1;
+  }
+
+  /** Radius og kroppshøyde (stående eller krypende) med størrelsen. */
+  get radius() {
+    return RADIUS * this.scale;
+  }
+
+  body(down = this.down) {
+    return (down ? CRAWL.BODY : BODY) * this.scale;
   }
 
   /** C: ned på alle fire, eller opp igjen når det er plass. */
@@ -100,13 +119,13 @@ export class Walker {
       // Bratte trapper stiger fortere enn utjevningen. Hang føttene langt etter, ville etasjen under
       // et dekke blitt valgt (groundAt med y, DECK_SNAP) – man falt gjennom galleriet og satt fast.
       this.floorY = Math.max(this.floorY, ground.y - MAX_LAG);
-      if (jump && !this.down && (ground.object || here !== TILE.WATER)) this.vy = ground.bounce ? TRAMPOLINE.JUMP : ground.spring ? SPRING : JUMP; // ikke fra bunnen av bassenget
+      if (jump && !this.down && (ground.object || here !== TILE.WATER)) this.vy = (ground.bounce ? TRAMPOLINE.JUMP : ground.spring ? SPRING : JUMP) * Math.sqrt(this.scale); // ikke fra bunnen av bassenget
       return;
     }
     const before = this.floorY;
     this.vy -= GRAVITY * dt;
     this.floorY += this.vy * dt;
-    if (this.vy > 0 && this.floorY + (this.down ? CRAWL.BODY : BODY) > headAt(level, Math.floor(this.x), Math.floor(this.z), before)) this.vy = 0; // taket
+    if (this.vy > 0 && this.floorY + this.body() > headAt(level, Math.floor(this.x), Math.floor(this.z), before)) this.vy = 0; // taket
     if (here === TILE.WATER && before > WATER_SURFACE && this.floorY <= WATER_SURFACE) {
       this.splash = Math.max(0.5, -this.vy);
       this.dipTarget = Math.min(0.7, 0.2 + this.splash * 0.1);
@@ -137,13 +156,14 @@ export class Walker {
     this.floorY = Math.max(this.floorY, objectGround(level, this.x, this.z)?.y ?? -Infinity); // start oppå stupebrettet
     this.visited = new Uint8Array(level.w * level.h);
     this.stand();
-    this.down = !canStand(level, this.x, this.z, this.floorY, RADIUS); // startpunkt i en krypegang
+    this.scale = this.size; // et nytt sted: ingen gliding
+    this.down = !canStand(level, this.x, this.z, this.floorY, this.radius, this.body(false)); // startpunkt i en krypegang
     this.low = this.down ? 1 : 0;
   }
 
   /** Lander i vannet etter en sklietur (se Rider.update): fart, retning og et dukk. */
   land(level, { x, z, vx, vz, speed }) {
-    [this.x, this.z] = resolveCircle(level, x, z, RADIUS);
+    [this.x, this.z] = resolveCircle(level, x, z, this.radius);
     this.vx = vx * 0.5;
     this.vz = vz * 0.5;
     this.yaw = Math.atan2(-vx, -vz);
@@ -156,7 +176,7 @@ export class Walker {
 
   /** Etter at rommet er endret: skyv ut av eventuelle nye vegger. */
   settle(level) {
-    [this.x, this.z] = resolveCircle(level, this.x, this.z, RADIUS);
+    [this.x, this.z] = resolveCircle(level, this.x, this.z, this.radius);
     if (!this.visited || this.visited.length !== level.w * level.h) this.visited = new Uint8Array(level.w * level.h);
   }
 
@@ -183,11 +203,13 @@ export class Walker {
     const tile = waterCell(level, Math.floor(this.x), Math.floor(this.z)) ? TILE.WATER : getTile(level, Math.floor(this.x), Math.floor(this.z));
     // Vasser man (ikke står over vannet på stupebrettet), går det tregere.
     const wading = tile === TILE.WATER && this.floorY < WATER_SURFACE;
-    const slow = isSwimming(this.floorY) ? 0.45 : wading ? 0.6 : 1;
+    this.scale += (this.size - this.scale) * Math.min(1, dt * GROW);
+    if (Math.abs(this.size - this.scale) < 0.002) this.scale = this.size;
+    const slow = (isSwimming(this.floorY, this.scale) ? 0.45 : wading ? 0.6 : 1) * (0.4 + 0.6 * this.scale); // små skritt
     // Nede holder hele fotavtrykket en nede; oppreist stopper kollisjonen en ved åpningen, ikke dette.
-    this.down = this.wantDown || !canStand(level, this.x, this.z, this.floorY, this.down ? RADIUS : 0);
+    this.down = this.wantDown || !canStand(level, this.x, this.z, this.floorY, this.down ? this.radius : 0, this.body(false));
     this.low += ((this.down ? 1 : 0) - this.low) * Math.min(1, dt * 7);
-    const body = this.down ? CRAWL.BODY : BODY;
+    const body = this.body();
     const speed = (this.down ? (input.running ? CRAWL.RUN : CRAWL.SPEED) : input.running ? RUN : WALK) * slow;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -199,13 +221,13 @@ export class Walker {
 
     const px = this.x;
     const pz = this.z;
-    [this.x, this.z] = moveCircle(level, this.x, this.z, this.vx * dt, this.vz * dt, RADIUS, true, this.floorY, body);
+    [this.x, this.z] = moveCircle(level, this.x, this.z, this.vx * dt, this.vz * dt, this.radius, true, this.floorY, body);
     const moved = Math.hypot(this.x - px, this.z - pz);
     this.distance += moved;
 
     const [ex, ez] = escalatorVelocity(level, this.x, this.z, this.floorY, this.vy);
     // Transport gir verken fottrinn eller hodevugging; kollisjon og vern gjelder fortsatt.
-    if (ex || ez) [this.x, this.z] = moveCircle(level, this.x, this.z, ex * dt, ez * dt, RADIUS, true, this.floorY, body);
+    if (ex || ez) [this.x, this.z] = moveCircle(level, this.x, this.z, ex * dt, ez * dt, this.radius, true, this.floorY, body);
 
     const here = waterCell(level,Math.floor(this.x),Math.floor(this.z))?TILE.WATER:getTile(level,Math.floor(this.x),Math.floor(this.z));
     // Etter dekket man står på; går man utfor kanten, faller man ned i etasjen under.
@@ -216,7 +238,7 @@ export class Walker {
     }
 
     const before = Math.floor(this.stepPhase);
-    this.stepPhase += moved / (this.down ? CRAWL.STEP : STEP);
+    this.stepPhase += moved / ((this.down ? CRAWL.STEP : STEP) * this.scale);
     if (Math.floor(this.stepPhase) === before || this.vy !== 0) return null; // ingen fottrinn i lufta
     const cell = Math.floor(this.z) * level.w + Math.floor(this.x);
     // Oppe på stupebrettet over vannet: harde trinn, ikke plask.
@@ -226,13 +248,13 @@ export class Walker {
 
   applyToCamera(camera) {
     const speed = Math.hypot(this.vx, this.vz);
-    const amp = 0.035 * Math.min(1.4, speed / WALK) * (isSwimming(this.floorY) ? 0.5 : 1) * this.bobScale * this.headBob * (1 + this.low);
+    const amp = 0.035 * this.scale * Math.min(1.4, speed / (WALK * (0.4 + 0.6 * this.scale))) * (isSwimming(this.floorY, this.scale) ? 0.5 : 1) * this.bobScale * this.headBob * (1 + this.low);
     const phase = this.stepPhase * Math.PI;
     const bob = (Math.abs(Math.sin(phase)) - 0.5) * amp;
     const sway = Math.cos(phase) * amp * 0.4;
     camera.position.set(
       this.x + Math.cos(this.yaw) * sway,
-      eyeHeight(this.floorY, this.low) + bob - this.dip,
+      eyeHeight(this.floorY, this.low, this.scale, this.waveLift ?? 0) + bob - this.dip, // waveLift: view3d/pool-day.js
       this.z - Math.sin(this.yaw) * sway,
     );
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

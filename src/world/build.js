@@ -25,6 +25,8 @@ import { skyOf } from '../core/windows.js';
 import { worldMaterials } from './world-materials.js';
 import { buildWaterData } from './water/geometry.js';
 import { createWater } from './water/water.js';
+import { createSea } from './sea-world.js';
+import { createBeams } from './lighthouse.js';
 import { createSkyDome, SKY_TIMES } from './sky-dome.js';
 import { createMeadowCover } from './meadow-grass.js';
 
@@ -113,6 +115,8 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   if (balls) group.add(balls.mesh);
   const water = balls || theme.pit ? null : createWater(waterData ?? buildWaterData(level, field), theme, shared, { quality: waterQuality, detail: waterDetail, waves: waterWaves });
   if (water) group.add(water.mesh);
+  if (water?.far) group.add(water.far, water.bed); // havet utenfor kartet (world/sea.js): synes som bakken utenfor landskapet (groundFar)
+  if (water && level.poolGlow) water.setGlow(new THREE.Color(level.poolGlow).multiplyScalar(0.3).toArray()); // lys under vann (Noclip 52, gen/noclip-ambience.js)
   const spray = createFountainSpray(level, field, shared);
   group.add(spray.group);
 
@@ -134,6 +138,11 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   if (skyDome) group.add(skyDome.mesh);
   const meadow = cover ? createMeadowCover(cover, shared, grass) : null; // gress og blomster (world/meadow-grass.js)
   if (meadow) group.add(meadow.group);
+  const sea = level.sea ? createSea(level, field) : null; // havet: båten og lyset over havnen (world/sea-world.js)
+  if (sea) group.add(sea.group);
+  if (sea && water) sea.clip(water); // ikke vann inne i båten
+  const beams = createBeams(level); // det snurrende lyset i fyret (world/lighthouse.js)
+  if (beams) group.add(beams.group);
   const outdoorParts = group.children.filter((o) => OUTDOOR_VIEW.includes(o.name));
   // Bakken utenfor kartet klippes ikke i Noclip (world/clip.js): den skal gå forbi skjøtene, ut til horisonten.
   const outerGround = group.children.filter((o) => o.name === 'groundFar');
@@ -153,6 +162,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
     theme,
     lights,
     field,
+    shared, // de delte uniformene (lys, lommelykt, tid): også for det som legges inn etterpå (endene i Pool Day)
     water,
     floorReflection,
     mirrors,
@@ -164,6 +174,7 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
     parked,
     balls,
     lightmap,
+    sea,
     /** @param camera valgfritt: brukes til detaljnivå (ballbingene) */
     update(time, flicker, camera) {
       const dt = Math.min(0.1, Math.max(0, time - (lastTime ?? time)));
@@ -172,6 +183,8 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       objects.update(dt);
       lastTime = time;
       shared.uTime.value = time;
+      sea?.update(dt, time);
+      beams?.update(time, camera);
       shared.uFlick.value.set(flicker[0], flicker[1], flicker[2], flicker[3]);
       fixtures.update(flicker, power, tint);
       lifts.update(flicker, tint);
@@ -251,6 +264,8 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       lightmap.dispose();
       skyDome?.dispose();
       meadow?.dispose();
+      sea?.dispose();
+      beams?.dispose();
     },
   };
   // Tiden på døgnet i et landskap fra editoren (himmelen i sidepanelet: gyllen time, skumring eller natt).

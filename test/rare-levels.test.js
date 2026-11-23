@@ -42,10 +42,10 @@ describe('de sjeldne nivåene (gen/rare-levels.js)', () => {
       expect(ROAM_THEMES).not.toContain(theme);
       expect(getTheme(theme).id).toBe(theme);
     }
-    expect(Object.keys(RARE_LEVELS)).toEqual(['dunes', 'cistern', 'stairwell', 'skybridge', 'lot', 'whiteout', 'atrium']);
+    expect(Object.keys(RARE_LEVELS)).toEqual(['dunes', 'cistern', 'stairwell', 'skybridge', 'lot', 'whiteout', 'atrium', 'bookstacks']);
   });
 
-  it('kommer sjelden, fra Level 2, aldri etter et sjeldent nivå, ikke uten avvik og ikke i Lights out', { timeout: 120000 }, () => {
+  it('kommer sjelden, fra Level 2, aldri etter et sjeldent nivå, ikke uten avvik og ikke i Lights out', { timeout: 240000 }, () => { // ~2400 nivåer: tregt når alle testene går samtidig
     const seen = new Set();
     let rare = 0;
     const N = 400;
@@ -64,10 +64,10 @@ describe('de sjeldne nivåene (gen/rare-levels.js)', () => {
     }
     expect(rare / N).toBeGreaterThan(0.04);
     expect(rare / N).toBeLessThan(0.13);
-    expect(seen.size).toBeGreaterThanOrEqual(5); // alle sju: rareLevel under
+    expect(seen.size).toBeGreaterThanOrEqual(5); // alle åtte: rareLevel under
   });
 
-  it('rareLevel trekker alle de sju, og aldri samme tema som forrige nivå', () => {
+  it('rareLevel trekker alle de åtte, og aldri samme tema som forrige nivå', () => {
     const seen = new Set();
     for (let s = 1; s <= 40; s++) {
       const { level, theme } = rareLevel(mulberry32(s), 'Level 3', 0.6, 'dunes');
@@ -75,7 +75,7 @@ describe('de sjeldne nivåene (gen/rare-levels.js)', () => {
       expect(level.theme).toBe(theme);
       seen.add(theme);
     }
-    expect(seen.size).toBe(6); // alle unntatt forrige
+    expect(seen.size).toBe(7); // alle unntatt forrige
   });
 
   it('dynene: under åpen himmel, slake nok til å gå i, utganger i kanten man når, og ikke noe gress', () => {

@@ -51,4 +51,13 @@ export const BUILT_OBJECTS = {
   stallrow: { label: 'Parking bays', build: 'stallrow', size: [1, 0.003, 1], flat: true },
   busshelter: { label: 'Bus shelter', build: 'busshelter', size: [3.2, 2.5, 1.5] },
   shower: { label: 'Shower', build: 'shower', size: [0.3, 2.1, 0.3], mount: 'wall' }, // badehusets dusjrom (gen/furnish-baths.js)
+  // Båndet i Pool Day (gen/pool-day.js, world/props-poolday.js): fra vannet opp over terrassekanten. Står ikke i møbleringen (PLANS).
+  duckbelt: { label: 'Duck conveyor', build: 'duckbelt', size: [9.3, 2.3, 0.7] },
+  // Kontrollbordet i Pool Day (view3d/control-desk.js, pool-controls.js): bølger, lys, snø, tiden, strømmen, endene, bobler og stråler.
+  controldesk: { label: 'Pool control desk', build: 'controldesk', size: [1.54, 1.2, 0.64] },
+  // Peiskroken og vegglampene langs bakveggene i Pool Day (world/props-poolday-lounge.js). glow: lyskilder i det bakte lyset.
+  sconce: { label: 'Wall light', build: 'sconce', size: [0.22, 0.5, 0.14], mount: 'wall', lift: 2.6, glow: 0.5, glowAt: 0.25 }, // over ribbepanelet; lyset på veggen: wallWashes
+  rug: { label: 'Rug', build: 'rug', size: [2.4, 0.012, 2], flat: true },
+  // fire: lyset i blinkegruppen level.fireGroup der nivået har en (Pool Day: peisen tennes fra kontrollbordet), ellers fast.
+  fireglow: { label: 'Glow in the stove', build: 'fireglow', size: [0.1, 0.1, 0.1], flat: true, glow: 0.9, glowAt: 0.4, fire: true },
 };

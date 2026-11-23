@@ -109,6 +109,8 @@ export function lowrooms(ctx, rect) {
   raise(ctx, rect, 2.2);
 }
 
+const HALL_HEAD = 2.7; // minste takhøyde over toppen av bakken i salen
+
 /**
  * Sal med bakke ned: en labyrint oppe, en stor sal der gulvet skråner jevnt ned i hele bredden, og en dør i bunnen til
  * labyrinten nede. Gulvet kan ikke ligge under 0, så alt oppe er hevet like mye som bakken faller (bygges etter at delene
@@ -151,7 +153,8 @@ export function slope(ctx, rect) {
     }
     for (const i of rectIndices(level, box(a0, v0, a0 + 2, v0 + W - 1))) level.floors[i] = Math.round(drop * 10);
     placeRamp(level, at(a0 + 2 + run, vc), at(a0 + 3, vc), W);
-    raise(ctx, hall, drop + level.height + 0.3 + randInt(rand, 0, 6) / 10);
+    // Salen er høy også i de lave variantene (The Damp Rooms, 2,2 m): minst HALL_HEAD over toppen av bakken.
+    raise(ctx, hall, drop + Math.max(level.height, HALL_HEAD) + 0.3 + randInt(rand, 0, 6) / 10);
     // Av og til noen rader stoler nede, vendt mot veggen med døren – som om noe skulle skje der.
     if (rand() < 0.6) {
       const face = f.along(1)[0] ? (flip ? 1 : 3) : flip ? 2 : 0; // nedover bakken (FACING)

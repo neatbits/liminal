@@ -25,11 +25,21 @@ function panel(out, f0, f1, a0, b0, a1, b1) {
   faceQuad(out.slideOut, pts(SLIDE.RADIUS + WALL), mid, undefined, dirs);
 }
 
+/** Godstykkelsen i en åpen ende: en kant fra innsiden til utsiden langs vinklene, vendt ut av sklien (n). */
+function endCap(out, f, angles, n) {
+  const R = SLIDE.RADIUS;
+  for (let j = 0; j + 1 < angles.length; j++) {
+    const [a, b] = [angles[j], angles[j + 1]];
+    faceQuad(out.slideOut, [ring(f, a, R), ring(f, b, R), ring(f, b, R + WALL), ring(f, a, R + WALL)], n);
+  }
+}
+
 /**
  * spans er den åpne rennens profil, også under rørtaket. roofStart er første lukkede ring,
  * eller -1 for åpen renne. Profilens endepunkter deles nøyaktig mellom renne og tak.
+ * start: godstykkelse også i starten (når den er åpen – ellers lukker baljen den); enden får den alltid.
  */
-export function buildShell(out, frames, spans, roofStart = -1) {
+export function buildShell(out, frames, spans, roofStart = -1, { start = false } = {}) {
   const R = SLIDE.RADIUS;
   const angle = (i, j) => -spans[i] + 2 * spans[i] * j / SEGMENTS;
   // Bruk nøyaktig samme endevinkler som rennen, uten avrundingsforskjell fra 2π.
@@ -47,6 +57,18 @@ export function buildShell(out, frames, spans, roofStart = -1) {
         faceQuad(out.slideOut, [ring(f0, a0, R), ring(f0, a0, R + WALL), ring(f1, a1, R + WALL), ring(f1, a1, R)], norm(add(f0.up, f0.side, sign * 0.3)));
       }
     }
+  }
+  // Endene: tverrsnittet av godset, så skallet ikke ser uendelig tynt ut der det slutter (hele ringen der røret er lukket).
+  const last = frames.length - 1;
+  const profile = (i) => {
+    const list = Array.from({ length: SEGMENTS + 1 }, (_, j) => angle(i, j));
+    if (roofStart >= 0 && i >= roofStart) for (let j = 1; j <= ROOF_SEGMENTS; j++) list.push(roofAngle(i, j));
+    return list;
+  };
+  const along = (i, k) => norm(frames[k].centre.map((v, c) => v - frames[i].centre[c]));
+  if (last > 0) {
+    endCap(out, frames[last], profile(last), along(last - 1, last));
+    if (start) endCap(out, frames[0], profile(0), along(1, 0));
   }
   if (roofStart < 0) return;
   const f = frames[roofStart];

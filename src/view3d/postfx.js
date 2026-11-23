@@ -9,6 +9,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { NEUTRAL } from '../core/grades.js';
 
+const BLOOM_RADIUS = 0.45; // gløden rundt lysene; temaer kan ha sin egen (bloomRadius)
+
 const FxShader = {
   uniforms: {
     tDiffuse: { value: null },
@@ -69,7 +71,7 @@ export function createPostFX(renderer, scene, camera) {
   const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   const renderPass = new RenderPass(scene, camera);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.5, 0.45, 1.05);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.5, BLOOM_RADIUS, 1.05);
   const output = new OutputPass();
   const smaa = new SMAAPass(); // etter tonemappingen (som SMAA forventer), før filmkornet (som ellers ble «glattet»)
   smaa.enabled = false;
@@ -91,9 +93,10 @@ export function createPostFX(renderer, scene, camera) {
       composer.setSize(w, h);
       fx.uniforms.uRes.value.set(w * pixelRatio, h * pixelRatio);
     },
-    /** look: { bloom, grain, vignette, aberration, vhs, grade (core/grades.js) } */
+    /** look: { bloom, bloomRadius?, grain, vignette, aberration, vhs, grade (core/grades.js) } */
     setLook(look) {
       bloom.strength = look.bloom;
+      bloom.radius = look.bloomRadius ?? BLOOM_RADIUS; // temaets (Level 0: stram glød rundt lyspanelene)
       const u = fx.uniforms;
       u.uGrain.value = look.grain;
       u.uVignette.value = look.vignette;

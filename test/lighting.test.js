@@ -30,7 +30,7 @@ describe('lys', () => {
     const level = twoRooms();
     setLight(level, 3, 3, LIGHT.ON);
     setLight(level, 5, 3, LIGHT.FLICKER);
-    const lights = collectLights(level);
+    const lights = collectLights(level).filter((l) => !l.up); // armaturene (Level 0 har også sprettlys, test/bounce.test.js)
     expect(lights).toHaveLength(2);
     expect(lights[0]).toMatchObject({ x: 3.5, z: 3.5, state: LIGHT.ON });
     expect(lights[1].group).toBeGreaterThanOrEqual(0);
@@ -99,7 +99,7 @@ describe('lys med soner', () => {
     const level = hallAndLowCorridor();
     setLight(level, 3, 3, LIGHT.ON);
     setLight(level, 9, 3, LIGHT.ON);
-    const [high, low] = collectLights(level);
+    const [high, low] = collectLights(level).filter((l) => !l.up);
     expect(high.ceil).toBe(6);
     expect(low.ceil).toBe(2.4);
     expect(high.y).toBeCloseTo(5.85, 6);

@@ -57,10 +57,33 @@ export function terrainAt(level, x, z) {
 }
 
 /**
+ * Er alle gulvrutene under fotavtrykket og to ruter rundt (det terrainAt ser) like høye, er bakken flat der, og svaret er det
+ * samme som å prøve den (konstant gjennom Catmull-Rom): [h, h], null uten gulvruter, ellers undefined. Store gjenstander på flat
+ * bakke ble ellers prøvd hver halve meter for hver positur (en 70 m lang gjenstand tok sekunder).
+ */
+function flatUnder(level, x0, z0, x1, z1) {
+  let h = null;
+  for (let z = Math.floor(z0) - 2; z <= Math.floor(z1 - 1e-3) + 2; z++) {
+    for (let x = Math.floor(x0) - 2; x <= Math.floor(x1 - 1e-3) + 2; x++) {
+      const f = floorCell(level, x, z);
+      if (f === null) continue;
+      if (h === null) h = f;
+      else if (f !== h) return undefined;
+    }
+  }
+  if (h === null) return null;
+  // Rutene under fotavtrykket må finnes som gulv (ellers ville prøvingen hoppet over dem og kanskje ikke funnet noe).
+  for (let z = Math.floor(z0); z <= Math.floor(z1 - 1e-3); z++) for (let x = Math.floor(x0); x <= Math.floor(x1 - 1e-3); x++) if (floorCell(level, x, z) !== null) return [h, h];
+  return null;
+}
+
+/**
  * Laveste bakke under fotavtrykket [x0, z0, x1, z1] (prøvd hver halve meter, kantene med), bare på terrengruter: der står en
  * gjenstand, så ingen del av den svever over en skråning (den høye siden går litt ned i bakken). [min, max].
  */
 export function terrainSpan(level, x0, z0, x1, z1, step = 0.5) {
+  const flat = flatUnder(level, x0, z0, x1, z1);
+  if (flat !== undefined) return flat;
   let lo = Infinity, hi = -Infinity;
   const nx = Math.max(1, Math.ceil((x1 - x0) / step)), nz = Math.max(1, Math.ceil((z1 - z0) / step));
   for (let j = 0; j <= nz; j++) {

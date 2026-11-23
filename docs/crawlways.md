@@ -15,8 +15,9 @@ Lave, mørke ganger man må krype gjennom. Rutetypen er `TILE.CRAWL` (romformat 
 ## Generering (`gen/crawlways.js`)
 
 De fleste vegger er én rute tykke, så gangen trenger en blokk: et rektangel på 6–9 ruter fylles til massiv vegg, og
-gangen graves inni. Blokker som fyller minst gulv prøves først. Fra åpningen går gangen inn, gjennom en
-sving, og ender enten ut på andre siden (snarvei) eller i en utvidelse på 2 × 2 ruter (blindgang).
+gangen graves inni. Fra åpningen går gangen inn, gjennom en sving, og alltid ut på andre siden (snarvei): en blindgang man
+bare må snu i, er ikke verdt kryping. Bare blokker med en åpning på to motsatte sider (samme gulvhøyde, `farSide`) er med, og
+de som fyller minst gulv prøves først. Tett bygde temaer (hotell, kjeller) får derfor færre.
 
 - `generateLevel` legger dem inn med `vary` og eget frø, før møbleringen (`clearDoorways` holder også åpningene fri etterpå, `crawlFronts`); eksemplene har ingen.
 - Stemningen legger til flere i genererte nivåer (`crawl` i `MOODS`, bare nederste etasje). Aldri i rommet fra editoren.
@@ -26,7 +27,7 @@ sving, og ender enten ut på andre siden (snarvei) eller i en utvidelse på 2 ×
 
 ## Kassetter
 
-`placeTapes` legger gjerne (60 %) én kassett i en utvidelse (`crawlNooks`). `reachableCells` regner gangene som åpne.
+`reachableCells` regner gangene som åpne, så kassetter kan ligge på den andre siden av en.
 
 ## Skikkelsen
 
@@ -37,7 +38,9 @@ alltid. Den er farlig helt inne ved åpningen (`CATCH`). Drømmegangen bruker ik
 
 ## 3D
 
-`world/caps.js` regner gangene som massiv vegg, så blokken er hel sett ovenfra. Overkanten mot rommet kommer fra
+`world/caps.js` regner gangene som massiv vegg, så blokken er hel sett ovenfra. Toppen over og rundt en gang ligger aldri under
+taket i den (`crawlTop`): på hevet gulv (salen med bakke ned i Level 0, 2,8 m) lå massiv vegg ellers på `level.height`, inne i
+gangen. Test: `caps-crawl.test.js`. Overkanten mot rommet kommer fra
 de vanlige flatene for lavere tak hos naboen (`world/surfaces.js`).
 
 ## Tester

@@ -7,8 +7,10 @@ Rom, delingslenker og andre appdata legges ikke ved.
 
 ## Publisering og e-post
 
-- `public/api/feedback.php` og `feedback-lib.php` kopieres automatisk til `dist/api/` av Vite.
-  Vanlig `npm run deploy` laster dem opp sammen med resten av bygget. Publiser hele `dist/`.
+- `public/api/feedback.php` og `feedback-lib.php` kopieres automatisk til `dist/api/` av Vite (programmet).
+- Nettstedet er stengt (bare vedlikeholdssiden i `web/`). `npm run deploy` laster likevel opp `public/api/`, siden programmet
+  sender tilbakemeldinger til `https://liminalsimulator.com/api/feedback.php` (`desktop/files.mjs`). `web/.htaccess` slipper
+  det gjennom.
 - Webhotellet må kjøre PHP 8+ og støtte `mail()`. Ingen SMTP-passord ligger i nettleseren
   eller kildekoden. `To` og `From` er faste; brukerens validerte adresse brukes bare i `Reply-To`.
 - På one.com må To eller From være en aktiv e-postkonto på domenet. Kontroller at

@@ -211,6 +211,7 @@ export function helpDialog() {
     ['Shift', 'Run'],
     ['C', 'Crawl'],
     ['F', 'Flashlight'],
+    ['R (hold)', 'Chalk: draw on the wall in front of you – look around to move the line'],
     ['Space', 'Jump (higher from a diving board)'],
     ['E', 'Use: doors, ladders, elevators and things you find'],
     ['1–8', 'Pick a floor inside an elevator'],

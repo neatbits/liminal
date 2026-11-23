@@ -37,7 +37,8 @@ describe('skumle lyder', () => {
   it('de tjue nye lydene fra bygningene og stedene er spredt jevnt: tre i hvert tema, hver i minst ett og høyst like mange som de rekker', () => {
     const fresh = [...Object.keys(ROOM_SOUNDS), ...Object.keys(PLACE_SOUNDS)];
     expect(new Set(fresh).size).toBe(20);
-    const themes = Object.values(THEMES);
+    // Pool Day er unntaket: et rolig sted med egne lydkilder (gen/pool-day.js soundSpots), så temaet har bare drypp og gurgling.
+    const themes = Object.values(THEMES).filter((t) => t.id !== 'poolday');
     const uses = Object.fromEntries(fresh.map((n) => [n, 0]));
     for (const theme of themes) {
       const mine = new Set(theme.sound.eerie.filter((n) => fresh.includes(n)));

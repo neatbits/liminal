@@ -1,6 +1,5 @@
 // VHS-kassetter å lete etter i gåmodus: spredt på gulvet rundt i rommet, et stykke unna der
-// man starter, og bare der man kan gå. Har rommet en blindgang med utvidelse (gen/crawlways.js), ligger
-// en av dem gjerne der. På genererte nivåer er dørene til ingensteds låst til
+// man starter, og bare der man kan gå. På genererte nivåer er dørene til ingensteds låst til
 // alle kassettene er funnet (view3d/tape-hunt.js). Ren logikk – meshene lages i view3d/tapes.js.
 import { TILE } from '../core/level.js';
 import { floorAt, deckAt } from '../core/heights.js';
@@ -8,9 +7,6 @@ import { footprintCells } from '../core/object-pose.js';
 import { doorInfo } from '../core/doors.js';
 import { pillarContains } from '../core/pillars.js';
 import { halfWallContains } from '../core/half-walls.js';
-import { crawlNooks } from '../core/crawl.js';
-
-const NOOK = 0.6; // sjansen for at en kassett ligger i enden av en krypegang, når det finnes en
 
 /** Hvor mange kassetter et rom får: én per ca. 300 m² gulv, 1–5. */
 export function tapeCount(level) {
@@ -75,11 +71,6 @@ export function placeTapes(level, spawn, rand, count = tapeCount(level), skip = 
     }
   }
   const out = [];
-  const nooks = crawlNooks(level).filter((i) => (!reach || reach[i]) && !skip?.(i % level.w, Math.floor(i / level.w)));
-  if (count > 0 && nooks.length && rand() < NOOK) {
-    const i = nooks[Math.floor(rand() * nooks.length)];
-    out.push({ x: (i % level.w) + 1, y: floorAt(level, i % level.w, Math.floor(i / level.w)), z: Math.floor(i / level.w) + 1, rot: rand() * Math.PI * 2 });
-  }
   const spread = Math.max(5, Math.sqrt(cells.length) / 1.5);
   for (let tries = 0; out.length < count && tries < 400 && cells.length; tries++) {
     const [x, z] = cells[Math.floor(rand() * cells.length)];

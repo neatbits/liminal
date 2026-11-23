@@ -9,6 +9,7 @@ import { gateItem, UNLOCKED } from '../gen/gate-items.js';
 import { gateBuffer, prepareGate } from '../audio/gate.js';
 import { playPhone } from '../audio/phone.js';
 import { feedPage } from './gate-page.js';
+import { gateHint, sayHint, GATE_HINT } from '../world/gate-hint.js';
 
 export const GATE_VIEW = {
   REACH: 1.8, // m: nær nok til å bruke tingen
@@ -43,6 +44,7 @@ export class NoclipGate {
     this.light = null; // { steps, k, t }
     this.timers = []; // { t, fn }
     this.wait = 2;
+    this.searching = 0;
     this.said = 0;
     this.level = null;
     this.nights = new Set(); // nivåene der det er natt (event night, landskapet): resten av turen
@@ -185,12 +187,18 @@ export class NoclipGate {
     this._night(dt);
     for (const page of this.pages) if (!page.done) page.done = page.update(dt);
     const o = this._token(level);
-    if (!o || this.opened.has(level.gate.depth) || (this.wait -= dt) > 0) return;
-    const [lo, hi] = GATE_VIEW.EVERY;
+    if (!o || this.opened.has(level.gate.depth)) return;
+    // Leter man lenge, blir lyden tydeligere, og til slutt kommer ett hint (world/gate-hint.js).
+    const before = this.searching;
+    this.searching += dt;
+    if (sayHint(before, this.searching)) this.v.hud.flash(GATE_HINT.TEXT, 5000);
+    if ((this.wait -= dt) > 0) return;
+    const hint = gateHint(this.searching);
+    const [lo, hi] = hint.every;
     this.wait = lo + Math.random() * (hi - lo);
-    const hear = Math.min(GATE_VIEW.HEAR[1], Math.max(GATE_VIEW.HEAR[0], Math.hypot(level.w, level.h) * 0.4));
+    const hear = Math.min(GATE_VIEW.HEAR[1], Math.max(GATE_VIEW.HEAR[0], Math.hypot(level.w, level.h) * 0.4)) * hint.hear;
     const p = posed(level, o);
-    this._play(gateItem(o.gate).hint, p.x, p.z, { gain: 0.32, hear });
+    this._play(gateItem(o.gate).hint, p.x, p.z, { gain: hint.gain, hear });
   }
 
   /** Nytt område: det som pågikk, stopper; lydene til tingen her lages i bakgrunnen. */
@@ -201,6 +209,7 @@ export class NoclipGate {
     this.light = null;
     this.power = 1;
     this.wait = 2;
+    this.searching = 0; // s med leting i dette området (world/gate-hint.js)
     const o = this._token(level);
     if (!o) return;
     const item = gateItem(o.gate);

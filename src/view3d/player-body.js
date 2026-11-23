@@ -27,7 +27,8 @@ export const AXES = {
   elbow: new THREE.Vector3(0, 0, 1),
 };
 export const POSE = { armDown: 1.38, legSwing: 0.5, knee: 0.85, armSwing: 0.45, armBias: 0.3, elbow: 0.35, sitLeg: -1.45, sitKnee: 1.5, crouchLeg: -1.1, crouchKnee: 1.9,
-  flashArm: 1.5, flashPitch: 0.7, flashElbow: 0.2, grip: 1.1 }; // lommelykten: høyrearmen fram (litt under vannrett), følger blikket opp og ned
+  flashArm: 1.5, flashPitch: 0.7, flashElbow: 0.2, grip: 1.1,
+  helmArm: 1.45, helmElbow: 0.25 }; // lommelykten: høyrearmen fram (litt under vannrett), følger blikket opp og ned; rattet på havet (view3d/sea-boat.js): begge armene fram
 
 const ELBOW = { l: 1, r: -1 }; // albuene er speilvendt: samme bøy fram trenger motsatt fortegn
 const q = new THREE.Quaternion();
@@ -121,7 +122,7 @@ export class PlayerBody {
    * Stillingen: { speed (m/s), down (på huk), seated } og tiden. Gangsteget følger tilbakelagt vei, så føttene ikke sklir.
    * Returnerer hvor mye hoftene er senket (m).
    */
-  pose(dt, { speed = 0, down = false, seated = false, flash = 0, pitch = 0 } = {}) {
+  pose(dt, { speed = 0, down = false, seated = false, flash = 0, pitch = 0, helm = false } = {}) {
     const hold = (swing, elbow) => this._rightArm(swing, elbow, flash, pitch);
     this.t += dt;
     this.phase += (speed * dt * Math.PI * 2) / BODY.stride;
@@ -139,6 +140,16 @@ export class PlayerBody {
       this._bend('lFore', AXES.elbow, -0.9 * ELBOW.l); // hendene i fanget
       hold(0, 0.9);
       return BODY.sit;
+    }
+    if (helm) {
+      for (const s of ['l', 'r']) {
+        this._bend(`Up`, AXES.leg, 0);
+        this._bend(`Leg`, AXES.leg, 0);
+      }
+      this.bones.lArm?.quaternion.multiply(q.setFromAxisAngle(AXES.armSwing, POSE.helmArm));
+      this._bend('lFore', AXES.elbow, -POSE.helmElbow * ELBOW.l);
+      hold(-POSE.helmArm, POSE.helmElbow);
+      return 0;
     }
     const legs = down ? [POSE.crouchLeg, POSE.crouchLeg] : [Math.sin(p) * POSE.legSwing * k, -Math.sin(p) * POSE.legSwing * k];
     const knees = down ? [POSE.crouchKnee, POSE.crouchKnee] : [Math.max(0, -Math.cos(p)) * POSE.knee * k, Math.max(0, Math.cos(p)) * POSE.knee * k];
@@ -171,10 +182,13 @@ export class PlayerBody {
     this.load();
     const speed = Math.hypot(walker.vx ?? 0, walker.vz ?? 0);
     this.flash += (flash - this.flash) * Math.min(1, dt * 6); // armen løftes og senkes over et par tideler (lykten slår seg på med en gang)
-    const drop = this.pose(dt, { speed: walker.seated ? 0 : speed, down: walker.down, seated: walker.seated, flash: this.flash, pitch: walker.pitch ?? 0 });
-    this.group.position.set(walker.x, walker.floorY + base - drop, walker.z);
-    // Modellen ser mot +z, gåeren mot (−sin yaw, −cos yaw). I stolen vender kroppen mot pulten mens hodet snus (seatYaw).
-    this.group.rotation.y = (walker.seated ? walker.seatYaw ?? walker.yaw : walker.yaw) + Math.PI;
+    const drop = this.pose(dt, { speed: walker.seated ? 0 : speed, down: walker.down, seated: walker.seated, flash: this.flash, pitch: walker.pitch ?? 0, helm: !!walker.atHelm });
+    const size = walker.scale ?? 1; // liten i Noclip (gen/noclip-scale.js)
+    this.group.scale.setScalar(size);
+    this.group.position.set(walker.x, walker.floorY + base - drop * size, walker.z);
+    // Modellen ser mot +z, gåeren mot (−sin yaw, −cos yaw). I stolen vender kroppen mot pulten mens hodet snus (seatYaw); ved roret på
+    // havet mot baugen mens kameraet går rundt (bodyYaw, view3d/sea-boat.js).
+    this.group.rotation.y = (walker.bodyYaw ?? (walker.seated ? walker.seatYaw ?? walker.yaw : walker.yaw)) + Math.PI;
     if (field && (this.lightT -= dt) <= 0) {
       this.lightT = 0.25;
       const s = field.sample(walker.x, walker.floorY + 1.2, walker.z, 0, 1, 0);

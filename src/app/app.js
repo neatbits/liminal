@@ -174,11 +174,11 @@ export class App {
     this.editor.invalidate();
   }
 
-  /** Går i rommet i fullskjerm (Esc tilbake). drift: drømmegange (view3d/drift.js). */
-  walk({ drift = false } = {}) {
+  /** Går i rommet i fullskjerm (Esc tilbake). drift: drømmegange (view3d/drift.js). game: et spill starter (trenger ikke gulv i rommet). */
+  walk({ drift = false, game = false } = {}) {
     if (this.layout.layout === '2d') this.layout.set('split'); // bygger 3D om det var utsatt (_show3D)
     if (this._pending3D || this._stale3D) this._rebuild();
-    if (this.viewer.walkFullscreen() && drift) this.viewer.walk.drift.set(true);
+    if (this.viewer.walkFullscreen({ anywhere: game }) && drift) this.viewer.walk.drift.set(true);
   }
 
   _schedule3D(ms, throttle) {

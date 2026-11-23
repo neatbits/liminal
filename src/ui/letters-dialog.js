@@ -4,6 +4,7 @@
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { letterText } from '../gen/letters.js';
+import { repliesTo } from '../gen/letter-replies.js';
 
 /** @param o { picked (Set med brevnumre, 0 = det første), onBack (tilbake til Noclip-siden) } */
 export function lettersDialog({ picked, onBack }) {
@@ -25,7 +26,9 @@ export function lettersDialog({ picked, onBack }) {
     const n = found[at];
     body.replaceChildren(
       h('div', { class: 'hud-letter-paper letters-paper', role: 'document', 'aria-label': `Letter number ${n + 1}` },
-        letterText(n).split('\n').map((line) => h('p', { text: line }))),
+        letterText(n).split('\n').map((line) => h('p', { text: line })),
+        // Svar med blyant i hjørnet, når brevet som forteller om dem er funnet (gen/letter-replies.js).
+        repliesTo(n, picked).map((r) => h('p', { class: `letters-reply letters-reply-${r.hand}`, text: r.text }))),
       h('div', { class: 'letters-nav' },
         h('button', { type: 'button', class: 'btn', text: '← Previous', disabled: at === 0, onclick: read(at - 1) }),
         h('button', { type: 'button', class: 'btn', text: 'All letters', onclick: read(null) }),

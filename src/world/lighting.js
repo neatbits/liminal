@@ -1,7 +1,7 @@
 // Bakt lys: hver vertex får lys fra armaturer innenfor en radius, med siktlinje gjennom
 // rutenettet (vegger, lavere tak, bassengkanter og dekkeplater kaster skygge). Blinkende lys
 // bakes i egne grupper. Et lys i en rute med dekke gir én armatur i hver etasje.
-import { LIGHT, TILE, canHaveLight, getTile, inBounds } from '../core/level.js';
+import { LIGHT, TILE, canHaveLight, getTile, inBounds, WATER_SURFACE } from '../core/level.js';
 import { ledLights } from '../core/leds.js';
 import { panelLights } from '../core/panels.js';
 import { ceilingAt, floorAt, deckAt, SLAB } from '../core/heights.js';
@@ -17,6 +17,7 @@ import { cellHeights, lineOfSight, settle } from './sightline.js';
 import { CRAWL } from '../core/crawl.js';
 import { outdoorMask } from '../core/houses.js';
 import { createDaylight } from './daylight.js';
+import { bounceLight, bounceFactor } from './bounce.js';
 
 export { cellHeights, lineOfSight }; // samlet her for de mange som allerede importerer dem fra lighting.js
 
@@ -36,6 +37,8 @@ export function flickerGroup(x, z) {
 export function collectLights(level) {
   const out = [];
   const roof = mallRoof(level);
+  const { bounce, light } = getTheme(level.theme); // bounce: lyset som spretter fra gulvet (world/bounce.js)
+  const lampColor = bounce ? hexToLinear(light.color) : null;
   const bare = new Set((level.lifts ?? []).map(({ lamp: [x, z] }) => z * level.w + x)); // heisens egen lampe (world/lift-doors.js)
   const open = outdoorMask(level); // under åpen himmel er det ikke noe tak å henge en lampe i (core/houses.js)
   for (let z = 0; z < level.h; z++) {
@@ -43,7 +46,9 @@ export function collectLights(level) {
       const i = z * level.w + x;
       const state = level.lights[i];
       if (state === LIGHT.NONE || open?.[i] || !canHaveLight(level.tiles[i]) || pillarContains(level, x + .5, z + .5)) continue;
-      const group = flickerGroup(x, z);
+      // level.lampGroup (Pool Day): alle lampene i den blinkegruppen, så taklyset kan dimmes uten ny baking (view3d/pool-lights.js).
+      const group = level.lampGroup ?? flickerGroup(x, z);
+      const lit = level.lampGroup != null && state === LIGHT.ON ? LIGHT.FLICKER : state;
       const d = deckAt(level, x, z);
       // Med dekke: én armatur under dekket og én under taket over det. Armaturen sitter alltid i taket
       // (top = ceil). I rom høyere enn HANG lyser den som en søyle fra taket ned til HANG over gulvet
@@ -52,13 +57,16 @@ export function collectLights(level) {
       (d ? [d - SLAB, ceilingAt(level, x, z)] : [ceilingAt(level, x, z)]).forEach((ceil, k) => {
         if(roof?.mask[i] && (!d||k===1))return;
         const low = Math.min(ceil, floors[k] + (level.hang ?? HANG)); // level.hang: et rom som vil ha lyset lenger ned (mezzaninen)
-        out.push({ cx: x, cz: z, x: x + 0.5, z: z + 0.5, y: ceil - LIGHT_DROP, top: ceil, ceil, state, group, ...(low < ceil ? { low: low - LIGHT_DROP } : {}), ...(bare.has(i) ? { bare: true } : {}) });
+        out.push({ cx: x, cz: z, x: x + 0.5, z: z + 0.5, y: ceil - LIGHT_DROP, top: ceil, ceil, state: lit, group, ...(low < ceil ? { low: low - LIGHT_DROP } : {}), ...(bare.has(i) ? { bare: true } : {}) });
+        if (bounce) out.push(bounceLight(out[out.length - 1], floors[k], bounce, lampColor));
       });
     }
   }
   for (const g of glowSources(level)) {
     if (!inBounds(level, g.cx, g.cz)) continue;
-    out.push({ ...g, ceil: g.y, state: LIGHT.ON, group: 0, object: true });
+    // fire (gløden i vedovnen, Pool Day): i blinkegruppen level.fireGroup, så den kan tennes, slukkes og flakke (view3d/pool-controls.js).
+    const fire = g.fire && level.fireGroup != null;
+    out.push({ ...g, ceil: g.y, state: fire ? LIGHT.FLICKER : LIGHT.ON, group: fire ? level.fireGroup : 0, object: true });
   }
   const sky = skyOf(level);
   const rgb = hexToLinear(sky.light);
@@ -75,18 +83,28 @@ export function collectLights(level) {
   const wins = windows(level);
   const neighbours = windowNeighbours(level, wins);
   const daylight = getTheme(level.theme).window?.daylight ?? 1; // temaer med store glassflater (butikken) demper lyset
+  // level.dayGroup (Pool Day): dagslyset bakes i den blinkegruppen, så det kan dempes når dagen går (view3d/pool-day.js), i lampens farge.
+  const day = level.dayGroup != null ? { state: LIGHT.FLICKER, group: level.dayGroup } : { state: LIGHT.ON, group: 0 };
   for (const [i, win] of wins.entries()) {
     const near = neighbours[i];
     const [nx, nz] = win.n;
     const x = win.x + 0.5 + nx * 0.9;
     const z = win.z + 0.5 + nz * 0.9;
     const y = (win.sill + win.head) / 2;
-    out.push({ cx: Math.floor(x), cz: Math.floor(z), x, z, y, ceil: y, state: LIGHT.ON, group: 0, object: true, power: (daylight * sky.power) / (1 + (near - 1) * 0.7), rgb });
+    out.push({ cx: Math.floor(x), cz: Math.floor(z), x, z, y, ceil: y, ...day, object: true, power: (daylight * sky.power) / (1 + (near - 1) * 0.7), rgb });
   }
   // Lys fra etasjen over i et trapperom (core/stairwells.js).
   for (const l of level.borrowed ?? []) out.push({ ...l, cx: Math.floor(l.x), cz: Math.floor(l.z), ceil: l.y, state: LIGHT.ON, group: 0, object: true });
   // Lyspaneler i taket og LED-striper under taket (core/panels.js, core/leds.js): farget lys.
   for (const { hex, ...l } of [...panelLights(level), ...ledLights(level)]) out.push({ ...l, rgb: hexToLinear(hex) });
+  // Lys under vann (level.poolGlow, Noclip 52): lyskilder litt under vannflaten, hver femte rute i bassengene, i fargen.
+  if (level.poolGlow) {
+    const rgb = hexToLinear(level.poolGlow);
+    for (let z = 2; z < level.h; z += POOL_GLOW_STEP) for (let x = 2; x < level.w; x += POOL_GLOW_STEP) {
+      if (getTile(level, x, z) !== TILE.WATER) continue;
+      out.push({ cx: x, cz: z, x: x + 0.5, z: z + 0.5, y: WATER_SURFACE - 0.3, ceil: WATER_SURFACE - 0.3, state: LIGHT.ON, group: 0, object: true, power: POOL_GLOW_POWER, rgb });
+    }
+  }
   return out;
 }
 
@@ -104,6 +122,11 @@ export function collectLights(level) {
  * REF i direkte lys, og bare FLOOR der ingen lampe når fram. Uten lamper er det da mørkt nok til at lommelykten trengs.
  */
 export const AMBIENT = { FLOOR: 0.12, REF: 0.15 };
+/** Med level.lampGroup: så mye av omgivelseslyset som blir igjen når taklyset er av (resten dimmes med lampene). */
+export const LAMP_AMBIENT_KEEP = 0.15;
+/** Styrken på hver lyskilde under vann (level.poolGlow) i forhold til et taklys. */
+export const POOL_GLOW_POWER = 0.8;
+export const POOL_GLOW_STEP = 5; // ruter mellom dem
 
 export function createLightField(level, theme, lights = collectLights(level)) {
   const p = theme.light;
@@ -116,6 +139,7 @@ export function createLightField(level, theme, lights = collectLights(level)) {
   const near = lightGrid(level, lights);
   const heights = cellHeights(level);
   const daylight = createDaylight(level); // utendørs temaer: himmel og sol (world/daylight.js), ellers null
+  const lampAmbient = level.lampGroup != null;
 
   /** Startpunkt, lyskandidater og kjente siktlinjer (0 = ukjent, 1 = fri, 2 = stengt). */
   function origin(x, y, z, toward = false) {
@@ -142,10 +166,12 @@ export function createLightField(level, theme, lights = collectLights(level)) {
       const d = Math.sqrt(d2) + 1e-6;
       const cos = (nx * dx + ny * dy + nz * dz) / d;
       const win = 1 - d2 / R2;
+      const emit = l.up ? bounceFactor(dy, d) : 1; // sprettlyset fra gulvet lyser bare oppover (world/bounce.js)
+      if (emit <= 0) continue;
       for (let j = 0; j < signs.length; j++) {
         const wrap = signs[j] * cos * 0.7 + 0.3;
         if (wrap <= 0) continue;
-        const c = (wrap * intensity * (l.power ?? 1) * win * win) / (1 + d2 * k);
+        const c = (emit * wrap * intensity * (l.power ?? 1) * win * win) / (1 + d2 * k);
         if (c < 0.002) continue;
         // Siktlinjen regnes bare når en side faktisk får lys herfra, og bare én gang per punkt.
         if (!sight[i]) {
@@ -159,7 +185,7 @@ export function createLightField(level, theme, lights = collectLights(level)) {
         if (l.state === LIGHT.FLICKER) {
           outs[j][3 + l.group] += c;
         } else {
-          const col = l.rgb ?? color;
+          const col = l.rgb ?? l.tint ?? color; // tint: sprettlyset, lampens farge × gulvets (world/bounce.js)
           const to = l.rgb ? days[j] : outs[j];
           to[0] += c * col[0];
           to[1] += c * col[1];
@@ -182,6 +208,13 @@ export function createLightField(level, theme, lights = collectLights(level)) {
       const lit = (out[0] + out[1] + out[2]) / 3;
       const share = 1 / (1 + lit * lit * 2);
       for (let c = 0; c < 3; c++) out[c] += days[j][c] * share;
+      if (lampAmbient) {
+        // level.lampGroup (Pool Day): omgivelseslyset kommer fra lampene, så det meste flyttes til blinkegruppen deres og dimmes
+        // med dem (kanalen ganges med lampens farge); en liten rest (LAMP_AMBIENT_KEEP) blir igjen, så hallen aldri blir helt svart.
+        const moved = ambient.map((a) => a * dim * (1 - missing) * (1 - LAMP_AMBIENT_KEEP));
+        for (let c = 0; c < 3; c++) out[c] -= moved[c];
+        out[3 + level.lampGroup] += (moved[0] + moved[1] + moved[2]) / (color[0] + color[1] + color[2]);
+      }
     });
     return outs;
   }

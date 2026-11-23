@@ -6,7 +6,9 @@ import './styles/landing-sections.css';
 import './styles/changelog.css';
 import { OBJECTS } from './core/objects.js';
 import { PLAYER_MODEL } from './core/player-credit.js';
+import { BEAR_MODEL } from './core/landscape-credits.js';
 import { bindFeedback } from './ui/feedback.js';
+import { PHOTOSENSITIVITY } from './ui/photosensitivity.js';
 
 function link(text, href) {
   const a = document.createElement('a');
@@ -17,7 +19,7 @@ function link(text, href) {
 }
 
 const list = document.getElementById('model-credits');
-for (const o of [...Object.values(OBJECTS), PLAYER_MODEL].filter((def) => def.credit)) {
+for (const o of [...Object.values(OBJECTS), PLAYER_MODEL, BEAR_MODEL].filter((def) => def.credit)) {
   const li = document.createElement('li');
   const a = o.attribution;
   if (a) {
@@ -37,4 +39,7 @@ if (window.liminalDesktop) {
   document.querySelector('.l-nav a[href="../app/"]')?.replaceWith(back);
   document.querySelector('.l-top .brand').href = '../app/';
 }
+// Advarselen om blinkende lys: samme tekst som i spillet (ui/photosensitivity.js).
+document.getElementById('photosensitivity-text')?.append(...PHOTOSENSITIVITY.lines.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+
 bindFeedback({ endpoint: '../api/feedback.php', page: 'about' });

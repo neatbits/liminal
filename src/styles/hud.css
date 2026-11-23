@@ -73,12 +73,23 @@
   pointer-events: none;
 }
 
+/* Hintene nederst (E: …) og beskjedene midt på: store nok til å lese uten å lene seg fram. */
 .hud-hint {
-  bottom: 14px;
+  bottom: 18px;
+  padding: 9px 18px;
+  font-size: clamp(16px, 1.35vw, 20px);
 }
 
 .hud-message {
   top: 50%;
+  padding: 11px 22px;
+  border-radius: 14px;
+  font-size: clamp(18px, 1.7vw, 24px);
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+  max-width: min(820px, calc(100% - 40px));
 }
 
 /* Hintene første gang i Noclip: store, under midten, og de bryter linjen i stedet for å kuttes. */
@@ -86,12 +97,9 @@
   top: 60%;
   padding: 14px 26px;
   border-radius: 14px;
-  font-size: clamp(18px, 2.4vw, 26px);
+  font-size: clamp(20px, 2.6vw, 30px);
   line-height: 1.35;
-  text-align: center;
-  white-space: normal;
-  width: max-content;
-  max-width: min(760px, calc(100% - 40px));
+  max-width: min(860px, calc(100% - 40px));
   background: rgba(20, 19, 16, 0.78);
 }
 
@@ -272,4 +280,18 @@
     --map-side: 12px;
     --map-bottom: 38vh;
   }
+}
+
+/* Prikken krittet tegner etter (R holdt nede, view3d/chalk-marks.js): midt i blikket. */
+.hud > .hud-chalk {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(244, 241, 230, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }

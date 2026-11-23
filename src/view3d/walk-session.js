@@ -1,6 +1,7 @@
 // Pause og gjenopptaking av gåmodus. Berøring trenger ikke pointer lock; desktop
 // pauser når musa slippes. Et uttrykkelig Resume tillater også fallback med dra-mus.
 import { isTyping } from '../ui/dom.js';
+import { BOAT_ESCAPE } from './boat-escape.js';
 
 export class WalkSession {
   constructor(walk) {
@@ -13,7 +14,9 @@ export class WalkSession {
       if (e.code === 'KeyE') walk.useDoor();
       else if (e.code === 'KeyC') this.crawl();
       else if (e.code === 'KeyF') this.flash();
+      else if (e.code === 'KeyR') this.chalk(true);
     });
+    window.addEventListener('keyup', (e) => { if (e.code === 'KeyR') this.chalk(false); });
     document.addEventListener('pointerlockchange', () => this.syncLock());
     window.addEventListener('blur', () => {
       this.focused = false;
@@ -26,7 +29,15 @@ export class WalkSession {
   /** C (eller knappen på mobil): ned på alle fire, eller opp igjen. */
   crawl() {
     const w = this.walk;
-    if (w.active && !this.paused && !w.climb?.active && !w.rider.active) w.walker.toggleCrawl();
+    if (w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active) w.walker.toggleCrawl();
+  }
+
+  /** R holdt nede: krittet tegner der man ser (view3d/chalk-marks.js); sluppet, eller pause: ferdig. */
+  chalk(on) {
+    const w = this.walk;
+    const ok = on && w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active && w.chalk.begin(); // begin: false uten kritt
+    if (!ok) w.chalk.end();
+    w.hud.setChalk?.(ok);
   }
 
   /** F (eller knappen på mobil): lommelykten. */
@@ -38,6 +49,12 @@ export class WalkSession {
   syncLock() {
     const w = this.walk;
     w.input.locked = document.pointerLockElement === w.canvas;
+    if (!w.input.locked) this.lostAt = performance.now();
+    // Esc slapp roret på lekebåten (view3d/boat-escape.js): da er det ikke en pause – et klikk gir musa tilbake.
+    if (!w.input.locked && performance.now() - (this.escapeGrace ?? -Infinity) < BOAT_ESCAPE.GRACE && !document.hidden && this.focused) {
+      this.escapeGrace = -Infinity;
+      return this.setPaused(false);
+    }
     this.setPaused(w.active && (document.hidden || !this.focused || (!w.input.locked && !this.touch)));
   }
 
@@ -50,6 +67,7 @@ export class WalkSession {
     const w = this.walk;
     const changed = this.paused !== on || w.input.enabled !== (w.active && !on);
     this.paused = on;
+    if (on) this.chalk(false); // pause midt i et strøk: krittet løftes
     w.input.enabled = w.active && !on;
     if (changed) {
       w.input.reset();

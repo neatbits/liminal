@@ -9,6 +9,7 @@ import { WATER_VERT, WATER_FRAG } from './shader.js';
 import { RIPPLES } from '../ripples.js';
 import { waveStrength } from '../../core/water.js';
 import { refractionDepth } from './refraction.js';
+import { HULL_BINS, HULL_SHAPE } from '../sea-boat.js';
 
 const DEFAULTS = { tint: '#3a4a48', absorb: [1.2, 0.9, 0.9], wave: 0.4 };
 
@@ -46,6 +47,14 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     // Enkel modus har ingen dybdetekstur: bruk én tynn vannhinne over hele bassenget.
     uSimpleDepth: { value: data.depth.reduce((min, depth) => Math.min(min, depth), Infinity) },
     uRipples: { value: new Float32Array(RIPPLES * 4) },
+    uSwell: { value: 0 }, // dønningene (world/swell.js), meter
+    uSwellScale: { value: 1 }, // og hvor lange (havet: SWELL.SEA.SCALE)
+    uHull: { value: new THREE.Vector4(0, 0, 0, 1) }, // båten på havet: vannet i skroget klippes (setHull)
+    uHullLen: { value: 0 },
+    uHullY: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uHullTilt: { value: new THREE.Vector2(0, 0) },
+    uHullW: { value: new Float32Array(HULL_SHAPE.LEVELS * (HULL_BINS + 1)) },
+    uGlow: { value: new THREE.Color(0, 0, 0) }, // lys under vann (lineær farge), 0 = av
   });
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true });
   const mesh = new THREE.Mesh(geometry, material);
@@ -53,6 +62,27 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = WATER_SURFACE;
   mesh.renderOrder = 2;
+  // Havet utenfor kartet (world/sea.js seaRing): samme stoff, speiling og brytning, men uklippet og bare der man står – som bakken
+  // utenfor landskapet (groundFar, world/build.js og view3d/zone-clip.js).
+  const far = data.ring?.vertexCount ? new THREE.Mesh(toGeometry(data.ring), new THREE.ShaderMaterial({ uniforms, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true })) : null;
+  if (far) {
+    Object.assign(far, { name: 'groundFar', renderOrder: 2 });
+    far.userData.noClip = true;
+    far.rotation.x = -Math.PI / 2;
+    far.position.y = WATER_SURFACE;
+  }
+  // Og bunnen under det (uklippet, som ringen): ellers så vannet rett utenfor skjøtene, der områdets egen bunn er klippet bort, rett
+  // gjennom til den lyse disen – en lys stripe langs kaien.
+  const bed = far ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: data.ring.bed.color })) : null;
+  if (bed) {
+    const [x0, z0, x1, z1] = data.ring.bed.rect;
+    Object.assign(bed, { name: 'groundFar' });
+    bed.userData.noClip = true;
+    bed.rotation.x = -Math.PI / 2;
+    bed.scale.set(x1 - x0, z1 - z0, 1);
+    bed.position.set((x0 + x1) / 2, data.ring.bed.y, (z0 + z1) / 2);
+  }
+  const materials = far ? [material, far.material] : [material];
 
   const rtOptions = { textureWidth: 512, textureHeight: 512, clipBias: 0.002, multisample: 0 };
   const reflector = new Reflector(geometry, rtOptions);
@@ -73,28 +103,35 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
   // Før vannet tegnes: tegn speil- og brytningsbildet (med vannet selv skjult).
   mesh.onBeforeRender = (renderer, scene, camera) => {
     if (!high) return;
+    const farShown = far?.visible;
     mesh.visible = false;
+    if (far) far.visible = false;
     reflector.matrixWorld.copy(mesh.matrixWorld);
     refractor.matrixWorld.copy(mesh.matrixWorld);
     if (mirror) reflector.onBeforeRender(renderer, scene, camera);
     refractor.onBeforeRender(renderer, scene, camera);
     depth.update();
     mesh.visible = true;
+    if (far) far.visible = farShown;
   };
 
   const applyQuality = () => {
-    if (high) material.defines.USE_RT = '';
-    else delete material.defines.USE_RT;
-    if (fine) material.defines.USE_DETAIL = '';
-    else delete material.defines.USE_DETAIL;
-    material.transparent = !high;
-    material.depthWrite = high;
-    material.needsUpdate = true;
+    for (const m of materials) {
+      if (high) m.defines.USE_RT = '';
+      else delete m.defines.USE_RT;
+      if (fine) m.defines.USE_DETAIL = '';
+      else delete m.defines.USE_DETAIL;
+      m.transparent = !high;
+      m.depthWrite = high;
+      m.needsUpdate = true;
+    }
   };
   applyQuality();
 
   return {
     mesh,
+    far, // havet utenfor kartet, eller null
+    bed, // og bunnen under det
     /** Skjermstørrelsen i piksler: speil-/brytningsbildet er halvparten (hele med detaljert vann). */
     setSize(w, h) {
       size = [w, h];
@@ -124,6 +161,26 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     setWaves(value) {
       uniforms.uWaveStrength.value = waveStrength(value);
     },
+    /** Dønningene: amplituden i meter (world/swell.js; 0 = flatt) og hvor mange ganger lengre de er. Pool Day: kontrollbordet ved bassenget. */
+    setSwell(amp, scale = 1) {
+      uniforms.uSwell.value = amp;
+      uniforms.uSwellScale.value = scale;
+    },
+    /**
+     * Båten på havet (world/sea-world.js): midten (x, z i verden), retningen, formen rundt vannlinjen (world/sea-boat.js hullShape), kjølen
+     * (y i verden) og stampingen og rullingen.
+     */
+    setHull(x, z, yaw, { half, y0, dy, widths }, keel, pitch, roll) {
+      uniforms.uHull.value.set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uniforms.uHullLen.value = half;
+      uniforms.uHullY.value.set(keel, y0, dy, HULL_SHAPE.LEVELS);
+      uniforms.uHullTilt.value.set(Math.sin(pitch), Math.sin(roll));
+      uniforms.uHullW.value.set(widths);
+    },
+    /** Lys under vann: [r, g, b] lineært (0 = av). Pool Day: kontrollbordet. */
+    setGlow(rgb) {
+      uniforms.uGlow.value.setRGB(rgb[0], rgb[1], rgb[2]);
+    },
     /** Ringene i vannet (Ripples.values()). */
     setRipples(values) {
       uniforms.uRipples.value.set(values);
@@ -131,6 +188,10 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     dispose() {
       geometry.dispose();
       material.dispose();
+      far?.geometry.dispose();
+      far?.material.dispose();
+      bed?.geometry.dispose();
+      bed?.material.dispose();
       reflector.dispose();
       refractor.dispose();
     },

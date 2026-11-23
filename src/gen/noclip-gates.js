@@ -8,6 +8,7 @@ import { DOOR, setDoor } from '../core/doors.js';
 import { OBJECTS, objectsAt, placeObject } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
 import { reachableCells } from './tapes.js';
+import { walkReach } from './zone-paths.js';
 import { SEAM, seamDoorX, clearCell } from './zone-corridor.js';
 import { gateItem, PLACE } from './gate-items.js';
 import { findLoops } from '../world/anomalies.js';
@@ -81,9 +82,19 @@ function tryAt(level, id, x, z, covered) {
 export function placeGate(level, depth, inside, door, rand) {
   const item = depth <= GATE.LAST && door !== null ? gateItem(depth) : null;
   if (!item) return null;
+  // Scenene fra brevene (gen/noclip-scenes.js) har satt tingen der den hører hjemme: den varme stolen, skrivemaskinen, døren …
+  const own = level.objects.find((o) => o.gateSpot);
+  if (own) {
+    own.gate = depth;
+    delete own.gateSpot;
+    level.gate = { door, depth };
+    return own;
+  }
   const exit = Math.floor(door / level.w);
   const blocked = new Set(level.locks ?? []);
-  const mask = reachableCells(level, inside[0] + 0.5, inside[1] + 0.5, blocked);
+  // Bare der man kommer til fots: reachableCells ser ikke høydene, og tingen havnet på et platå 5 m oppe (aulaen på nivå 69).
+  const feet = walkReach(level, inside[0] + 0.5, inside[1] + 0.5, blocked);
+  const mask = reachableCells(level, inside[0] + 0.5, inside[1] + 0.5, blocked).map((v, i) => v && feet[i]);
   const dist = steps(level, mask, inside);
   const max = Math.max(...dist);
   const doorX = level.w - SEAM.S;

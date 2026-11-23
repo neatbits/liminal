@@ -7,6 +7,8 @@ import { RIPPLES, RIPPLE_SPEED } from '../ripples.js';
 import { FLASH_PARS } from '../flashlight.js';
 import { FILL_PARS } from '../fill.js';
 import { REAL_WATER_PARS, REAL_WATER_RT } from './realism.js';
+import { SWELL_GLSL } from '../swell.js';
+import { HULL_BINS, HULL_SHAPE } from '../sea-boat.js';
 
 export const WATER_VERT = /* glsl */ `
 attribute vec3 aLight;
@@ -17,17 +19,24 @@ uniform vec3 uFlickColor;
 uniform vec3 uTint;
 uniform mat4 uReflectMatrix;
 uniform mat4 uRefractMatrix;
+uniform float uSwell; // dønningene (world/swell.js): amplitude i meter, 0 = flatt
+uniform float uSwellScale; // hvor mange ganger lengre bølgene er (havet: SWELL.SEA.SCALE)
+uniform float uTime;
 varying vec4 vRefl;
 varying vec4 vRefr;
 varying vec3 vWorld;
 varying vec3 vLight;
 varying float vEdge;
 #include <fog_pars_vertex>
+${SWELL_GLSL}
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  // Lokalt XY-plan med normal +Z (= opp i verden): dønningene løfter flaten langs z, dempet ved kanten (aEdge).
+  vec3 p = position;
+  if (uSwell > 0.0) p.z += uSwell * aEdge * swellHeight((modelMatrix * vec4(position, 1.0)).xz / uSwellScale, uTime / sqrt(uSwellScale));
+  vec4 world = modelMatrix * vec4(p, 1.0);
   vWorld = world.xyz;
-  vRefl = uReflectMatrix * vec4(position, 1.0);
-  vRefr = uRefractMatrix * vec4(position, 1.0);
+  vRefl = uReflectMatrix * vec4(p, 1.0);
+  vRefr = uRefractMatrix * vec4(p, 1.0);
   vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
   vEdge = aEdge;
   vec4 mvPosition = viewMatrix * world;
@@ -51,6 +60,15 @@ uniform float uWaveStrength;
 uniform vec3 uTint;
 uniform vec3 uAbsorb;
 uniform vec4 uRipples[${RIPPLES}];
+uniform float uSwell;
+uniform float uSwellScale;
+uniform vec3 uGlow; // lys under vann (Pool Day: kontrollbordet), 0 = av
+uniform vec4 uHull; // båten på havet (world/sea-world.js): midten (x, z) og fram (sin, cos yaw) – vannet inne i skroget tegnes ikke
+uniform float uHullLen; // halve lengden (0 = ingen båt)
+uniform vec4 uHullY; // kjølen (y i verden), den laveste høyden formen er målt i (over kjølen), avstanden mellom høydene, antall høyder
+uniform vec2 uHullTilt; // sin stamping, sin rulling: hvor høyt på skroget vannet står, endres langs og på tvers
+uniform float uHullW[${HULL_SHAPE.LEVELS * (HULL_BINS + 1)}]; // halve bredden per høyde, fra akterenden til baugen (world/sea-boat.js hullShape)
+float hullWidth(int level, int bin) { return uHullW[level * ${HULL_BINS + 1} + bin]; }
 varying vec4 vRefl;
 varying vec4 vRefr;
 varying vec3 vWorld;
@@ -58,6 +76,7 @@ varying vec3 vLight;
 varying float vEdge;
 #include <fog_pars_fragment>
 ${REAL_WATER_PARS}
+${SWELL_GLSL}
 #ifdef USE_RT
 ${REAL_WATER_RT}
 #endif
@@ -99,9 +118,25 @@ vec2 rippleSlope(vec2 p) {
 }
 
 void main() {
+  if (uHullLen > 0.0) {
+    vec2 d = vWorld.xz - uHull.xy;
+    float ahead = dot(d, uHull.zw);
+    float side = d.x * uHull.w - d.y * uHull.z; // til babord
+    float t = (ahead / uHullLen * 0.5 + 0.5) * ${HULL_BINS}.0; // fra akterenden (0) til baugen
+    if (t > 0.0 && t < ${HULL_BINS}.0) {
+      // Hvor høyt over kjølen vannet står her: i en bølgedal lavere, der skroget er smalere.
+      float h = vWorld.y - uHullY.x + ahead * uHullTilt.x - side * uHullTilt.y;
+      float l = clamp((h - uHullY.y) / uHullY.z, 0.0, uHullY.w - 1.001);
+      int li = int(floor(l));
+      int i = int(floor(t));
+      float lo = mix(hullWidth(li, i), hullWidth(li, i + 1), fract(t));
+      float hi = mix(hullWidth(li + 1, i), hullWidth(li + 1, i + 1), fract(t));
+      if (abs(side) < mix(lo, hi, fract(l)) - 0.03) discard; // litt innenfor skroget
+    }
+  }
   // Plask og bevegelse lager alltid ringer, også når bakgrunnsbølgene er satt til 0 %.
   vec2 ripple = rippleSlope(vWorld.xz);
-  vec2 slope = ripple;
+  vec2 slope = ripple + (uSwell > 0.0 ? swellGrad(vWorld.xz / uSwellScale, uTime / sqrt(uSwellScale)) * uSwell * vEdge / uSwellScale : vec2(0.0)); // dønningene (world/swell.js)
   if (uWaveStrength > 0.0) {
     vec2 sines = waveSlope(vWorld.xz, uTime) * uWave * uWaveStrength;
     // Realistisk: mest støy (world/water/realism.js), litt av sinusbølgene igjen for de rolige dønningene.
@@ -130,7 +165,7 @@ void main() {
   }
 #endif
   vec3 trans = exp(-uAbsorb * path);
-  vec3 scatter = uTint * withFill(vLight) * uBoost + flashBeam(vWorld) * 0.3; // lommelykten i vannet
+  vec3 scatter = uTint * withFill(vLight) * uBoost + flashBeam(vWorld) * 0.3 + uGlow; // lommelykten og lyset under vann
 
 #ifdef USE_RT
   #ifdef FOG_EXP2
@@ -148,7 +183,7 @@ void main() {
     mirrored = realReflection(bend);
     glint = flashGlint(N, V);
   }
-  vec3 body = seen * trans + scatter * (1.0 - trans);
+  vec3 body = seen * trans + scatter * (1.0 - trans) + uGlow * trans * 0.7; // lyset under vann lyser opp bunnen også
   vec3 above = mix(scatter * 0.6, mirrored, uMirror);
   gl_FragColor = vec4(mix(body, above, fresnel) + glint, 1.0);
   #include <tonemapping_fragment>

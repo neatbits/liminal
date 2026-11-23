@@ -117,7 +117,8 @@ export function buildFixtures(lights, theme, field) {
       off.material.color.copy(dead).multiply(tintColor).multiplyScalar(boost * power);
       off.frameMat?.color.copy(frame).multiply(tintColor).multiplyScalar(boost * power);
       for (let g = 0; g < FLICKER_GROUPS; g++) {
-        flickers[g].material.color.copy(tinted).multiplyScalar((0.04 + 0.96 * values[g]) * power);
+        // Akkurat 0 (taklyset slått av i Pool Day, view3d/pool-controls.js): slukket glass. Blafringen går aldri helt ned dit.
+        flickers[g].material.color.copy(tinted).multiplyScalar((values[g] > 0 ? 0.04 + 0.96 * values[g] : 0.006) * power);
         flickers[g].frameMat?.color.copy(frame).multiply(tintColor).multiplyScalar((0.25 + 0.75 * values[g]) * power);
       }
     },

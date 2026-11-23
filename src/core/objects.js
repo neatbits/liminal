@@ -12,6 +12,8 @@ import { floorAt, ceilingAt } from './heights.js';
 import { OBJECTS } from './object-catalog.js';
 import { FACING, objectBox, objectPose, overlaps, poser } from './object-pose.js';
 import { tipFromJSON } from './object-tip.js';
+import { potCollider } from './object-pot.js';
+import { scaleFromJSON, surfaceOf, legColliders, scaleOf } from './object-scale.js';
 
 export { OBJECTS, OBJECT_IDS } from './object-catalog.js';
 export { FACING, objectBox, objectPose, poser } from './object-pose.js';
@@ -51,7 +53,7 @@ export function objectFits(level, o, objects = list(level)) {
   if (pillarsTouchBox(level, box)) return false;
   if (def.backWall && !wallBehind(level, box, o.rot)) return false;
   if(def.fullSupport)for(const q of objects) {
-    const surface = OBJECTS[q.id]?.surface;
+    const surface = OBJECTS[q.id]?.surface && surfaceOf(q);
     if(!surface)continue;
     const support = pose(q), b = objectBox(support);
     if(Math.abs(p.y-support.y-surface)>.01||p.x<b[0]||p.x>b[2]||p.z<b[1]||p.z>b[3])continue;
@@ -180,10 +182,18 @@ export function objectColliders(level, cx, cz) {
   const pose = poser(level);
   for (const o of list(level)) {
     const def = OBJECTS[o.id];
-    if (!def || def.floats || def.soft || def.loose || def.walk || Math.abs(o.x - cx) > 3 || Math.abs(o.z - cz) > 3) continue;
+    if (!def || def.floats || def.soft || def.loose || def.walk) continue;
+    const reach = Math.max(3, Math.ceil((Math.max(def.size[0], def.size[2]) * scaleOf(o)) / 2) + 1); // store gjenstander (holmen med fyret)
+    if (Math.abs(o.x - cx) > reach || Math.abs(o.z - cz) > reach) continue;
     const p = pose(o);
     const box = objectBox(p);
-    if (overlaps(box, cell, 0)) out.push({ box, bottom: p.y, top: p.y + p.h });
+    if (!overlaps(box, cell, 0)) continue;
+    // Med bein (o.legs, kjempebordet): bare beina og platen stenger, så man går under (core/object-scale.js).
+    if (o.legs) out.push(...legColliders(p, o.legs, scaleOf(o)).filter((c) => overlaps(c.box, cell, 0)));
+    else if (def.pot && !o.tip) { // plantene: bare potten (core/object-pot.js), man går gjennom bladene
+      const pot = potCollider(o, p, def.pot);
+      if (overlaps(pot.box, cell, 0)) out.push(pot);
+    } else out.push({ box, bottom: p.y, top: p.y + p.h });
   }
   return out;
 }
@@ -198,7 +208,7 @@ export function glowSources(level) {
     const p = pose(o);
     // Lykter (glowAt): lyset sitter i lykthodet, midt over gjenstanden – og de suser ikke som en skjerm (lamp, view3d/walkmode.js).
     if (def.glowAt !== undefined) {
-      out.push({ x: p.x, y: p.y + def.glowAt, z: p.z, power: def.glow, cx: Math.floor(p.x), cz: Math.floor(p.z), lamp: true });
+      out.push({ x: p.x, y: p.y + def.glowAt, z: p.z, power: def.glow, cx: Math.floor(p.x), cz: Math.floor(p.z), lamp: true, ...(def.fire ? { fire: true } : {}) });
       continue;
     }
     const [fx, fz] = FACING[p.rot];
@@ -210,7 +220,13 @@ export function glowSources(level) {
   return out;
 }
 
-/** Gjenstander fra en fil/lenke: kjente id-er innenfor rommet, hele ruter, rot 0–3 (tip/lift/off: object-tip.js). */
+/**
+ * Gjenstander som er tatt ut av katalogen, og hva lagrede rom og lenker får i stedet (ellers ville de forsvunnet uten å si fra):
+ * den rutete lenestolen (arm_chair) ble tatt ut 2026-11-21.
+ */
+export const RETIRED = { armchair: 'tubchair' };
+
+/** Gjenstander fra en fil/lenke: kjente id-er innenfor rommet, hele ruter, rot 0–3 (tip/lift/off: object-tip.js; scale/legs: object-scale.js). */
 export function objectsFromJSON(level, data) {
   if (data === undefined || data === null) return [];
   if (!Array.isArray(data)) throw new Error('Invalid objects in the room.');
@@ -218,7 +234,7 @@ export function objectsFromJSON(level, data) {
     .slice(0, MAX_OBJECTS)
     .map((o) => {
       const v = Math.trunc(Number(o?.v));
-      return { id: String(o?.id), x: Math.trunc(Number(o?.x)), z: Math.trunc(Number(o?.z)), rot: Math.trunc(Number(o?.rot)) & 3, ...(v >= 0 && v < 16 ? { v } : {}), ...tipFromJSON(o) };
+      return { id: RETIRED[String(o?.id)] ?? String(o?.id), x: Math.trunc(Number(o?.x)), z: Math.trunc(Number(o?.z)), rot: Math.trunc(Number(o?.rot)) & 3, ...(v >= 0 && v < 16 ? { v } : {}), ...tipFromJSON(o), ...scaleFromJSON(o) };
     })
     .filter((o) => OBJECTS[o.id] && inBounds(level, o.x, o.z));
 }

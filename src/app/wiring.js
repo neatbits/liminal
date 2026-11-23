@@ -28,6 +28,7 @@ export function sidebarActions(app) {
     height: (v) => app.setRoomProp('height', clampHeight(v)),
     waterDepth: (v) => app.setRoomProp('waterDepth', clampDepth(v)),
     sky: (id) => app.setRoomProp('sky', id),
+    waves: (k) => app.setRoomProp('waves', k), // bølgene (world/swell.js SWELL.LEVELS)
     tint: (id) => app.setRoomProp('tint', id === 'theme' ? null : id),
     look: (n) => app.setRoomProp('look', n),
     bright: (v) => app.setProp('bright', v),

@@ -4,6 +4,7 @@ import { createLevel, TILE, LIGHT } from '../src/core/level.js';
 import { autoLights } from '../src/core/ops.js';
 import { encodeLevel } from '../src/core/serialize.js';
 import { waitFor } from './browser-driver.mjs';
+import { FADE } from '../src/world/lightmapper.js';
 
 // Lyskartene (grafikkinnstillingen Lighting detail, world/lightmapper.js): regnes ut i bakgrunnen og byttes inn, med
 // strømbrudd og blinkende lys; Standard setter de vanlige materialene tilbake. Klippingen i Noclip: check-noclip.mjs. Lysstyrken er omtrent
@@ -39,6 +40,8 @@ export async function checkLightmaps(browser, origin) {
     v.updateSettings({ lighting: 'detailed' });
     const t0 = performance.now();
     while (v.world.lightmap.state !== 'ready' && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 30));
+    const fading = mean(); // like etter byttet: fortsatt lyset i hjørnene (lyskartet glir inn, FADE)
+    await new Promise((r) => setTimeout(r, ${FADE * 1000 + 400}));
     const detailed = mean();
     const lit = floorMaterial();
     v.world.setPower(0.05);
@@ -48,13 +51,14 @@ export async function checkLightmaps(browser, origin) {
     v.updateSettings({ lighting: 'standard' });
     const back = mean();
     const after = floorMaterial();
-    return { state: v.world.lightmap.state, stats: v.world.lightmap.stats, standard, detailed, dark, back,
+    return { state: v.world.lightmap.state, stats: v.world.lightmap.stats, standard, fading, detailed, dark, back,
       lightmapped: 'USE_LIGHTMAP' in lit.defines, restored: !('USE_LIGHTMAP' in after.defines), programs };
   })()`);
   writeFileSync('node_modules/.cache/lightmap-detailed.png', Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   assert.equal(result.state, 'ready', `the lightmap is worked out: ${JSON.stringify(result)}`);
   assert.equal(result.lightmapped, true, 'the floor uses the lightmap');
   assert.equal(result.programs, true, 'lightmap shaders link');
+  assert.ok(Math.abs(result.fading - result.standard) < result.standard * 0.1, `no jump when the lightmap is swapped in: ${result.standard} → ${result.fading}`);
   assert.ok(Math.abs(result.detailed - result.standard) < result.standard * 0.25, `about as bright as before: ${result.standard} → ${result.detailed}`);
   assert.ok(result.dark < result.detailed * 0.5, `a blackout dims it: ${result.detailed} → ${result.dark}`);
   assert.equal(result.restored, true, 'Standard puts the usual materials back');

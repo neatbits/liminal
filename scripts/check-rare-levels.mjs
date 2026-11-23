@@ -130,6 +130,14 @@ export async function checkRareLevels(browser, origin) {
   await noclipTrip(browser, origin, 24, 'atrium');
   await noclipTrip(browser, origin, 96, 'whiteout');
   await noclipTrip(browser, origin, 49, 'lot');
+  // Havet (78): om bord fra bryggen, et stykke ut med full gass, havet utenfor kartet og kroppen ved roret (view3d/sea-boat.js).
+  await noclipTrip(browser, origin, 78, 'sea');
+  const sea = await evaluate(`(() => { const v = liminal.viewer, walk = v.walk, w = walk.walker, b = v.world.sea.boat, x0 = b.x;
+    [w.x, w.z, w.floorY] = [b.x - 1.5, b.z - 2.6, 0.02]; walk.useDoor(); const boarded = walk.sea.active; walk.input.keys.add('KeyW');
+    for (let k = 0; k < 90; k++) { v.time += 1 / 30; v.world.update(v.time, v.flicker.values, v.camera); walk.update(1 / 30, v.camera, v.flicker.values, []); }
+    walk.input.keys.clear(); v.postfx.render(v.time); const out = { boarded, moved: b.x - x0, far: Boolean(v.world.water.far), body: v.body.group.visible };
+    walk.sea.release(); return out; })()`);
+  assert.ok(sea.boarded && sea.moved > 3 && sea.far && sea.body, `the boat on the sea: ${JSON.stringify(sea)}`);
   await noclipTrip(browser, origin, 71, 'skybridge');
   const trip = await evaluate(`(() => { const v = liminal.viewer, w = v.walk.walker, ex = v.explorer; let jumps = 0;
     const loops = v.walk.loops?.loops.length ?? 0; w.z = 6.5; w.yaw = -Math.PI / 2; w.pitch = 0; v.walk.input.keys.add('KeyW');
@@ -137,5 +145,5 @@ export async function checkRareLevels(browser, origin) {
     v.walk.input.keys.clear(); return { loops, jumps, x: w.x, end: v.walk.level.w - 12 }; })()`);
   assert.ok(trip.loops === 1 && trip.jumps >= 2 && trip.x >= trip.end, `the bridge in Noclip loops, then lets you across: ${JSON.stringify(trip)}`);
   assert.deepEqual(browser.errors, []);
-  console.log(`PASS rare levels: dunes, cistern (wading), lot, whiteout, atrium, stairwell (wraps to floor 2, locked doors), skybridge (${end.jumps} jumps, view diff ${diff.toFixed(2)}); Noclip 67, 90, 24, 49, 96 and 71 (${trip.jumps} jumps on the bridge)`);
+  console.log(`PASS rare levels: dunes, cistern (wading), lot, whiteout, atrium, stairwell (wraps to floor 2, locked doors), skybridge (${end.jumps} jumps, view diff ${diff.toFixed(2)}); Noclip 67, 90, 24, 49, 96, 78 (by boat) and 71 (${trip.jumps} jumps on the bridge)`);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AudioEngine } from '../src/audio/engine.js';
+import { AudioEngine, CROSSFADE } from '../src/audio/engine.js';
 
 function engine() {
   const audio = new AudioEngine();
@@ -43,6 +43,28 @@ describe('lydmotorens volum og avspilling', () => {
     expect(audio.playing).toBe(false);
     audio.start({ id: 'pool' });
     expect(gain(audio)).toBe(1);
+  });
+
+  it('et nytt tema mens lyden går: det gamle lydbildet tones ut og rives etterpå, det nye tones inn (ikke et kutt)', () => {
+    vi.useFakeTimers();
+    const audio = engine();
+    const node = () => ({ stop: vi.fn(), disconnect: vi.fn() });
+    const graph = (fadeIn) => ({ nodes: [node(), node()], out: { gain: { setTargetAtTime: vi.fn() } }, fadeIn });
+    const built = [];
+    audio._build = (sound, fadeIn) => (built.push(graph(fadeIn)), built.at(-1));
+    audio.start({ id: 'pool' });
+    const old = (audio.graph = graph(false));
+    audio.start({ id: 'office' });
+    expect(built.at(-1).fadeIn).toBe(true); // det nye begynner stille
+    expect(old.out.gain.setTargetAtTime.mock.lastCall[0]).toBe(0); // det gamle tones ut …
+    expect(old.nodes[0].disconnect).not.toHaveBeenCalled(); // … og klinger fortsatt
+    vi.advanceTimersByTime((CROSSFADE.OUT + 0.6) * 1000);
+    expect(old.nodes.every((n) => n.stop.mock.calls.length && n.disconnect.mock.calls.length)).toBe(true);
+    // Uten lyd i gang (første gang, etter pause): ingen overgang, rett til det nye.
+    audio.stop();
+    audio.start({ id: 'hotel' });
+    expect(built.at(-1).fadeIn).toBe(false);
+    vi.useRealTimers();
   });
 
   it('volum under aktiv gange brukes med en gang', () => {

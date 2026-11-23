@@ -8,7 +8,7 @@ const MAX_SHOWERS = 8;
 function showers(level, rand, r) {
   const spots = edges(level, r, r.fronts);
   const n = Math.min(MAX_SHOWERS, Math.max(2, Math.floor(spots.length / 2)));
-  alongWalls(level, rand, spots, [...Array(n).fill('shower'), 'mallbench']);
+  alongWalls(level, rand, spots, [...Array(n).fill('shower'), 'indoorbench']);
 }
 
 export const BATH_ROOMS = { showers };

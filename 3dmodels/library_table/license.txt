@@ -1,0 +1,11 @@
+Model Information:
+* title:	Game Ready - Antique Library Table
+* source:	https://sketchfab.com/3d-models/game-ready-antique-library-table-b5e0af79cf204f3c8eec38645964afeb
+* author:	Allan-Jay Branscombe (https://sketchfab.com/AllanJayBranscombe)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Game Ready - Antique Library Table" (https://sketchfab.com/3d-models/game-ready-antique-library-table-b5e0af79cf204f3c8eec38645964afeb) by Allan-Jay Branscombe (https://sketchfab.com/AllanJayBranscombe) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

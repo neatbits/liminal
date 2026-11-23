@@ -3,7 +3,11 @@
 // langt man kom uten lommelykt). Id-ene er som Steam vil ha dem (STORE_NAMES), så de kan kobles til Steam senere. secret:
 // skjult til den er tjent (avslører historien). Ren logikk.
 
-const POOL_VARIANTS = ['classic', 'pastel', 'night', 'grotto', 'cathedral', 'deep']; // gen/variants.js (Poolrooms)
+import { readPoolDay } from './pool-keep.js';
+import { KINDS } from './pool-ducks.js';
+import { MOMENTS } from './pool-moments.js';
+
+const POOL_VARIANTS =['classic', 'pastel', 'night', 'grotto', 'cathedral', 'deep']; // gen/variants.js (Poolrooms)
 
 export const ACHIEVEMENTS = [
   { id: 'NOCLIPPED', label: 'You noclipped', hint: 'Lean through the wall in the storeroom.', test: (s) => s.depth >= 1 },
@@ -25,6 +29,13 @@ export const ACHIEVEMENTS = [
   { id: 'IT_ONLY_ARRIVES', label: 'It only arrives', hint: 'Look away from the tall one.', secret: true, test: (s) => s.vanished >= 1 }, // view3d/tall-one.js
   { id: 'ANSWERED', label: "Somebody's calling", hint: 'Answer a ringing phone.', test: (s) => s.answered >= 1 }, // view3d/noclip-things.js
   { id: 'SPARE_KEY', label: 'The spare key', hint: 'Find a key and open the door it fits.', test: (s) => s.unlocked >= 1 },
+  // Pool Day (core/pool-keep.js): det man ser når man blir værende.
+  { id: 'POOL_FIRST_LIGHT', label: 'First light', hint: 'Stay at the pool until the sun comes up.', test: (s) => s.pool.counts.dawns >= 1 },
+  { id: 'POOL_THOUSAND', label: 'A thousand ducks', hint: 'Watch a thousand ducks go down the slide.', test: (s) => s.pool.counts.slid >= 1000 },
+  { id: 'POOL_GOLDEN', label: 'Shiny', hint: 'Find the golden duck.', test: (s) => s.pool.kinds.includes('golden') },
+  { id: 'POOL_FLOCK', label: 'The whole flock', hint: 'Collect every kind of duck.', test: (s) => KINDS.every((k) => s.pool.kinds.includes(k.id)) },
+  { id: 'POOL_MOMENTS', label: 'Just right', hint: 'Find every moment at the pool.', test: (s) => MOMENTS.every((m) => s.pool.moments.includes(m.id)) },
+  { id: 'POOL_BEAR', label: 'A visitor', hint: 'Watch the hillside on a quiet afternoon.', test: (s) => s.pool.counts.bears >= 1 },
 ];
 
 /** Tallene prestasjonene ser på, fra rekordene (loadRuns()) og turen man er på (live: { depth, distance }, lagres først når den slutter). */
@@ -44,6 +55,7 @@ export function achievementStats(runs = {}, live = {}) {
     answered: facts.answered ?? 0,
     unlocked: facts.unlocked ?? 0,
     vanished: facts.vanished ?? 0,
+    pool: readPoolDay(runs.poolDay),
   };
 }
 

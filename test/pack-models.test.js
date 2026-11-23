@@ -1,7 +1,8 @@
 // Modellpakkene (core/object-catalog-packs.js, object-catalog-home.js) og modellene som erstattet bygde former
 // (nattbord, kopimaskin, bokhylle, veggreol): kreditering, mål, størrelse, objektvelgeren og møbleringen.
 import { describe, expect, it, beforeAll } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { MODEL_BUDGET, glbBudget } from './model-budget.js';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
@@ -23,6 +24,7 @@ const PACKS = {
   office_props: ['corkboard', 'typewriter', 'rolodex', 'coffee_brewer', 'binder', 'exit_sign', 'paper_stack'],
   trailer_park_props: ['fuse_box', 'alarm_clock', 'kettle', 'stove', 'fridge', 'trash_can', 'garbage_bag', 'clothesline', 'vase', 'figurine', 'plaid_armchair', 'folding_chair', 'home_lamp'],
   street_lamps: ['streetlamp', 'streetlamp_sign'],
+  snowy_tree_pack: ['snowy_pine_1', 'snowy_pine_2', 'snowy_pine_3'],
   various_inflatable_rings: ['ring_pink', 'ring_yellow', 'ring_orange', 'ring_melon'],
   store_shelves: ['gondola'], rack: ['rack'],
 };
@@ -46,10 +48,10 @@ describe('modellpakkene', () => {
     }
   });
 
-  it('har små filer, få trekanter, og størrelsen i katalogen er modellens mål ganger scale (etter dreiningen)', async () => {
+  it('har få trekanter og teksturer innenfor budsjettet, og størrelsen i katalogen er modellens mål ganger scale (etter dreiningen)', async () => {
     for (const [id, def] of Object.entries(ALL)) {
       const file = `models/${def.file}.glb`;
-      expect(statSync(file).size, file).toBeLessThan(600 * 1024);
+      for (const size of glbBudget(file).textures) expect(Math.max(...size), file).toBeLessThanOrEqual(MODEL_BUDGET.TEXTURE);
       const doc = await io.read(file);
       const b = getBounds(doc.getRoot().listScenes()[0]);
       const s = def.scale ?? 1;
@@ -59,13 +61,13 @@ describe('modellpakkene', () => {
       dims.forEach((v, i) => expect(Math.abs(v - want[i]), `${id} akse ${i}`).toBeLessThan(0.02 + want[i] * 0.02));
       let triangles = 0;
       for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) triangles += (p.getIndices()?.getCount() ?? 0) / 3;
-      expect(triangles, id).toBeLessThan(BIG[id] ?? 22000);
+      expect(triangles, id).toBeLessThan(BIG[id] ?? MODEL_BUDGET.TRIANGLES);
     }
   });
 
   it('står i objektvelgeren med ikon, og møbleres inn et sted', () => {
     const grouped = new Set(OBJECT_GROUPS.flatMap(([, ids]) => ids));
-    const gen = ['furnish.js', 'furnish-sets.js', 'furnish-rooms.js', 'furnish-cellar.js', 'furnish-institutions.js', 'furnish-airport.js', 'mall-shops.js', 'meadow.js', 'meadow-furnish.js', 'whiteout.js']
+    const gen = ['furnish.js', 'furnish-sets.js', 'furnish-rooms.js', 'furnish-cellar.js', 'furnish-institutions.js', 'furnish-airport.js', 'mall-shops.js', 'meadow.js', 'meadow-furnish.js', 'whiteout.js', 'scene-surveyor.js']
       .map((f) => readFileSync(`src/gen/${f}`, 'utf8')).join('\n');
     for (const id of Object.keys(ALL)) {
       expect(grouped.has(id), id).toBe(true);

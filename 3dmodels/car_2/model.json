@@ -1,10 +1,21 @@
 {
   "drop": [
-    "Cube_chair1", "Cube.001_chair2", "Cube.002_chair3", "Cube.004_chair1", "Cube.006_chair2", "Cube.007_chair3",
-    "Cube.009_chair back1", "Cube.012_chair back2", "Cube.013_chair back3", "Cube.014_chair back3",
-    "Plane.007_steering", "Cylinder_steering", "Cylinder.001_wheel panel", "Plane.006_brake", "Plane.008_brake"
+    "Cube_chair1",
+    "Cube.001_chair2",
+    "Cube.002_chair3",
+    "Cube.004_chair1",
+    "Cube.006_chair2",
+    "Cube.007_chair3",
+    "Cube.009_chair back1",
+    "Cube.012_chair back2",
+    "Cube.013_chair back3",
+    "Cube.014_chair back3",
+    "Plane.007_steering",
+    "Cylinder_steering",
+    "Cylinder.001_wheel panel",
+    "Plane.006_brake",
+    "Plane.008_brake"
   ],
-  "textureSize": 512,
   "simplify": 0.35,
   "simplifyError": 0.004
 }

@@ -79,6 +79,8 @@ export function packMeshes(value, transfer = []) {
       out[key] = key === 'index' ? Uint32Array.from(value[key]) : Float32Array.from(value[key]);
       transfer.push(out[key].buffer);
     }
+    if (value.ring) out.ring = packMeshes(value.ring, transfer); // havet utenfor kartet (world/sea.js), med vannet
+    if (value.bed) out.bed = value.bed; // og bunnen under det
     return out;
   }
   if (value && typeof value === 'object') {

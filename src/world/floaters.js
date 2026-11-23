@@ -5,6 +5,8 @@ import { TILE, getTile, WATER_SURFACE } from '../core/level.js';
 import { OBJECTS, objectPose } from '../core/objects.js';
 import { waterCell } from '../core/pillar-water.js';
 import { pillarContains } from '../core/pillars.js';
+import { steerBoat } from './duck-motion.js';
+import { waveTilt } from './swell.js';
 
 // Radius sett ovenfra: halve bredden (en and ~0,14 m, en flamingo ~0,5 m).
 const DRAG = 0.6; // vannmotstand (1/s)
@@ -18,10 +20,13 @@ export class Floaters {
     this.level = level;
     this.time = 0;
     this.bodies = [];
+    this.steered = null; // den som styres (lekebåten, view3d/rc-boat.js): kroppen, med roret i helm
+    this.helm = null; // { throttle, steer }, −1..1
+    this.wave = null; // bølgene i rommet: { lift(x, z), slope(x, z) } (view3d/water-play.js), eller null
     (level.objects ?? []).forEach((o, i) => {
       if (!OBJECTS[o.id]?.floats || getTile(level, o.x, o.z) !== TILE.WATER) return;
       const p = objectPose(level, o);
-      this.bodies.push({ i, r: Math.max(p.w, p.d) * 0.45, x: p.x, z: p.z, vx: 0, vz: 0, yaw: (-p.rot * Math.PI) / 2, spin: 0, phase: i * 1.7 });
+      this.bodies.push({ i, id: o.id, r: Math.max(p.w, p.d) * 0.45, x: p.x, z: p.z, vx: 0, vz: 0, yaw: (-p.rot * Math.PI) / 2, spin: 0, phase: i * 1.7 });
     });
   }
 
@@ -50,6 +55,11 @@ export class Floaters {
     this.time += dt;
     for (const b of this.bodies) {
       if (player) this._push(b, player);
+      const steered = b === this.steered && this.helm;
+      if (steered) {
+        steerBoat(b, this.helm, dt, 0, 0); // farten og retningen fra roret (world/duck-motion.js)
+        b.spin = 0;
+      }
       // Langs hver akse for seg: spretter av kanten når neste posisjon ikke er vann.
       const nx = b.x + b.vx * dt;
       if (this._water(nx + Math.sign(b.vx) * b.r, b.z)) b.x = nx;
@@ -57,7 +67,7 @@ export class Floaters {
       const nz = b.z + b.vz * dt;
       if (this._water(b.x, nz + Math.sign(b.vz) * b.r)) b.z = nz;
       else b.vz = -b.vz * BOUNCE;
-      const k = Math.exp(-dt * DRAG);
+      const k = steered ? 1 : Math.exp(-dt * DRAG); // med roret holder den farten selv
       b.vx *= k;
       b.vz *= k;
       b.yaw += b.spin * dt;
@@ -115,17 +125,19 @@ export class Floaters {
     }
   }
 
-  /** Stillingen til hver and: { i, x, y, z, yaw, tilt } – duving og helling etter farten. */
+  /** Stillingen til hver and: { i, x, y, z, yaw, tilt, roll } – duving og helling etter farten, og på bølgene (wave) løftet og vippet. */
   poses() {
     return this.bodies.map((b) => {
       const speed = Math.hypot(b.vx, b.vz);
+      const [pitch, roll] = this.wave ? waveTilt(this.wave.slope(b.x, b.z), b.yaw) : [0, 0];
       return {
         i: b.i,
         x: b.x,
-        y: WATER_SURFACE - FLOAT + Math.sin(this.time * 1.7 + b.phase) * 0.012,
+        y: WATER_SURFACE - FLOAT + Math.sin(this.time * 1.7 + b.phase) * 0.012 + (this.wave?.lift(b.x, b.z) ?? 0),
         z: b.z,
         yaw: b.yaw,
-        tilt: Math.min(0.25, speed * 0.12) + Math.sin(this.time * 1.3 + b.phase) * 0.04,
+        tilt: Math.min(0.25, speed * 0.12) + Math.sin(this.time * 1.3 + b.phase) * 0.04 + pitch,
+        roll,
       };
     });
   }

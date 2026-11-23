@@ -16,14 +16,21 @@ export async function checkStartMenu(browser, origin) {
     source: "window.liminalDesktop = { platform: 'test', quit() { window.__quit = (window.__quit ?? 0) + 1; } };",
   });
   try {
-    await open('/app/', 'Boolean(window.liminal?.level) && Boolean(document.querySelector(".start-screen"))');
+    // Først advarselen om blinkende lys (ui/photosensitivity.js), mørk og uten menyen bak; en tast går videre til hovedmenyen.
+    await open('/app/', 'Boolean(window.liminal?.level) && Boolean(document.querySelector(".warning-screen"))');
+    const warning = await evaluate(`({ text: document.querySelector('.warning-screen').textContent, menu: Boolean(document.querySelector('.start-screen')) })`);
+    assert.match(warning.text, /Photosensitivity warning.*seizures.*Press any key/s, 'the warning comes first');
+    assert.equal(warning.menu, false, 'no main menu behind the warning');
+    await evaluate('new Promise((r) => setTimeout(r, 500))'); // en tast som holdes ved oppstart teller ikke (STARTUP.settle)
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+    await waitFor(() => evaluate('Boolean(document.querySelector(".start-screen")) && !document.querySelector(".warning-screen")').catch(() => false), 'main menu after the warning');
     const menu = await evaluate(`(() => ({
       items: [...document.querySelectorAll('.start-item .start-label')].map((e) => e.textContent),
       focus: document.activeElement?.textContent ?? '',
       newRoom: Boolean(document.querySelector('.modal[aria-label="New room"]')),
       fileMenu: [...document.querySelectorAll('.menu-list')].map((l) => l.textContent).join('|'),
     }))()`);
-    assert.deepEqual(menu.items, ['Play', 'Daily level', 'More ways to play', 'Create', 'Settings', 'About & credits', 'Quit']);
+    assert.deepEqual(menu.items, ['Play', 'Daily level', 'Pool Day', 'More ways to play', 'Create', 'Settings', 'About & credits', 'Quit']);
     assert.match(menu.focus, /Play/, 'Play has focus');
     assert.equal(menu.newRoom, false);
     assert.match(menu.fileMenu, /Main menu.*Quit/, 'File menu: Main menu and Quit');
@@ -141,7 +148,7 @@ export async function checkStartMenu(browser, origin) {
     });
     await open('/app/', 'Boolean(window.liminal?.level) && Boolean(document.querySelector(".start-screen"))');
     await waitFor(() => evaluate('!document.body.classList.contains("menu-3d")'), 'yellow menu without WebGL');
-    assert.deepEqual(await evaluate('[Boolean(document.querySelector(".menu-canvas")), document.querySelectorAll(".start-item").length]'), [false, 7]);
+    assert.deepEqual(await evaluate('[Boolean(document.querySelector(".menu-canvas")), document.querySelectorAll(".start-item").length]'), [false, 8]);
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noGl.identifier });
   } finally {
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });

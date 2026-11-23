@@ -85,7 +85,7 @@ export function createFountainSpray(level, field, shared) {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    vertexShader: `varying vec2 vUv;void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;}`,
     fragmentShader: `uniform float uTime,uBoost;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.0;
       if(r>1.0)discard;float wave=pow(max(0.0,cos(r*32.0-uTime*5.0)),18.0);
       gl_FragColor=vec4(vec3(.58,.87,.94)*uBoost,wave*(1.0-r)*.22);

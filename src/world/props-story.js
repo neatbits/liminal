@@ -6,10 +6,10 @@ import { box, cylinder, parts } from './props-geo.js';
 import { CHALK } from '../gen/story.js';
 
 const PX = 420; // piksler per meter på lerretene
-const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard", cursive'; // håndskrift, uten nettfonter
+export const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard", cursive'; // håndskrift, uten nettfonter
 
 /** Et lerret w × h meter med tegningen draw(g, bredde, høyde) som tekstur. */
-function canvasTexture(w, h, draw) {
+export function canvasTexture(w, h, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * PX);
   canvas.height = Math.round(h * PX);
@@ -24,7 +24,7 @@ function canvasTexture(w, h, draw) {
  * En flat del med tekstur (gjennomsiktig der lerretet er tomt). decal: tegnes foran flaten den ligger på (world/objects.js) –
  * gjenstander settes med bunnen på gulvet, så krittet på gulvet lå i samme plan som det og flimret.
  */
-function decal(geometry, map, alphaTest = 0.35) {
+export function decal(geometry, map, alphaTest = 0.35) {
   return { geometry, map, arm: null, color: new THREE.Color(1, 1, 1), alphaTest, side: THREE.FrontSide, unlit: false, overhang: false, decal: true };
 }
 

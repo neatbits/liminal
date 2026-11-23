@@ -1,6 +1,7 @@
 // Gjør kildemodellene i 3dmodels/<navn>/ (glTF fra Poly Haven, Sketchfab …) om til én komprimert
-// models/<navn>.glb hver: teksturer som WebP på maks 1024 px, meshopt-komprimert geometri og
-// ubrukte data fjernet. Kjør med `npm run models` etter å ha lagt til eller endret en modell.
+// models/<navn>.glb hver: teksturer som WebP i god kvalitet (TEXTURE) på maks 1024 px, meshopt-komprimert geometri og
+// ubrukte data fjernet. Spillet er et program (Electron) som laster filene lokalt: det er ikke filstørrelsen som teller, men hvordan
+// det ser ut og videominnet (som følger pikslene, ikke filen). Kjør med `npm run models` etter å ha lagt til eller endret en modell.
 //
 // Forbehandling før komprimeringen:
 // - Materialer i det gamle spec/gloss-formatet gjøres om til metal/rough (three.js leser ikke
@@ -10,7 +11,8 @@
 //   ikke teksturen på unlit-materialer.
 // - Valgfri 3dmodels/<navn>/model.json: { "drop": ["Plane_BakedTable", …] } fjerner deler av
 //   modellen (noder med navn som begynner slik), f.eks. et bord eller et gulv modellen kom med,
-//   og "textureSize": 512 gir mindre teksturer (for store filer). "simplify": 0.15 forenkler
+//   og "textureSize" setter største tekstur: 1024 er standard, 2048 for store ting man ser nært (fyret), 512 for små (en kopp) –
+//   aldri mindre bare for å få en mindre fil. "simplify": 0.15 forenkler
 //   geometrien til ca. 15 % av trekantene (tunge modeller; "simplifyError" = tillatt feil).
 //   "join": true slår sammen delene først – modeller som er kuttet i biter på 65k hjørner kan
 //   ellers ikke forenkles, fordi kantene mellom bitene er låst.
@@ -23,9 +25,12 @@ import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { metalRough, prune, weld, simplify, flatten, join as joinParts } from '@gltf-transform/functions';
+import { metalRough, prune, weld, simplify, flatten, join as joinParts, textureCompress } from '@gltf-transform/functions';
+import sharp from 'sharp';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { retailArt } from './retail-art.mjs';
+
+export const TEXTURE = { SIZE: 1024, QUALITY: 90 }; // standard største tekstur (px) og WebP-kvalitet (CLI-ens standard er 80)
 import { electronicsArt } from './electronics-art.mjs';
 import { vhsArt } from './vhs-art.mjs';
 import { sampleMorphClip } from './model-morphs.mjs';
@@ -124,6 +129,14 @@ async function build(dir, file, config, name, keep) {
       m.setBaseColorTexture(null).setBaseColorFactor([...rgb, 1]).setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(1);
     }
   }
+  // colors: { materialnavn: "#rrggbb" } gir materialer uten tekstur en annen grunnfarge – vedovnen var nesten svart (0,03
+  // lineært) i kilden, og med bakt lys ble den en svart silhuett uten dør og detaljer.
+  for (const m of doc.getRoot().listMaterials()) {
+    const hex = config.colors?.[m.getName()];
+    if (!hex || m.getBaseColorTexture()) continue;
+    const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    m.setBaseColorFactor([...[1, 3, 5].map((k) => linear(parseInt(hex.slice(k, k + 2), 16) / 255)), 1]);
+  }
   await doc.transform(metalRough(), prune());
   // matte: modeller med bare fargede materialer. Ulike metall-/ruhetsverdier gir paletten en egen tekstur, og den røde
   // kanalen der leses som skygge (world/objects.js: arm) – vasken ble mørk. Lyset bakes, så verdiene brukes ikke uansett.
@@ -141,6 +154,11 @@ async function build(dir, file, config, name, keep) {
     for (const m of doc.getRoot().listMaterials()) if (!m.getMetallicRoughnessTexture()) m.setMetallicFactor(0).setRoughnessFactor(1);
     await doc.transform(prune());
   }
+  // Normal- og okklusjonskart brukes ikke (lyset bakes per hjørne; world/objects.js leser bare farge og metall/ruhet): ut.
+  for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null).setOcclusionTexture(null);
+  await doc.transform(prune());
+  // Teksturene: WebP i god kvalitet, høyst textureSize px (forstørres aldri). Optimaliseringen under rører dem ikke.
+  await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [config.textureSize ?? TEXTURE.SIZE, config.textureSize ?? TEXTURE.SIZE], quality: TEXTURE.QUALITY }));
   const tmp = join(tmpdir(), `liminal-model-${name}.glb`);
   await io.write(tmp, doc);
 
@@ -152,8 +170,7 @@ async function build(dir, file, config, name, keep) {
       tmp,
       out,
       '--compress', 'meshopt',
-      '--texture-compress', 'webp',
-      '--texture-size', String(config.textureSize ?? 1024),
+      '--texture-compress', 'false', // gjort over (textureCompress)
       // The baked object loader needs explicit geometry rather than instanced nodes.
       '--instance', String(config.instance ?? true),
       '--simplify', 'false',

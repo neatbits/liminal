@@ -19,6 +19,7 @@ const BASE = {
   garage: [48, 40],
   basement: [36, 28],
   airport: [56, 40], // lange ganger og store haller
+  library: [52, 44], // salene med hyllerader, lesesalene og magasinet
   meadow: [88, 72], // landskapet: et stort felt med åser og noen få hus
 };
 const FALLBACK = [40, 36];

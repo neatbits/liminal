@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NOCLIP_LEVELS, CALM, levelSeed, noclipLayouts } from '../src/gen/noclip-levels.js';
 import { SPECIAL_PLAN } from '../src/gen/noclip-specials.js';
+import { SCENE_LAYOUTS } from '../src/gen/noclip-scenes.js';
 import { SPECIALS } from '../src/gen/special-rooms.js';
 import { LAYOUTS } from '../src/gen/layouts.js';
 import { zoneLevel } from '../src/gen/zones.js';
@@ -50,7 +51,8 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
   it('planløsningene går på rundgang: alle i hvert tema brukes, og samme tema får aldri samme planløsning to ganger på rad', () => {
     for (const theme of new Set(NOCLIP_LEVELS.map((l) => l.theme))) {
       if (!LAYOUTS[theme]) continue; // betongsalene har ingen planløsninger
-      const fixed = ['slope', 'mezzanine']; // faste nivåer (bakken, mezzaninen), utenom rundgangen – men de står mellom de andre
+      // Faste nivåer (bakken, mezzaninen, scenene fra brevene), utenom rundgangen – men de står mellom de andre.
+      const fixed = ['slope', 'mezzanine', ...Object.values(SCENE_LAYOUTS)];
       const list = byTheme(theme).map((l) => l.layout);
       const all = [...new Set(noclipLayouts(theme))]; // alle i temaet (Level 0: ikke salen med bakke ned)
       if (all.length > 2) for (let k = 1; k < list.length; k++) if (!fixed.includes(list[k])) expect(list[k], `${theme} nr. ${k + 1}`).not.toBe(list[k - 1]);

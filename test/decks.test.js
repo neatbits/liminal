@@ -98,7 +98,7 @@ describe('dekker – lys og flater', () => {
   it('et lys i en rute med dekke gir én armatur i hver etasje', () => {
     const level = mall();
     level.lights[2 * 20 + 5] = 1;
-    const lights = collectLights(level);
+    const lights = collectLights(level).filter((l) => !l.up); // armaturene (sprettlyset i Level 0: test/bounce.test.js)
     expect(lights.map((l) => l.ceil).sort()).toEqual([4 - SLAB, 7]);
   });
 

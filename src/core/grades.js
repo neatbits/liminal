@@ -27,10 +27,14 @@ export const GRADES = {
   dunes: { lift: [0.01, 0.009, 0.008], gain: [1.02, 1, 0.97], sat: 0.85, contrast: 1.02 },
   cistern: { lift: [0, 0.004, 0.008], gain: [0.96, 1, 1.04], sat: 0.8, contrast: 1.06 },
   stairwell: { lift: [0.008, 0.007, 0.004], gain: [1.02, 1, 0.95], sat: 0.85, contrast: 1.05 },
+  bookstacks: { lift: [0.01, 0.01, 0.008], gain: [1, 1.01, 0.97], sat: 0.85, contrast: 1.04 }, // grått og disig (gen/book-stacks.js)
   skybridge: { lift: [0.008, 0.004, 0.014], gain: [1, 0.97, 1.04], sat: 0.95, contrast: 1.04 },
   // Flere (core/themes-rare-more.js): lilla skumring på parkeringsplassen, kald, blek snø og varmt dagslys i glassgården.
+  library: { lift: [0.012, 0.008, 0.004], gain: [1.03, 1, 0.94], sat: 0.95, contrast: 1.02 }, // varmt og disig (gen/library.js)
+  poolday: { lift: [0.008, 0.006, 0.006], gain: [1.03, 1, 0.96], sat: 1, contrast: 1.03 }, // varmt inne, snøen ute (gen/pool-day.js)
   lot: { lift: [0.008, 0.004, 0.014], gain: [1.02, 0.97, 1.03], sat: 0.95, contrast: 1.05 },
   whiteout: { lift: [0.012, 0.012, 0.014], gain: [0.98, 1, 1.02], sat: 0.8, contrast: 0.98 },
+  sea: { lift: [0.01, 0.012, 0.014], gain: [0.97, 1, 1.02], sat: 0.75, contrast: 1.02 }, // disen over havet (gen/sea.js)
   atrium: { lift: [0.008, 0.007, 0.004], gain: [1.02, 1, 0.97], sat: 0.95, contrast: 1.03 },
 };
 

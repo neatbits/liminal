@@ -11,6 +11,8 @@ import { createStepBuses, playStep } from './footsteps.js';
 import { PlacedAudio } from './placed-audio.js';
 
 const HUM_SCALE = 0.35; // lysrørsurret samlet (temaenes hum ganges med dette)
+/** Overgangen mellom to temaers lydbilder (s): det gamle tones ut, det nye inn (en skjøt i Noclip). */
+export const CROSSFADE = { OUT: 2.2, IN: 1.6 };
 
 export class AudioEngine {
   constructor() {
@@ -52,8 +54,11 @@ export class AudioEngine {
     this.ctx.resume();
     this.eerie?.prepare([...theme.sound.eerie, ...(this.eerieExtra ?? [])]);
     if (this.themeId !== theme.id) {
-      this._teardown();
-      this.graph = this._build(theme.sound);
+      // Et nytt tema (en skjøt i Noclip, et nytt nivå): det gamle lydbildet tones ut mens det nye tones inn, i stedet for et kutt.
+      const old = this.playing ? this.graph : null;
+      if (old) this._retire(old);
+      else this._teardown();
+      this.graph = this._build(theme.sound, !!old);
       this.graph.ambient = new Ambient(this, this.graph);
       this.graph.placed = new PlacedAudio(this, this.graph);
       this.themeId = theme.id;
@@ -97,13 +102,18 @@ export class AudioEngine {
     return src;
   }
 
-  _build(sound) {
+  /** Lydbildet for et tema, med egen utgang (out) så det kan tones inn og ut. fadeIn: begynner stille og glir opp. */
+  _build(sound, fadeIn = false) {
     const ctx = this.ctx;
     const nodes = [];
     const keep = (n) => (nodes.push(n), n);
+    const out = keep(ctx.createGain());
+    out.gain.value = fadeIn ? 0 : 1;
+    if (fadeIn) out.gain.setTargetAtTime(1, ctx.currentTime, CROSSFADE.IN / 3);
+    out.connect(this.master);
     const dry = keep(ctx.createGain());
-    dry.connect(this.master);
-    const space = createSpace(ctx, sound, this.master, keep);
+    dry.connect(out);
+    const space = createSpace(ctx, sound, out, keep);
     const reverb = space.input;
     const send = (node, amount) => {
       const g = keep(ctx.createGain());
@@ -150,12 +160,17 @@ export class AudioEngine {
     stepBus.gain.value = 0.45;
     send(stepBus, 0.5 + sound.reverb);
     for (const s of ['carpet', 'tile', 'concrete', 'water', 'foam', 'balls']) this.steps[s] ??= footstepBuffers(ctx, s);
-    return { nodes, hum, room, stepBus, stepBuses: createStepBuses(ctx, keep, send), sound, space };
+    return { nodes, out, hum, room, stepBus, stepBuses: createStepBuses(ctx, keep, send), sound, space };
   }
 
-  _teardown() {
-    if (!this.graph) return;
-    for (const n of this.graph.nodes) {
+  /** Det gamle lydbildet tones ut (romklangen klinger ut med det) og rives etterpå. */
+  _retire(graph) {
+    graph.out.gain.setTargetAtTime(0, this.ctx.currentTime, CROSSFADE.OUT / 3);
+    setTimeout(() => this._release(graph), (CROSSFADE.OUT + 0.5) * 1000);
+  }
+
+  _release(graph) {
+    for (const n of graph.nodes) {
       try {
         n.stop?.();
       } catch {
@@ -163,6 +178,11 @@ export class AudioEngine {
       }
       n.disconnect();
     }
+  }
+
+  _teardown() {
+    if (!this.graph) return;
+    this._release(this.graph);
     this.graph = null;
     this.themeId = null;
   }

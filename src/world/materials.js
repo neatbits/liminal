@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { getTexture, getRelief } from '../textures/index.js';
 import { reliefStrength } from '../textures/relief.js';
 import { WATER_DEPTH, WATER_SURFACE } from '../core/level.js';
-import { GLOSS_PARS } from './gloss.js';
+import { TILT, GLOSS_PARS } from './gloss.js';
 import { METAL_PARS } from './metal.js';
 import { FLASH, FLASH_PARS } from './flashlight.js';
 import { FILL_PARS } from './fill.js';
@@ -39,10 +39,9 @@ void main() {
   #ifdef USE_LIGHTMAP
   vLmUv = aLmUv; // lyset hentes per punkt i lyskartet (world/lightmap.js)
   vAo = aAo;
-  vLight = vec3(0.0);
-  #else
-  vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
   #endif
+  // Også med lyskart: det glir inn over lyset i hjørnene (uLmMix, world/lightmapper.js), som da må være der.
+  vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -82,6 +81,7 @@ uniform vec3 uTint; // glansen (world/gloss.js) deklarerer den selv
 #ifdef USE_LIGHTMAP
 uniform sampler2D lmA; // rgb + blinkegruppe 0
 uniform sampler2D lmB; // blinkegruppe 1–3
+uniform float uLmMix; // 0 = lyset i hjørnene, 1 = lyskartet: glir inn når det er ferdig (world/lightmapper.js FADE)
 varying vec2 vLmUv;
 varying float vAo;
 #endif
@@ -94,9 +94,9 @@ uniform sampler2D relief;
 uniform float uRelief;
 #endif
 #ifdef USE_GLOSS
-uniform vec2 uGloss; // blankhet, fliser per teksturflate
+uniform vec3 uGloss; // blankhet, fliser per teksturflate, hvor skjevt hver flis ligger (world/gloss.js)
 #ifdef USE_MAP2
-uniform vec2 uGloss2;
+uniform vec3 uGloss2;
 #endif
 ${GLOSS_PARS}
 #endif
@@ -155,19 +155,21 @@ void main() {
   vec4 la = texture2D(lmA, vLmUv), lb = texture2D(lmB, vLmUv);
   la = la * la * ${LIGHTMAP.RANGE.toFixed(1)};
   lb = lb * lb * ${LIGHTMAP.RANGE.toFixed(1)};
-  lit = (la.rgb + uFlickColor * dot(vec4(la.a, lb.rgb), uFlick)) * vAo * uTint;
+  lit = mix(vLight, (la.rgb + uFlickColor * dot(vec4(la.a, lb.rgb), uFlick)) * vAo * uTint, uLmMix);
   #endif
   vec3 col = albedo * withFill(lit) * uBoost * shade;
   #ifdef USE_GLOSS
   vec2 glossUv = vUv / uTexSize * uGloss.y;
   float glossy = uGloss.x;
+  float tilt = uGloss.z;
   #ifdef USE_MAP2
   if (vUv.y < uSplit) {
     glossUv = vUv / uTex2Size * uGloss2.y;
     glossy = uGloss2.x;
+    tilt = uGloss2.z;
   }
   #endif
-  col += gloss(glossUv, glossy, lit) * uBoost;
+  col += gloss(glossUv, glossy, lit, tilt) * uBoost;
   #endif
   #ifdef USE_METAL
   col = col * (1.0 - 0.4 * uMetal) + metalSheen(albedo, nb, lit) * uBoost;
@@ -259,8 +261,10 @@ export function surfaceMaterial(def, shared, anisotropy) {
   if ((g1 || g2) && shared.uLamps) {
     defines.USE_GLOSS = '';
     if (def.mirror && shared.uFloorMirror) defines.USE_FLOOR_MIRROR = '';
-    uniforms.uGloss = { value: new THREE.Vector2(g1?.amount ?? 0, g1?.grid ?? 1) };
-    if (def.map2) uniforms.uGloss2 = { value: new THREE.Vector2(g2?.amount ?? 0, g2?.grid ?? 1) };
+    // tilt: hvor skjevt hver flis ligger (world/gloss.js TILT); polerte gulv (kjøpesenteret) nesten ikke, ellers hopper speilbildet av
+    // lampene fra flis til flis når man går.
+    uniforms.uGloss = { value: new THREE.Vector3(g1?.amount ?? 0, g1?.grid ?? 1, g1?.tilt ?? TILT) };
+    if (def.map2) uniforms.uGloss2 = { value: new THREE.Vector3(g2?.amount ?? 0, g2?.grid ?? 1, g2?.tilt ?? TILT) };
   }
   return new THREE.ShaderMaterial({ uniforms, defines, vertexShader: VERT, fragmentShader: SURFACE_FRAG, fog: true });
 }

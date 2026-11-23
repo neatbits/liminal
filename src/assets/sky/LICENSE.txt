@@ -5,3 +5,12 @@ https://polyhaven.com/a/kloofendal_48d_partly_cloudy
 License: CC0 1.0 (public domain) – https://creativecommons.org/publicdomain/zero/1.0/
 
 Changes: tonemapped JPG scaled to 4096 × 2048, cropped to the top 1152 rows and saved as WebP.
+
+alpine-view.webp – the band from the sky down past the horizon of the panorama
+"Lago d'Isola" by Andreas Mischok, Poly Haven:
+https://polyhaven.com/a/lago_disola
+
+License: CC0 1.0 (public domain) – https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes: tonemapped JPG cropped to rows 492–2212 (of 4096), scaled to 4096 × 860 and saved as WebP. Used in Pool Day
+(src/world/landscape-alpine.js): seen through the windows, regraded for the time of day, below our own snowy slope and cabins.

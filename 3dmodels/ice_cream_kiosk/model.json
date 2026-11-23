@@ -9,6 +9,5 @@
   ],
   "join": true,
   "simplify": 0.04,
-  "simplifyError": 0.002,
-  "textureSize": 512
+  "simplifyError": 0.002
 }

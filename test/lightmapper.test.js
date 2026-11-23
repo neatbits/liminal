@@ -36,6 +36,9 @@ describe('lyskartene for en verden (world/lightmapper.js)', () => {
     expect('USE_LIGHTMAP' in a.material.defines).toBe(true);
     expect(a.material).toBe(b.material); // ett lyskartmateriale per vanlig materiale
     expect(a.material.uniforms.uBoost).toBe(shared.uBoost); // strømmen virker fortsatt
+    // Lyskartet glir inn over lyset i hjørnene (ett felles tall for verdenen); uten bilder (Node) er det inne med en gang.
+    expect(a.material.uniforms.uLmMix).toBe(b.material.uniforms.uLmMix);
+    expect(a.material.uniforms.uLmMix.value).toBe(1);
     expect(a.geometry.attributes.aLmUv.count).toBe(4);
     expect(door.material).toBe(material); // dører har fortsatt lyset i hjørnene
     lm.enable(false);

@@ -24,7 +24,7 @@ function classroom(level, rand, r) {
 }
 
 function changing(level, rand, r) {
-  alongWalls(level, rand, edges(level, r, r.fronts), ['mallbench', 'mallbench', 'sink', 'sink', 'toilet']);
+  alongWalls(level, rand, edges(level, r, r.fronts), ['indoorbench', 'indoorbench', 'sink', 'sink', 'toilet']);
 }
 
 /** Stolrader mot scenen, med midtgang og et hull her og der. */

@@ -11,7 +11,7 @@ export function roofGlassMaterial(level) {
     uniforms:{uSkyTop:{value:top},uSkyBottom:{value:new THREE.Color(sky.sky[1])},uDay:{value:sky.power},
       uNoise:{value:noise},uGain:{value:1/theme.exposure/(1+theme.bloom*.5)}},
     side:THREE.DoubleSide,
-    vertexShader:`varying vec3 vRoof;void main(){vec4 p=modelMatrix*vec4(position,1.0);vRoof=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    vertexShader:`varying vec3 vRoof;void main(){vec4 p=modelMatrix*vec4(position,1.0);vRoof=p.xyz;vec4 mvPosition=viewMatrix*p;gl_Position=projectionMatrix*mvPosition;}`,
     fragmentShader:`
       uniform vec3 uSkyTop,uSkyBottom;uniform float uDay,uGain;
       uniform sampler2D uNoise;varying vec3 vRoof;

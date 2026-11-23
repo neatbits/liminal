@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { MODEL_BUDGET, glbBudget } from './model-budget.js';
 import { ELECTRONIC_OBJECTS, RETRO_PC_IDS } from '../src/core/object-catalog-electronics.js';
 import { generateLevel, presetById } from '../src/gen/index.js';
 import { createLevel, TILE } from '../src/core/level.js';
@@ -8,22 +9,17 @@ import { levelFromJSON, levelToJSON, encodeLevel, decodeLevel } from '../src/cor
 import { shopInteriorMap } from '../src/core/shop-interiors.js';
 
 describe('retro electronics models', () => {
-  it('keeps credits and compact compatible GLBs for the imported objects', () => {
-    let total = 0;
+  it('keeps credits and compatible GLBs within the triangle and texture budget for the imported objects', () => {
     for (const def of Object.values(ELECTRONIC_OBJECTS)) {
       const source = def.file.startsWith('retro_pc_') ? 'retro_computer_pack_4_pcs' : def.file;
       const license = readFileSync(`3dmodels/${source}/license.txt`, 'utf8');
       for (const k of ['title', 'author', 'source', 'authorUrl']) expect(license).toContain(def.attribution[k]);
       expect(license).toContain('CC-BY-4.0');
-      const file = `models/${def.file}.glb`, data = readFileSync(file);
-      total += statSync(file).size;
-      const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
+      const { gltf, triangles, textures } = glbBudget(`models/${def.file}.glb`);
       expect(gltf.extensionsUsed ?? []).not.toContain('EXT_mesh_gpu_instancing');
-      const triangles = gltf.meshes.flatMap(m => m.primitives).reduce((n, p) => n + gltf.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0);
-      expect(triangles).toBeLessThan(22000);
-      expect(data.length).toBeLessThan(600 * 1024);
+      expect(triangles).toBeLessThan(MODEL_BUDGET.TRIANGLES);
+      for (const size of textures) expect(Math.max(...size)).toBeLessThanOrEqual(MODEL_BUDGET.TEXTURE);
     }
-    expect(total).toBeLessThan(1600 * 1024);
     expect(new Set(RETRO_PC_IDS.map(id => ELECTRONIC_OBJECTS[id].file)).size).toBe(4);
   });
 

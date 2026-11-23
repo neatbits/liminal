@@ -15,6 +15,7 @@ import { playroom } from './playroom.js';
 import { mall, mallLayout } from './mall.js';
 import { school, ward } from './building.js';
 import { airport } from './airport.js';
+import { library } from './library.js';
 import { levelHeight, poolDepths, tallHalls } from './variety.js';
 import { untangleDoors, clearDoorways } from './door-space.js';
 import { shapeCorners } from './corners.js';
@@ -27,6 +28,7 @@ import { levelTraits } from './variants.js';
 import { applyLights, applyAtmosphere } from './apply-traits.js';
 import { addMotifs } from './motif-pools.js';
 import { generateMeadow } from './meadow.js';
+import { openPassages } from './passage.js';
 
 const BY_THEME = {
   backrooms: styles.backrooms,
@@ -40,6 +42,7 @@ const BY_THEME = {
   school,
   ward,
   airport,
+  library,
 };
 
 /** Rutene krypeganger holder seg unna i en planløsning: rom med et bestemt innhold, ikke de store flatene. */
@@ -83,6 +86,7 @@ export function generateLevel({ theme = 'backrooms', w = 48, h = 48, seed = 1, n
   if (t) addMotifs(level, mulberry32(seed ^ 0x3071), t); // søyleskog, lang gang, lave/høye partier … (gen/motifs.js)
   if (vary) addSpecials(level, mulberry32(seed ^ 0x5bec), special); // av og til et spesialrom (gen/specials.js, ikke i eksemplene)
   clearDoorways(level); // ingen gjenstander foran døråpningene eller krypegangene
+  if (vary) openPassages(level, [level.spawn.x, level.spawn.z]); // eller i en smal gang, så en del av rommet blir stengt (gen/passage.js)
   addWindows(level, mulberry32(seed ^ 0x51de));
   if (vary) shapeCorners(level, mulberry32(seed ^ 0xc0e2)); // skrå og avrundede hjørner (ikke i eksemplene)
   // Vinduene og hjørnene kom etter møbleringen: det som henger på veggen eller må stå mot den (backWall, kiosken), men nå er halvveis

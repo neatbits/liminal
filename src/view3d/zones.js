@@ -16,6 +16,7 @@ import { quietMood } from './mood.js';
 import { getTheme } from '../core/themes.js';
 import { yawFromDir } from '../core/spawn.js';
 import { packSeen, unpackSeen } from '../world/discover.js';
+import { playerSize } from '../gen/noclip-scale.js';
 
 const KEEP = 1; // så mange områder før og etter som holdes bygget
 const LATER = 400; // ms etter et bytte før neste område lages (man er i gangen)
@@ -81,6 +82,8 @@ export class Zones {
     explorer.depth = i + 1;
     v.walk.noLoops = true;
     explorer.arrive(first.level);
+    const w = v.walk.walker;
+    w.size = w.scale = playerSize(i + 1); // liten på noen nivåer (gen/noclip-scale.js)
     first.world = v.world;
     first.world.zone = true;
     first.world.setGrime?.(noclipGrime(i + 1, NOCLIP_SEED)); // skitne nivåer først dypt inne (gen/noclip.js)
@@ -270,6 +273,7 @@ export class Zones {
     // Det nye temaets eksponering og fargebehandling glir over, ellers blinket hele bildet (view3d/look-ease.js).
     v.lookEase.easing = true;
     quietMood(v, noclipMood(i + 1, this.cap));
+    w.size = playerSize(i + 1); // krymper eller vokser i gangen (view3d/walker.js glir over)
     v.storeys.adopt(to.level, to.world);
     v.lookEase.easing = false;
     depthChanged(i + 1);
@@ -290,6 +294,8 @@ export class Zones {
     this.base = this.origin = 0;
     this.active = false;
     this.v.walk.noLoops = false;
+    const w = this.v.walk?.walker;
+    if (w) w.size = w.scale = 1; // vanlig størrelse igjen utenfor Noclip
   }
 }
 

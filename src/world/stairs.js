@@ -100,6 +100,15 @@ export function stairWallSpans(level, x, z, spans, { split, skirt }) {
   });
 }
 
+/**
+ * Kantene for veggen ved en rampe (mesher wall `edges`): skyggen nederst følger den skrå flaten fra L til R. Ellers (trapper,
+ * gulv, de øvre spennene) undefined, så veggen skygges fra foten av spennet som før. sp: veggspennet; L, R: endene.
+ */
+export function rampFoot(level, cx, cz, sp, L, R) {
+  if (!isRamp(level, cx, cz) || Math.abs(sp.lo - floorAt(level, cx, cz)) > 1e-4) return undefined;
+  return { bottom: true, top: true, foot: [L, R].map((p) => surfaceHeight(level, cx, cz, p[0], p[1])) };
+}
+
 /** Siden av en rampe langs løpet: en skrå flate fra naboens gulv opp til rampen (ellers ville den blitt trappetrinn). */
 export function rampSide(mesh, level, cx, cz, nx, nz, s, L, R) {
   if (!isRamp(level, cx, cz)) return false;

@@ -9,6 +9,8 @@ const HOSPITAL = ['VR ready hospital props', 'Grish_Avetisyan', 'https://sketchf
 const HOTEL = ['6 Old Hotel Props', 'ashe181', 'https://sketchfab.com/3d-models/6-old-hotel-props-583563b200e5428397c6c53c1d6c3984', 'https://sketchfab.com/ashe181',
   'taken out of the pack, scaled, simplified and optimized for real-time rendering'];
 const OFFICE = ['Office props', 'SyYed Dawood', 'https://sketchfab.com/3d-models/office-props-427376a19b6943aba725d9b82fe0ba81', 'https://sketchfab.com/mrangeryman', SPLIT];
+const PINES = ['Snowy Pine Trees Pack | PS1 Low Poly', 'Vova Truestory', 'https://sketchfab.com/3d-models/snowy-pine-trees-pack-ps1-low-poly-6c588ea426904f0b91a9f1f3081014bf',
+  'https://sketchfab.com/FlowOff', 'split into three trees, scaled and optimized for real-time rendering'];
 const LAMPS = ['Street Lamps', 'Fevzi_Beydili', 'https://sketchfab.com/3d-models/street-lamps-54d53a2459354970b56ce0bc236e52c8', 'https://sketchfab.com/Fevzi_Beydili',
   'taken out of the pack, scaled, simplified and optimized for real-time rendering'];
 const RINGS = ['Game Ready | Free Inflatable Rings', 'Saritasa', 'https://sketchfab.com/3d-models/game-ready-free-inflatable-rings-9633089fbcf5436db6ec4442a71f02c0', 'https://sketchfab.com/Saritasa', SPLIT];
@@ -53,6 +55,10 @@ export const PACK_OBJECTS = {
   // Samme lykt, tent (snøfeltet, gen/whiteout.js): lyset sitter i lykthodet (glowAt, core/objects.js glowSources).
   snowlamp: { label: 'Street lamp (lit)', file: 'streetlamp', scale: 1.15, size: [0.404, 3.311, 0.409], glow: 1.1, glowAt: 3.05, ...ccBy(...LAMPS) },
   streetlampsign: { label: 'Street lamp with sign', file: 'streetlamp_sign', scale: 1.15, size: [0.697, 3.387, 0.429], ...ccBy(...LAMPS) },
+  // Snødekte furuer (snøfeltet, gen/whiteout.js): tre fra samme pakke (`split`), skalert ned fra 10–19 m.
+  snowpine: { label: 'Snowy pine', file: 'snowy_pine_1', scale: 0.45, size: [3.056, 4.727, 3.101], ...ccBy(...PINES) },
+  snowpinetall: { label: 'Tall snowy pine', file: 'snowy_pine_2', scale: 0.45, size: [3.925, 8.558, 3.597], ...ccBy(...PINES) },
+  snowpinewide: { label: 'Wide snowy pine', file: 'snowy_pine_3', scale: 0.45, size: [3.704, 5.733, 4.212], ...ccBy(...PINES) },
   ringpink: ring('Pink swim ring', 'ring_pink'),
   ringyellow: ring('Yellow swim ring', 'ring_yellow'),
   ringorange: ring('Orange swim ring', 'ring_orange'),
@@ -67,6 +73,9 @@ export const PACK_OBJECTS = {
   bellcart: { label: 'Luggage trolley', file: 'bell_cart', scale: 0.8, size: [0.997, 1.892, 1.39], ...ccBy(...HOTEL) },
   suitcase: { label: 'Old suitcase', file: 'old_suitcase', scale: 0.75, size: [0.738, 0.557, 0.269], ...ccBy(...HOTEL) },
   tablelamp: { label: 'Table lamp', file: 'table_lamp', size: [0.364, 0.567, 0.364], ...ccBy(...HOTEL) },
+  // Samme lampe, tent (det lille huset på nivå 59 i Noclip, gen/scene-surveyor.js): lyset i rommet sitter inne i skjermen (glowAt), og
+  // skjermen lyser selv (glowFrom: alt over 0,28 m i modellen, world/object-glow.js).
+  tablelamplit: { label: 'Table lamp (lit)', file: 'table_lamp', size: [0.364, 0.567, 0.364], glow: 0.9, glowAt: 0.42, glowFrom: 0.28, ...ccBy(...HOTEL) },
   sidetable: { label: 'Side table', file: 'side_table', scale: 0.9, turn: Math.PI / 2, size: [1.346, 0.75, 0.882], surface: 0.75, ...ccBy(...HOTEL) },
   tubchair: { label: 'Tub chair', file: 'tub_chair', scale: 0.75, size: [0.971, 0.896, 0.782], ...ccBy(...HOTEL) },
   corkboard: { label: 'Cork board', file: 'corkboard', size: [1.093, 0.872, 0.129], mount: 'wall', lift: 1.05, ...ccBy(...OFFICE) },

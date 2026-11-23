@@ -3,7 +3,7 @@
 // modusene og det å lage rom på egne sider, foran et Level 0 i 3D (app/menu-backdrop.js). Esc går en side tilbake og lukker til slutt.
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
-import { newRoom, openExamples, openMine, playGame, playDaily, playRun } from './actions.js';
+import { newRoom, openExamples, openMine, playGame, playDaily, playRun, playPoolDay } from './actions.js';
 import { openSettings } from './view-settings.js';
 import { bindMenuBackdrop } from './menu-backdrop.js';
 
@@ -23,6 +23,7 @@ function pages(app) {
     main: [
       { label: 'Play', sub: 'An ordinary store. A wall in the back that isn’t', run: () => playRun(app, 'noclip', home) },
       { label: 'Daily level', sub: 'A new level every day, on the clock', run: () => playDaily(app, home) },
+      { label: 'Pool Day', sub: 'A warm pool hall in the mountains. Snow outside. Nobody else', run: () => playPoolDay(app, home) },
       { label: 'More ways to play', sub: 'Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift', to: 'more' },
       { label: 'Create', sub: `Build your own – continue “${app.level.name}”, or draw something new`, to: 'create' },
       { label: 'Settings', sub: 'Graphics, controls, sound', run: () => openSettings(app, home) },

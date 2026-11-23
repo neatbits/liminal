@@ -23,11 +23,13 @@ export const CHALK = [
   { lines: ['S-12', 'THE ROOMS ARE NOT RANDOM.', 'THEY ARE REMEMBERED.', 'SOMEONE IS REMEMBERING', 'THEM BADLY.'] }, // 38
   { lines: ['S-7', 'FOUND THE EDGE.', 'IT IS A CORRIDOR LIKE ANY OTHER.', 'IT GOES ON.'], red: true }, // 46
   { lines: ["ELLIS. YOU'RE LEAVING", 'A TRAIL. GOOD. SO DID I.'], red: true }, // 51: på gulvet
-  { lines: ['S-3     S-2', 'S – STOPPED HERE. WAITING.', "KNOCK IF YOU'RE ELLIS."] }, // 58
+  { lines: ['S – STOPPED HERE.', 'WAITING.', "KNOCK IF YOU'RE ELLIS."] }, // 58: ved døren (gen/scene-surveyor.js)
   { lines: ['E-60'] }, // 60: Ellis' egne merker
   { lines: ['E-66'], pen: true }, // 66: med penn fra butikken
   { lines: ['E'], pen: true, small: true }, // 77: en liten E nede ved gulvet
   { lines: ['E-88   →   12'], pen: true }, // 88: tolv rom til døren
+  { lines: ['S-3'] }, // 58: på en pilar på vei mot døren (gen/scene-surveyor.js)
+  { lines: ['S-2'] },
 ];
 
 /**
@@ -38,22 +40,27 @@ export const CHALK = [
 export const STORY = {
   3: [{ id: 'chalk', v: 0 }],
   5: [{ id: 'chalk', v: 1 }, { id: 'chalk', v: 2 }],
+  7: [{ id: 'shoes', under: true }], // 8: «Someone had straightened my shoes.» – pent under brevet
+  9: [{ id: 'note', v: 0 }], // 10: en lapp fra en annen (gen/story-more.js NOTES), lest med E
   12: [{ id: 'chalk', v: 3 }],
   15: [{ id: 'bellstand' }], // bjella på resepsjonen
   21: [{ id: 'tallone', distant: true }], // 22: «It doesn't walk while you're watching it. It only arrives.»
   17: [{ id: 'chalk', v: 4 }, { id: 'chalklow', v: 5 }],
+  22: [{ id: 'note', v: 1 }], // 23: «Another letter in someone else's hand»
   23: [{ id: 'chalk', v: 6 }],
   27: [{ id: 'chalklow', v: 7 }],
   30: [{ set: 'nest' }, { id: 'blanket', beside: true }, { id: 'peachtin', beside: true }], // 31: stolreiret med teppet og den tomme boksen
   31: [{ id: 'peachtin' }], // 32: samme bulk
   37: [{ id: 'chalk', v: 8 }],
+  39: [{ id: 'note', v: 3 }], // 40: en lapp om fjellene utenfor vinduene (gen/noclip-ambience.js)
+  42: [{ id: 'note', v: 2 }], // 43: i Ellis' egen håndskrift: «Don't trust number 41.»
   44: [{ id: 'tallone', distant: true }], // 45: ytterst i en hotellgang, og lar seg se på
   45: [{ id: 'chalk', v: 9 }],
   50: [{ id: 'chalkfloor', v: 10 }],
-  57: [{ id: 'chalk', v: 11 }],
+  // 58: Surveyorens dør med krittet (v 11, 16, 17) står i scenen (gen/scene-surveyor.js).
   59: [{ id: 'chalk', v: 12 }],
   63: [{ id: 'walldrawer' }], // 64: skuffen fra kjøkkenet
-  65: [{ id: 'chalk', v: 13 }],
+  65: [{ id: 'chalk', v: 13 }, { id: 'pen', beside: true }], // 66: E-66, og pennen fra butikken på gulvet ved den
   66: [{ id: 'tallone', behind: true }], // 67: «always one room behind me now» – ved inngangen, bak en
   67: [{ id: 'peachtin' }], // 68: tømt og lagt igjen, med bulken
   71: [{ id: 'drawing' }], // 72: barnetegningen

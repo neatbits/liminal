@@ -5,6 +5,11 @@ eller to side om side. Eksemplene (`vary: false`, layout `'gallery'`) og rom som
 hotell og kontor er det gamle oppsettet også med i trekningen (`classic`), og i Level 0 og kjøpesenteret trekkes det oftest (`weight`). Kjøpesenterets
 classic er atriet med gallerier, med sine egne varianter (`gallery`, `cross-court`, `terraces` i `gen/mall-shop-layout.js`).
 
+**Labyrintene er nesten borte**: `maze`, `canyon`, `softmaze`, `canals` og hotellets `staff` har `maze: true` og trekkes
+en tidel så ofte som ellers (`MAZE` i `gen/layouts.js`, også i par), og varianten som er bygget rundt dem (The Yellow Maze,
+The Soft Tunnels) er sjeldne. I Noclip står de ikke: rundgangen regnes som før, og `withoutMazes` (`gen/noclip-levels.js`)
+gir de seks nivåene der det ble en labyrint, noe annet (15, 26, 33, 45, 55 og 93), så de andre nivåene står. `test/mazes.test.js`.
+
 | Tema | Navn | Innhold |
 | --- | --- | --- |
 | hotel | `wing` | Lange ganger med like, speilvendte rom: bad og entré nærmest gangen, soverom innerst |

@@ -9,6 +9,8 @@ import { NoclipEvents } from './noclip-events.js';
 import { NoclipCashier } from './noclip-cashier.js'; // ekspeditøren i butikken: én replikk per tur
 import { NoclipGate } from './noclip-gate.js'; // sperren: døren ut er låst til man har brukt nivåets ting
 import { NoclipCctv } from './noclip-cctv.js'; // TV-ene som viser deg selv
+import { NoclipPhotos } from './noclip-photos.js'; // bildene: tatt på noen nivåer, henger på senere
+import { NoclipNotes } from './noclip-notes.js'; // lappene fra andre (E) og høyttaleren over bassenget
 
 const RING_NEAR = 16; // m: nærmere enn dette ringer telefonen
 const RING_EVERY = 3.4; // s mellom ringene
@@ -25,6 +27,8 @@ export class NoclipThings {
     this.cashier = new NoclipCashier(noclip);
     this.gate = new NoclipGate(noclip);
     this.cctv = new NoclipCctv(noclip);
+    this.photos = new NoclipPhotos(noclip); // startes av NoclipRun.start (ny tur eller fortsatt)
+    this.notes = new NoclipNotes(noclip);
     noclip.ex.v.walk.onStep = (surface, volume) => this.events.step(surface, volume);
   }
 
@@ -39,6 +43,7 @@ export class NoclipThings {
     this.cashier.reset();
     this.gate.reset();
     this.cctv.reset();
+    this.notes.reset();
   }
 
   /** Strømmen fra hendelsene og sperren (lyset som dupper), ganget inn i view3d/explore.js. */
@@ -69,6 +74,8 @@ export class NoclipThings {
     this.events.update(dt);
     this.gate.update(dt);
     this.cctv.update(dt);
+    this.photos.update(dt);
+    this.notes.update(dt);
     const level = this._level();
     if (!level || this.v.walk.paused) return;
     const phone = level.objects.find((o) => o.ring && !o.answered);
@@ -88,12 +95,12 @@ export class NoclipThings {
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
     if (this._near((o) => o.ring && !o.answered)) return `${e} answer the phone`;
     if (this._near((o) => o.id === 'key' && !o.taken)) return `${e} take the key`;
-    return this.gate.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
+    return this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
   }
 
   /** E: svarer telefonen, tar nøkkelen eller snakker med ekspeditøren. Returnerer true når noe ble brukt. */
   use() {
-    if (this.gate.use() || this.cashier.use()) return true;
+    if (this.gate.use() || this.notes.use() || this.cashier.use()) return true;
     const v = this.v;
     const phone = this._near((o) => o.ring && !o.answered);
     if (phone) {

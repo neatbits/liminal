@@ -5,6 +5,7 @@
 // enn gulvet der (GROUND_Y), så de ikke flimrer, og flat til et stykke forbi skurene. Ren logikk – MeshData.
 import { MeshData, faceQuad } from './mesher.js';
 import { isOutdoor } from '../core/terrain.js';
+import { getTheme } from '../core/themes.js';
 
 export const GROUND_FAR = 450; // m ut fra kartet: tåken har tatt alt før det
 export const GROUND_Y = -0.05;
@@ -32,9 +33,9 @@ export function groundHeight(x, z, rect, flat, seed = 1) {
   return GROUND_Y + near + mid + far;
 }
 
-/** { groundFar } – tom for temaer med tak. */
+/** { groundFar } – tom for temaer med tak, og for havet (der går vannet videre utenfor kartet, world/sea.js seaRing). */
 export function buildOutdoorGround(level, field) {
-  if (!isOutdoor(level)) return { groundFar: new MeshData(field) };
+  if (!isOutdoor(level) || getTheme(level.theme).sea) return { groundFar: new MeshData(field) };
   const e = Math.max(1, level.edge ?? 0);
   const rect = [e, 1, level.w - e, level.h - 1];
   const [x0, z0, x1, z1] = rect;

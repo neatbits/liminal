@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { MODEL_BUDGET, imageSize } from './model-budget.js';
 import { createHash } from 'node:crypto';
 import { ARCADE_VARIANTS, arcadeVariant } from '../src/core/arcades.js';
 import { createLevel, TILE } from '../src/core/level.js';
@@ -17,19 +18,18 @@ describe('arcade artwork and placement', () => {
     for(const v of [-1,0,9,10,255]) expect(arcadeVariant({...o,v})).toBe((v%10+10)%10);
   });
 
-  it('loads twenty distinct compact UV textures, with ten game identities', () => {
+  it('loads twenty distinct UV textures within the texture budget, with ten game identities', () => {
     const hashes=new Set();
     expect(new Set(ARCADE_VARIANTS.map(v=>v.name)).size).toBe(10);
     expect(new Set(ARCADE_VARIANTS.map(v=>v.motif)).size).toBe(10);
-    let total=0;
     for(let v=0;v<10;v++) for(const region of ['front','panel']) {
       const file=`src/assets/arcade/${String(v).padStart(2,'0')}-${region}.webp`;
-      const data=readFileSync(file);total+=statSync(file).size;
+      const data=readFileSync(file);
+      expect(Math.max(...imageSize(data)),file).toBeLessThanOrEqual(MODEL_BUDGET.TEXTURE);
       expect(data.toString('ascii',8,12)).toBe('WEBP');
       hashes.add(createHash('sha256').update(data).digest('hex'));
     }
     expect(hashes.size).toBe(20);
-    expect(total).toBeLessThan(1024*1024);
   });
 
   it('preserves explicit and automatic designs through room files and links', async () => {

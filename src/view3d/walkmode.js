@@ -9,6 +9,7 @@ import { Walker } from './walker.js';
 import { Rider } from './rider.js';
 import { WalkInput } from './input.js';
 import { WaterPlay } from './water-play.js';
+import { RcBoat } from './rc-boat.js';
 import { Drift } from './drift.js';
 import { Loops, textureRepeats } from '../world/anomalies.js';
 import { glowSources } from '../core/objects.js';
@@ -17,6 +18,7 @@ import { WalkSession } from './walk-session.js';
 import { staticLevel, humLevel } from './walk-sounds.js';
 import { crawlPrompt } from '../core/crawl.js';
 import { Flashlight } from './flashlight.js';
+import { ChalkMarks } from './chalk-marks.js';
 import { lockedDoor } from '../audio/tape-hum.js';
 
 const SEALED = 'Locked.'; // dørene til ingensteds i en etasje med `sealed` (trapperommet, gen/stairwell.js)
@@ -48,8 +50,12 @@ export class WalkMode {
     this.power = 1; // strømmen (0..1): settes under strømbrudd (view3d/explore.js)
     this.mood = null; // stemningen (gen/moods.js), settes av visningen
     this.play = new WaterPlay(this);
+    this.boat = new RcBoat(this); // lekebåten man kan styre i alle rom (view3d/rc-boat.js)
+    this.sea = null; // båten på havet i Noclip (view3d/sea-boat.js, settes av view3d/explore.js)
     this.drift = new Drift(this); // drømmegange (G)
     this.flashlight = new Flashlight(); // F
+    this.chalk = new ChalkMarks(); // R holdt nede: tegn med kritt på veggen (view3d/chalk-marks.js)
+    this.world = null; // verdenen man går i (buildWorld): krittavlene henger i den
     this.session = new WalkSession(this);
   }
 
@@ -68,6 +74,7 @@ export class WalkMode {
     this.lift?.sync(); // lukkede heisdører stenger døråpningen i kopien (view3d/lifts.js)
     this.doors = doors;
     this.play.setWorld(this.level, extras.objects, extras.balls, extras.water);
+    this.world = extras.group ? extras : null;
     this.screens = glowSources(this.level).filter((g) => !g.lamp); // skjermene suser (lyktene, glowAt, gjør ikke det)
     this.loops = this._loops(theme); // ganger som er lengre innenfra enn utenfra
     this.windows = windows(this.level);
@@ -82,11 +89,12 @@ export class WalkMode {
     }
   }
 
-  /** Starter gåing fra rommets startpunkt. Returnerer false hvis rommet ikke har gulv. */
-  enter() {
+  /** Starter gåing fra rommets startpunkt. Returnerer false hvis rommet ikke har gulv (unntatt anywhere: et spill som bytter rommet). */
+  enter({ anywhere = false } = {}) {
     this.climb?.stop();
     this.beforeEnter?.(); // etasje 0 (view3d/storeys.js)
-    const spawn = resolveSpawn(this.level);
+    // anywhere: et spill starter (view3d/game-mode.js) og bytter rommet straks – da trenger ikke rommet i editoren gulv.
+    const spawn = resolveSpawn(this.level) ?? (anywhere ? { ...this.level.spawn } : null);
     if (!spawn) return false;
     this.walker.reset(this.level, spawn);
     this.loops = this._loops(this.theme);
@@ -100,8 +108,12 @@ export class WalkMode {
   }
 
   exit() {
+    this.boat.release();
+    this.sea?.release();
     this.active = false;
     this.flashlight.off();
+    this.chalk.end();
+    this.hud.setChalk?.(false);
     this.climb?.stop();
     this.hud.setPrompt(null);
     this.rider.path = null;
@@ -157,7 +169,7 @@ export class WalkMode {
 
   /** E: åpner eller lukker døren man står foran – eller går gjennom en dør til ingensteds. */
   useDoor() {
-    if (!this.active || this.paused || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved en stige, en heis eller et skap
+    if (!this.active || this.paused || this.sea?.use() || this.boat.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved lekebåten, en stige, en heis eller et skap
     const w = this.walker;
     const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     if (!door || this.rider.active) return;
@@ -178,7 +190,7 @@ export class WalkMode {
   }
 
   _prompt() {
-    const climb = !this.rider.active && (this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
+    const climb = !this.rider.active && (this.sea?.prompt() || this.boat.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
     if (climb) return this.hud.setPrompt(climb);
     const w = this.walker;
     const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
@@ -224,13 +236,15 @@ export class WalkMode {
     const input = held ? STILL : this.input;
     if (this.climb?.active) {
       this.climb.update(dt, input, camera);
+    } else if (this.sea?.active) {
+      this.sea.update(dt, input, camera); // ved roret på havet: båten i stedet for gåeren
     } else if (this.rider.active) {
       this._ride(dt, camera, input);
     } else {
       const [px, pz] = [this.walker.x, this.walker.z];
       const surface = this.walker.update(dt, (held ? null : this.drift.input(dt)) ?? input, this.level, this.theme);
       this.loops.update(px, pz, this.walker); // flyttes sømløst én periode tilbake i en uendelig gang
-      if (surface && this.sound) this.audio.step(surface, this.walker.down ? 0.45 : 1);
+      if (surface && this.sound) this.audio.step(surface, (this.walker.down ? 0.45 : 1) * (0.35 + 0.65 * this.walker.scale)); // liten: lette trinn
       if (surface) this.onStep?.(surface, this.walker.down ? 0.45 : 1); // ekkoet i noen nivåer i Noclip (view3d/noclip-events.js)
       if (this.walker.splash) this._splash(this.walker.x, this.walker.z, this.walker.splash);
       this.walker.splash = 0;
@@ -242,7 +256,9 @@ export class WalkMode {
     this.lift?.update(dt, camera); // heisene: dører, turen og etasjebyttet (view3d/lifts.js)
     camera.position.y += this.base; // etasjen man går i (view3d/storeys.js)
     this.flashlight.update(dt, camera);
+    this.chalk.update(this); // krittstreken der man ser, mens R holdes
     this.play.update(dt, this.walker, this.rider.active);
+    this.boat.update(dt, camera); // kameraet bak lekebåten når man styrer den (etter gåeren)
 
     if (this.sound) {
       for (const g of changedGroups) {

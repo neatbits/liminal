@@ -38,7 +38,7 @@ export const VARIANTS = {
       lights: { thin: 0.35 }, layouts: { pillars: 2, canyon: 2, halls: 2, maze: 0.3, lowrooms: 0.2 }, open: 1, density: 0.4, scale: 1.35, motifs: { pillarForest: 3, tallZone: 2, lowZone: 0.3 } },
     // En trang labyrint av små rom og ganger.
     // Ikke i Noclip: nivåene der (24 og 49) ble glassgården og parkeringsplassen (gen/rare-levels.js).
-    { id: 'maze', name: 'The Yellow Maze', weight: 2, noclip: false, looks: ['Yellow', 'Mustard', 'Amber'], height: [2.4, 2.7], layouts: { maze: 3, lowrooms: 2, pillars: 0.3, halls: 0.2, slope: 0.2 },
+    { id: 'maze', name: 'The Yellow Maze', weight: 0.3, noclip: false, looks: ['Yellow', 'Mustard', 'Amber'], height: [2.4, 2.7], layouts: { maze: 3, lowrooms: 2, pillars: 0.3, halls: 0.2, slope: 0.2 },
       open: -1, density: 0.3, scale: 0.9, motifs: { longHall: 0.3, lowZone: 2 } },
     // Halvdødt: få lys som virker, dunkelt (uten varm lysfarge: da ble det brunt, ikke gult). Ikke kløftene eller høye partier:
     // de svake lampene 6–7 m oppe nådde ikke gulvet, og nivået ble helt svart.
@@ -64,7 +64,7 @@ export const VARIANTS = {
     { id: 'giant', name: 'The Giant Playground', weight: 2, looks: ['Primary', 'Neon'], height: [6, 8.5], bright: [1.05, 1.2], fog: [0.55, 0.8],
       layouts: { ballsea: 2, tower: 2, softmaze: 0.3 }, open: 1, scale: 1.3, density: 1.2, motifs: { tallZone: 2, pillarForest: 1.5 } },
     // Myke tunneler: lavt, trangt og tett.
-    { id: 'tunnels', name: 'The Soft Tunnels', weight: 2, looks: ['Pastel', 'Faded'], height: [2.2, 2.4], layouts: { softmaze: 3, ballsea: 0.3 },
+    { id: 'tunnels', name: 'The Soft Tunnels', weight: 0.5, looks: ['Pastel', 'Faded'], height: [2.2, 2.4], layouts: { softmaze: 3, ballsea: 0.3, tower: 0 },
       open: -1, density: 1.3, motifs: { tallZone: 0, windowWall: 0 } },
     // Trampolineparken (gen/trampolines.js): lys og fargerik, eller mørk med neon som lyser. Ingen motiver: søyler og lave
     // partier midt i feltet tok trampolinene.

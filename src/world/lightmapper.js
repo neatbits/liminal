@@ -8,10 +8,12 @@ import * as THREE from 'three';
 import { inBudget } from './frame-budget.js';
 import { corners, planAtlas, rectUv, bakeQuad } from './lightmap.js';
 
-const KEYS = /^(floor|ceiling|wall|tileFloor|finishFloor_d+|tileWall|basin|house(Floor|Wall|Ceiling)|shop(Floor|Wall|Ceiling)_\d+)$/;
+const KEYS = /^(floor|ceiling|wall|tileFloor|finishFloor_\d+|tileWall|basin|house(Floor|Wall|Ceiling)|shop(Floor|Wall|Ceiling)_\d+)$/;
 const worlds = new Set(); // alle levende verdener (etasjer, Noclip-områder): valget gjelder alle
 let wanted = false;
 let gpu = null; // { compile(object) → Promise, upload(texture) } fra visningen: forbereder byttet uten hakk
+/** Sekunder lyskartet glir inn over lyset i hjørnene når det er ferdig: et brått bytte synes på gulvet mens man går (Noclip). */
+export const FADE = 2.5;
 
 /** Visningen (view3d/viewer.js) gir tilgang til grafikkortet: skyggeleggerne kompileres og atlaset lastes opp først. */
 export function setLightmapGpu(api) {
@@ -36,11 +38,12 @@ export function createLightmapper(group, field) {
   let finished;
   const ready = new Promise((resolve) => (finished = resolve));
   const lit = new Map(); // vanlig materiale → lyskartmateriale
+  const mix = { value: 1 }; // 0 = lyset i hjørnene, 1 = lyskartet (felles for alle lyskartmaterialene i verdenen)
 
   function litFor(base) {
     if (!lit.has(base)) {
       const m = new THREE.ShaderMaterial({
-        uniforms: { ...base.uniforms, lmA: { value: textures[0] }, lmB: { value: textures[1] } },
+        uniforms: { ...base.uniforms, lmA: { value: textures[0] }, lmB: { value: textures[1] }, uLmMix: mix },
         defines: { ...base.defines, USE_LIGHTMAP: '' },
         vertexShader: base.vertexShader, fragmentShader: base.fragmentShader, fog: base.fog, side: base.side,
       });
@@ -52,7 +55,21 @@ export function createLightmapper(group, field) {
     return lit.get(base);
   }
 
-  function swap(on) {
+  /** Lyskartet glir inn (0 → 1 over FADE s); uten bilder (Node) er det inne med en gang. */
+  function fadeIn() {
+    if (typeof requestAnimationFrame !== 'function') return void (mix.value = 1);
+    const t0 = performance.now();
+    mix.value = 0;
+    const step = () => {
+      if (state !== 'ready' || !enabled) return void (mix.value = 1);
+      mix.value = Math.min(1, (performance.now() - t0) / (FADE * 1000));
+      if (mix.value < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function swap(on, fade = false) {
+    if (on && fade) fadeIn();
     for (const mesh of meshes) {
       if (on) mesh.material = litFor((mesh.userData.vertexMaterial ??= mesh.material));
       else if (mesh.userData.vertexMaterial) mesh.material = mesh.userData.vertexMaterial;
@@ -106,7 +123,7 @@ export function createLightmapper(group, field) {
     }).then(() => {
       if (!live()) return;
       state = 'ready';
-      if (enabled) swap(true);
+      if (enabled) swap(true, true); // ferdig mens man går: glir inn, ikke et brått bytte
       finished();
     });
   }

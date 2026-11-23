@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planRhythm, RHYTHM } from '../src/gen/noclip-rhythm.js';
-import { NOCLIP_LEVELS, LAST_LEVEL } from '../src/gen/noclip-levels.js';
+import { NOCLIP_LEVELS, LAST_LEVEL, OWN_SIZE } from '../src/gen/noclip-levels.js';
 import { makeZone, SEAM, seamDoorX } from '../src/gen/zones.js';
 import { seamSpec } from '../src/gen/seam-kinds.js';
 import { STORY } from '../src/gen/story.js';
@@ -18,14 +18,17 @@ describe('rytmen i de hundre nivåene (gen/noclip-rhythm.js)', () => {
     const count = (k) => plan.filter((r) => r.size === k).length;
     for (const size of Object.keys(RHYTHM.SIZE)) expect(count(size), size).toBeGreaterThan(5);
     plan.slice(0, RHYTHM.CALM).forEach((r) => expect(r).toEqual({ size: 'medium', density: 'normal' }));
-    for (let i = 1; i < plan.length; i++) {
-      const [a, b] = [plan[i - 1], plan[i]];
+    // Reglene gjelder nivåene slik de blir, med de bevisste unntakene (OWN_SIZE: aulaen på 69, gen/noclip-levels.js).
+    const actual = NOCLIP_LEVELS.map((l) => ({ size: l.size, density: l.density }));
+    for (let i = 1; i < actual.length; i++) {
+      const [a, b] = [actual[i - 1], actual[i]];
       expect(a.size === 'small' && b.size === 'small', `nivå ${i + 1}`).toBe(false);
       expect(['large', 'huge'].includes(a.size) && ['large', 'huge'].includes(b.size), `nivå ${i + 1}`).toBe(false);
       expect(a.density === 'dense' && b.density === 'dense', `nivå ${i + 1}`).toBe(false);
       expect(b.size === 'huge' && b.density === 'dense').toBe(false);
     }
-    expect(NOCLIP_LEVELS.every((l, i) => l.size === plan[i].size && l.density === plan[i].density)).toBe(true);
+    expect(NOCLIP_LEVELS.every((l, i) => l.size === (OWN_SIZE[l.depth] ?? plan[i].size) && l.density === plan[i].density)).toBe(true);
+    expect(Object.keys(OWN_SIZE).length).toBeLessThanOrEqual(2); // unntak, ikke en ny plan
   });
 
   it('de små nivåene er tydelig mindre enn de enorme', () => {

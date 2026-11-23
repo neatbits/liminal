@@ -5,6 +5,7 @@ import { shopGlassMaterial } from './shop-glass.js';
 import { SIGN_TEXTURES } from './wayfinding.js';
 import { skyCanvas, sunCanvas } from '../textures/windows.js';
 import { landscapeMaterial } from './window-landscape.js';
+import { alpineMaterial } from './landscape-alpine.js';
 import { SLIDE_COLORS } from '../core/slides.js';
 import { roofGlassMaterial } from './roof-glass.js';
 import { shopInteriorMaterials } from './shop-interiors.js';
@@ -73,6 +74,7 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
     windowFrame: () => surfaceMaterial({ color: theme.window?.frame ?? '#e3e0d7' }, shared, anisotropy),
     signs: () => surfaceMaterial({ tex: SIGN_TEXTURES[theme.id], size: [1, 1] }, shared, anisotropy),
     windowGlass: () => {
+      if (level?.view === 'alpine') return alpineMaterial(sky, theme); // Pool Day: fjellene og hyttene (world/landscape-alpine.js)
       const landscape = landscapeMaterial(sky, theme);
       if (landscape) return landscape;
       const map = own(skyCanvas(sky.sky, null));
@@ -80,7 +82,7 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
       // Lys nok til et svakt skjær rundt vinduet, men ikke så lyst at det blender.
       return new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1, 1, 1).multiplyScalar((sky.sun ? 1.05 : 0.55) / theme.exposure / (1 + theme.bloom * 0.5)) });
     },
-    sunPatch: () =>
+    sunPatch: () => Object.assign(
       new THREE.MeshBasicMaterial({
         map: own(sunCanvas(bars)),
         // Svakere i lyse temaer (Poolrooms): hvite fliser med høy eksponering blir ellers helt hvite.
@@ -91,6 +93,7 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
         polygonOffset: true,
         polygonOffsetFactor: -2,
       }),
+      { userData: { sunPatch: true } }), // Pool Day demper dem når dagen går (view3d/pool-day.js)
     // Husene i landskapet (world/outdoor-surfaces.js, house-roofs.js): inne, taket og gavlene i kledningen.
     houseFloor: () => surfaceMaterial(s.house.floor, shared, anisotropy),
     houseWall: () => surfaceMaterial({ ...s.house.wall, base: s.house.base }, shared, anisotropy),

@@ -50,7 +50,8 @@ export class MeshData {
    * Loddrett veggstripe fra (Lx,Lz) til (Rx,Rz), delt opp i høyden for jevnere lys og mørkere kanter mot gulv og tak
    * – og ved innvendige hjørner en smal kolonne til, så skyggen der er tett (world/edge-shade.js).
    * @param ends [aoVenstre, aoHøyre]: lyset helt inne i et innvendig hjørne (1 = ikke noe hjørne)
-   * @param edges { bottom, top } – om kanten møter gulv/tak (gir skygge)
+   * @param edges { bottom, top } – om kanten møter gulv/tak (gir skygge); foot: [yL, yR] der gulvet møter veggen i hver
+   *   ende når det ikke er y0 (langs en rampe: skyggen følger den skrå flaten, ellers ble den et trinn per rute)
    * @param vBase gulvhøyden veggen står på: v = y − vBase, så gulvlist og brystning følger gulvet
    */
   wall(Lx, Lz, Rx, Rz, n, uL, uR, y0, y1, ends = [1, 1], edges = { bottom: true, top: true }, vBase = 0) {
@@ -58,7 +59,9 @@ export class MeshData {
     const ys = heightLevels(y0, y1);
     const len = Math.hypot(Rx - Lx, Rz - Lz);
     const ts = ends[0] < 1 || ends[1] < 1 ? cuts(1, ends[0] < 1, ends[1] < 1, len) : [0, 1];
-    const aoAt = (y) => (edges.bottom ? 1 - falloff(y - y0, EDGE.WALL_FOOT) : 1) * (edges.top ? 1 - falloff(y1 - y, EDGE.WALL_TOP) : 1);
+    const foot = (t) => (edges.foot ? edges.foot[0] + (edges.foot[1] - edges.foot[0]) * t : y0);
+    // Under gulvet (inne i rampen) er skyggen som helt inntil, så overgangen opp til flaten blir riktig.
+    const aoAt = (y, t) => (edges.bottom ? 1 - falloff(Math.max(0, y - foot(t)), EDGE.WALL_FOOT) : 1) * (edges.top ? 1 - falloff(y1 - y, EDGE.WALL_TOP) : 1);
     const side = (t) => (1 - falloff(t * len, 1 - ends[0])) * (1 - falloff((1 - t) * len, 1 - ends[1]));
     for (let c = 0; c + 1 < ts.length; c++) {
       const [ta, tb] = [ts[c], ts[c + 1]];
@@ -67,9 +70,8 @@ export class MeshData {
       const [sa, sb] = [side(ta), side(tb)];
       for (let k = 0; k < ys.length - 1; k++) {
         const [ya, yb] = [ys[k], ys[k + 1]];
-        const [fa, fb] = [aoAt(ya), aoAt(yb)];
         this.quad([ax, ya, az, ua, ya - vBase], [bx, ya, bz, ub, ya - vBase], [bx, yb, bz, ub, yb - vBase], [ax, yb, az, ua, yb - vBase], n,
-          [fa * sa, fa * sb, fb * sb, fb * sa]);
+          [aoAt(ya, ta) * sa, aoAt(ya, tb) * sb, aoAt(yb, tb) * sb, aoAt(yb, ta) * sa]);
       }
     }
   }

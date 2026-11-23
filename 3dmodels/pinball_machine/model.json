@@ -5,6 +5,5 @@
   ],
   "join": true,
   "simplify": 0.3,
-  "matte": true,
-  "textureSize": 512
+  "matte": true
 }

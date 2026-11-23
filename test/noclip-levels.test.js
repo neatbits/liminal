@@ -12,6 +12,7 @@ import { DOOR, doorInfo } from '../src/core/doors.js';
 import { TILE } from '../src/core/level.js';
 import { HALLS_THEME } from '../src/gen/concrete-halls.js';
 import { RARE_THEMES_IDS } from '../src/gen/rare-levels.js';
+import { SEA_THEME } from '../src/gen/sea.js'; // havet (78) finnes bare i Noclip
 
 describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
   it('er nøyaktig hundre, ett brev hver, aldri samme tema to ganger på rad, og varianter som finnes', () => {
@@ -21,7 +22,7 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
     expect(noclipLevel(101)).toBeNull();
     NOCLIP_LEVELS.forEach((l, i) => {
       // Alle vanlige temaer – og de skjulte: betongsalene (gen/concrete-halls.js) og de sjeldne nivåene (gen/rare-levels.js).
-      if (l.theme !== HALLS_THEME && !RARE_THEMES_IDS.includes(l.theme)) expect(THEME_IDS, `nivå ${i + 1}`).toContain(l.theme);
+      if (l.theme !== HALLS_THEME && l.theme !== SEA_THEME && !RARE_THEMES_IDS.includes(l.theme)) expect(THEME_IDS, `nivå ${i + 1}`).toContain(l.theme);
       if (l.variant) expect(VARIANTS[l.theme].map((v) => v.id), `nivå ${i + 1}`).toContain(l.variant);
       if (i) expect(l.theme, `nivå ${i + 1}`).not.toBe(NOCLIP_LEVELS[i - 1].theme);
     });

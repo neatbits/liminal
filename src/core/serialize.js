@@ -124,6 +124,7 @@ export function levelToJSON(level) {
     fog: level.fog,
     bright: level.bright,
     sky: level.sky ?? undefined,
+    waves: level.waves || undefined, // bølgene i vannet (0–3, world/swell.js); uten: stille
     tint: level.tint ?? undefined,
     look: level.look || undefined,
     seed: level.seed ?? undefined,
@@ -131,7 +132,7 @@ export function levelToJSON(level) {
     rows,
     ...Object.fromEntries(LAYERS.map((layer) => [layer.key, layerToRows(level, layer)])),
     slides: level.slides.length ? level.slides.map((s) => ({ points: s.points, ...(s.tube ? { tube: true } : {}), ...(s.wave ? { wave: true } : {}), color: s.color, ...(s.drop ? { drop: true } : {}) })) : undefined,
-    objects: level.objects?.length ? level.objects.map(({ id, x, z, rot, v, tip, lift, off }) => ({ id, x, z, rot, ...(v !== undefined ? { v } : {}), ...(tip ? { tip } : {}), ...(lift ? { lift } : {}), ...(off ? { off } : {}) })) : undefined,
+    objects: level.objects?.length ? level.objects.map(({ id, x, z, rot, v, tip, lift, off, scale, legs }) => ({ id, x, z, rot, ...(v !== undefined ? { v } : {}), ...(tip ? { tip } : {}), ...(lift ? { lift } : {}), ...(off ? { off } : {}), ...(scale && scale !== 1 ? { scale } : {}), ...(legs ? { legs } : {}) })) : undefined,
     storeys: storeysToJSON(level, levelToJSON),
     spawnStorey: level.spawnStorey || undefined,
     elevators: elevatorsToJSON(level),
@@ -165,6 +166,7 @@ export function levelFromJSON(data) {
   level.fog = clamp(data.fog, 0, 3, 1);
   level.bright = clamp(data.bright, 0.2, 3, 1);
   level.sky = SKIES[data.sky] ? data.sky : null;
+  level.waves = [1, 2, 3].includes(data.waves) ? data.waves : 0;
   level.tint = TINTS[data.tint] && data.tint !== 'theme' ? data.tint : null;
   level.look = clampLook(theme, data.look);
   if (Number.isInteger(data.seed) && data.seed >= 0) level.seed = data.seed;

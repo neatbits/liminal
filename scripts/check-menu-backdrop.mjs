@@ -30,7 +30,7 @@ export async function checkBackdrop({ evaluate }) {
     const down = now();
     key('ArrowUp'); key('ArrowUp');
     const wrap = now();
-    key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); // Play → Daily level → More ways to play
+    key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); // Play → Daily level → Pool Day → More ways to play
     document.activeElement.click();
     const more = labels();
     const first = [now(), document.querySelector('.start-hint').textContent];

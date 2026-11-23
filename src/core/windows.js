@@ -32,7 +32,33 @@ export const SKIES = {
 export const DEFAULT_SKY = 'day';
 
 export function skyOf(level) {
+  const b = level.skyBlend; // mellom to tider (Noclip, gen/noclip-sky.js)
+  if (b && SKIES[b.from] && SKIES[b.to]) return blendSky(b.from, b.to, b.t);
   return SKIES[level.sky] ?? SKIES[DEFAULT_SKY];
+}
+
+const mixHex = (a, b, t) => {
+  const [p, q] = [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)];
+  const ch = (v, k) => (v >> (16 - 8 * k)) & 255;
+  return `#${[0, 1, 2].map((k) => Math.round(ch(p, k) + (ch(q, k) - ch(p, k)) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+const blends = new Map();
+
+/** To tider på døgnet blandet (t = 0: from, 1: to). Sola blekner inn/ut mot en tid uten sol. Samme blanding gir samme objekt. */
+export function blendSky(from, to, t) {
+  t = Math.min(1, Math.max(0, Math.round(t * 100) / 100));
+  if (t === 0 || from === to) return SKIES[from];
+  if (t === 1) return SKIES[to];
+  const key = `${from}>${to}@${t}`;
+  if (blends.has(key)) return blends.get(key);
+  const [a, b] = [SKIES[from], SKIES[to]];
+  const lerp = (x, y) => x + (y - x) * t;
+  const sun = a.sun && b.sun
+    ? { elev: lerp(a.sun.elev, b.sun.elev), side: lerp(a.sun.side, b.sun.side), color: mixHex(a.sun.color, b.sun.color, t), strength: lerp(a.sun.strength, b.sun.strength) }
+    : a.sun || b.sun ? { ...(a.sun ?? b.sun), strength: (a.sun ?? b.sun).strength * (a.sun ? 1 - t : t) } : null;
+  const out = { label: t < 0.5 ? a.label : b.label, sky: [0, 1].map((k) => mixHex(a.sky[k], b.sky[k], t)), light: mixHex(a.light, b.light, t), power: lerp(a.power, b.power), sun };
+  blends.set(key, out);
+  return out;
 }
 
 /**

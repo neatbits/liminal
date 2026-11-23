@@ -1,0 +1,22 @@
+# Nettstedet er stengt: simulatoren er bare i programmet. Alt sendes til vedlikeholdssiden (index.html), også gamle adresser
+# (app/, about/, delingslenker). Virker også i en undermappe (neatbits.no/liminal/): stiene er relative til mappen.
+RewriteEngine On
+
+# Send alle besøk over http:// til https:// (one.com sender ikke videre selv). X-Forwarded-Proto dekker en proxy foran Apache.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Alt annet enn siden selv, forhåndsbildet og tilbakemeldingsskjemaet (api/feedback.php: programmet sender dit,
+# desktop/files.mjs) viser vedlikeholdssiden.
+RewriteCond %{REQUEST_URI} !/index\.html$
+RewriteCond %{REQUEST_URI} !/og-image\.jpg$
+RewriteCond %{REQUEST_URI} !/api/feedback\.php$
+RewriteRule ^.+$ index.html [L]
+
+# Ikke mellomlagre siden lenge, så den kan byttes ut igjen.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

@@ -8,10 +8,12 @@
 // ({ amount, grid = fliser per teksturflate }) gjør flisene blanke (world/gloss.js). De nyeste temaene
 // ligger i themes-more.js.
 import { MORE_THEMES } from './themes-more.js';
+import { LIBRARY_THEMES } from './themes-library.js';
 import { AIRPORT_THEMES } from './themes-airport.js';
 import { OUTDOOR_THEMES } from './themes-outdoor.js';
 import { RARE_THEMES } from './themes-rare.js';
 import { MORE_RARE_THEMES } from './themes-rare-more.js';
+import { POOLDAY_THEMES } from './themes-poolday.js';
 
 export const THEMES = {
   backrooms: {
@@ -28,6 +30,8 @@ export const THEMES = {
     defaultHeight: 2.7,
     lightSpacing: 3,
     light: { color: '#fff0c4', intensity: 0.62, falloff: 2.6, radius: 9, ambient: '#3d3722' },
+    // Lyset som spretter fra teppet opp i taket og på veggene (world/bounce.js): lyst tak og jevnt lys, som på ekte Level 0-bilder.
+    bounce: { power: 1.4, color: '#c2bc94' },
     // Mørke deler (gen/darkness.js) i genererte nivåer: alltid når stemningen har dem, og større.
     dark: { chance: 1, share: 0.25 },
     fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#fff6dc', glow: 2.6, frame: '#b9b196' },
@@ -35,7 +39,9 @@ export const THEMES = {
     railing: { rail: '#8a7a4c', bars: '#8a7a4c' },
     fog: { color: '#6b5f38', density: 0.05 },
     exposure: 1.0,
-    bloom: 0.35,
+    // Stram, svak glød: lyspanelene er skarpe, overeksponerte firkanter (som på ekte Level 0-bilder), ikke store, uklare flekker.
+    bloom: 0.22,
+    bloomRadius: 0.12,
     water: { tint: '#4a4526', absorb: [1.5, 1.2, 1.7], wave: 0.25 },
     sound: { hum: 0.06, buzz: 0.35, room: 0.02, reverb: 0.22, reverbTime: 1.4, step: 'carpet',
       eerie: ['buzz', 'footsteps', 'knocks', 'whisper', 'buzz', 'tubestart', 'rattle', 'tick'] },
@@ -83,12 +89,14 @@ export const THEMES = {
     defaultHeight: 2.7,
     lightSpacing: 3,
     light: { color: '#e6efff', intensity: 0.55, falloff: 2.4, radius: 8, ambient: '#24282d' },
+    bounce: { power: 2.4, color: '#8f979f' }, // fra teppet og de hvite veggene og himlingen selv (world/bounce.js)
     fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#f0f5ff', glow: 3.2, frame: '#a3a8ae' },
     door: { frame: '#8e9297', leaf: 'doorVeneer', knob: '#c9ced2', kick: true },
     railing: { rail: '#8e9297', bars: '#8e9297' },
     fog: { color: '#15191d', density: 0.07 },
     exposure: 1.05,
-    bloom: 0.5,
+    bloom: 0.3, // stram glød: skarpe lyspaneler, som i Level 0
+    bloomRadius: 0.15,
     water: { tint: '#2c3a40', absorb: [1.0, 0.7, 0.6], wave: 0.3 },
     sound: { hum: 0.05, buzz: 0.25, room: 0.03, reverb: 0.15, reverbTime: 0.9, step: 'carpet',
       eerie: ['phone', 'knocks', 'footsteps', 'buzz', 'typing', 'printer', 'liftding'] },
@@ -137,6 +145,7 @@ export const THEMES = {
     defaultHeight: 2.6,
     lightSpacing: 4,
     light: { color: '#ffd4a3', intensity: 0.6, falloff: 2.2, radius: 8, ambient: '#2c2321' },
+    bounce: { power: 1.4, color: '#857565' }, // mørkt teppe, lyst tapet: litt varmt lys opp (world/bounce.js)
     fixture: { shape: 'disc', size: [0.44, 0.06, 0.44], color: '#ffe4ba', glow: 3, frame: null },
     door: { frame: '#3d2615', leaf: 'doorPanelWood', knob: '#c9a45a', handle: 'knob' },
     railing: { rail: '#3d2615', bars: '#2b1a10' },
@@ -151,9 +160,11 @@ export const THEMES = {
   },
   ...MORE_THEMES,
   ...AIRPORT_THEMES, // flyplassterminalen (themes-airport.js)
+  ...LIBRARY_THEMES, // biblioteket (themes-library.js)
   ...OUTDOOR_THEMES, // landskapet under åpen himmel (themes-outdoor.js)
   ...RARE_THEMES, // de sjeldne nivåene (themes-rare.js, gen/rare-levels.js)
   ...MORE_RARE_THEMES, // og flere (themes-rare-more.js): parkeringsplassen, snøfeltet og glassgården
+  ...POOLDAY_THEMES, // svømmehallen i Pool Day (themes-poolday.js)
 };
 
 // Skjulte temaer (hidden) finnes bare i den uendelige utforskingen: ikke i lister eller vanlige nivåer.

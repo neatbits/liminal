@@ -32,6 +32,9 @@ Ikke trekk sidekantene gradvis sammen til ±π igjen: dette laget et spisst hakk
 taket, og tvinnede profilquads kunne vise små trekantede hull ved inngangen.
 Rennen og taket deler nøyaktig de samme profilendepunktene langs begge sider.
 
+Enden av skallet (og starten når den er åpen, `inlet` – ellers lukker baljen den) får samme 5 cm kant over hele
+tverrsnittet, hele ringen der røret er lukket (`endCap`), så skallet ikke ser uendelig tynt ut.
+
 Taket har ti segmenter over buen og deler materialene/meshene med resten av sklien;
 det tilføres ingen nye materialer eller tegnepass. Åpen renne beholder sin geometri.
 Dette endrer bare det synlige skallet. Bane, innløpsklaring, kollisjon, skliing og

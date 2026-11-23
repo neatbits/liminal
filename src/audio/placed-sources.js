@@ -4,12 +4,16 @@ import { escalatorRuns } from '../core/escalators.js';
 import { poser } from '../core/objects.js';
 import { cellHeights, lineOfSight } from '../world/lighting.js';
 import { closedDoorFaces } from '../core/doors.js';
+import { POOL_SOUNDS } from './pool-buffers.js';
 
 export const PLACED_SOUNDS = {
   fountain: { range: 18, gain: 0.28, cutoff: 4200 },
   escalator: { range: 12, gain: 0.16, cutoff: 1700 },
   arcade: { range: 11, gain: 0.1, cutoff: 3200 },
   radio: { range: 26, gain: 0.2, cutoff: 3000 }, // radioen i Noclip (gen/noclip-events.js, audio/radio.js); høres gjennom vegger
+  breath: { range: 10, gain: 0.3, cutoff: 1800 }, // risten som puster inn på nivå 65 (gen/story-more.js): bare nær
+  fire: { range: 12, gain: 0.24, cutoff: 5200 }, // peisen i Pool Day (vedovnen med fire, gen/pool-day.js): knitrer når den er tent
+  ...POOL_SOUNDS, // vannet, boblene, strålene, båndet og vinden i Pool Day (level.soundSpots, audio/pool-buffers.js)
 };
 
 export function placedSources(level) {
@@ -29,7 +33,15 @@ export function placedSources(level) {
     } else if (o.id === 'radio') {
       const p = pose(o);
       sources.push({ kind: 'radio', x: p.x, y: p.y + 0.1, z: p.z, object: o }); // object.off: slått av (E, view3d/noclip-events.js)
+    } else if (o.id === 'woodstove' && o.fire) {
+      const p = pose(o);
+      sources.push({ kind: 'fire', x: p.x, y: p.y + 0.35, z: p.z, object: o }); // object.off: slukket (view3d/pool-controls.js)
+    } else if (o.breath) {
+      const p = pose(o);
+      sources.push({ kind: 'breath', x: p.x, y: p.y, z: p.z });
     }
+  // Steder med lyd som ikke er en gjenstand (Pool Day: gen/pool-day.js): { kind, x, y, z, off, level } – off og level (0–1) settes underveis.
+  for (const s of level.soundSpots ?? []) sources.push({ kind: s.kind, x: s.x, y: s.y, z: s.z, object: s });
   return sources;
 }
 
@@ -43,7 +55,8 @@ export function sourceMix(source, listener, occluded = false, quiet = 1) {
     ((def.gain * fade * fade) / (1 + distance * 0.12)) *
     (occluded ? 0.18 : 1) *
     quiet *
-    (listener.power ?? 1);
+    (listener.power ?? 1) *
+    (source.object?.level ?? 1);
   const pan = (dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw)) / (Math.hypot(dx, dz) || 1);
   return { gain, pan: Math.max(-1, Math.min(1, pan * 0.85)), cutoff: occluded ? 450 : def.cutoff };
 }

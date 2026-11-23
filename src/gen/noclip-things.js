@@ -12,6 +12,7 @@ import { SEAM } from './zone-corridor.js';
 export const THINGS = {
   PHONE_THEMES: ['office', 'hotel', 'school', 'ward', 'airport', 'basement'],
   LOCK_THEMES: ['hotel', 'school', 'ward', 'basement'], // ekte rom bak dørene (kontorene er mest åpne landskap)
+  OPEN: ['nightingale'], // planløsninger uten rom bak dører (sengeposten på 41): ingen låst dør der
   FROM: 8, // de første nivåene er rolige
   GAP: 10, // minst så mange nivåer mellom to av samme slag
   KEY_NEAR: [6, 30], // m fra døren nøkkelen ligger
@@ -19,16 +20,16 @@ export const THINGS = {
 };
 
 /** Nivåene (dybde) som får noe av slaget: temaene, fra FROM, med GAP imellom, og ikke på et nivå `other` har. */
-function pick(themes, offset, other = new Set()) {
+function pick(themes, offset, other = new Set(), skip = []) {
   const out = [];
   for (const l of NOCLIP_LEVELS) {
-    if (l.depth < THINGS.FROM + offset || other.has(l.depth) || !themes.includes(l.theme)) continue;
+    if (l.depth < THINGS.FROM + offset || other.has(l.depth) || !themes.includes(l.theme) || skip.includes(l.layout)) continue;
     if (!out.length || l.depth - out.at(-1) >= THINGS.GAP) out.push(l.depth);
   }
   return out;
 }
 
-export const LOCK_LEVELS = pick(THINGS.LOCK_THEMES, 4);
+export const LOCK_LEVELS = pick(THINGS.LOCK_THEMES, 4, new Set(), THINGS.OPEN);
 export const PHONE_LEVELS = pick(THINGS.PHONE_THEMES, 0, new Set(LOCK_LEVELS));
 
 const count = (mask) => mask.reduce((n, v) => n + v, 0);

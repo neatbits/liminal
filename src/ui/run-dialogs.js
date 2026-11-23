@@ -40,7 +40,7 @@ export function spotDialog({ records = {}, onStart, onBack }) {
 export function descentDialog({ records = {}, onStart, onBack }) {
   const body = page('The Descent',
     h('p', { text: 'One life. Find the tapes to open the door, and keep going down. Every level is darker than the last.' }),
-    h('p', { text: 'Your flashlight (F) runs on a battery, so look for new ones. From level 4, something down there can end the run. Hide in the crawlways (C): it cannot follow you in.' }),
+    h('p', { text: 'Your flashlight (F) runs on a battery, so look for new ones. From level 4, something down there can end the run. Hide in the crawlways (C): it cannot follow you in. You carry chalk: hold R and draw on the walls, so you know where you have been.' }),
     records.bestDepth ? h('p', { class: 'daily-best', text: `Deepest so far: level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null);
   startPage({ title: 'The Descent', body, start: 'Go down', onStart, onBack });
 }
@@ -58,6 +58,7 @@ export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart
     h('p', { text: 'A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – lean against it.' }),
     h('p', { text: 'Behind it the yellow rooms begin: a hundred levels, one after another, with no doors out – just further in. The further you go, the stranger it gets.' }),
     h('p', { text: 'Someone called Ellis went in before you, and pinned a letter at the way into every level. At the very end, there is a door.' }),
+    h('p', { text: 'Take the chalk in the storeroom. Hold R to draw on the walls, so you know where you have been – what you draw is still there next time.' }),
     resume ? h('p', { class: 'daily-best', text: `You left off on level ${resume.zone + 1}, ${resume.distance} m in.` }) : null,
     records.bestDepth ? h('p', { class: 'daily-best', text: `Furthest so far: ${records.bestDistance ?? 0} m, level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null,
     records.finished ? h('p', { class: 'daily-best', text: 'You found the door back. The store is still Saturday.' }) : null,
@@ -100,6 +101,10 @@ function noclipTestPage({ jump, mood, onStart, onBack }) {
  * rekorden. Én knapp; onBack: dit man skal etterpå (hovedmenyen), også med Esc.
  */
 export function runSummaryDialog(s, { onBack } = {}) {
+  if (s.mode === 'poolday') { // Pool Day (core/pool-keep.js poolDayLine): bare én setning og tallene, stille
+    const body = page('Pool Day', h('p', { class: 'pool-day-line', text: s.line }), h('p', { text: s.facts }));
+    return openModal({ title: 'Pool Day', body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Done', primary: true }] });
+  }
   const walked = s.walked >= 1000 ? `${(s.walked / 1000).toFixed(1)} km` : `${s.walked} m`;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const facts = [`🚶 ${walked} walked`, `⏱ ${formatTime(s.time)}`,

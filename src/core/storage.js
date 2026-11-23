@@ -9,6 +9,7 @@ const SETTINGS_KEY = 'liminal.settings.v1';
 const PROGRESS_KEY = 'liminal.progress.v1';
 const DAILY_KEY = 'liminal.daily.v1';
 const RUNS_KEY = 'liminal.runs.v1';
+const CHALK_KEY = 'liminal.chalk.v1'; // krittsporet i Noclip (core/chalk-trail.js)
 
 function store() {
   try {
@@ -220,4 +221,14 @@ export function loadRuns() {
 /** Returnerer false når de ikke ble lagret (ikke kritisk). */
 export function saveRuns(runs) {
   return writeJSON(RUNS_KEY, runs);
+}
+
+/** Krittsporet i Noclip (core/chalk-trail.js, view3d/noclip-chalk.js): rådata, readTrail sjekker det. */
+export function loadChalk() {
+  return readJSON(CHALK_KEY, null);
+}
+
+/** Returnerer false når det ikke ble lagret (ikke kritisk: tegningene er da bare borte neste tur). */
+export function saveChalk(trail) {
+  return writeJSON(CHALK_KEY, trail);
 }

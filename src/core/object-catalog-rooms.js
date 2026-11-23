@@ -48,6 +48,10 @@ export const ROOM_OBJECTS = {
   floorvent: { label: 'Floor vent', build: 'floorvent', size: [0.3, 0.012, 0.14] },
   // Firkanten på lagerveggen i Noclip (gen/noclip.js): tegnet som en dør, med skrå streker.
   noclipmark: { label: 'Wall marking', build: 'noclipmark', size: [1, 2.1, 0.04], mount: 'wall', lift: 0.01 },
+  // Bildene i Noclip (gen/noclip-photos.js): et innrammet fotografi i øyehøyde. photo: bildet settes inn i gåmodus (view3d/noclip-photos.js).
+  photo: { label: 'Photograph', build: 'photo', photo: true, size: [0.62, 0.48, 0.035], mount: 'wall', lift: 1.15 },
+  // En dør i veggen som ikke går opp (Noclip: bitte liten nede ved gulvet eller altfor høy, gen/noclip-doors.js).
+  walldoor: { label: 'Door (wall)', build: 'walldoor', size: [1, 2.15, 0.08], mount: 'wall', lift: 0 },
   // Brevene i Noclip (gen/letters.js): et brettet ark på gulvet. pickup: kan plukkes opp i gåmodus (tegnes ikke samlet).
   letter: { label: 'Letter', build: 'letter', size: [0.22, 0.29, 0.02], mount: 'wall', lift: 1.3, pickup: true }, // stiftet på veggen i øyehøyde
   washer: {
@@ -69,6 +73,8 @@ export const ROOM_OBJECTS = {
     label: 'Bookshelf', file: 'book_shelf_3', scale: 0.88, size: [1.58, 2.092, 0.774],
     ...ccBy('Bookshelf', 'FractalSpace', 'https://sketchfab.com/3d-models/bookshelf-e271b784fb9449b78771e21518368ba0', 'https://sketchfab.com/fractalspace'),
   },
+  // Biblioteket (gen/library.js): den tosidige hyllereolen, en plassholder til en modell kommer (world/props-library.js).
+  librarystack: { label: 'Library stack', build: 'librarystack', size: [2.9, 2.1, 0.62] },
   hoop: { label: 'Basketball hoop', build: 'hoop', size: [1.8, 1.2, 0.76], mount: 'wall', lift: 2.6 },
   ortable: { label: 'Operating table', build: 'ortable', size: [0.7, 1, 2], surface: 1 },
   surgicallamp: { label: 'Surgical lamp', build: 'surgicallamp', size: [0.84, 0.65, 0.84], mount: 'ceiling' },

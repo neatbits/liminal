@@ -9,7 +9,7 @@ import { slidePath } from '../src/core/slides.js';
 import { levelToJSON, levelFromJSON } from '../src/core/serialize.js';
 import { objectFits } from '../src/core/objects.js';
 import { reachableCells } from '../src/gen/tapes.js';
-import { LAYOUTS } from '../src/gen/layouts.js';
+import { LAYOUTS, isMaze } from '../src/gen/layouts.js';
 import { noclipLayouts, NOCLIP_LEVELS } from '../src/gen/noclip-levels.js';
 import { VARIANTS } from '../src/gen/variants.js';
 
@@ -61,6 +61,13 @@ describe('flere planløsninger i Poolrooms (gen/pool-halls.js)', () => {
     }
   });
 
+  it('benkene innendørs er innebenken, ikke parkbenken (tribunen og dusjrommene)', () => {
+    const benches = (l) => l.objects.filter((o) => /bench/.test(o.id) && o.id !== 'tvbench').map((o) => o.id);
+    const all = [1, 2, 3].flatMap((seed) => [...benches(make('competition', 48, 28, seed)), ...benches(make('bathhouse', 48, 28, seed))]);
+    expect(all).toContain('indoorbench');
+    expect(all).not.toContain('mallbench');
+  });
+
   it('strandbassenget: dybden øker jevnt utover, og bølgesklien går fra plattformen ut der det er dypt', () => {
     for (const seed of [1, 2, 3]) {
       const l = make('beach', 48, 28, seed);
@@ -81,8 +88,8 @@ describe('flere planløsninger i Poolrooms (gen/pool-halls.js)', () => {
     }
   });
 
-  it('er med i Noclip: alle åtte planløsningene, og The Lido og The Steam Baths på nivå 18 og 74', () => {
-    expect([...noclipLayouts('pool')].sort()).toEqual(Object.keys(LAYOUTS.pool).sort());
+  it('er med i Noclip: alle planløsningene unntatt kanalene (en labyrint), og The Lido og The Steam Baths på nivå 18 og 74', () => {
+    expect([...noclipLayouts('pool')].sort()).toEqual(Object.keys(LAYOUTS.pool).filter((id) => !isMaze('pool', id)).sort());
     expect(VARIANTS.pool.filter((v) => v.noclip === false)).toEqual([]);
     expect([18, 74].map((d) => NOCLIP_LEVELS[d - 1].variant)).toEqual(['lido', 'steam']);
     expect(NOCLIP_LEVELS[85]).toMatchObject({ variant: 'pastel', layout: 'beach' }); // det grunne bassenget (brev 86)

@@ -17,7 +17,7 @@ describe('betongsalene (sjeldent nivå)', () => {
       const { kind, level } = nextLevel(3, 'office', mulberry32(s));
       if (kind !== 'halls') expect(level.theme).not.toBe('concrete');
     }
-  }, 60_000); // 200 nivåer, mange med flere etasjer (og varianter som kan gjøre dem dobbelt så store)
+  }, 120_000); // 200 nivåer, mange med flere etasjer (og varianter som kan gjøre dem dobbelt så store); under full last over 60 s
 
   it('har vinduer i begge langveggene, gallerier som trappene når, og utganger bare i endeveggene', () => {
     for (let seed = 1; seed <= 12; seed++) {
@@ -49,7 +49,7 @@ describe('betongsalene (sjeldent nivå)', () => {
   });
 
   // Hvert kall genererer et helt nivå, så testen får bedre tid enn standarden.
-  it('kommer sjelden, fra Level 2, og aldri to ganger på rad', { timeout: 60000 }, () => {
+  it('kommer sjelden, fra Level 2, og aldri to ganger på rad', { timeout: 120_000 }, () => { // like tung som den over under full last
     let halls = 0;
     const N = 300;
     for (let s = 1; s <= N; s++) {

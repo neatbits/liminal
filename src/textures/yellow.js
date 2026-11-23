@@ -3,52 +3,96 @@
 import { fbm } from './noise.js';
 import { makeCanvas, pixelPass, shade, stainRing } from './paint.js';
 
+// Tapetet: et blekt, litt grønnstikkent gult som på ekte Level 0-bilder, ikke oransjegull – lyset og fargebehandlingen
+// (core/grades.js) gjør det varmt og mettet. Mønsteret er et fint trykk i striper (små ruter og prikker, knapt synlig på avstand)
+// og tre baner per tekstur (1,6 m) med en svak skjøt og litt ulik nyanse, som tapet fra forskjellige ruller.
+export const WALL = { mute: 0.55, gain: [0.92, 1, 1], bright: 0.93, print: 0.07, rolls: 3 }; // bright: sprettlyset (world/bounce.js) lyser dem opp
+
+function wallPrint(ctx, S, alpha) {
+  ctx.fillStyle = `rgba(110,104,50,${alpha})`;
+  for (let i = 0; i < 16; i++) {
+    if (i % 2) continue; // trykket står i annenhver stripe
+    for (let row = 0; row < 32; row++) {
+      const [cx, cy] = [i * 32 + 16, row * 16 + 8];
+      ctx.beginPath(); // en liten rute på høykant
+      ctx.moveTo(cx, cy - 3.5);
+      ctx.lineTo(cx + 2.5, cy);
+      ctx.lineTo(cx, cy + 3.5);
+      ctx.lineTo(cx - 2.5, cy);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = `rgba(110,104,50,${alpha * 0.6})`;
+  for (let i = 1; i < 16; i += 2) for (let row = 0; row < 32; row++) ctx.fillRect(i * 32 + 15, row * 16 + 7, 2, 2); // prikker i de andre
+}
+
 export function wallpaperYellow(rand, base = '#d9bd5e') {
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
-  ctx.fillStyle = base;
+  ctx.fillStyle = tone(base, WALL);
   ctx.fillRect(0, 0, S, S);
   for (let i = 0; i < 16; i++) {
     if (i % 2 === 0) {
-      ctx.fillStyle = 'rgba(255,240,170,0.07)';
+      ctx.fillStyle = 'rgba(255,250,200,0.05)';
       ctx.fillRect(i * 32, 0, 32, S);
     }
-    ctx.fillStyle = 'rgba(120,98,40,0.06)';
-    ctx.fillRect(i * 32, 0, 1.5, S);
+    ctx.fillStyle = 'rgba(110,104,50,0.05)';
+    ctx.fillRect(i * 32, 0, 1, S);
   }
-  ctx.strokeStyle = 'rgba(122,100,42,0.16)';
-  ctx.lineWidth = 1.6;
-  for (let col = 1; col < 16; col += 2) {
-    const cx = col * 32 + 16;
-    for (let row = 0; row < 16; row++) {
-      const cy = row * 32 + (col % 4 === 1 ? 8 : 24);
-      ctx.beginPath();
-      ctx.moveTo(cx - 6, cy + 3);
-      ctx.lineTo(cx, cy - 3);
-      ctx.lineTo(cx + 6, cy + 3);
-      ctx.stroke();
-    }
-  }
+  wallPrint(ctx, S, WALL.print);
+  // Banene har samme nyanse: med en egen nyanse per bane (±1,25 %) ble det harde, loddrette kanter oppover veggene. Bare skjøten.
+  const roll = S / WALL.rolls;
   const paper = fbm(S, 4, 4, rand);
   const mottle = fbm(S, 16, 3, rand);
   pixelPass(ctx, S, (x, y, i, d) => {
-    const f = 0.99 + 0.055 * (paper[y * S + x] - 0.5) + 0.02 * (mottle[y * S + x] - 0.5) + (rand() - 0.5) * 0.018;
+    const seam = Math.abs(x - Math.round(x / roll) * roll) < 0.75 ? -0.035 : 0; // skjøten mellom banene
+    const f = 0.99 + seam + 0.04 * (paper[y * S + x] - 0.5) +
+      0.015 * (mottle[y * S + x] - 0.5) + (rand() - 0.5) * 0.018;
     shade(d, i, f);
   });
   return canvas;
 }
 
+// Teppet er gråbrunt med et gulstikk, ikke sennep: det varme lyset og fargebehandlingen (core/grades.js) gjør det gult nok.
+// Fargen (også variantene i textures/looks.js) dras så langt mot grått.
+export const CARPET = {
+  mute: 0.65,
+  gain: [0.94, 1, 1],
+  bright: 1.15,
+  grain: 0.06, // fint korn i luven
+  tufts: 0.04, // små dotter
+  pile: 0.015, // store, myke flekker
+};
+
+const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const rgbHex = (c) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+
+/** En farge (#rrggbb) med metningen ganget med k (mot gråtonen med samme lyshet). */
+export function mute(hex, k = CARPET.mute) {
+  const c = hexRgb(hex);
+  const luma = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  return rgbHex(c.map((v) => luma + (v - luma) * k));
+}
+
+/** En farge dempet (mute), dratt fra oransje mot grønngult (gain) og lysnet (bright). */
+export function tone(hex, { mute: k, gain, bright }) {
+  return rgbHex(hexRgb(mute(hex, k)).map((v, i) => v * gain[i] * bright));
+}
+
+/** Teppefargen fra temaets/variantens farge. */
+export const carpetTone = (hex) => tone(hex, CARPET);
+
 export function carpetDamp(rand, base = '#b4a374') { // historisk teksturnøkkel; nå et jevnere, velholdt teppe
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
-  ctx.fillStyle = base;
+  ctx.fillStyle = carpetTone(base);
   ctx.fillRect(0, 0, S, S);
   const pile = fbm(S, 3, 3, rand);
   const tuft = fbm(S, 32, 2, rand);
+  const { grain, tufts, pile: blotch } = CARPET;
   pixelPass(ctx, S, (x, y, i, d) => {
     const fiber = Math.sin(x * 2.1) * Math.sin(y * 1.7) * 0.012;
-    const f = 0.98 + (rand() - 0.5) * 0.09 + (tuft[y * S + x] - 0.5) * 0.08 +
-      (pile[y * S + x] - 0.5) * 0.035 + fiber;
+    const f = 0.98 + (rand() - 0.5) * grain + (tuft[y * S + x] - 0.5) * tufts + (pile[y * S + x] - 0.5) * blotch + fiber;
     shade(d, i, f);
   });
   return canvas;
@@ -105,6 +149,9 @@ export function ceilingTiles(rand, { clean = false, base = clean ? '#e3dfcf' : '
   return canvas;
 }
 
+// Himlingen: gulnet, men blekere enn veggene (lyset gjør den varm), ikke oransje.
+export const CEILING = { mute: 0.4, gain: [0.93, 1, 1], bright: 1.04 };
+
 export function levelZeroCeiling(rand) {
-  return ceilingTiles(rand, { clean: true, base: '#dec97c', grid: '#e8d693' }); // gulnet, som veggene
+  return ceilingTiles(rand, { clean: true, base: tone('#dec97c', CEILING), grid: tone('#e8d693', CEILING) });
 }

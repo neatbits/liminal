@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { MODEL_BUDGET, glbBudget } from './model-budget.js';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
@@ -32,10 +33,10 @@ describe('flere importerte gjenstander (object-catalog-props.js)', () => {
     }
   });
 
-  it('har små filer, og størrelsen i katalogen er modellens mål ganger scale', async () => {
+  it('har teksturer innenfor budsjettet, og størrelsen i katalogen er modellens mål ganger scale', async () => {
     for (const [id, def] of Object.entries(PROP_OBJECTS)) {
       const file = `models/${def.file}.glb`;
-      expect(statSync(file).size, file).toBeLessThan(600 * 1024);
+      for (const size of glbBudget(file).textures) expect(Math.max(...size), file).toBeLessThanOrEqual(MODEL_BUDGET.TEXTURE);
       const doc = await io.read(file);
       const b = getBounds(doc.getRoot().listScenes()[0]);
       const s = def.scale ?? 1;
@@ -43,7 +44,7 @@ describe('flere importerte gjenstander (object-catalog-props.js)', () => {
       b.max.forEach((v, i) => expect(Math.abs((v - b.min[i]) * s - def.size[across && i !== 1 ? 2 - i : i]), `${id} akse ${i}`).toBeLessThan(0.02 + def.size[i] * 0.02));
       let triangles = 0;
       for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) triangles += (p.getIndices()?.getCount() ?? 0) / 3;
-      expect(triangles, id).toBeLessThan(22000);
+      expect(triangles, id).toBeLessThan(MODEL_BUDGET.TRIANGLES);
     }
   });
 

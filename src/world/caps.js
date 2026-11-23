@@ -34,6 +34,19 @@ export function capHeight(level, x, z) {
   return y < 0 ? y : Math.min(y, level.capMax ?? Infinity);
 }
 
+/**
+ * Høyeste tak i en krypegang i ruten eller rundt den (8 retninger), ellers -1. Toppen over og rundt en krypegang ligger aldri
+ * lavere: på hevet gulv (salen med bakke ned i Level 0) lå den ellers inne i gangen, spranget opp til toppen ved åpningene sto
+ * som en grå vegg på tvers av den, og toppen i veggen ved siden av skinte gjennom fugen langs gulvet.
+ */
+function crawlTop(level, x, z) {
+  let y = -1;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) if (getTile(level, x + dx, z + dz) === TILE.CRAWL) y = Math.max(y, ceilingAt(level, x + dx, z + dz));
+  }
+  return y;
+}
+
 /** Som capHeight, men bare fra naboer inne i et hus (open: core/houses.js outdoorMask); uten noen: som capHeight. */
 function insideCap(level, open, x, z) {
   let y = -1;
@@ -100,6 +113,7 @@ export function addCaps(level, out) {
       const y = open ? insideCap(level, open, x, z) : capHeight(level, x, z);
       touches[i] = y >= 0 ? 1 : 0;
       top[i] = y >= 0 ? y : level.height;
+      top[i] = Math.max(top[i], crawlTop(level, x, z));
     }
   }
   if (open) massInside(level, top, touches, ghost);

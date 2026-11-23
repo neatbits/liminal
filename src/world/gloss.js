@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { lampData, LAMP_STEP } from './lamp-map.js';
 import { FLOOR_REFLECTION_PARS } from './floor-reflection.js';
 
+/** Hvor skjevt hver blank flis ligger, som standard (temaets gloss.tilt overstyrer): speilbildet brytes opp flis for flis. */
+export const TILT = 0.025;
+
 export const GLOSS_PARS = /* glsl */ `
 uniform sampler2D uLamps;
 uniform vec2 uLampGrid;
@@ -39,8 +42,8 @@ vec3 lampGlint(vec3 p, vec3 N, vec3 V) {
   if (g >= 0.0) s *= 0.04 + 0.96 * dot(uFlick, vec4(equal(vec4(g), vec4(0.0, 1.0, 2.0, 3.0))));
   return uLampColor * uTint * s;
 }
-// gUv: flisrutenettet (1 per flis), amount: hvor blank flaten er.
-vec3 gloss(vec2 gUv, float amount, vec3 light) {
+// gUv: flisrutenettet (1 per flis), amount: hvor blank flaten er, tilt: hvor skjevt hver flis ligger (radianer, omtrent).
+vec3 gloss(vec2 gUv, float amount, vec3 light, float tilt) {
   vec2 f = fract(gUv);
   float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
   float mask = smoothstep(0.03, 0.07, edge) * amount;
@@ -49,8 +52,8 @@ vec3 gloss(vec2 gUv, float amount, vec3 light) {
   vec3 V = normalize(cameraPosition - vWorld); // verdenskoordinater: i Noclip er områdene flyttet (vPos er lokal)
   if (dot(N, V) < 0.0) N = -N;
   vec2 c = floor(gUv);
-  vec3 tilt = (vec3(tileHash(c), tileHash(c + 17.0), tileHash(c + 41.0)) - 0.5) * 0.025;
-  N = normalize(N + tilt - N * dot(N, tilt));
+  vec3 skew = (vec3(tileHash(c), tileHash(c + 17.0), tileHash(c + 41.0)) - 0.5) * tilt;
+  N = normalize(N + skew - N * dot(N, skew));
   float fres = 0.05 + 0.95 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
   vec3 shine = (lampGlint(vPos, N, V) + light * 0.25) * fres * mask;
   #ifdef USE_FLOOR_MIRROR

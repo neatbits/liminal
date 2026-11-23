@@ -1,1 +1,3 @@
-{ "textureSize": 512, "simplify": 0.45 }
+{
+  "simplify": 0.45
+}

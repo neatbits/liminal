@@ -17,7 +17,8 @@ void main() {
   vWorld = world.xyz;
   vNormal = normalize(mat3(m) * normal);
   vUv = uv;
-  gl_Position = projectionMatrix * viewMatrix * world;
+  vec4 mvPosition = viewMatrix * world; // klippes til sitt område i Noclip (world/clip.js)
+  gl_Position = projectionMatrix * mvPosition;
 }`;
 
 const FRAG = /* glsl */ `
@@ -48,7 +49,8 @@ const SHADOW_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
 }`;
 
 /** @param glass vindusmaterialet med utsikten (uniformene deles). @returns {{ group, ready, dispose() }} */

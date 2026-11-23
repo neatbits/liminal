@@ -77,3 +77,25 @@ describe('rørskliens åpning', () => {
     });
   }
 });
+
+describe('endene av skallet', () => {
+  // En stråle mot enden, midt i godset (mellom innsiden og utsiden): den treffer kanten, ikke et uendelig tynt skall.
+  const capHit = (mesh, f, t, a, sign) => {
+    const dir = new Vector3(...f.side).multiplyScalar(Math.sin(a)).addScaledVector(new Vector3(...f.up), -Math.cos(a));
+    const origin = new Vector3(...f.centre).addScaledVector(dir, SLIDE.RADIUS + 0.025).addScaledVector(t, 0.3 * sign);
+    return firstHit(mesh, origin, t.clone().multiplyScalar(-sign));
+  };
+  for (const tube of [true, false]) {
+    it(`har godstykkelse i enden${tube ? ' rundt hele røret' : ' av rennen'}, og i starten når den er åpen`, () => {
+      const level = fixture(1, true);
+      level.slides = [{ ...level.slides[0], tube, inlet: true }];
+      const path = slidePath(level, level.slides[0]);
+      const mesh = buildSlides(level, null).slideOut_red;
+      const last = path.samples.at(-1), first = path.samples[0];
+      const tEnd = new Vector3(...last.t).normalize(), tStart = new Vector3(...first.t).normalize();
+      const angles = tube ? [0, 1, 2, 3, 4, 5].map((k) => (k * Math.PI) / 3 + 0.2) : [0, 0.5, -0.5, 1, -1];
+      for (const a of angles) expect(capHit(mesh, frameAt(last), tEnd, a, 1)).toBeCloseTo(0.3, 2);
+      for (const a of [0, 0.5, -0.5]) expect(capHit(mesh, frameAt(first), tStart, a, -1)).toBeCloseTo(0.3, 2);
+    });
+  }
+});

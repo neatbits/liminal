@@ -69,7 +69,10 @@ export function newRoom(app, { startup = false, draft = false } = {}) {
 function startedGame(app, started, back) {
   if (started) app.afterGame = back ?? null;
   else if (back) {
-    toast('This room has no floor to start from – continue the room and draw some first.', { error: true, ms: 5000 });
+    // Uten 3D (view3d/unavailable.js: WebGL kunne ikke starte, f.eks. når grafikkortet er opptatt) er det ikke rommet som mangler gulv.
+    toast(app.viewer.unavailable
+      ? '3D graphics could not start, so the game can’t begin. Close other programs that use the graphics card and restart the simulator.'
+      : 'The game could not start. Please try again.', { error: true, ms: 7000 }); // spillene trenger ikke gulv i rommet (app.walk game)
     back();
   }
 }
@@ -83,7 +86,7 @@ export function playGame(app, mode = 'tapes', { back } = {}) {
     mood: app.settings.mood,
     mode,
     onBack: back,
-    onStart: (mood) => startedGame(app, startGame(app.viewer, mood, () => (app.walk(), app.viewer.mode === 'walk'), mode), back),
+    onStart: (mood) => startedGame(app, startGame(app.viewer, mood, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), mode), back),
   });
 }
 
@@ -108,14 +111,19 @@ export function playRun(app, run, { back, jump = null } = {}) {
         app.settings.noclipMood = options.mood;
         saveSettings(app.settings);
       }
-      startedGame(app, startRun(app.viewer, run, () => (app.walk(), app.viewer.mode === 'walk'), options), back);
+      startedGame(app, startRun(app.viewer, run, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), options), back);
     },
   });
 }
 
 /** Night Shift: rett inn i natten (fra resultatsiden: samme natt igjen, eller neste). */
 function startShift(app, night, back) {
-  startedGame(app, startRun(app.viewer, 'shift', () => (app.walk(), app.viewer.mode === 'walk'), { night }), back);
+  startedGame(app, startRun(app.viewer, 'shift', () => (app.walk({ game: true }), app.viewer.mode === 'walk'), { night }), back);
+}
+
+/** Pool Day (hovedmenyen, app/#poolday): rett inn i svømmehallen i fjellet (view3d/pool-day.js). back: som playGame. */
+export function playPoolDay(app, { back } = {}) {
+  startedGame(app, startRun(app.viewer, 'poolday', () => (app.walk({ game: true }), app.viewer.mode === 'walk')), back);
 }
 
 /** Daily level (forsiden → app/#daily og menyene): dagens nivå på tid, likt for alle. back: som playGame. */
@@ -128,7 +136,7 @@ export function playDaily(app, { back } = {}) {
     best: records[key]?.best ?? null,
     days: streak(records, key),
     onBack: back,
-    onStart: () => startedGame(app, startDaily(app.viewer, () => (app.walk(), app.viewer.mode === 'walk')), back),
+    onStart: () => startedGame(app, startDaily(app.viewer, () => (app.walk({ game: true }), app.viewer.mode === 'walk')), back),
   });
 }
 

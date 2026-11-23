@@ -12,16 +12,22 @@ import { railSides } from '../core/railings.js';
 
 export const STEP = 0.4; // m: høyeste kant man går opp (STEP_UP i world/collision.js er 0,45; litt margin)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const NONE = new Set();
+export const FOOT_SHARE = 0.6; // så mye av området man minst skal nå til fots fra inngangen (footShare, gen/zones.js)
 
 /**
  * Rutene man ikke går gjennom: krypeganger og faste gjenstander (løse og flytende dyttes unna, det som henger, er ikke i veien,
  * og det som er lavere enn STEP_OVER, går man over).
  */
 export function blocked(level) {
-  const solid = level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && !d.loose && !d.soft && !d.floats && !d.mount && !stepOver(d); });
-  const out = footprintCells({ ...level, objects: solid });
+  const out = footprintCells({ ...level, objects: solidObjects(level) });
   level.tiles.forEach((t, i) => t === TILE.CRAWL && out.add(i));
   return out;
+}
+
+/** Gjenstandene man ikke går gjennom (se blocked). */
+export function solidObjects(level) {
+  return level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && !d.loose && !d.soft && !d.floats && !d.mount && !stepOver(d); });
 }
 
 const edge = (level, x, z, dx, dz) => (getTile(level, x, z) === TILE.WATER ? 0 : edgeHeight(level, x, z, dx, dz)); // man svømmer i overflaten
@@ -47,7 +53,12 @@ function stairSide(level, x, z, dx, dz) {
   return dx * ax + dz * az === 0;
 }
 
-function open(level, x, z, stop) {
+/** Kommer man til fots fra (x, z) over kanten til naboen (dx, dz): lav nok kant og ikke rekkverk? rails: cache (Map). */
+export function stepOk(level, rails, x, z, dx, dz) {
+  return Math.abs(edge(level, x, z, dx, dz) - edge(level, x + dx, z + dz, -dx, -dz)) <= STEP && !railed(level, rails, x, z, dx, dz);
+}
+
+export function open(level, x, z, stop) {
   const t = getTile(level, x, z);
   if (t === TILE.WALL || t === TILE.PILLAR || stop.has(z * level.w + x)) return false;
   if (t === TILE.DOOR && doorInfo(level, x, z)?.oneSided) return false;
@@ -69,12 +80,42 @@ export function walkReach(level, x, z, stop = blocked(level)) {
       const [nx, nz] = [cx + dx, cz + dz];
       const j = nz * w + nx;
       if (nx < 0 || nz < 0 || nx >= w || nz >= h || out[j] || !open(level, nx, nz, stop)) continue;
-      if (Math.abs(edge(level, cx, cz, dx, dz) - edge(level, nx, nz, -dx, -dz)) > STEP || railed(level, rails, cx, cz, dx, dz)) continue;
+      if (!stepOk(level, rails, cx, cz, dx, dz)) continue;
       out[j] = 1;
       queue.push(j);
     }
   }
   return out;
+}
+
+/**
+ * Hvor stor del av gulvet man når fra (x, z) til fots (med høydene), av det man når i rutenettet uten å se på høydene. Lav når
+ * mye av området ligger på et platå uten vei opp. Gjenstander og krypeganger stenger ikke (de ryddes eller krypes gjennom).
+ */
+export function footShare(level, [x, z]) {
+  const { w, h } = level;
+  const feet = walkReach(level, x, z, new Set());
+  const flat = new Uint8Array(w * h);
+  const [sx, sz] = [Math.floor(x), Math.floor(z)];
+  if (!open(level, sx, sz, NONE)) return 0;
+  const queue = [sz * w + sx];
+  flat[queue[0]] = 1;
+  let all = 0;
+  let near = 0;
+  for (let k = 0; k < queue.length; k++) {
+    const i = queue[k];
+    all++;
+    if (feet[i]) near++;
+    for (const [dx, dz] of DIRS) {
+      const [nx, nz] = [(i % w) + dx, Math.floor(i / w) + dz];
+      const j = nz * w + nx;
+      // Salen under mezzaninen (level.below, gen/mezzanine.js) ser man, men skal ikke komme ned i: ikke med.
+      if (nx < 0 || nz < 0 || nx >= w || nz >= h || flat[j] || level.below?.[j] || !open(level, nx, nz, NONE)) continue;
+      flat[j] = 1;
+      queue.push(j);
+    }
+  }
+  return near / all;
 }
 
 /** Gulv i høyden y (m), uten noe som hører til det som var der før (vegg, trapp, sone). */
@@ -147,7 +188,6 @@ export function connect(level, from, to, [x0, x1], tries = 4) {
   return !!walkReach(level, ...from)[target];
 }
 
-const NONE = new Set();
 const MIN_LOST = 4; // ruter: en mindre lomme (et hjørne gangen skar av) får være
 
 /** Rutene man når fra (x, z) når bare vegger, søyler og halvvegger stenger – ikke høyder, møbler eller krypeganger. */

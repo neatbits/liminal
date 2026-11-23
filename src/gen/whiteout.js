@@ -1,9 +1,10 @@
 // Snøfeltet (et sjeldent nivå, gen/rare-levels.js; temaet `whiteout` i core/themes-rare-more.js): myk, hvit snø i slake drev
 // under en overskyet himmel, i så tett tåke at man bare ser den neste lykten. En rekke tente gatelykter (snowlamp) går i en slak bue
-// over feltet, som langs en vei under snøen, og der de slutter, står et busskur. Utgangene er dører i den usynlige kanten, som i
+// over feltet, som langs en vei under snøen, og der de slutter, står et busskur. Snødekte furuer står spredt i tåken, bort fra veien. Utgangene er dører i den usynlige kanten, som i
 // dynene. Høydene formes som der (gen/terrain-shape.js): aldri brattere enn man går opp. Ren logikk.
 import { createLevel, TILE } from '../core/level.js';
 import { yawFromDir } from '../core/spawn.js';
+import { mulberry32 } from '../core/rng.js';
 import { objectFits } from '../core/objects.js';
 import { fillInterior } from './util.js';
 import { scaled } from './sizes.js';
@@ -12,6 +13,9 @@ import { capSlope, smooth, limitSlope, writeHeights, edgeFade } from './terrain-
 
 export const WHITEOUT_THEME = 'whiteout';
 export const LAMP_GAP = 11; // m mellom lyktene: i tåken ser man den neste, knapt den etter
+// Furuene i tåken (snowpine*, core/object-catalog-packs.js): én per EVERY m², minst ROAD m fra veien, GAP m fra hverandre og EDGE m
+// fra kanten (der utgangene er).
+export const PINES = { EVERY: 110, ROAD: 6, GAP: 5, EDGE: 6, KINDS: ['snowpine', 'snowpine', 'snowpinewide', 'snowpinetall'] };
 const FADE = [3, 14]; // flatt ved kanten, så stiger drevene
 const ROUND = 0.1; // m per rute: brattest (slake drev)
 const EXITS = 3;
@@ -29,6 +33,7 @@ export function whiteoutLevel(rand, name, scale = 1, { edge = 0 } = {}) {
   if (edge) level.edge = edge;
   writeHeights(level, shape(level, rand));
   const road = lampRoad(level, rand);
+  pines(level, road);
   level.spawn = { x: road[0][0] - 3.5, z: road[0][1] + 0.5, a: yawFromDir(1, 0) };
   if (!edge) edgeExits(level, rand, EXITS);
   return level;
@@ -75,6 +80,31 @@ function lampRoad(level, rand) {
   const [ex, ez] = road[road.length - 1];
   put(level, { id: 'busshelter', x: ex + 5, z: ez, rot: 1 }); // forsiden mot vest, der lyktene kommer fra
   return road;
+}
+
+/**
+ * Furuer spredt i tåken, ikke nær veien (lyktene, busskuret og der man starter) eller kanten, og ikke tett i tett. Eget frø, fra veien:
+ * resten av feltet (og Noclip 96) trekker de samme tallene som før.
+ */
+function pines(level, road) {
+  const { w, h } = level;
+  const e = (level.edge ?? 0) + PINES.EDGE;
+  const rand = mulberry32(road[0][1] * 7919 + w * 131 + h);
+  const line = [[road[0][0] - 4, road[0][1]], ...road, [road.at(-1)[0] + 6, road.at(-1)[1]]];
+  const fromRoad = (x, z) => Math.min(...line.slice(1).map(([bx, bz], k) => {
+    const [ax, az] = line[k];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+  }));
+  const want = Math.round((w * h) / PINES.EVERY);
+  const placed = [];
+  for (let tries = 0; tries < want * 8 && placed.length < want; tries++) {
+    const [x, z] = [e + Math.floor(rand() * (w - 2 * e)), e + Math.floor(rand() * (h - 2 * e))];
+    const kind = PINES.KINDS[Math.floor(rand() * PINES.KINDS.length)];
+    const rot = Math.floor(rand() * 4);
+    if (fromRoad(x + 0.5, z + 0.5) < PINES.ROAD || placed.some(([a, b]) => Math.hypot(a - x, b - z) < PINES.GAP)) continue;
+    if (put(level, { id: kind, x, z, rot })) placed.push([x, z]);
+  }
 }
 
 /** Setter gjenstanden der det er snø og den passer (ellers står den ikke). */

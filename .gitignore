@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Nettstedet (npm run build:web): vedlikeholdssiden, satt sammen fra web/ og public/
+dist-web/
 # Programmet (npm run desktop:dist)
 release/
 *.log
@@ -18,6 +20,10 @@ release/
 !3dmodels/stop_sign_level_0/model.json
 3dmodels/washing_machine/*
 !3dmodels/washing_machine/model.json
+3dmodels/library_stairs/*
+!3dmodels/library_stairs/model.json
+3dmodels/soviet_station_kiosk/*
+!3dmodels/soviet_station_kiosk/model.json
 # For store for GitHub (over 100 MB): den ferdige modellen (models/ice_cream_kiosk.glb) ligger i git, kilden må hentes på nytt
 # fra Sketchfab (lisensen og model.json ligger her) for å bygge den igjen.
 3dmodels/ice_cream_kiosk/scene.bin

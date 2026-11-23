@@ -1,5 +1,5 @@
 // Områdene i Noclip (gen/zones.js) som bygges for seg, uten planløsning og spesialrom: betongsalene, landskapet, og de sjeldne
-// nivåene (gen/rare-levels.js: cisternen, glassbroen, dynene, parkeringsplassen, snøfeltet og glassgården). Alle holder SEAM.S ruter fri i hver ende, der gangene inn og ut
+// nivåene (gen/rare-levels.js: cisternen, glassbroen, dynene, parkeringsplassen, snøfeltet og glassgården, og havet, gen/sea.js). Alle holder SEAM.S ruter fri i hver ende, der gangene inn og ut
 // graves. Trapperommet har etasjer og er ikke her (områdene har bare én). Ren logikk.
 import { createLevel } from '../core/level.js';
 import { getTheme } from '../core/themes.js';
@@ -14,6 +14,11 @@ import { dunesLevel, DUNES_THEME } from './dunes.js';
 import { lotLevel, LOT_THEME } from './empty-lot.js';
 import { whiteoutLevel, WHITEOUT_THEME } from './whiteout.js';
 import { atriumLevel, ATRIUM_THEME } from './atrium.js';
+import { stacksLevel, STACKS_THEME } from './book-stacks.js';
+import { seaLevel, SEA_THEME } from './sea.js';
+
+/** De sjeldne nivåene under åpen himmel som har sin egen tid på døgnet (ikke døgnet i gen/noclip-sky.js, som landskapet følger). */
+export const OWN_SKIES = [DUNES_THEME, LOT_THEME, WHITEOUT_THEME, SEA_THEME];
 
 /** Området for nivå `depth` når temaet bygges for seg, ellers null. */
 export function ownZone(theme, depth, rand) {
@@ -21,9 +26,11 @@ export function ownZone(theme, depth, rand) {
   if (theme === HALLS_THEME) return hallsLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
   if (theme === CISTERN_THEME) return cisternLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
   if (theme === SKYBRIDGE_THEME) return skybridgeLevel(rand, name, { margin: SEAM.S });
+  if (theme === STACKS_THEME) return stacksLevel(rand, name, { margin: SEAM.S }); // bokgangen (nivå 50)
   if (theme === DUNES_THEME) return outdoor(dunesLevel(rand, name, 1, { edge: SEAM.S }));
   if (theme === LOT_THEME) return outdoor(lotLevel(rand, name, 1, { edge: SEAM.S }));
   if (theme === WHITEOUT_THEME) return outdoor(whiteoutLevel(rand, name, 1, { edge: SEAM.S }));
+  if (theme === SEA_THEME) return outdoor(seaLevel(rand, name, { edge: SEAM.S })); // havet (nivå 78)
   if (theme === ATRIUM_THEME) return atriumLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
   if (getTheme(theme).outdoor) return meadowZone(theme, name, rand);
   return null;

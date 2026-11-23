@@ -22,7 +22,10 @@ nivået har ikke flere enn `MAX_OBJECTS`. Ellers angres alt (`snapshot`/`applySn
 
 `{ id, fits(level, room), apply(level, rand, room), not?, themes? }` – `apply` returnerer `false` når den ikke fikk det til.
 Nå: flooded, poolroom, chairgrid, waitingroom, darkroom, tallroom, lowroom, tvroom, clockroom, plantroom, vending,
-pillarforest, lonebed, stairsnowhere, ledroom, panelroom, chairpiles, shelfmaze, dormitory, fanroom. Nye typer: legg dem i
+pillarforest, lonebed, stairsnowhere, ledroom, panelroom, chairpiles, shelfmaze, dormitory, fanroom, og de med feil skala
+(`gen/special-rooms-scale.js`): giantroom (kjempemøbler: et kafébord man går under, `o.legs`, og stoler nesten opp i taket) og dollhouse
+(en stue i miniatyr, `o.scale` 0,3 med `o.off`), og perspective (et avlangt rom med dører bare i endene smalner til én rute og taket synker
+mot døren i enden: falskt perspektiv; får sjelden plass). Nye typer: legg dem i
 `SPECIALS` (og gjenstandene i `SPECIAL_ITEMS`); testene i `test/specials.test.js` prøver hver type i et vanlig rom.
 
 `level.specials` (id-ene) og `level.specialRooms` (hvor) er til tester og sjekker og lagres ikke.

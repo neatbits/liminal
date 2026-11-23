@@ -15,6 +15,20 @@ export const STORY_OBJECTS = {
   drawing: { label: "Child's drawing", build: 'drawing', size: [0.32, 0.24, 0.01], mount: 'wall', lift: 1.0 },
   receipt: { label: 'Receipt', build: 'receipt', size: [0.08, 0.01, 0.19], flat: true },
   letterrows: { label: 'A hundred letters', build: 'letterrows', size: [2.1, 0.03, 2.9], flat: true },
+  // Flere ting fra brevene (gen/story-more.js, world/props-letters.js): skoene noen satte pent (8), pennen fra butikken (66), lapper
+  // fra andre (10, 23, 43; v = teksten i NOTES, lest med E), utklippstavlene på sengene (41; v 1: «ELLIS – waiting»), prislappen på
+  // lampen (48), avgangstavlen med gate 0 (62) og høyttaleren i taket over bassenget (26).
+  shoes: { label: 'Pair of shoes', build: 'shoes', size: [0.26, 0.1, 0.29] },
+  pen: { label: 'Ballpoint pen', build: 'pen', size: [0.15, 0.012, 0.012], flat: true },
+  // Krittbiten på gulvet ved firkanten i lageret (gen/noclip.js): E tar den, og så kan man tegne (view3d/noclip-chalk.js).
+  chalkstick: { label: 'Stick of chalk', build: 'chalkstick', size: [0.11, 0.022, 0.05], flat: true },
+  note: { label: 'Note', build: 'note', size: [0.15, 0.004, 0.2], flat: true },
+  clipboard: { label: 'Clipboard', build: 'clipboard', size: [0.23, 0.02, 0.32], flat: true },
+  pricetag: { label: 'Price tag', build: 'pricetag', size: [0.05, 0.09, 0.004], flat: true },
+  // Navnet på en pappeske i bodene (35; v = navnet i BOX_NAMES, gen/story-more.js): maskeringstape på forsiden av esken.
+  boxname: { label: 'Name on a box', build: 'boxname', size: [0.35, 0.09, 0.004], flat: true },
+  fidsgate0: { label: 'Departure board (gate 0)', build: 'fidsgate0', size: [1.5, 2.29, 0.3], glow: 0.12 },
+  speaker: { label: 'Ceiling speaker', build: 'speaker', size: [0.32, 0.09, 0.32], mount: 'ceiling', flat: true },
   // Nøkkelen til en låst dør i Noclip (gen/noclip-things.js): pickup, så den tegnes for seg og kan tas (view3d/noclip-things.js).
   key: { label: 'Key', build: 'doorkey', size: [0.08, 0.008, 0.032], flat: true, pickup: true },
   // Radioen som spiller langt borte i noen nivåer (gen/noclip-events.js); E slår den av og på (view3d/noclip-events.js).

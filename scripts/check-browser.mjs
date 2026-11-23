@@ -37,7 +37,9 @@ import { checkNoclip } from './check-noclip.mjs';
 import { checkNoclipEnding } from './check-noclip-ending.mjs';
 import { checkNoclipThings } from './check-noclip-things.mjs';
 import { checkShift } from './check-shift.mjs';
+import { checkPoolDay } from './check-poolday.mjs';
 import { checkNoclipVariety } from './check-noclip-variety.mjs';
+import { checkNoclipScenes } from './check-noclip-scenes.mjs';
 import { checkTapeHunt } from './check-tape-hunt.mjs';
 import { checkHalls } from './check-halls.mjs';
 import { checkMeadow } from './check-meadow.mjs';
@@ -46,6 +48,7 @@ import { checkNightmare } from './check-nightmare.mjs';
 import { checkGameMode } from './check-game-mode.mjs';
 import { checkStartMenu } from './check-start-menu.mjs';
 import { checkTutorial } from './check-tutorial.mjs';
+import { checkEmptyStart } from './check-empty-start.mjs';
 import { checkMobilePlayer } from './check-mobile-player.mjs';
 import { checkMallSelection } from './check-mall-selection.mjs';
 import { checkPoolPillars } from './check-pool-pillars.mjs';
@@ -221,7 +224,9 @@ try {
   await checkNoclipEnding(browser, origin);
   await checkNoclipThings(browser, origin);
   await checkShift(browser, origin);
+  await checkPoolDay(browser, origin);
   await checkNoclipVariety(browser, origin);
+  await checkNoclipScenes(browser, origin);
   await checkTapeHunt(browser, origin);
   await checkHalls(browser, origin);
   await checkMeadow(browser, origin);
@@ -230,6 +235,7 @@ try {
   await checkGameMode(browser, origin);
   await checkStartMenu(browser, origin);
   await checkTutorial(browser, origin);
+  await checkEmptyStart(browser, origin);
   await checkPoolPillars(browser, origin);
   await checkHalfWalls(browser, origin);
   await checkManualFinishes(browser, origin);
@@ -243,8 +249,8 @@ try {
     if (page === 'home') {
       await evaluate(`document.querySelector('a[href="about/#changelog"]').click()`);
       await waitFor(() => evaluate(`location.hash === '#changelog' && Boolean(document.querySelector('#changelog time'))`).catch(() => false), 'public changelog link');
-      assert.equal(await evaluate(`document.querySelector('#changelog time').dateTime`), '2026-11-16');
-      assert.equal(await evaluate(`document.querySelectorAll('#changelog .l-release time').length`), 7);
+      assert.equal(await evaluate(`document.querySelector('#changelog time').dateTime`), '2026-11-23');
+      assert.equal(await evaluate(`document.querySelectorAll('#changelog .l-release time').length`), 8);
       console.log('PASS public changelog navigation and release status');
     }
   }

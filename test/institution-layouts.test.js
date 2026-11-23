@@ -45,7 +45,7 @@ describe('school, ward, garage and Level 0 layouts', () => {
       if (theme === 'backrooms') expect((seen.rooms ?? 0) + (seen.classic ?? 0)).toBeGreaterThan(30); // store rom og de gamle gule rommene
       if (theme === 'backrooms') expect(seen.rooms).toBeGreaterThan(seen.maze ?? 0);
     }
-  }, 60000);
+  }, 120_000); // 320 nivåer: rundt 30 s alene, over 60 s når hele suiten kjører
 
   it('the examples are untouched', () => {
     for (const id of ['level0', 'school', 'ward', 'garage']) expect(presetById(id).make().layout).toBeUndefined();

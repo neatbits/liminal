@@ -24,17 +24,24 @@ import { rooms, maze, pillars, canyon, lowrooms, halls, slope } from './level0-l
 import { foodcourt, promenade, service } from './mall-layouts.js';
 import { storage, boiler, shelter, laundry } from './basement-layouts.js';
 import { concourse, checkin, baggage } from './airport-layouts.js';
+import { halls as libraryHalls, reading, closed } from './library-layouts.js';
 
 const MIX_SIZE = 40; // så lang må den lengste siden være for to planløsninger
 const MIX_CHANCE = 0.4;
+// Labyrintene (maze: true – trange, svingete ganger) er nesten borte: de trekkes så mye sjeldnere enn ellers, også i par,
+// og står ikke i Noclip (gen/noclip-levels.js).
+const MAZE = 0.1;
 
-// min: [lengste, korteste side]; pairs: det som kan stå ved siden av.
+/** Om planløsningen id i temaet er en labyrint (maze: true i LAYOUTS). */
+export const isMaze = (theme, id) => !!LAYOUTS[theme]?.[id]?.maze;
+
+// min: [lengste, korteste side]; pairs: det som kan stå ved siden av; maze: en labyrint (sjelden, MAZE).
 export const LAYOUTS = {
   hotel: {
     wing: { build: wing, min: [22, 11], pairs: ['lobby', 'conference', 'staff'] },
     lobby: { build: lobby, min: [26, 20], pairs: ['wing', 'conference'] },
     conference: { build: hotelConference, min: [24, 26], pairs: ['wing', 'lobby'] },
-    staff: { build: staff, min: [16, 12], pairs: ['wing'] },
+    staff: { build: staff, min: [16, 12], maze: true, pairs: ['wing'] },
   },
   office: {
     open: { build: open, min: [20, 12], pairs: ['cells', 'archive'] },
@@ -48,7 +55,7 @@ export const LAYOUTS = {
     cathedral: { build: cathedral, min: [26, 18], pairs: ['canals'] },
     lagoon: { build: lagoon, min: [22, 18], pairs: ['abyss'] },
     abyss: { build: abyss, min: [20, 14], dim: 0.55, look: 4, pairs: ['lagoon', 'canals'] }, // look: alltid svarte fliser
-    canals: { build: canals, min: [24, 18], pairs: ['cathedral', 'abyss'] },
+    canals: { build: canals, min: [24, 18], maze: true, pairs: ['cathedral', 'abyss'] },
     // Ikke i Noclip (gen/noclip-levels.js LAYOUT_ORDER): kom etter at nivåene der ble lagt.
     // noMotifs: motivene (gen/motifs.js) som ikke passer – søyler midt i banene, eller lavt tak over bassenget.
     competition: { build: competition, min: [34, 20], pairs: [], noMotifs: ['waterPillars', 'pillarForest', 'lowZone'] },
@@ -57,9 +64,9 @@ export const LAYOUTS = {
   },
   playroom: {
     classic: { min: [0, 0], pairs: [] },
-    ballsea: { build: ballsea, min: [20, 14], pairs: ['softmaze'] },
-    softmaze: { build: softmaze, min: [20, 14], pairs: ['ballsea', 'tower'] },
-    tower: { build: tower, min: [22, 18], pairs: ['softmaze'] },
+    ballsea: { build: ballsea, min: [20, 14], pairs: ['softmaze', 'tower'] }, // tower: så ikke nesten alle parene er labyrinten
+    softmaze: { build: softmaze, min: [20, 14], maze: true, pairs: ['ballsea', 'tower'] },
+    tower: { build: tower, min: [22, 18], pairs: ['softmaze', 'ballsea'] },
     blacklight: { build: blacklight, min: [28, 16], dim: 1, pairs: [] },
     trampolines: { build: trampolines, min: PARK.MIN, pairs: ['ballsea'] }, // trampolineparken (gen/trampolines.js)
   },
@@ -82,9 +89,9 @@ export const LAYOUTS = {
   backrooms: {
     classic: { min: [0, 0], pairs: [], weight: 2 },
     rooms: { build: rooms, min: [16, 12], weight: 4, pairs: ['pillars', 'halls'] }, // store, firkantede rom: det vanligste
-    maze: { build: maze, min: [20, 14], pairs: ['pillars', 'lowrooms'] },
+    maze: { build: maze, min: [20, 14], maze: true, pairs: ['pillars', 'lowrooms'] },
     pillars: { build: pillars, min: [24, 16], pairs: ['maze', 'canyon'] },
-    canyon: { build: canyon, min: [24, 16], pairs: ['pillars', 'lowrooms'] },
+    canyon: { build: canyon, min: [24, 16], maze: true, pairs: ['pillars', 'lowrooms'] },
     lowrooms: { build: lowrooms, min: [20, 14], pairs: ['maze', 'canyon'] },
     halls: { build: halls, min: [24, 14], weight: 2, look: 1, pairs: ['maze', 'pillars'] }, // look: blekt tapet, som i et kontorbygg
     slope: { build: slope, min: [40, 14], pairs: [] }, // alltid alene: alt oppe er hevet, og ingen annen del skal bindes til det
@@ -114,6 +121,12 @@ export const LAYOUTS = {
     concourse: { build: concourse, min: [28, 16], weight: 2, pairs: ['checkin', 'baggage'] },
     checkin: { build: checkin, min: [22, 16], pairs: ['concourse', 'baggage'] },
     baggage: { build: baggage, min: [22, 16], pairs: ['concourse', 'checkin'] },
+  },
+  // Biblioteket: oftest salene med hyllerader; lesesalene og magasinet står gjerne ved siden av dem.
+  library: {
+    halls: { build: libraryHalls, min: [24, 14], weight: 2, pairs: ['reading', 'closed'] },
+    reading: { build: reading, min: [20, 15], pairs: ['halls', 'closed'] },
+    closed: { build: closed, min: [16, 10], dim: 0.3, pairs: ['halls', 'reading'] },
   },
 };
 
@@ -147,6 +160,7 @@ function weighted(rand, list, weight) {
  * variantens og personlighetens ønsker (gen/variants.js), ganget med temaets vekt.
  */
 function choose(table, rect, rand, wanted, prefer = () => 1) {
+  const rare = (id) => (table[id].maze ? MAZE : 1);
   if (wanted?.prefer) { // foretrukket (Noclip, gen/noclip-levels.js): bare om den får plass, ellers trekkes det som vanlig
     const names = wanted.prefer.split('+');
     const parts = names.length > 1 ? split(rect, rand) : [rect];
@@ -166,11 +180,11 @@ function choose(table, rect, rand, wanted, prefer = () => 1) {
     const [a, b] = split(rect, rand);
     const pairs = Object.keys(table).flatMap((id) => (fits(table[id], a) ? table[id].pairs.filter((p) => fits(table[p], b)).map((p) => [id, p]) : []));
     if (pairs.length) {
-      const [x, y] = weighted(rand, pairs, ([p, q]) => prefer(p) * prefer(q));
+      const [x, y] = weighted(rand, pairs, ([p, q]) => rare(p) * prefer(p) * rare(q) * prefer(q));
       return [[x, a], [y, b]];
     }
   }
-  return [[weighted(rand, whole, (id) => (table[id].weight ?? 1) * prefer(id)), rect]];
+  return [[weighted(rand, whole, (id) => (table[id].weight ?? 1) * rare(id) * prefer(id)), rect]];
 }
 
 /** Slukker en andel av lysene i en del av bygget. */

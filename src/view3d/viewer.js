@@ -6,6 +6,7 @@ import { walkKey } from './viewer-keys.js';
 import { AudioEngine } from '../audio/engine.js';
 import { createPostFX } from './postfx.js';
 import { OverviewCamera } from './cameras.js';
+import { roomSwell, roomScale } from '../world/swell.js';
 import { FlickerController } from './flicker.js';
 import { Hud } from './hud.js';
 import { WalkMode } from './walkmode.js';
@@ -164,12 +165,12 @@ export class Viewer {
     this.overview.go(name === 'top' ? 'top' : 'perspective');
   }
 
-  enterWalk() {
+  enterWalk(anywhere = false) {
     if (!this.level) return false;
     if (this.mode !== 'walk') {
       this.walk.walker.sensitivity = this.settings.sensitivity;
       this.walk.walker.headBob = HEAD_BOB[this.settings.headBob] ?? 1;
-      if (!this.walk.enter()) {
+      if (!this.walk.enter({ anywhere })) {
         this.hud.flash('This room has no floor to stand on yet. Draw some floor first.');
         return false;
       }
@@ -202,10 +203,10 @@ export class Viewer {
 
   /**
    * Gåmodus i fullskjerm; der fullskjerm ikke går (iframe, iPhone), i panelet. Keyboard Lock
-   * (Chrome/Edge) gjør at et kort trykk på Esc bare pauser – hold Esc for å gå ut av fullskjermen.
+   * (Chrome/Edge) gjør at et kort trykk på Esc bare pauser – hold Esc for å gå ut av fullskjermen. anywhere: et spill (uten gulv i rommet).
    */
-  walkFullscreen() {
-    if (!this.enterWalk()) return false;
+  walkFullscreen({ anywhere = false } = {}) {
+    if (!this.enterWalk(anywhere)) return false;
     if (!document.fullscreenElement) {
       this.container.requestFullscreen?.()?.then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {});
     }
@@ -282,6 +283,7 @@ export class Viewer {
     const tint = tintFactor(activeTint(this.settings.light, this.level), this.time, this.world.field.color).map((v, i) => v * (sky?.[i] ?? 1));
     this.world.setTint(tint);
     this.world.update(this.time, this.flicker.values, this.camera);
+    this.world.water?.setSwell(roomSwell(this.level), roomScale(this.level)); // bølgene i rommet (Waves, havet); Pool Day overstyrer dem etterpå (view3d/pool-controls.js)
     this.storeys.update(this.time, this.flicker.values, this.camera, tint);
     if (this.mode === 'walk') {
       this.walk.update(dt, this.camera, this.flicker.values, changed);

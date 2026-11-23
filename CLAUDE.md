@@ -2,23 +2,20 @@
 
 Liminal-simulator i three.js: brukeren tegner rom i en 2D-skisse (rutenett, 1 rute = 1 m),
 ser dem synkronisert i en 3D-forhåndsvisning, og kan gå i rommet (`walkFullscreen` i viewer).
-Esc pauser; Resume, et klikk eller Esc fortsetter (Esc bare når nettleseren gir musa tilbake – ellers står pausen); bare Exit går tilbake til editoren (til hovedmenyen når spillet ble startet der), så to trykk på Esc aldri avslutter.
-Fullskjerm brukes der det støttes, ellers fungerer gåmodus i panelet.
-Rom kan lagres lokalt, eksporteres som JSON og deles som lenke (`#room=...`; gamle
-`#rom=`-lenker og formatnavnet `liminal-rom` leses fortsatt).
+Esc pauser; Resume, et klikk eller Esc fortsetter (Esc bare når musa er sluppet – ellers står pausen); bare Exit går tilbake til editoren (til hovedmenyen når spillet ble startet der), så to trykk på Esc aldri avslutter.
+Rom kan lagres lokalt, eksporteres og importeres som JSON og deles som en lenke som limes inn i programmet (`#room=...`,
+`app/shared-link.js`; gamle `#rom=`-koder og formatnavnet `liminal-rom` leses fortsatt).
 Vanlig oppstart viser New room; med et utkast er «Continue “navn”» hovedknappen (ellers «Continue current room»).
-Delte rom og eksempellenker åpnes direkte uten oppstartsdialog.
+Delte rom og eksempler åpnes direkte uten oppstartsdialog.
 
-**Steam gjelder fremover**: produktet er programmet (Electron, `desktop/`) på Steam. Nettleserversjonen trenger ingen egne
-hensyn lenger (ikke tilpass, test eller hold bakoverkompatibilitet for den alene); nettlesersjekken brukes fortsatt, siden
-programmet kjører de samme sidene.
+**Bare programmet**: produktet er PC-programmet (Electron, `desktop/`) på Steam, og det er det eneste stedet simulatoren kjører.
+Ingen hensyn til nettlesere, mobil, berøringsskjermer, nettsted eller reklame (ikke tilpass, test eller hold bakoverkompatibilitet
+for dem). Nettlesersjekken (hodeløs Chrome) brukes fordi programmet kjører de samme sidene i Chromium.
 
-Tre sider (Vite multi-page): forsiden `index.html` (`src/landing.js`, eksempelkort og
-reklameplass `#ad-slot`), simulatoren `app/index.html` (`src/main.js`) og
-`about/index.html` (`src/about.js`, personvern og kreditering). Forhåndsbildet for lenker er
-`public/og-image.jpg` (lag nytt med fotomodus, `view3d/photo.js`, i 1200 × 630). Gamle lenker til
-roten med `#room=`/`#rom=` sendes videre til `app/`; `app/#example=<id>` åpner et eksempel, og `app/#play`
-(Game mode-knappen) stemningsvalget og så Level 1 i utforskingen (`view3d/game-mode.js`). Modusen er valgt før siden med stemningen (`startPage`, `ui/game-dialog.js`), og editoren skal ikke vises på veien inn.
+Sidene (Vite multi-page, i `dist/`): simulatoren `app/index.html` (`src/main.js`), der programmet starter (hovedmenyen), og
+`about/index.html` (`src/about.js`, kreditering). `index.html` (`src/landing.js`) er den gamle forsiden fra nettstedet; programmet
+viser den ikke (`desktop/files.mjs` sender dit til simulatoren). Ruting med hash i `app/`: `#example=<id>` åpner et eksempel, og `#play`
+stemningsvalget og så Level 1 i utforskingen (`view3d/game-mode.js`). Modusen er valgt før siden med stemningen (`startPage`, `ui/game-dialog.js`), og editoren skal ikke vises på veien inn.
 
 ## Kommandoer
 
@@ -31,22 +28,25 @@ roten med `#room=`/`#rom=` sendes videre til `app/`; `app/#example=<id>` åpner 
   hodeløs Chrome/Edge. Ved GLSL-endringer: kjør også `npm run test:browser -- --hardware` på ekte GPU; sett `CHROME_PATH` ved behov (Node 22+).
   Bruker en egen, midlertidig profil i `node_modules/.cache/`, uten å berøre vanlige nettleserdata.
 - `npm run build` – produksjonsbygg til `dist/`
-- `npm run deploy` – tester, bygger og laster opp `dist/` over SFTP (tilkobling i
-  `.env.deploy`, se `deploy.example.env`; `--dry-run`, `--clean`, `--env <fil>`)
-- `npm run models` – gjør kildemodellene i `3dmodels/<navn>/` (glTF) om til komprimerte
+- `npm run build:web` – setter sammen nettstedet i `dist-web/` (vedlikeholdssiden, `.htaccess`, forhåndsbildet, `api/`) til
+  opplasting for hånd. Last aldri opp `dist/` til nettstedet: det er programmet, med hele simulatoren.
+- `npm run deploy` – laster opp `dist-web/` (ikke `dist/`) over SFTP (tilkobling i
+  `.env.deploy`, se `deploy.example.env`; `--dry-run`, `--purge` sletter simulatoren på serveren men lar `api/` stå, `--env <fil>`)
+- `npm run models` – gjør kildemodellene i `3dmodels/<navn>/` (glTF) om til optimaliserte
   `models/<navn>.glb` (bare endrede; `--all` for alle; mappenavn velger bestemte). Forbehandler spec/gloss → metal/rough,
-  emissive-teksturer uten fargetekstur, og `model.json` med `drop` (fjern deler), `textureSize`,
-  `simplify` (andel trekanter for tunge modeller; `join` slår sammen biter først), `matte` (fargede materialer uten tekstur, ellers kan de bli mørke), `glow` (materialer som bare lyser får lysfargen som grunnfarge), `vertexColors` (farger i hjørnene blir k ensfargede materialer – ellers blir modellen hvit), `pose` (baker én stilling fra en skjelettanimasjon) og `split` (én fil med flere modeller → én .glb
+  emissive-teksturer uten fargetekstur, og `model.json` med `drop` (fjern deler), `textureSize` (største tekstur: 1024 som standard, 2048 for store ting man ser nært, 512 for små; aldri mindre bare for filstørrelsen – budsjettet er trekanter og tekstur, ikke kB: `docs/models.md`),
+  `simplify` (andel trekanter for tunge modeller; `join` slår sammen biter først), `matte` (fargede materialer uten tekstur, ellers kan de bli mørke), `glow` (materialer som bare lyser får lysfargen som grunnfarge), `colors` (ny grunnfarge per materiale uten tekstur: for mørke modeller), `vertexColors` (farger i hjørnene blir k ensfargede materialer – ellers blir modellen hvit), `pose` (baker én stilling fra en skjelettanimasjon) og `split` (én fil med flere modeller → én .glb
   per modell; lisensen ligger i kildemappen). `disabled` utelater kilder også ved `--all`. Se `docs/models.md`. Sjekk alltid
   størrelse (`scale`) og retning (`turn`) visuelt – modeller fra Sketchfab har ofte rare enheter.
 - `npm run desktop` / `desktop:check` / `desktop:dist` – programmet (Electron, `desktop/`): åpne, selvsjekk
   (3D, lagring, font, modeller, tilbakemeldinger) og pakker for Windows/Linux i `release/`. Sidene må
   virke uten nett (ingen eksterne fonter/skript). Steam og detaljer: `docs/desktop.md`.
 
-Publisering (liminalsimulator.com, neatbits.no/liminal/): last opp *innholdet* i `dist/`
-(`index.html`, `app/`, `assets/` og `.htaccess`), aldri prosjektrotens HTML-filer – de peker
-på `/src/…` og virker bare via Vite. Bygget bruker relativ base (`./`), så det fungerer i en
-undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos one.com).
+**Nettstedet** (liminalsimulator.com, neatbits.no/liminal/) har ikke simulatoren, bare tilbakemeldingene programmet sender.
+Det er én selvstendig vedlikeholdsside, `web/index.html` (forsidens stil, ingen skript eller filer fra bygget), og
+`web/.htaccess`, som sender http:// til https:// og alle andre adresser (`app/`, `about/`, delingslenker) til siden. Unntaket er
+`api/feedback.php`, som programmet bruker. `npm run deploy` laster opp bare disse, `public/og-image.jpg` og `public/api/`. Last aldri opp `dist/` dit. `dist/` er programmets sider
+(Electron), og bygget bruker fortsatt relativ base (`./`).
 
 ## Faste regler
 
@@ -71,7 +71,7 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
    `src/view3d/events.js`, `src/audio/acoustics.js`, `src/audio/director.js`,
    `src/world/softphysics.js`, `src/world/anomalies.js`, `src/world/lamp-map.js`,
    `src/world/shifts.js`, `src/world/ripples.js`, `src/world/light-grid.js`, `src/world/wayfinding.js`, `src/world/chunks.js`,
-   `src/world/sightline.js`, `src/world/window-ghost.js`, `src/world/edge-shade.js`, `src/world/light-shafts.js`, `src/world/lightmap.js`, `src/world/parking.js`, `src/gen/letters.js`, `src/world/monster-trail.js`, `src/world/flash-hint.js`, `src/world/discover.js`, `src/gen/zone-paths.js`, `src/world/daylight.js`, `src/world/outdoor-surfaces.js`, `src/world/terrain-floor.js`, `src/world/house-roofs.js`, `src/world/outdoor-ground.js`) slik at den
+   `src/world/sightline.js`, `src/world/window-ghost.js`, `src/world/edge-shade.js`, `src/world/light-shafts.js`, `src/world/lightmap.js`, `src/world/parking.js`, `src/gen/letters.js`, `src/world/monster-trail.js`, `src/world/flash-hint.js`, `src/world/discover.js`, `src/gen/zone-paths.js`, `src/world/daylight.js`, `src/world/outdoor-surfaces.js`, `src/world/terrain-floor.js`, `src/world/house-roofs.js`, `src/world/outdoor-ground.js`, `src/world/bounce.js`, `src/world/gate-hint.js`, `src/world/chalk-marks.js`, `src/core/chalk-trail.js`, `src/world/duck-loop.js`, `src/world/duck-motion.js`, `src/gen/noclip-ambience.js`, `src/core/day-arc.js`, `src/world/swell.js`, `src/world/sea.js`, `src/world/sea-boat.js`) slik at den
    kan testes i Node.
 5. Brukergrensesnittet er på **engelsk** (all tekst brukeren ser: knapper, menyer,
    dialoger, feilmeldinger, temanavn og eksempler). Kode, identifikatorer og kommentarer
@@ -91,19 +91,19 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
   `npm run test:browser` ved endringer i lagring, brukerflyt, pause, input eller rendering.
   Nettlesersjekken bygger selv. I Windows PowerShell kan `npm.cmd` brukes hvis `npm.ps1` er blokkert.
 - Bekreft hva som er testet og hva som gjenstår. Blokkert WebGL må bevare 2D/lagring (`docs/graphics-recovery.md`). Shaderfeil/konteksttap skal feile nettlesersjekken; bruk flyttall i GLSL-vektorer. Node-tester og SwiftShader sier ikke hva
-  bildefrekvensen blir på en fysisk GPU eller hvordan native fullskjerm virker på mobil/Safari.
+  bildefrekvensen blir på en fysisk GPU (`--hardware` tegner på den, men måler ikke).
 - **Romformat v5**: sonelag er rå byteverdier som to heksadesimale tegn per rute (`00` = standard),
   `storeys` holder etasjene over (v4), og rutetypen `CRAWL` kom i v5 (typen har tre biter: plass til én til). Les fortsatt v1/v2 med ett tegn per rute og v3 uten etasjer. Endre `VERSION` ved inkompatible formatendringer;
-  behold gamle innlesere. Test hele lovlige høydeområdet via JSON, delingslenke og lokal lagring
+  behold gamle innlesere. Test hele lovlige høydeområdet via JSON, delt lenke og lokal lagring
   (`serialize-heights.test.js`, `storage.test.js`), særlig når høydegrenser eller lag endres.
 - **Lagring**: suksess krever en faktisk skriving. Manglende/blokkert/full lagring skal gi
   feil; ødelagte romlister skal ikke overskrives automatisk. Nye rom får id etter vellykket lagring.
   `app/draft.js` lagrer ved `pagehide`/skjult fane og varsler ved feil; behold dette ved refaktorering.
 - **Historikk**: tomme strøk skal bevare både angre og gjør-om, også ved full stakk.
   Avslutt strøket med `dropIfUnchanged`; sklie-/objektlistene må fortsatt være immutable.
-- **Pause**: `WalkSession` styrer input, pointer lock, berøring og lyd. Når `walk.paused` er sann,
+- **Pause**: `WalkSession` styrer input, pointer lock og lyd. Når `walk.paused` er sann,
   stopper simuleringstiden, fysikken og utforskingshendelsene; ventende nivåoverganger fryses
-  og avbrytes ved utgang. PC viser gålinjen kun på pause; berøring beholder den. Test Resume uten pointer lock og berøring uten muselås.
+  og avbrytes ved utgang. Gålinjen vises bare på pause. Unntak: Esc som slipper roret på lekebåten pauser ikke (`view3d/boat-escape.js`). Test Resume uten pointer lock.
   Settings på pause: `view3d/pause-settings.js`; i fullskjerm legger `ui/modal.js` dialogen i fullskjermelementet.
 - **Lyd**: faktisk volum bestemmes av `enabled`, `playing` og `volume` i `AudioEngine`.
   Innstillingsendringer må aldri starte lyd etter mute, pause eller utgang fra gåmodus. Fotsteg/gummiklosser og lydkontroll: `docs/audio.md`.
@@ -115,7 +115,8 @@ undermappe. `public/.htaccess` sender http:// videre til https:// (Apache hos on
 
 **Tilbakemeldinger**: `ui/feedback.js` deler Suggestions-dialogen mellom alle tre sider.
 `public/api/feedback.php` sender til hello@liminalsimulator.com via webhotellets PHP `mail()`;
-`feedback-lib.php` validerer og begrenser sending. PHP-filene må følge bygget til serveren.
+`feedback-lib.php` validerer og begrenser sending. Programmet sender dit (`desktop/files.mjs FEEDBACK`), så `npm run deploy` laster dem opp
+også nå nettstedet er stengt, og `web/.htaccess` slipper `api/feedback.php` gjennom.
 Test både `npm run test:feedback` og nettlesersjekken ved endringer her. Se `docs/feedback.md`.
 
 ```
@@ -130,7 +131,7 @@ src/
              musikken: alle mp3-er i music/ via import.meta.glob, music.js spiller dem i loop)
   editor/    2D-skissen: viewport, tegning, input
   ui/        toppmeny, sidepanel, modaler, toasts
-  landing.js forsiden
+  landing.js den gamle forsiden fra nettstedet (vises ikke i programmet)
   styles/    CSS delt per område
 ```
 
@@ -166,37 +167,43 @@ src/
   bruk den i løkker over mange gjenstander (stablingen gjør `objectPose` alene kvadratisk). Ny modell:
   legg glTF i `3dmodels/<navn>/`, kjør `npm run models`, og legg en oppføring i `OBJECTS`
   (size = utstrekning i meter etter `scale`, forsiden mot +z – bruk `turn` om modellen vender
-  feil), og gi den gruppe og ikon i `ui/object-info.js` (objektvelgeren). Bruk bare CC0/CC-BY-modeller (siden har reklame) og før opp kreditering i `credit`;
+  feil), og gi den gruppe og ikon i `ui/object-info.js` (objektvelgeren). Bruk bare CC0/CC-BY-modeller (spillet selges, så ikke NC-lisenser) og før opp kreditering i `credit`;
+  Tar man en gjenstand ut av katalogen, legges id-en i `RETIRED` (`core/objects.js`) med det lagrede rom skal få i stedet.
   CC BY krever i tillegg `attribution` (tittel, kilde, skaper, lisens med lenker – About-siden
   viser det); bruk `...ccBy(tittel, skaper, kilde, skaperUrl)` fra `core/object-credit.js` i katalogen. Nye interiører: `object-catalog-interiors.js`, `docs/models.md`. Behold lisensfilen i `3dmodels/<navn>/`. Teksturer med andres varemerker eller kunst (logoer, spillfigurer) males
   om med egen grafikk (som arkademaskinen: `scripts/arcade-art.mjs`), og endringen føres i
   `attribution.changes`. 3D-delen (`world/objects.js`) laster .glb
   asynkront, sentrerer modellen og baker rommets lys per vertex. `surface` (høyde) gjør en
-  gjenstand til en flate andre settes oppå; `floats` lar den ligge i vann, og i gåmodus
+  gjenstand til en flate andre settes oppå; `floats` lar den ligge i vann (`sink`: står fast `sink` m under vannflaten, bryggen), og i gåmodus
   dyttes slike rundt (`world/floaters.js` via `view3d/water-play.js`). Med `build` i stedet for
   `file` bygges gjenstanden av enkle former i `world/props.js` (variant per tema/rute via
   `propKey`); deler med `unlit` lyser av seg selv (skilt, lyskasser).
   `walk` (stupebrettet) gjør en stripe langs gjenstanden til en flate man går på (`core/object-walk.js`:
   `objectGround` for gange/klatring, `walkBlockers` for kollisjon; slike gjenstander snus aldri av
   andre), og `shift` flytter gjenstanden fram fra ruten.
+  `pot` (plantene) gjør at bare potten stenger, så man går gjennom bladene (`core/object-pot.js`; mål som andeler av size, målt fra modellen).
   `animate: true` spiller modellens animasjon (`world/animated-objects.js`, lys fra feltet, ikke bakt). `mount: 'ceiling'|'wall'` (+ `lift`) henger gjenstanden under taket eller på veggen bak, `spin`
   får den til å snurre (takvifte). `soft` = lekeklosser: de
   stables på klossene før seg i listen, er ikke faste hindringer, og i gåmodus styres de av
   fysikk (`world/softphysics.js` med cannon-es, lastet dynamisk av `view3d/softplay.js`).
   `loose` gir lette gjenstander fysikk uten stabling: `parts` = bokser, `radius` = kule. Lekeballer:
   se `docs/play-balls.md` for 48-grense, hybridbinger og tester. Spillerkroppen må aldri sove.
+  Størrelse: `o.scale` (og `o.legs` for bord man går under) i posituren, flatene, kollisjonen, 3D og romformatet (`core/object-scale.js`;
+  kjempemøblene og dukkehuset i `gen/special-rooms-scale.js`).
   Veltede gjenstander: `o.tip` (på ryggen/siden), `o.lift` og `o.off` (`core/object-tip.js`, lagres i rommet);
   `tipFrame` er felles for pose, 3D og fysikk. Stolhauger i Level 0: `gen/chair-piles.js` – prøv nye
   oppsett i fysikken (`chair-piles.test.js`); øverst på en liggende stol er det bare beina.
-- **Hovedmenyen** (`app/start-menu.js`, bare i programmet): sidene Play/Create er data i `pages`. 3D-bakgrunnen er egen kontekst: `view3d/menu-scene.js` tegner `gen/menu-room.js`, og `app/menu-backdrop.js` holder den i live så lenge en `.start-screen`-side er åpen, hviler viewer (`resting`) og slipper konteksten etterpå. Uten 3D: gul tapet (`start-screen.css`).
+- **Hovedmenyen** (`app/start-menu.js`): ved oppstart kommer først advarselen om lysfølsomhet (`ui/photosensitivity.js`, mørk, en tast går videre; også under Help og på About-siden). sidene Play/Create er data i `pages`. 3D-bakgrunnen er egen kontekst: `view3d/menu-scene.js` tegner `gen/menu-room.js`, og `app/menu-backdrop.js` holder den i live så lenge en `.start-screen`-side er åpen, hviler viewer (`resting`) og slipper konteksten etterpå. Uten 3D: gul tapet (`start-screen.css`).
 - **Opplæringen i editoren** («Your first room»): stegene og sjekkene er rene data i `core/tutorial.js` (sammenlignet med tallene da steget begynte), kortet og markeringen i `ui/tutorial.js`. `App` kaller `tutorial.poke()` ved endring, lagring, verktøyvalg, visning og gåmodus – nye steg må kunne sjekkes derfra. Help → Editor tutorial, Tutorial på Create-siden; tilbys én gang (`settings.tutorial`). Nettlesersjekk: `scripts/check-tutorial.mjs`.
-- **Spot the wrong, The Descent og Noclip** (`gen/spot.js`, `gen/descent.js`, `gen/noclip.js` og `view3d/`-filene med samme navn): moduser med egen tilstand i `Explorer` (`runs`; den aktive kan gripe inn i `goDeeper`; Noclip har én sammenhengende verden av områder uten dører: `gen/zones.js`, `view3d/zones.js`, `world/clip.js`), stemning via `quietMood` og rekorder i `loadRuns`. Noclip er hovedspillet (Play i hovedmenyen og på forsiden): hundre faste nivåer, like for alle (`gen/noclip-levels.js`; et feil nivå får nytt frø i `SEEDS`; planløsninger på rundgang, spesialrommene fordelt av `scripts/plan-noclip-specials.mjs`, rolig start), og på nivå 100 en dør rett inn i en forandret, tom butikk (et område, `gen/end-store.js`); `app/#noclip=57` eller Ctrl+G på Noclip-siden er en testtur til et nivå (PageDown/PageUp, lagrer ingenting). Noclip-brevene (`gen/letters.js`, brev n henger ved inngangen til nivå n) har ting i verden (`gen/story.js`, `world/props-story.js`) og en slutt (`gen/noclip-ending.js`); prestasjoner i `core/achievements.js`, første tur i `gen/noclip-intro.js`. Oppsummering når man går ut av en tur: `view3d/run-summary.js`. Variasjonen gjennom nivåene: rytme i størrelse og tetthet (`gen/noclip-rhythm.js`), dør-, krype-, vann-, LED- og panelganger mellom nivåene (`gen/seam-kinds.js`, bygget i `gen/zone-corridor.js`), den høye som forsvinner (`view3d/tall-one.js`), telefoner og låste dører (`gen/noclip-things.js`), hendelser (radio, lyset som dupper, ekko, lyd langt borte: `gen/noclip-events.js`, `view3d/noclip-events.js`) og gallerier (`gen/galleries.js`). Se `docs/game-modes.md`.
+- **Spot the wrong, The Descent og Noclip** (`gen/spot.js`, `gen/descent.js`, `gen/noclip.js` og `view3d/`-filene med samme navn): moduser med egen tilstand i `Explorer` (`runs`; den aktive kan gripe inn i `goDeeper`; Noclip har én sammenhengende verden av områder uten dører: `gen/zones.js`, `view3d/zones.js`, `world/clip.js`), stemning via `quietMood` og rekorder i `loadRuns`. Noclip er hovedspillet (Play i hovedmenyen): hundre faste nivåer, like for alle (`gen/noclip-levels.js`; et feil nivå får nytt frø i `SEEDS`; planløsninger på rundgang, spesialrommene fordelt av `scripts/plan-noclip-specials.mjs`, rolig start), og på nivå 100 en dør rett inn i en forandret, tom butikk (et område, `gen/end-store.js`); `app/#noclip=57` eller Ctrl+G på Noclip-siden er en testtur til et nivå (PageDown/PageUp, lagrer ingenting). Noclip-brevene (`gen/letters.js`, brev n henger ved inngangen til nivå n) har ting i verden (`gen/story.js`, `world/props-story.js`), noen nivåer bygget for hånd rundt et brev (`gen/noclip-scenes.js`, mezzaninen) og en slutt (`gen/noclip-ending.js`); prestasjoner i `core/achievements.js`, første tur i `gen/noclip-intro.js`. Oppsummering når man går ut av en tur: `view3d/run-summary.js`. Variasjonen gjennom nivåene: rytme i størrelse og tetthet (`gen/noclip-rhythm.js`), dør-, krype-, vann-, LED- og panelganger mellom nivåene (`gen/seam-kinds.js`, bygget i `gen/zone-corridor.js`), den høye som forsvinner (`view3d/tall-one.js`), telefoner og låste dører (`gen/noclip-things.js`), hendelser (radio, lyset som dupper, ekko, lyd langt borte: `gen/noclip-events.js`, `view3d/noclip-events.js`) og gallerier (`gen/galleries.js`). Se `docs/game-modes.md`.
+- **Pool Day** (Play-siden, `app/#poolday`; `gen/pool-day.js`, `view3d/pool-day.js`, en modus i `Explorer.runs`): én svømmehall bygget for hånd i det skjulte temaet `poolday` (`core/themes-poolday.js`). Det øvre bassenget er senket ned i terrassen med egen vannflate (vannet i hallen ligger alltid i `WATER_SURFACE`). Endene: `world/duck-loop.js` (ren: strøm → sklie → strøm → bånd → fall, luke på sklie og bånd), tegnet av `world/ducks.js`; båndet `duckbelt` (`world/props-poolday.js`, alt overhang, linjen `BELT_LINE` = `level.poolDay.belt`). Utsikten: `level.view = 'alpine'` (`world/landscape-alpine.js`, `alpine-shader.js`, panoramaet i `assets/sky/`; furuene som kort: `world/alpine-pines.js`). Dagen: `core/day-arc.js`; dagslyset fra vinduene bakes i blinkegruppen `level.dayGroup` (`world/lighting.js`) og holdes med `flicker.pin`. `level.openEdges` åpner vernet der båndet går over kanten. Kontrollbordet: `view3d/control-desk.js` (skjermene, sikting) og `view3d/pool-controls.js` (bølger, bobler/stråler, strøm, ender, taklys i `level.lampGroup`, lys under vann `setGlow`, snø, klokka, peisen i `level.fireGroup`, lekebåten `view3d/toy-boat.js`); bølgene: `world/swell.js` (dønninger som løfter vannflaten: `uSwell` i vannets vertex-shader, samme formel i JS) – også i alle rom: `level.waves` (Waves i sidepanelet, lagres; `roomSwell`, `Floaters.wave`). Lekebåten kan styres i alle rom: `view3d/rc-boat.js`. Det hallen husker mellom besøkene (klokka, bordet, endene, andesamlingen `core/pool-ducks.js`, øyeblikkene `core/pool-moments.js`, tellerne på tavla `world/pool-board.js`, setningen når man går): `view3d/pool-keep.js` + `core/pool-keep.js` (`runs.poolDay`); det sjeldne (nordlys, stjerneskudd, lykt, damp; om dagen bjørnen, et kort i utsikten tegnet fra modellen: `world/alpine-bear.js`): `core/pool-wonders.js` → `view3d/pool-wonders.js`. Lydene som hører til et sted: `level.soundSpots` (`audio/pool-buffers.js`). Noclip 52 (lys under vann, `level.poolGlow`) og 40/85 (fjellutsikten): `gen/noclip-ambience.js`. Se `docs/game-modes.md`.
 - **Spesialrom** (`gen/specials.js`, katalog i `gen/special-rooms.js`): omtrent to av tre genererte nivåer får et rom som er noe uventet (oversvømt, klokker, LED, TV-ring …); endringen angres om noe stenges inne. Se `docs/specials.md`.
 - **Under åpen himmel** (temaer med `outdoor`, `isOutdoor` i `core/terrain.js`; landskapet `meadow`, `core/themes-outdoor.js`): terreng med jevn bakke mellom rutene (`groundAt`), hus som finnes av seg selv (lukkede vegger med dør, `core/houses.js`) med tak, tapet og saltak, usynlig yttervegg, himmelkuppel fra et CC0-panorama og bakt dagslys med skygger (`world/daylight.js`). Ikke blant nivåene i utforskingen, Daily eller etasjene (`ROAM_THEMES`); eget generatorløp (`gen/meadow.js`). I Noclip nivå 12, 36, 59 og 82: gangene er skur med dør, og naboene vises bare inne i skuret (`view3d/zones.js`). Se `docs/outdoor.md`.
+- **Biblioteket** (`library`, `core/themes-library.js`, `gen/library.js`, `gen/library-layouts.js`, `gen/furnish-library.js`): saler med hyllerader på tvers av midtgangen (`along` i planen), lesesaler, magasin. Reolene midt i salene er en bygget plassholder (`librarystack`, `world/props-library.js`); modellene i `core/object-catalog-library.js`. Høyst `SHELVING.BUDGET` reoler per nivå (`MAX_OBJECTS`). Noclip 21/30/93 (`LIBRARY_LEVELS` i `gen/noclip-levels.js`: rundgangen regnes med det som sto der).
 - **Flyplassterminalen** (`airport`, `core/themes-airport.js`, `gen/airport.js`, `gen/airport-layouts.js`, `gen/furnish-airport.js`, gjenstander i `world/props-airport.js`): oftest natt i vinduene; ingen krypeganger.
-- **Planløsninger** (`gen/layouts.js`): hotell, kontor, Poolrooms (åtte: de tre nyeste, `gen/pool-halls.js`, og variantene lido/steam er ikke i Noclip – `noclipLayouts`, `noclip: false`), lekerom, skole, sykehus, parkering, Level 0, kjøpesenter, kjeller og flyplass bygges etter tre til fem planløsninger hver (`LAYOUTS`, med `classic` for de gamle oppsettene unntatt i hotell og kontor), eller to side om side; tester av det gamle kjøpesenteret/kjelleren må be om `layout: 'classic'`; rommene møbleres etter funksjon (`level.plan`, `gen/furnish-rooms.js`, finnes bare under genereringen). `level.look` gir egen tapet og teppefarge (`core/looks.js`). Eksemplene bruker `layout: 'gallery'` (de gamle oppsettene). Varianter og personlighet per generert nivå: `gen/variants.js` (data: utseende, lys, takhøyde, tåke, planløsningsvekter, tetthet, størrelse) og `gen/apply-traits.js`; Level 0 er alltid gul. Motiver (søyleskog, lang gang, lave/høye partier, glassvegg, plattform, buer): `gen/motifs.js`, trygt via `gen/safe-change.js` (delt med spesialrommene). Se `docs/layouts.md`.
+- **Planløsninger** (`gen/layouts.js`): hotell, kontor, Poolrooms (åtte: de tre nyeste, `gen/pool-halls.js`, og variantene lido/steam er ikke i Noclip – `noclipLayouts`, `noclip: false`), lekerom, skole, sykehus, parkering, Level 0, kjøpesenter, kjeller og flyplass bygges etter tre til fem planløsninger hver (`LAYOUTS`, med `classic` for de gamle oppsettene unntatt i hotell og kontor), eller to side om side; labyrintene (`maze: true`: trange, svingete ganger) er nesten borte – sjeldne (`MAZE`) og ikke i Noclip (`withoutMazes`); tester av det gamle kjøpesenteret/kjelleren må be om `layout: 'classic'`; rommene møbleres etter funksjon (`level.plan`, `gen/furnish-rooms.js`, finnes bare under genereringen). `level.look` gir egen tapet og teppefarge (`core/looks.js`). Eksemplene bruker `layout: 'gallery'` (de gamle oppsettene). Varianter og personlighet per generert nivå: `gen/variants.js` (data: utseende, lys, takhøyde, tåke, planløsningsvekter, tetthet, størrelse) og `gen/apply-traits.js`; Level 0 er alltid gul. Motiver (søyleskog, lang gang, lave/høye partier, glassvegg, plattform, buer): `gen/motifs.js`, trygt via `gen/safe-change.js` (delt med spesialrommene). Se `docs/layouts.md`.
 - **Lommelykt** (`world/flashlight.js`, `view3d/flashlight.js`, F): sitter ved øyet, så den trenger ingen skygger. Nye shadere for flater må legge inn `flashlight(vWorld)` utenom `uBoost`, ellers er de svarte under strømbrudd; `withFlash` for enkle materialer. Se `docs/flashlight.md`.
-- **Krypeganger** (`TILE.CRAWL`, `core/crawl.js`, `gen/crawlways.js`): tak 0,9 m, aldri lys. C i gåmodus; `moveCircle` tar kroppshøyden. Generatoren bygger en massiv blokk rundt gangen og stenger aldri noe man når uten å krype; skikkelsen stopper ved åpningen og gir opp. Se `docs/crawlways.md`.
+- **Krypeganger** (`TILE.CRAWL`, `core/crawl.js`, `gen/crawlways.js`): tak 0,9 m, aldri lys. C i gåmodus; `moveCircle` tar kroppshøyden. Generatoren bygger en massiv blokk rundt gangen, gangen kommer alltid ut på andre siden (ingen blindganger), og den stenger aldri noe man når uten å krype; skikkelsen stopper ved åpningen og gir opp. Se `docs/crawlways.md`.
 - **Rekkverk** (`core/railings.js`): reglene for hvilke kanter som får vern/håndlist brukes
   både av geometrien (`world/railings.js`) og kollisjonen – endre dem bare der.
 - **Vannsklier** (`core/slides.js`): `level.slides` er en liste med objekter
@@ -224,6 +231,7 @@ src/
   Påskeegg: sjeldne betongsaler (`gen/concrete-halls.js`, nivåtype `halls`, skjult tema `concrete` utenfor
   `THEME_IDS`; massive brystninger med `railing.solid`). Skal ikke stå i endringsloggene.
   De andre sjeldne nivåene (skjulte temaer, også på faste plasser i Noclip; heller ikke i endringsloggene): `docs/rare-levels.md`.
+  Havet (bare Noclip 78, `gen/sea.js`): vannet går videre forbi kartet (`world/sea.js`), og båten styres i tredjeperson (`world/sea-boat.js`, `view3d/sea-boat.js`).
   Utendørs tema med `daylight.own` ganger ikke inn himmelens lys (lyktene), `glowAt` gir lys fra et lykthode, `atrium: true` gir
   kjøpesenterets kuppel, fontener og glassrekkverk (`hasAtrium`).
 - **Vinduer** (`core/windows.js`): en veggrute med `meta & 1` er et vindu – fortsatt vegg for
@@ -257,6 +265,7 @@ src/
   `chase` (Nightmare) gir fart/avstand, jakt i mørke deler og «tatt = tilbake til start med
   kassettene spredt» (`view3d/nightmare.js`) i stedet for noclip, og et brøl fra monsteret når
   jakten begynner (`chase.roar`). Stemningens egne skumle lyder: `sounds` (`audio/eerie-night.js`).
+- **Kritt** (hold R i gåmodus og tegn selv): `world/chalk-marks.js` (ren: punktet på veggen, `chalkBoard`/`boardPoint` for flaten) og `view3d/chalk-marks.js` (et lerret per veggflate i `walk.world.group`, så tegningen følger Noclip-områdene; høyst `CHALK.MAX` tavler per verden; prikken i HUD-en: `hud.setChalk`). I Noclip (`view3d/noclip-chalk.js`) må krittbiten i lageret tas først (`chalk.allowed`), og strøkene lagres per nivå i `liminal.chalk.v1` (`core/chalk-trail.js`, ren) og tegnes bleknet neste tur, av og til med et svar under (`replyFor`).
 - **Gåmodus** jobber på en kopi av rommet (`cloneLevel` i `WalkMode.setWorld`), så dører
   man åpner med E ikke endrer rommet i editoren. Dører med rom på begge sider bygges som
   egne objekter som dreies om hengslet (`world/swing-doors.js`); lyset er bakt i
@@ -276,6 +285,7 @@ src/
 - **Lys er bakt per vertex** (`world/lighting.js`) med siktlinje gjennom rutenettet. Skygge i kroker: `world/edge-shade.js` (avstand til kanten, ekstra punktrekke inntil). Fargebehandling per tema/stemning i sluttpasset: `core/grades.js` (Neutral-tonemapping beholdes; AgX bleker Level 0). Struktur: høydekart fra teksturen (`textures/relief.js`, styrke i `RELIEF`), normal og relieff i `world/relief.js`; lommelykten med den normalen er `flashlightN`. Slitasje (`grime` i MOODS: bare Uncanny/Nightmare; i Noclip per område etter nivå 25, `noclipGrime` + `world.setGrime`): `world/grime.js`, på `vPos` (ikke vWorld – Noclip flytter områdene). Lysstråler fra vinduer: `world/light-shafts.js` (fra sunPatch). Grafikkvalgene (kantutjevning, anisotropi, av/på for effektene) slås opp i `core/graphics.js`. Lyskart (Lighting detail: Detailed): `world/lightmap.js` (ren: atlas, teksler, koding) og `world/lightmapper.js` (regnes i tidsbudsjettet etter byggingen, byttes inn; `setLightmaps` gjelder alle verdenene). Nye flateshadere med bakt lys må bruke `lit` (ikke `vLight`) så lyskartet virker; `MeshData.ao` må følge med nye attributtlister. Temaets `ambient` følger lampene (`AMBIENT`: fullt der det direkte lyset er minst `REF`, bare `FLOOR` der ingen lampe når), så rom uten lamper er mørke; oversikten legger det tilbake (`world/fill.js`, `withFill` i flateshaderne, `uFill` via `setBoost`), og tåken i gåmodus følger lyset der man står og strømmen (`view3d/fog-light.js`); der
   siktlinjen krysser en rutegrense må den gå under taket og over gulvet i begge ruter, og
   ikke gjennom en lukket dør.
+  Sprettlys fra gulvet (temaets `bounce`, Level 0): en lyskilde i gulvet under hver lampe som bare lyser oppover (`world/bounce.js`; `up`, `tint`, uten armatur).
   Armaturen sitter alltid i taket (`top` = `ceil`). I rom høyere enn `HANG` over gulvet får lyskilden `low`:
   den bakes som en søyle fra taket ned til `HANG`, så gulvet får lys som fra en lampe der nede (ingen hengende lamper).
   LED-striper (`core/leds.js`) og lyspaneler (`core/panels.js`) er fargede lyskilder uten armatur; 2D, 3D

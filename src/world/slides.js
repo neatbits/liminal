@@ -115,15 +115,17 @@ export function buildSlides(level, field) {
   return out;
 }
 
-/** Den runde rennen eller røret, med baljen og håndtaket ved starten. */
+/** Den runde rennen eller røret, med baljen og håndtaket ved starten – eller åpen i starten (path.inlet: vannet renner rett inn). */
 function buildRound(mesh, legs, path) {
   const frames = path.samples.map(frameAt);
   buildShell(
     mesh,
     frames,
-    path.samples.map((p) => spanAt(false, p.s)),
+    path.samples.map((p) => spanAt(false, path.inlet ? START_LEN : p.s)),
     path.tube ? path.samples.findIndex((p) => p.s >= TUBE_START) : -1,
+    { start: path.inlet }, // med baljen er starten lukket
   );
+  if (path.inlet) return;
   const span0 = spanAt(path.tube, 0);
   bowl(mesh, frames[0], path.samples[0].t, span0);
   grabBar(legs, frames[0], path.samples[0].t, span0);

@@ -52,7 +52,7 @@ function stockroom(level, rand, r) {
 function cage(level, rand, r) {
   const spots = shuffled(rand, edges(level, r, r.fronts));
   const roll = rand();
-  const items = roll < 0.25 ? ['wallshelf'] : roll < 0.35 ? ['metalshelf', 'cardbox'] : roll < 0.5 ? ['tv', 'boombox'] : roll < 0.62 ? ['woodenchair'] : roll < 0.7 ? ['plaidarmchair'] : roll < 0.78 ? ['armchair'] : roll < 0.84 ? ['garbagebag'] : [];
+  const items = roll < 0.25 ? ['wallshelf'] : roll < 0.35 ? ['metalshelf', 'cardbox'] : roll < 0.5 ? ['tv', 'boombox'] : roll < 0.62 ? ['woodenchair'] : roll < 0.7 ? ['plaidarmchair'] : roll < 0.78 ? ['tubchair'] : roll < 0.84 ? ['garbagebag'] : [];
   for (const id of items) {
     for (const [x, z] of spots.splice(0, 4)) {
       const o = tryPlace(level, x, z, id, 1);
@@ -63,13 +63,15 @@ function cage(level, rand, r) {
   }
 }
 
-/** Fyrrommet: kjeler langs veggene og en hylle med reservedeler. */
+/** Fyrrommet: kjeler langs veggene, av og til en gammel vedovn, og en hylle med reservedeler. */
 function boiler(level, rand, r) {
-  alongWalls(level, rand, edges(level, r, r.fronts), ['boiler', 'boiler', 'boiler', 'boiler', 'boiler', 'boiler', 'wallshelf', 'fusebox', 'clock', 'mopbucket']);
+  const stove = rand() < 0.4 ? ['woodstove'] : [];
+  alongWalls(level, rand, edges(level, r, r.fronts), ['boiler', 'boiler', 'boiler', ...stove, 'boiler', 'boiler', 'boiler', 'wallshelf', 'fusebox', 'clock', 'mopbucket']);
 }
 
-/** Sovesal: køyesenger langs veggene, et bord med stoler midt i rommet. */
+/** Sovesal: køyesenger langs veggene, ofte en vedovn, et bord med stoler midt i rommet. */
 function bunks(level, rand, r) {
+  if (rand() < 0.35) alongWalls(level, rand, edges(level, r, r.fronts), ['woodstove']);
   const spots = edges(level, r, r.fronts).filter(([x, z]) => (wideOf(r) ? x : z) % 2 === 0);
   alongWalls(level, rand, spots, Array(MAX_BUNKS).fill('bunkbed'));
   const [x, z] = [Math.floor((r.x0 + r.x1) / 2), Math.floor((r.z0 + r.z1) / 2)];

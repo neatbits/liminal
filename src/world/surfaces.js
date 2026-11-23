@@ -8,7 +8,7 @@ import { floorAt, topFloorAt, ceilingAt, edgeHeight, pillarBottom } from '../cor
 import { MeshData } from './mesher.js';
 import { EDGE, edgeShade, edgeShadeAt, cuts } from './edge-shade.js';
 import { SIDES, addCaps } from './caps.js';
-import { buildSteps, surfaceHeight, stepBreaks, stairWallSpans, rampSide } from './stairs.js';
+import { buildSteps, surfaceHeight, stepBreaks, stairWallSpans, rampSide, rampFoot } from './stairs.js';
 import { shaftWall, buildShaftWall, buildEntrance } from './shaft-walls.js';
 import { holeRing, holeShaft, holeWalls } from './holes.js';
 import { getTheme } from '../core/themes.js';
@@ -38,8 +38,11 @@ const STEP = 1e-6;
  * @param closes (x, z) → om naboruten «stenger» kanten (vegg, lavere tak, høyere gulv); k: skyggen inntil (EDGE)
  */
 function horizontal(mesh, cx, cz, y, S, facingUp, closes, k, gain = 1) {
-  const xs = cuts(S, closes(cx - 1, cz), closes(cx + 1, cz));
-  const zs = cuts(S, closes(cx, cz - 1), closes(cx, cz + 1));
+  // Et utvendig hjørne (bare diagonalen stenger) får punktrekkene inntil seg i begge retninger, som rutene langs veggen:
+  // ellers ble skyggen en trekant over en halv rute, med en skjøt mot naboruten.
+  const corner = (ox, oz) => k > 0 && closes(cx + ox, cz + oz) && !closes(cx + ox, cz) && !closes(cx, cz + oz);
+  const xs = cuts(S, closes(cx - 1, cz) || corner(-1, -1) || corner(-1, 1), closes(cx + 1, cz) || corner(1, -1) || corner(1, 1));
+  const zs = cuts(S, closes(cx, cz - 1) || corner(-1, -1) || corner(1, -1), closes(cx, cz + 1) || corner(-1, 1) || corner(1, 1));
   const ao = (x, z) => edgeShade(cx, cz, x, z, closes, k) * gain;
   for (let j = 0; j + 1 < zs.length; j++) {
     for (let i = 0; i + 1 < xs.length; i++) {
@@ -124,8 +127,7 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
   };
   let open = 0;
   for (const t of level.tiles) if (t !== TILE.WALL) open++;
-  const S = subdivide ?? (open > 5000 ? 1 : 2);
-  const isWall = (x, z) => getTile(level, x, z) === TILE.WALL;
+  const S = subdivide ?? (open > 5000 ? 1 : 2);  const isWall = (x, z) => getTile(level, x, z) === TILE.WALL;
   // Hjørneskygge: et hull til en stige er vegg for kollisjonen, men gulvet rundt det fortsetter.
   const shades = (x, z) => isWall(x, z) && !level.seams?.hole.has(z * level.w + x);
   // Formede hjørner (world/corners.js) skygges med de samme reglene som horizontal() under, så
@@ -244,7 +246,7 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
             }
             continue;
           }
-          for (const sp of spans) wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [left, right], undefined, sp.base);
+          for (const sp of spans) wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [left, right], rampFoot(level, cx, cz, sp, L, R), sp.base);
           continue;
         }
         // Lavere tak hos naboen (døråpning, annen takhøyde): vegg fra deres tak opp til vårt. Utendørs er det ikke noe tak:

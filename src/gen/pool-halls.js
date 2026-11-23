@@ -40,7 +40,7 @@ export function competition(ctx, rect) {
     const cells = [];
     for (let u = u0; u <= u1; u++) cells.push(at(level, f.at(u, v)));
     fillZone(level, 'floor', cells, 0.4 * (r + 1));
-    for (let u = u0 + 2; u < u1 - 1; u += 5) put(level, 'mallbench', ...f.at(u, v), rotOf(f.across(-1)));
+    for (let u = u0 + 2; u < u1 - 1; u += 5) put(level, 'indoorbench', ...f.at(u, v), rotOf(f.across(-1)));
   }
   raise(ctx, rect, 7 + randInt(rand, 0, 20) / 10);
 }
@@ -83,6 +83,7 @@ export function bathhouse(ctx, rect) {
 /** Strandbassenget: én stor hall der dybden øker sakte fra stranden (0,3 m, det grunneste) til den dype enden (3 m), et par øyer og bølgesklien. */
 export function beach(ctx, rect) {
   const { level, rand } = ctx;
+  level.waves = 1; // svake dønninger mot stranden (world/swell.js; Waves i editoren)
   const f = frame(rect);
   const { U, V } = f;
   carve(ctx, rect);

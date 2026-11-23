@@ -12,6 +12,7 @@ import { STORY_OBJECTS } from './object-catalog-story.js';
 import { PROP_OBJECTS } from './object-catalog-props.js';
 import { PACK_OBJECTS } from './object-catalog-packs.js';
 import { HOME_OBJECTS } from './object-catalog-home.js';
+import { LIBRARY_OBJECTS } from './object-catalog-library.js';
 
 /**
  * Katalogen. size = [bredde, høyde, dybde] i meter slik gjenstanden står i rommet (selve filen
@@ -202,6 +203,27 @@ export const OBJECTS = {
     ...ccBy('Diving Board', 'danielisthebosss', 'https://sketchfab.com/3d-models/diving-board-581cc7f80f4f44a7a0f535b4df44d93b', 'https://sketchfab.com/danielisthebosss'),
   },
   duck: { label: 'Rubber duck', file: 'rubber_duck', size: [0.214, 0.286, 0.3], floats: true, credit: 'Rubber Duck Toy – Poly Haven (CC0)' },
+  // Lekebåten: like stor som endene; i Pool Day kan man styre den (view3d/toy-boat.js).
+  toyboat: {
+    label: 'Toy boat', file: 'toy_boat', scale: 0.058, size: [0.171, 0.266, 0.401], floats: true,
+    ...ccBy('Toy Boat', 'Pablo88', 'https://sketchfab.com/3d-models/toy-boat-3c96a2a3f207411987c6151e680b72d2', 'https://sketchfab.com/Pablo88'),
+  },
+  // Havet i Noclip (gen/sea.js): båten man styrer over til havnen (view3d/sea-boat.js; modellen har baugen mot −z) og bryggen i begge
+  // ender, som man går ut på: dekket står i kaihøyde uansett dybde (sink), og den ligger inntil kaien (shift: rutene er 7 m, bryggen 6,2).
+  boat: {
+    label: 'Boat', file: 'boat', turn: Math.PI, size: [4.269, 8.55, 6.926], floats: true,
+    ...ccBy('Boat', 'Mario Libera', 'https://sketchfab.com/3d-models/boat-57b1ca19f1484559b22c4b8ad408559d', 'https://sketchfab.com/kiolib'),
+  },
+  // Fyret på holmen sin (havet): står i vannet med klippen 1,5 m under flaten; lyset i toppen går rundt (beam: lykta, sett fra midten av
+  // gjenstanden og bunnen av modellen, og sekunder per runde; world/lighthouse.js).
+  lighthouse: {
+    label: 'Lighthouse', file: 'lighthouse', scale: 0.25, size: [21.32, 18.49, 10.34], inWater: true, sink: 1.5, beam: { at: [3.51, 16.53, -0.54], turn: 9 },
+    ...ccBy('LightHouse', 'DoobiDooba', 'https://sketchfab.com/3d-models/lighthouse-0c58bdf80b5b4f1cb858dd12fad416c3', 'https://sketchfab.com/DoobiDooba'),
+  },
+  pier: {
+    label: 'Pier', file: 'pier', scale: 0.01, size: [2.825, 1.978, 6.22], inWater: true, sink: 0.81, shift: -0.39, walk: { top: 0.95, width: 2.4 },
+    ...ccBy('Old pier (Game ready)', 'PT34', 'https://sketchfab.com/3d-models/old-pier-game-ready-3c21842960a74452a13609a584f38762', 'https://sketchfab.com/PT34'),
+  },
   ...INTERIOR_OBJECTS,
   ...ELECTRONIC_OBJECTS,
   ...MALL_OBJECTS,
@@ -214,6 +236,7 @@ export const OBJECTS = {
   ...PROP_OBJECTS, // flipperspill, kofferter, kasser, rullestol, kantinebord, tavle og kontorting (object-catalog-props.js)
   ...PACK_OBJECTS, // sykehus-, hotell-, kontor-, butikk- og bassengting fra modellpakkene (object-catalog-packs.js)
   ...HOME_OBJECTS, // kjøkken, stue og bakgård (object-catalog-home.js)
+  ...LIBRARY_OBJECTS, // biblioteket: lenestol, bokskap, skap, stol, lampe og lesebord (object-catalog-library.js)
 };
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

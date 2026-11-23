@@ -6,6 +6,346 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+## [0.8.0] – 2026-11-23
+
+### Lagt til
+- Fra Pool Day til resten av simulatoren:
+  - **Waves** i sidepanelet (Room): ekte dønninger i alt vannet i rommet (Off, Gentle, Strong, Big; `level.waves`, lagres i rommet og
+    delingslenken som valgfritt felt). Endene og det andre som flyter, ligger på bølgene og vipper etter dem (`Floaters.wave`), og den
+    som svømmer, følger dem (`view3d/water-play.js`). Dempet mot kanten av vann i alle former (`waterFade` i `world/swell.js`). Strand-
+    hallen i Poolrooms (`beach`, med bølgesklien) får svake bølger av seg selv.
+  - **Lekebåten i alle rom:** står man ved en lekebåt som flyter, gir E roret – kamera bakfra, W/S/A/D, hjulet zoomer, Esc slipper
+    (`view3d/rc-boat.js`, `Floaters.steered`/`helm` med `steerBoat`). Kameraet går ikke gjennom vegger.
+  - Noclip (`gen/noclip-ambience.js`): på **nivå 52** (brev 52: «the lights are underneath it») er taklampene slukket, og lyset kommer fra
+    bassengene – lyskilder under vannflaten i det bakte lyset (`level.poolGlow`, `world/lighting.js`) og vannet selv (`setGlow`). På
+    **nivå 40 og 85** viser vinduene fjellene, snøen og hyttene (`level.view = 'alpine'`; dagslys på 40, hyttene tent på 85, `alpineDay`),
+    og en lapp på 40 nevner utsikten (`NOTES`, `STORY`).
+- To nye modeller i objektvelgeren (Pool & water): **Boat**, en fiskeskøyte («Boat» av Mario Libera, CC BY 4.0; baugen dreid fram,
+  `turn`), og **Pier**, en brygge av tre («Old pier (Game ready)» av PT34, CC BY 4.0) som man går ut på (`walk`). Bryggen står med dekket
+  like over vannflaten uansett dybde: nytt felt `sink` i katalogen (`core/object-pose.js`: står fast så mange meter under vannflaten).
+  Den som svømmer, kommer ikke gjennom gjenstander man går på (bryggen): kroppen regnes i vannflaten, ikke på bunnen (`SWIM_BODY` i
+  `core/object-walk.js`) – et stupebrett svømmer man fortsatt under.
+- **Lighthouse** i objektvelgeren (Pool & water): et fyr på en klippe («LightHouse» av DoobiDooba, CC BY 4.0; teksturene i 2048 px),
+  som står i vannet (`sink`). Lyset i toppen går rundt: to lyskjegler gjennom tåken og et blink når en av dem peker mot deg (`beam` i
+  katalogen, `world/lighthouse.js`). Den som svømmer, stopper ved klippen – store gjenstander i vann stenger nå i vannflaten
+  (`world/collision.js`, `SWIM_BODY`), og kollisjonen ser etter gjenstander så langt unna som de er store (`objectColliders`).
+- Tre snødekte furuer i objektvelgeren (Outdoors): **Snowy pine**, **Tall snowy pine** og **Wide snowy pine** («Snowy Pine Trees Pack | PS1
+  Low Poly» av Vova Truestory, CC BY 4.0; én fil delt i tre, `split`, skalert ned fra 10–19 m). De står også i lia utenfor vinduene i
+  Pool Day (og fjellutsikten i Noclip): tegnet fra siden én gang med Canvas 2D (`world/alpine-pines.js`) og brukt som loddrette kort i
+  utsiktens shader i stedet for kjeglene (`uPines`, `world/alpine-shader.js`; kjeglene til bildet er klart).
+- Dønningene (`world/swell.js`) kan være lengre: `swellAt`/`swellSlope` og vannets `uSwellScale` tar en skala (bølgelengden ganger s,
+  farten ganger √s, som på dypt vann); `roomScale(level)`.
+- Ny modus: **Pool Day** (Play-siden i hovedmenyen, `app/#poolday`). Ikke mye spill: en varm svømmehall i fjellet, alene, med
+  glassvegg mot snøen.
+  - Hallen er bygget for hånd og lik for alle (`gen/pool-day.js`), i et eget skjult tema (`poolday`, `core/themes-poolday.js`): lys
+    naturstein, kalkpuss, tak av tre og varmt lys, solsenger og palmer.
+  - Det store bassenget til venstre. Til høyre en terrasse 1,8 m opp med et grunt basseng senket ned i den. Vannflaten i hallen ligger
+    alltid i samme høyde, så det øvre bassenget får sin egen vannflate med samme vann (`createUpperWater` i `world/pool-day-parts.js`,
+    `world/water/water.js`): bølger, speiling og brytning i sin egen høyde, og ringer der man vasser og der endene lander.
+  - Nesten hundre badeender i mange farger går rundt (`world/duck-loop.js`, ren logikk). I bassengene flyter de litt på måfå (hver sin
+    vandring og et strømmønster som flytter seg), men det trekker svakt mot sklien og båndet, sterkere nær dem, så en and går inn omtrent
+    hvert fjerde sekund. Sklien begynner nede i det øvre bassenget og går ut gjennom et hakk i kanten (`NOTCH`): endene glir inn i
+    munningen og flyter i den fylte rennen; ved kanten renner vannet over og synker jevnt ned til en hinne i rennen (`spillDepth`, et bånd
+    av samme vann, `spillRibbon` i `world/pool-day-parts.js`), og endene følger det ned. Båndet går ned under vannet i det store bassenget: endene flyter
+    inn over det og løftes opp, og faller av i toppen ned i det øvre. Ingen teleportering; de holder seg unna sklien og båndet der det
+    stikker opp. Den som vasser eller svømmer, skyver dem unna. Tegnet som instanser (`world/ducks.js`): den gule kroppen i teksturen
+    får andas farge, og lyset hentes fra lysfeltet der anda er.
+  - Båndet er en gjenstand (`duckbelt`, `world/props-poolday.js`) med skovler som går; vernet på terrassekanten har en åpning der
+    det går over (`level.openEdges` i `core/railings.js`).
+  - Sklien kan man ta selv: gå inn i toppen fra det øvre bassenget. Den er åpen i starten, uten balje og håndtak (`inlet` på sklien,
+    `world/slides.js`), så vannet og endene renner rett inn. Endene som kommer ut i bunnen, faller i en bue ned i vannet.
+  - Kontrollbordet ved hjørnet av det store bassenget (`controldesk`, `view3d/control-desk.js`, `view3d/pool-controls.js`): åtte
+    små skjermer på en skrå plate; man ser på en og trykker E (strålen fra øyet velger skjermen, og den får en oransje ramme).
+    - Waves: Off, Gentle, Strong, Big (se under).
+    - Jets: bobler fra dyser i bunnen av det øvre bassenget, og vannkanoner på vestkanten av det store – svanehalser i stål fra
+      flisene, ut over vannet – med en stråle fra tuten som faller i bue ned i vannet, lager ringer og skyver endene (`world/pool-jets.js`).
+    - Flow: Belt off (båndet står, og endene samler seg i det store bassenget), Slow, Normal, Fast (`DuckLoop.flow`/`beltSpeed`).
+    - Ducks: man begynner med én; hvert trykk slipper én til ned i det øvre bassenget (`DuckLoop.add`, høyst 96), og av og til er den
+      gyllen (bare én).
+    - Hall lights: Full, Dim, Low, Very low, Off – taklyset er bakt i blinkegruppe 0 (`level.lampGroup`, `world/lighting.js`) og
+      holdes med `flicker.pin`, som dagslyset. Omgivelseslyset følger lampene dit (bare `LAMP_AMBIENT_KEEP` = 15 % blir igjen), så med
+      taklyset av er det bassengene, vinduene og hyttene som lyser; armaturene er da slukket (`world/fixtures.js`: akkurat 0). Pool lights: Off, White, Turquoise, Violet – lys under vann (`uGlow`/`setGlow` i vannet) og
+      runde lamper i bassengveggene.
+    - Snow: None, Light, Heavy, Storm – fnugg i fire lag utenfor glasset som faller og driver med vinden, og dis som visker ut
+      fjellene i storm (`setAlpineSnow`, `world/alpine-shader.js`).
+    - Time: Running, Hold, Fast ×12, Faster ×60 og Fastest ×240 (en hel dag på ca. 8 sekunder), med klokka på skjermen.
+    - Fire: Out, Embers, Burning – vedovnen i peiskroken: flammer i dørvinduet og glør i askeluka (`world/stove-fire.js`), gløden ut i
+      rommet i blinkegruppe 1 (`level.fireGroup`; `fire` på `fireglow`, `world/lighting.js`) som flakker, og knitring
+      (`fire` i `audio/placed-sources.js`/`placed-buffers.js`, av når ovnen er slukket).
+    - Boat: lekebåten (`toyboat`, «Toy Boat» av Pablo88, CC BY 4.0) settes ut i det store bassenget, og man styrer den sett bakfra
+      (`view3d/toy-boat.js`): W/S gass og bakk, A/D svinger, musa snur kameraet rundt båten, hjulet zoomer inn og ut, og Esc slipper
+      roret – uten pause (`view3d/boat-escape.js`: i fullskjerm får spillet Esc selv med Keyboard Lock, så musa blir; ellers regnes tapet av
+      musa like etter ikke som pause, og et klikk gir den tilbake). Båten følger rundgangen som endene (`DuckLoop.launchBoat`/`helm`, `steerBoat` i `world/duck-motion.js`): kjører man den
+      inn i munningen på sklien eller over enden av båndet, tas den med. Bordet har nå ti skjermer (5 × 2).
+    - Lekebåten står også i katalogen (gruppen for bassenget i editoren) og flyter av og til i Poolrooms og lekerommet. Dagen går nå i ring: etter natten kommer morgengry og dag igjen
+      (`core/day-arc.js` `CYCLE`, `dayClock`); utpå natta slukker de fleste hyttene.
+  - Bølgene (Waves på kontrollbordet): dønningene (`world/swell.js`, ren logikk) løfter selve vannflaten i
+    vannets vertex-shader (`uSwell`, `setSwell` i `world/water/water.js`), opptil 32 cm på Big – mye mer enn de små bølgene i
+    innstillingene, som bare er lyset i flaten. De går fra glassveggen mot solsengene, dempes mot kanten, bygger seg opp og legger seg
+    jevnt, og skvulper mykt mot kanten (et mørkt sus uten anslag, `lapBuffer`/`waveLap`; ikke plasket fra et hopp). Endene flyter på dem og driver med dem (`DuckLoop.lift`/`drift`), og den som svømmer, følger
+    bølgen (`walker.waveLift`, `eyeHeight`).
+  - Solsengene står mot bassengene, og glasset går helt opp under taket også over hallgulvet.
+  - Bakveggene er lune: ribbepanel i lys eik nederst på veggene med en smal hylle på toppen (`wall2` i temaet, `spaSlats` i
+    `textures/spa.js`), vegglamper hver fjerde meter over panelet (`sconce`: lyskilder i det bakte lyset, og en varm kjegle opp og ned på
+    veggen, `wallWashes`), benker med høye planter imellom langs sørveggen, og en peiskrok i hjørnet i sørvest – vedovnen med en svak glød
+    (`fireglow`), to lenestoler, et teppe (`rug`) og et sidebord med en tent lampe (`gen/pool-day.js` `lounge`,
+    `world/props-poolday-lounge.js`).
+  - Utsikten (`level.view = 'alpine'`, `world/landscape-alpine.js`, `world/alpine-shader.js`): en snøbakke som stiger fra glasset,
+    granholt (to kjegler per tre) og hytter med saltak i lia, og over ryggen fjellene, skogen og himmelen i panoramaet «Lago d'Isola»
+    (Andreas Mischok, Poly Haven, CC0; `src/assets/sky/alpine-view.webp`).
+  - Dagen går (`core/day-arc.js`): den begynner midt på dagen og går over ca. et kvarter i gyllen time, skumring og natt. Panoramaet
+    farges, skumrings- og natthimmelen med stjerner legges over himmelen i bildet, og hyttene tenner lys én etter én. Dagslyset
+    gjennom vinduene bakes i blinkegruppe 3 (`level.dayGroup`, `world/lighting.js`) og holdes med `FlickerController.pin`, så det
+    dempes uten ny baking; solflekkene og lysstrålene blekner.
+  - Stemningen er Normal: ingen strømbrudd, skikkelse eller endringer bak ryggen.
+  - Hallen husker deg (`view3d/pool-keep.js`, `core/pool-keep.js`, lagret i rekordene som `poolDay`): klokka går videre der den slapp,
+    og valgene på kontrollbordet og endene som er ute, står som sist (spolingen av klokka huskes ikke). Første gang står det
+    «Nobody else is coming …», siden «The water is still warm.»
+  - Andesamlingen (`core/pool-ducks.js`): 96 sorter – tolv farger i åtte mønstre (ensfarget, striper, prikker, todelt, belte, flekker,
+    ruter, toning; regnet i andas shader, `world/ducks.js`), uten den vanlige gule, og den gylne. Man har to fra start, og det kommer en ny
+    hvert minutt man er i hallen (ekte tid: å spole klokka gir dem ikke fortere); den slippes ned i det øvre bassenget, og tavla teller ned
+    til neste. Rekkefølgen er stokket per spiller (`kindOrder`, frøet huskes), med den gylne aldri blant de første 40. Endene i bassengene
+    er samlingen (and nr. i er sort nr. i, `kindFor`), så fulle bassenger er 96 forskjellige ender. Man kan ikke lage ender selv lenger:
+    Ducks på kontrollbordet viser bare hvor mange man har og tiden til neste (det gjorde den gylne til noe man kunne trykke fram).
+  - Tavla på østveggen over benken (`world/pool-board.js`): en bokstavtavle i filt med nedtellingen til neste and, ender ned sklien (`DuckLoop.slid`), egne turer i
+    sklien, soloppganger, timer i hallen, sortene man har og øyeblikkene man har funnet, og et hint om et man ikke har.
+  - Øyeblikkene (`core/pool-moments.js`): åtte skjulte kombinasjoner av kontrollbordet, tiden og hvor man er (Snowed in, Night swim,
+    Rush hour, Violet hour, Still, Rough seas, Night crossing, Hot tub). Holder man en i fire sekunder, kommer navnet på skjermen og
+    den huskes.
+  - Om natten (`core/pool-wonders.js`, tegnet av `view3d/pool-wonders.js`): nordlys noen klare netter (aldri den første), stjerneskudd nå
+    og da, og noen netter går noen med en lykt over snøbakken (`uAurora`/`uMeteor`/`uLantern` i `world/alpine-shader.js`,
+    `setAlpineWonders`). Damp stiger fra det øvre bassenget når det er kaldt ute: kveld, natt og snø (`world/pool-steam.js`). Alt følger
+    klokka og et frø per natt.
+  - Bjørnen: noen dager rusler en bjørn forbi i lia utenfor glasset mot nord, 20–30 m ute, én gang i jevn fart («Bear Walk»,
+    LostBoyz2078, CC BY 4.0; `3dmodels/bear_animated_walk`, kreditert på About-siden via `core/landscape-credits.js`). Utsikten er ikke
+    ekte 3D, så bjørnen er et kort i `world/alpine-shader.js` som furuene: modellen tegnes fra siden med gåanimasjonen inn i en liten
+    tekstur hver ramme mens den går (`world/alpine-bear.js`; pelsen på ryggen skåret ut med `alphaTest`), speilet når den går andre
+    veien, og bare i glasset mot nord. Når og hvor: `bearAt` i `core/pool-wonders.js`. Ser man på den et par sekunder, telles det
+    (`sawBear`), setningen når man går ut blir «A bear walked past. You saw it.», og prestasjonen A visitor.
+  - Lyden i Pool Day: ikke noe lysrørsurr, og bare rolige småting fra temaet (drypp og et sluk som gurgler; ikke plask og banking i
+    rørene). Det man ser, høres der det er (`level.soundSpots` i `gen/pool-day.js`, løkkene i `audio/pool-buffers.js`, via
+    `audio/placed-sources.js`): et svakt skvulp og sus fra begge bassengene (sterkere med bølger, svakere om natten), brus fra boblene,
+    vannkanonene som treffer vannet, en lav motor og skovler fra båndet, og vind mot glasset når det snør. Endene sier et lite «blopp»
+    når de lander i vannet (`duckPlop`), og bølgene skvulper mykt mot kanten i stedet for plasket fra et hopp.
+  - Når man går ut: én setning om det viktigste som skjedde («You stayed until the sun came up.», «You went home with a new duck:
+    Lagoon.») og tallene (`poolDayLine`, `runSummaryDialog`).
+  - Prestasjoner: First light, A thousand ducks, Shiny, The whole flock og Just right (`core/achievements.js`).
+  - Tester: `pool-day.test.js`, `pool-keep.test.js`; nettlesersjekken `scripts/check-poolday.mjs` (utsikten og endene uten shaderfeil, dag til natt, ut igjen).
+- Kritt i gåmodus: hold R og se rundt, så tegner du selv på veggen foran deg (`world/chalk-marks.js`,
+  `view3d/chalk-marks.js`).
+  - Streken følger en liten prikk midt i blikket, fra kne til strak arm og innen en armlengde, men ikke på vinduer eller dører.
+  - Hver veggflate får sin egen tavle (et lerret én rute bredt). Streken går videre over på naboflaten, og brytes når man ser
+    bort.
+  - Tavlene har lyset fra stedet, og lommelykten lyser dem opp.
+  - Tegningene henger i verdenen man går i. I en gang som gjentar seg, ser man sin egen tegning foran seg igjen.
+  - Står i hurtigtastene, på Noclip-siden og på The Descent-siden.
+  - I Noclip ligger krittbiten på gulvet ved firkanten i lageret (`chalkstick`, `gen/noclip.js`). E tar den, og et hint sier at man
+    holder R. Før det tegner R ingenting; de andre modusene har alltid kritt (`view3d/noclip-chalk.js`).
+  - Det man tegner i Noclip, lagres per nivå (`core/chalk-trail.js`, i `liminal.chalk.v1`, i hele centimeter og med tak per nivå og
+    totalt: de eldste turene går først). Neste tur henger tegningene der igjen, bleknet. En tur man fortsetter, beholder krittet;
+    testturer lagrer ingenting.
+  - Av og til har noen svart under en gammel tegning: Surveyoren med rødt kritt i store bokstaver, eller den runde håndskriften med
+    blyant. Svaret er fast for turen (`replyFor`).
+- Noclip: allerede på det første nivået står en TV som viser deg selv, filmet fra et overvåkningskamera på veggen (nivå 1 i
+  `CCTV.LEVELS`, `gen/cctv.js`), i den lave enden av salen på veien mot utgangen.
+- Nytt tema: **The Library** (`library`, `core/themes-library.js`, `gen/library.js`).
+  - Gammelt, mønstret teppe i varm terrakotta med gyldne ornamenter og varm gips (`textures/library.js`), takplater med lyspaneler
+    og varmt, disig lys.
+  - Tre planløsninger (`gen/library-layouts.js`, møblert i `gen/furnish-library.js`):
+    - Salene: hyllerader på tvers av en bred midtgang og brede åpninger videre til neste sal, med lesesaler og kontorer langs siden.
+    - Lesesalene langs en gang: lange lesebord med bankierlamper og stoler.
+    - Magasinet: tette rader og lavere tak.
+  - Hyllereolene midt i salene er en tosidig plassholder bygget av enkle former (`librarystack`, `world/props-library.js`), med
+    bokrygger malt på lerret.
+  - Seks modeller (CC BY 4.0, `core/object-catalog-library.js`, gruppen «Library»): gotisk lenestol, bokskap med stige, et langt
+    skap med glassdører, lesebord, stol og bankierlampe. «Library Stairs» er CC BY-SA og holdt utenfor (`disabled`).
+  - Høyst `SHELVING.BUDGET` reoler per nivå, så store nivåer holder seg under `MAX_OBJECTS` og bygges raskt.
+  - I utforskingen som de andre temaene, og i Noclip på nivå 21 (salene), 30 (lesesalene) og 93 (magasinet).
+    - Det står der to kontornivåer og et hotellnivå var. Rundgangen regnes med det som sto der (`LIBRARY_LEVELS`), så alle andre
+      nivåer beholder planløsningene sine.
+    - Tingen er bankierlampen på 30 («pull the chain») og en stol på 93.
+- Vedovn (`woodstove`, b0ho, CC BY 4.0) og innebenk (`indoorbench`, «Modern Bench 1», Elasta Kristya, CC BY 4.0) i
+  `core/object-catalog-interiors.js`. Innebenken erstatter parkbenken på tribunen og i dusjrommene i Poolrooms og i garderobene
+  på skolen/sykehuset. Vedovnen står mot veggen (`backWall`, røret bak) i kjellerstuene, i noen sovesaler i tilfluktsrommet, av og
+  til i fyrrommet og i stua i husene i landskapet. Ovnen er forenklet fra 138 000 til 11 000 trekanter og lysnet med den nye
+  `model.json colors` (farge per materiale uten tekstur); den var nesten svart i kilden og ble en silhuett med bakt lys.
+- Flere ting fra brevene i Noclip (`gen/story-more.js`, `world/props-letters.js`, `view3d/noclip-notes.js`):
+  - 8: skoene noen satte pent, under brevet. 66: pennen fra butikken ved E-66.
+  - 10, 23, 43: lapper fra andre på gulvet (to fremmede hender og én i Ellis' egen), som leses med E («read the note»).
+  - 41: sengeposten (planløsningen `nightingale`, byttet plass med den vanlige på 53) med en utklippstavle på hver seng, blanke
+    – den siste sier «ELLIS – waiting» og er nivåets ting (sperren: «read the clipboard»).
+  - 35: kjelleren med boder (planløsningen `storage`, byttet plass med den vanlige på 50, og spesialrommene på de to byttet
+    også: det lave taket får ikke plass blant bodene); hver bod har en pappeske med et navn
+    på maskeringstape (24 navn, aldri Ellis eller June), og den innerste har en tom lapp.
+  - 48: lampen har prislappen på seg («read the price tag»; `dress` i `gen/gate-items.js`).
+  - 62: én avgangstavle sier BOARDING – gate 0 blant DELAYED. 65: et lite rom med en rist i gulvet som puster inn (ny plassert
+    lyd `breath`). 26: en høyttaler i taket ved bassenget som sier navnet, fra `speech/ellis.mp3` når den finnes (ellers stille).
+  - 33 og 76: blyantsvar på eldre brev når man leser dem igjen (Surveyorens på 31, de runde på 32 og 16; `gen/letter-replies.js`).
+- Hjelp når man står fast i Noclip (`world/gate-hint.js`): leter man lenge, blir lyden fra nivåets ting stille og trinnvis
+  tydeligere (etter 1,5 min, full etter 5: oftere, sterkere, hørbar lenger unna), og etter 4 min kommer ett hint i teksten.
+- Roboten som går gjennom Noclip (`test/noclip-bot.js`, `noclip-bot-1…4.test.js`): på alle 100 nivåene fra inngangen til
+  tingen og ut, med spillets egen gange og kollisjon (`view3d/walker.js`); den åpner dører, kryper, går rundt det rutenettet
+  ikke ser og henter nøkkelen til en låst dør. Den fant feilene under Rettet.
+- Lyden glir over mellom områdene: et nytt tema mens lyden går, toner det gamle lydbildet ut (2,2 s) og det nye inn (1,6 s) i
+  stedet for et kutt (`audio/engine.js`, egen utgang `out` per lydbilde).
+- Sprettlyset og den strammere gløden fra Level 0 også i kontoret (og stram glød), hotellet og kjøpesenteret (`theme.bounce`).
+- Advarsel om lysfølsomhet (blinkende lys, flimmer, brå mørke): i programmet en mørk, rolig skjerm ved hver oppstart før
+  hovedmenyen (en tast, et klikk eller 15 sekunder går videre), og når som helst under Help → Photosensitivity warning og på
+  About-siden – samme tekst alle steder (`ui/photosensitivity.js`). Nettlesersjekken (`check-start-menu.mjs`) og programmets
+  selvsjekk går forbi den.
+- Noclip: fem steder fra brevene er egne nivåer, bygget for hånd (`gen/noclip-scenes.js`, felles hjelp i `gen/scene-kit.js`):
+  - 14 «The Warm Chair» (`scene-office.js`): et stort, helt ordnet kontorlandskap i dagslys med 99 like pulter og stolene skjøvet
+    inn – én er dratt ut og snudd, og den er varm.
+  - 54 «The Typewriter» (`scene-checkin.js`): en høy, tom innsjekkingshall med skranker, køsperrer, avgangstavler og seter; på én
+    plass står en gammel kontorpult med en skrivemaskin, og arket er det første brevet, ord for ord.
+  - 58 «Knock If You're Ellis» (`scene-surveyor.js`): et lavt parkeringshus med pilarer og biler under presenning; S-3 og S-2 på
+    pilarene leder til en vanlig dør i en betongkasse med krittet ved siden av. Man banker; ingen svarer.
+  - 59 «The Lamp Was On»: et jorde i ettermiddagslys med én grussti og ett bitte lite hus – inne er det plass til én som ligger, og
+    lampen står på (og er på igjen når man ser seg tilbake). Lampen er det eneste lyset i huset: den tente bordlampen
+    (`tablelamplit`, samme modell) har lyset inne i skjermen (`glowAt`), og skjermen lyser selv – `glowFrom` i katalogen skiller ut
+    trekantene over en høyde i modellen som en egen del uten bakt lys (`world/object-glow.js`), for modeller med bare ett materiale.
+  - 63 «Pieces of the Others» (`scene-collage.js`): en hotellgang i bassengfliser med dører og en bil parkert inntil veggen, og en
+    bassenghall med en altfor stor skoleklokke over vannet, flyplasseter, skolepulter og en sykehusseng.
+
+  Scenegjenstanden er nivåets sperreting (`gateSpot`, brukt av `placeGate`); nye tekster i `gen/gate-items.js` (faksen med arket
+  flyttet fra 14 til 95). Scenene får ingen «Make it wrong», galleri eller spesialrom (14, 58 ut av `SPECIAL_PLAN`). Krittet til
+  døren er nå CHALK 11, med S-3/S-2 som 16 og 17. Lagunen, som rundgangen ga 63, står på 26 (grotten, som ønsker seg den; der får
+  ingen spesialrom plass, så 26 har ikke lenger tv-rommet). Tester: `noclip-scenes.test.js`; nettlesersjekk med bilder:
+  `check-noclip-scenes.mjs`. Ting fra brevene som venter, står i `docs/arbeidslogg-noclip-scener.md`.
+
+### Endret
+- Beskjedene midt på skjermen i gåmodus (Noclip, Pool Day, prestasjoner …), hintene nederst og toastene i editoren er større
+  (`.hud-message`, `.hud-hint` i `styles/hud.css`, `.toast`): 18–24 px i stedet for 13, og lange beskjeder bryter linjen i stedet for å kuttes.
+- Man går gjennom bladene og greinene på plantene: bare potten stenger (`pot` i katalogen, `core/object-pot.js`, brukt av
+  `objectColliders`). Pottene er målt fra modellene (størrelse og hvor midten ligger, som andeler av gjenstanden, dreid med den), og
+  stenger minst 0,5 m opp, så man ikke går opp på dem. En veltet plante stenger som før.
+- Modellene ser bedre ut: teksturene er WebP i kvalitet 90 (verktøyets standard var 80) og 1024 px for alt som er større enn
+  0,6 m. 41 kilder var satt ned til 512 px, og tilhengerpakken (kjøleskapet, komfyren, lenestolen …) til 256, bare for å få små filer
+  til nettet. Nå teller videominnet og ikke filstørrelsen, siden spillet bare er et program: 1024 px er standard, 2048 for store ting
+  man ser nært (fyret), 512 for små (`TEXTURE` i `scripts/models.mjs`, som nå komprimerer teksturene selv). Testene sjekker
+  teksturstørrelse og trekanter i stedet for kB (`test/model-budget.js`). Normal- og okklusjonskart tas ut av modellene: spillet bruker
+  dem ikke (lyset bakes). Alle modellene er bygget på nytt.
+- Level 0 ser mer ut som ekte Level 0-bilder (målt på skjermen mot dem):
+  - Lys som spretter fra teppet (`theme.bounce`, `world/bounce.js`): under hver lampe en svak lyskilde i gulvet som bare lyser
+    oppover (Lambert), i lampens farge × teppets, med samme tilstand og blinkegruppe og uten armatur (`object`, `up`, `tint` i
+    `world/lighting.js`). Taket var mørkt brunt; nå lyst (nivå 1: RGB 108 → 125 mot 135 på bildet), gulvet uendret. Bakingen tar
+    omtrent 30 % lenger (dobbelt så mange lyskilder; `docs/performance.md`).
+  - Tapetet er blekere og grønngult i stedet for mettet oransjegull (skjerm: 165 125 3 → 157 141 39, mot 128 117 30 og 155 155 91
+    på bildene), med et fint trykk i striper i stedet for vinkeltegnene, og tre baner per tekstur med svak skjøt og litt ulik nyanse
+    (`WALL`, `tone` i `textures/yellow.js`). Himlingen er gulnet som før, men ikke oransje (`CEILING`).
+  - Lyspanelene er skarpe, overeksponerte firkanter med stram, svak glød i stedet for store, uklare flekker (`bloom` 0,22 og ny
+    `bloomRadius` 0,12 i temaet; `view3d/look.js`, `view3d/postfx.js`; de andre temaene som før).
+- Teppet i Level 0 er klarere gult og jevnere i stedet for sennep/oker og flekkete: det varme lyset og fargebehandlingen gjorde det
+  nesten rent oker (målt på skjermen: RGB 142 110 19, fargetone 44°, metning 0,87, mot 149 134 41, 52°, 0,72 på et ekte Level 0-bilde).
+  Teppefargen dempes, dras litt fra oransje mot grønngult og lysnes (`carpetTone`, `CARPET` i `textures/yellow.js`), også variantene
+  i `textures/looks.js`; mindre dotter og flekker i teksturen, og halvt så sterkt relieff (`RELIEF.carpetDamp` 0,45). På skjermen nå
+  142 125 43 (50°, 0,69).
+- Noclip går gjennom et døgn: vinduene viser dag i starten, så gyllen time, skumring og natt mot slutten, i små steg fra nivå til
+  nivå (`gen/noclip-sky.js`, `level.skyBlend` blandet i `skyOf`). Landskapet følger med, men blir aldri mørkere enn skumring;
+  de sjeldne nivåene har sin egen himmel.
+- To nye spesialrom med feil skala: et rom med kjempemøbler – stoler nesten opp i taket og et kafébord du går under – og et dukkehus,
+  en hel stue i miniatyr midt på gulvet. I Noclip på nivå 45, 75 og 99 (kjempemøbler) og 57 og 81 (dukkehus); ellers sjeldne som
+  de andre spesialrommene. Gjenstander kan nå ha en størrelse (`o.scale`, og `o.legs` for bord man går under) som gjelder
+  plasseringen, flatene, kollisjonen, 3D og lagringen (`core/object-scale.js`, `gen/special-rooms-scale.js`).
+- Feil proporsjoner: dører som ikke går opp og har feil størrelse – altfor høye i de høye rommene (Noclip 17, 47, 69) og bitte små
+  nede ved gulvet (22, 38, 54, 85) (`gen/noclip-doors.js`, gjenstanden `walldoor`) – og spesialrommet `perspective`: en gang som
+  smalner til én rute og får lavere tak mot døren i enden, så den ser lengre ut enn den er (Noclip 23; ellers sjelden).
+- «Coming next» i What's new (about/index.html) har døgnet, bildene, feil skala og færre labyrinter / krypeganger som går gjennom.
+- Bilder i Noclip: på noen nivåer tar spillet stille et lite bilde av det du ser, og over tjue nivåer senere henger det innrammet på
+  en vegg – rommet du var i, sett derfra du sto, falmet som et gammelt fotografi (`gen/noclip-photos.js`,
+  `view3d/noclip-photos.js`, gjenstanden `photo` med PHOTO i object-shader.js). Bildene huskes når du fortsetter turen; uten
+  bilde henger det et blekt, nesten hvitt fotografi der.
+- Feil skala i Noclip: på fire nivåer (28, 51, 80 og 92) er man liten – omtrent halvparten så stor, så stolene, båsveggene og
+  bokhyllene tårner seg opp. Man krymper i gangen inn og vokser igjen i gangen ut, går saktere med små, lette skritt, og kan gå
+  oppreist gjennom krypeganger (`gen/noclip-scale.js`, `walker.size`/`scale`, `canStand` med kroppshøyden).
+- Labyrintene er nesten borte: de trange, svingete gangene (Level 0-labyrinten og kløftene, den myke labyrinten i lekerommet,
+  kanalene i Poolrooms og personalgangene i hotellet) trekkes en tidel så ofte som før (`maze: true`, `MAZE` i
+  `gen/layouts.js`, også når to planløsninger står side om side), og The Yellow Maze og The Soft Tunnels er sjeldne varianter.
+  Lekerommets ballhav og klatretårn kan nå stå side om side, så ikke nesten alle parene der er labyrinten.
+- Noclip har ingen labyrinter lenger: nivå 15 (mørkt rom), 26 (vanlig basseng), 33 (søyler), 45 (lobby), 55 (vanlig lekerom)
+  og 93 (romfløy) har fått noe annet (`withoutMazes` i `gen/noclip-levels.js`); de andre nivåene er som før. Spesialrommet på
+  nivå 26 er TV-rommet (viftene fikk ikke plass). Ny test: `test/mazes.test.js`.
+- Krypegangene er aldri blindganger lenger: de kommer alltid ut på den andre siden av blokken (`gen/crawlways.js`: bare blokker
+  med en åpning på to motsatte sider, `farSide`). Før endte to av tre i en liten utvidelse man bare måtte snu i; utvidelsene og
+  kassetten som gjerne lå der (`crawlNooks`), er borte. Tett bygde nivåer (hotell, kjeller) får færre krypeganger. Nivåene i
+  Noclip med krypeganger er derfor litt endret.
+- Badene i hotellet får ikke lenger planter eller klokker fra den vanlige møbleringen (`gen/furnish.js`), og salen med bakke ned
+  i Level 0 er høy også i de lave variantene (minst 2,7 m over toppen av bakken, `HALL_HEAD`).
+- De faste nivåene med TV-ene som viser deg selv (`CCTV.LEVELS`) får alltid en TV med plass til kameraet (`placeTv` i
+  `gen/cctv.js`); på nivå 44 kom den før bare med møbleringen.
+
+### Fjernet
+- Den rutete lenestolen (`armchair`, «Arm Chair», 3dDan) er tatt ut av simulatoren.
+  - Generatorene bruker andre lenestoler: `tubchair`, `plaidarmchair`, `classicarmchair` og `libraryarmchair`.
+  - Lagrede rom og lenker med den får `tubchair` (`RETIRED` i `core/objects.js`).
+  - Kilden er slått av (`disabled`), og `models/arm_chair.glb` er slettet.
+- Flipperspillet står ikke lenger i Level 0 (`PLANS.backrooms`). Det er fortsatt i kjelleren, lekerommet og butikkene i
+  kjøpesenteret.
+- Simulatoren er ikke lenger på nett.
+  - `npm run deploy` laster opp en vedlikeholdsside (`web/index.html`) i forsidens stil: «Closed for maintenance», med en kort
+    tekst i liminal stil og korridoren med sperrebånd.
+  - `web/.htaccess` sender alle andre adresser dit: simulatoren, About-siden og gamle delingslenker.
+  - Tilbakemeldings-API-et (`api/feedback.php`) blir liggende, siden programmet sender tilbakemeldinger dit.
+  - `--purge` sletter de gamle simulatorfilene på serveren (app/, about/, assets/).
+  - `dist/` er uendret og brukes av programmet.
+
+### Rettet
+- De runde skliene så uendelig tynne ut der de sluttet: enden (og en åpen start, `inlet`) får nå en kant som lukker godstykkelsen på
+  5 cm, rundt hele røret der det er lukket (`endCap` i `world/slide-shell.js`). Bølgesklien hadde det fra før.
+- Gikk man ut av opplæringen i editoren før man hadde tegnet gulv, startet ingen av spillene (Noclip, Pool Day, Daily …): de gikk først
+  inn i rommet i editoren, og det hadde ikke gulv. Spillene trenger nå ikke gulv der – de bytter rommet med en gang (`app.walk({ game })`,
+  `walk.enter({ anywhere })`). Kom 3D-grafikken ikke i gang (WebGL), sier meldingen det i stedet for at rommet mangler gulv
+  (`startedGame` i `app/actions.js`).
+- Ute i et landskap i Noclip (dynene, snøfeltet, landskapet) kunne et område to nivåer bak stå i disen langt borte: bare naboen
+  skjules utenfor skuret. Nå synes bare naboen, og bare fra skuret (`showNeighbours` i `view3d/zone-clip.js`).
+- Overvåkningskameraet i Noclip kunne henge bak en høy gjenstand og filme den i stedet for deg. På nivå 1 filmet det siden av
+  en gatekiosk, med samme tapet som veggen. Siktlinjen ser bare vegger i rutenettet, så gjenstander som rekker over linjen ned til
+  deg teller nå også (`objectInWay` i `gen/cctv.js`). Du ses i bildet, foran TV-en.
+- Gjenstander utendørs var trege å plassere: `terrainSpan` (`core/terrain.js`) prøvde bakken hver halve meter under hele
+  fotavtrykket. På flat bakke (alle gulvrutene under og rundt like høye) gir den nå svaret direkte, likt som før; landskapet i Noclip
+  bygges raskere.
+- Roboten i Noclip-testene går rundt når den ikke kommer nær nok til tingen (et lavt gjerde imellom), i stedet for å melde feil.
+- Rette streker i gulvet ved utvendige vegghjørner: ruten på skrå av hjørnet hadde bare punkter hver halvmeter, så skyggen ble en
+  trekant med en skjøt mot naborutene. Den får nå de samme ekstra punktrekkene som rutene langs veggen (`world/surfaces.js`
+  horizontal), bare der diagonalen alene stenger (+25 % hjørnepunkter og +14 % byggetid i et utvalg Noclip-nivåer).
+- Loddrette bånd på veggene langs en rampe (bakken ned på nivå 1): skyggen nederst på veggen sto på foten av ruten, så den tok et
+  trinn per rute. Nå følger den den skrå flaten (`edges.foot` i `world/mesher.js` wall, `rampFoot` i `world/stairs.js`).
+- Harde, loddrette kanter i Level 0-tapetet: hver tapetbane hadde sin egen nyanse; nå bare den tynne skjøten (`textures/yellow.js`).
+- Nivåets ting i Noclip kunne ikke nås på flere nivåer (funnet av roboten): bak en potteplante og en pult (7), i et hotellrom
+  der døråpningen var sperret av møbler (16), i en kontorcelle bak møbler (61, 78, 95), og oppe på et platå 5 m over gulvet (69).
+  Nå sørger `reachThing` (`gen/passage.js`) for at tingen nås innen rekkevidde og med fri sikt (de færrest mulige møblene tas
+  bort), og `placeGate` velger bare steder man kommer til fots (med høydene). Det tingen «står på» er bare det den står oppå.
+- Aulaen på nivå 69: 92 % av gulvet var et platå 5 m oppe uten vei opp (gangen inn var gravd som en tunnel under det).
+  `makeZone` lager nytt når under 60 % av gulvet nås til fots (`footShare`, `gen/zone-paths.js`), og velger blant forsøkene
+  det som når mest; 69 har vanlig størrelse (`OWN_SIZE`), så aulaen ikke blir et enormt platå.
+- Møbler stengte deler av genererte nivåer, særlig i Noclip: en potteplante i en smal gang, en rad med kafestoler på tvers av
+  flyplasshallen, køyesenger i tilfluktsrommet. Før ble bare veien fra inngangen til gangen ut sikret, og det som ble satt inn
+  etterpå (telefonen, radioen, sperren) ble ikke sjekket. Nå finner `gen/passage.js` hver del man når til fots uten
+  gjenstandene, men ikke med dem (minst fire ruter), og tar bort de færrest mulige gjenstandene langs korteste vei inn – med det
+  som stod oppå. Det skjer i alle genererte nivåer (`generateLevel`), etter gangene i Noclip (`addSeams`) og en gang til etter
+  tingene i området, som da får stå (`keep`). Før var 27 av de 100 nivåene i Noclip delvis stengt (opptil 414 ruter bak to
+  planter på isolatet); nå ingen, med høyst 12 gjenstander borte i et nivå (oftest 1–5). Står noe i selve startruten, tas også
+  det bort.
+- Krypegangene oppe i salen med bakke ned (Noclip nivå 1) hadde et lyst, flatt «gulv» uten tekstur og en grå flate på tvers i
+  enden: veggtoppene over og rundt gangen (`world/caps.js`, for oversikten) lå på rommets vanlige takhøyde (2,9 m), som her var
+  0,1 m over det hevede gulvet – inne i gangen. Toppen ligger nå aldri under taket i gangen (`crawlTop`), heller ikke i veggen
+  ved siden av (den skinte gjennom fugen langs gulvet). Ny test: `caps-crawl.test.js`.
+- Lyset på gulvet byttet brått mens man gikk inn i et nytt område i Noclip (med Lighting detail: Detailed): lyskartet ble ferdig
+  og byttet inn i ett bilde. Nå glir det inn over lyset i hjørnene på 2,5 sekunder (`FADE` i `world/lightmapper.js`, `uLmMix`);
+  lyskartmaterialene regner derfor fortsatt ut lyset i hjørnene (`vLight`). Nettlesersjekken (`check-lightmaps.mjs`) måler at
+  byttet ikke gir et sprang, og venter til lyskartet er helt inne.
+  Idrettsgulvet og gresset fikk heller ikke lyskart (et tegn manglet i mønsteret over flatene).
+- Speilingen av lampene i det blanke gulvet i kjøpesenteret glitret og hoppet fra flis til flis når man gikk: hver flis lå for
+  skjevt for et polert gulv. Hvor skjev en blank flis er, settes nå per flate (`gloss.tilt`, standard som før, `world/gloss.js`
+  `TILT`); kjøpesenteret har nesten plane fliser, så lampene speiler seg rolig.
+- Store, skarpe lyse kiler gled over gulvet i kjøpesenteret når man gikk (særlig mot utgangen på Noclip nivå 3): speilgulvet
+  slo opp speilbildet med verdenskoordinater i reflektorens `textureMatrix`, som tar punkter i speilflatens egne (dreide og
+  flyttede) koordinater. Hver piksel hentet derfor speilbildet fra et helt annet sted. Matrisen ganges nå med den inverse
+  plasseringen (`world/floor-reflection.js`), så lampene og møblene speiler seg der de skal.
+- Lysstrålene fra vinduene, de parkerte bilene, utsikten i vinduene, glasstaket og fontenesprutet ble ikke klippet til sitt
+  område i Noclip (shaderne manglet `mvPosition`), så de kunne tegnes inn i naboområdet. `world/clip.js` setter også klippe-
+  koden på egen linje, så shadere skrevet på én linje kompilerer. Ny test (`clip-shaders.test.js`) sjekker alle verdensshaderne.
+
 ## [0.7.0] – 2026-11-16
 
 ### Lagt til

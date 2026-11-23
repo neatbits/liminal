@@ -1,7 +1,7 @@
 // Lydene til tingene i Noclip (audio/gate-sounds.js, audio/handling.js): en resepsjonsklokke plinger (ikke en skoleklokke), og
 // tingene og brevene har lyder som passer det man gjør (gen/gate-items.js).
 import { describe, expect, it } from 'vitest';
-import { dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer } from '../src/audio/gate-sounds.js';
+import { dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer, knockBuffer } from '../src/audio/gate-sounds.js';
 import { paperBuffer } from '../src/audio/handling.js';
 import { GATE_SOUNDS } from '../src/audio/gate.js';
 import { GATES, HINTS, gateItem } from '../src/gen/gate-items.js';
@@ -23,7 +23,7 @@ const at = (s) => Math.floor(s * ctx.sampleRate);
 
 describe('lydene til tingene i Noclip', () => {
   it('bygges, er hørbare og ikke for lange', () => {
-    for (const make of [dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer, (c) => paperBuffer(c, true), (c) => paperBuffer(c, false)]) {
+    for (const make of [dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer, knockBuffer, (c) => paperBuffer(c, true), (c) => paperBuffer(c, false)]) {
       const b = make(ctx);
       expect(peak(b)).toBeGreaterThan(0.2);
       expect(b.length / ctx.sampleRate).toBeLessThan(4);
@@ -40,7 +40,7 @@ describe('lydene til tingene i Noclip', () => {
   });
 
   it('tingene bruker lyder som passer: plinget for klokken, kassen for kassen, og ingen skoleklokke eller pasientmonitor', () => {
-    expect(GATE_SOUNDS).toEqual(expect.arrayContaining(['ding', 'ding2', 'dingsoft', 'till', 'typewriter', 'riffle', 'clunk', 'blip']));
+    expect(GATE_SOUNDS).toEqual(expect.arrayContaining(['ding', 'ding2', 'dingsoft', 'till', 'typewriter', 'riffle', 'clunk', 'blip', 'knock']));
     for (const [k, g] of GATES.entries()) {
       const { hint } = gateItem(k + 1);
       if (g.id === 'deskbell') expect([g.sound ?? 'ding', hint]).not.toContain('bell');

@@ -118,6 +118,11 @@ async function selfCheck(win) {
     // Skjemaet når nettstedet og godtas som derfra: tekst i stedet for JSON gir 415 etter
     // opprinnelsessjekken (403 = avvist), før noe sendes eller telles. 503 = uten nett.
     const feedback = (await fetch('../api/feedback.php', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'check' }).catch(() => null))?.status ?? 0;
+    // Ved oppstart: først advarselen om blinkende lys (ui/photosensitivity.js), så hovedmenyen etter en tast (eller av seg selv etter
+    // 15 s, om lastingen tok så lang tid) – hovedmenyen skal være der etterpå uansett. Advarselen selv sjekkes i check-start-menu.mjs.
+    await new Promise((r) => setTimeout(r, 500));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 200));
     return {
       origin: location.origin, world: Boolean(v.world), webgl: Boolean(v.renderer?.getContext()),
       storage: localStorage.getItem('liminal.desktop-check') === '1', desktop: Boolean(window.liminalDesktop),

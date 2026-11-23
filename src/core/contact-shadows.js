@@ -2,6 +2,7 @@
 import { TILE, getTile } from './level.js';
 import { floorAt } from './heights.js';
 import { OBJECTS, objectBox } from './objects.js';
+import { surfaceOf } from './object-scale.js';
 import { cornerShape } from './corners.js';
 
 export const SHADOW_KINDS = ['box', 'round', 'legs'];
@@ -65,7 +66,7 @@ export function contactShadowPlan(level, o, poseOf) {
     const d = OBJECTS[q.id];
     if (!d?.surface && !d?.soft) continue;
     const s = poseOf(q),
-      top = s.y + (d.surface ?? s.h),
+      top = s.y + (d.surface ? surfaceOf(q) : s.h),
       bounds = objectBox(s);
     if (
       Math.abs(top - p.y) > 0.015 ||

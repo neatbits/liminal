@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { MODEL_BUDGET, glbBudget } from './model-budget.js';
 import { createLevel, TILE, setTile, cloneLevel } from '../src/core/level.js';
 import { SHOP_PROFILES, shopfronts, isShopfront } from '../src/core/shopfronts.js';
 import { MALL_OBJECTS } from '../src/core/object-catalog-mall.js';
@@ -107,16 +108,14 @@ describe('mall display windows and identities', () => {
 });
 
 describe('mall seating and greenery', () => {
-  it('keeps attribution, optimized model files and bounded geometry', () => {
+  it('keeps attribution, bounded geometry and textures', () => {
     for (const def of Object.values(MALL_OBJECTS)) {
       const license = readFileSync(`3dmodels/${def.file}/license.txt`,'utf8');
       for (const field of ['title','author','source','authorUrl']) expect(license).toContain(def.attribution[field]);
       expect(license).toContain('CC-BY-4.0');
-      const data = readFileSync(`models/${def.file}.glb`);
-      expect(statSync(`models/${def.file}.glb`).size).toBeLessThan(1024*1024);
-      const gltf = JSON.parse(data.subarray(20,20+data.readUInt32LE(12)).toString());
-      const tris = gltf.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+gltf.accessors[p.indices??p.attributes.POSITION].count/3,0);
-      expect(tris).toBeLessThan(22000);
+      const { triangles, textures } = glbBudget(`models/${def.file}.glb`);
+      expect(triangles).toBeLessThan(MODEL_BUDGET.TRIANGLES);
+      for (const size of textures) expect(Math.max(...size)).toBeLessThanOrEqual(MODEL_BUDGET.TEXTURE);
     }
     expect(JSON.parse(readFileSync('3dmodels/potted_plant_01/model.json')).disabled).toBeTruthy();
   });

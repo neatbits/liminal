@@ -115,6 +115,10 @@ const REPLACE = {
   24: ['atrium', 'glassgården (gen/atrium.js)'],
   49: ['lot', 'parkeringsplassen (gen/empty-lot.js)'],
   96: ['whiteout', 'snøfeltet (gen/whiteout.js)'],
+  // Biblioteket der to kontornivåer og et hotellnivå var (gen/noclip-levels.js LIBRARY_LEVELS): brevene der nevner ikke stedet.
+  21: ['library', 'biblioteket'],
+  30: ['library', 'biblioteket (lesesalene)'],
+  93: ['library', 'biblioteket (magasinet)'],
 };
 
 
