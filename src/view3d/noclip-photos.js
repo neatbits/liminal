@@ -4,25 +4,7 @@
 // ingenting. Uten bilde viser rammen et blekt, nesten hvitt fotografi (world/object-shader.js PHOTO).
 import * as THREE from 'three';
 import { PHOTO, photoFrom, takesPhoto, viewDepth } from '../gen/noclip-photos.js';
-
-const KEY = 'liminal.noclip.photos.v1';
-
-function load() {
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return data && typeof data === 'object' ? data : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveImages(images) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(images));
-  } catch {
-    // Full eller blokkert lagring: bildet er der resten av turen, bare ikke etter Continue.
-  }
-}
+import { loadNoclipPhotos, saveNoclipPhotos } from '../core/storage.js';
 
 /** Det man ser nå, som et lite, falmet fotografi (JPEG som data-URL). Tegnes rett etter en ny ramme (bufferet varer én oppgave). */
 export function snapshot(v) {
@@ -63,8 +45,8 @@ export class NoclipPhotos {
   /** Ved starten av en tur. fresh: en ny tur (bildene fra forrige er borte); save: false for testturer. */
   start({ fresh, save }) {
     this.save = save;
-    this.images = fresh || !save ? {} : load();
-    if (fresh && save) saveImages({});
+    this.images = fresh || !save ? {} : loadNoclipPhotos();
+    if (fresh && save) saveNoclipPhotos({});
     for (const t of this.textures.values()) t.dispose();
     this.textures.clear();
     this._here(null);
@@ -111,7 +93,7 @@ export class NoclipPhotos {
     if (!takesPhoto(depth) || this.images[depth] || this.t < PHOTO.AFTER || this.walked < PHOTO.MOVED) return;
     if (viewDepth(zones.zone.level, w.x, w.z, w.yaw) < PHOTO.DEPTH) return; // ikke rett i en vegg: venter til man ser ut i rommet
     this.images[depth] = snapshot(this.v);
-    if (this.save) saveImages(this.images);
+    if (this.save) saveNoclipPhotos(this.images);
     // Et område som allerede er bygget med rammen for dette bildet (man gikk tilbake), får det neste gang det vises.
     for (const zone of zones.list) if (zone?.world && photoFrom(zones.list.indexOf(zone) + 1) === depth) zone.world.photoShown = false;
   }

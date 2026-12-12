@@ -87,6 +87,30 @@ export class ChalkMarks {
     if (spec) this._text(this._board(world, spec), reply);
   }
 
+  /** Forhåndstegnet krittmerke fra Ellis på en vegg (gen/ellis-traces.js): tekst, pil og/eller strektelling. */
+  drawMark(world, level, mark) {
+    if (!world?.group || !mark?.key) return;
+    const spec = boardFromKey(level, mark.key);
+    if (!spec) return;
+    const board = this._board(world, spec);
+    const v = Math.min(spec.h - 0.35, 1.48);
+    this._text(board, { u: 0.5, v, text: mark.text, hand: 'chalk' });
+    if (mark.arrow) {
+      const d = mark.arrow > 0 ? 1 : -1;
+      const y = v - 0.17;
+      const [x0, x1] = [0.5 - 0.24 * d, 0.5 + 0.24 * d];
+      this._line(board, [x0, y], [x1, y], 0.85);
+      this._line(board, [x1 - 0.08 * d, y + 0.06], [x1, y], 0.85);
+      this._line(board, [x1 - 0.08 * d, y - 0.06], [x1, y], 0.85);
+    }
+    if (mark.tally > 0) {
+      const y0 = v - 0.34;
+      const n = Math.min(5, mark.tally);
+      for (let i = 0; i < Math.min(4, n); i++) this._line(board, [0.34 + i * 0.075, y0], [0.35 + i * 0.075, y0 + 0.13], 0.8);
+      if (n >= 5) this._line(board, [0.30, y0 + 0.02], [0.62, y0 + 0.11], 0.8);
+    }
+  }
+
   /** Tavlen for flaten (spec: chalkBoard): finnes den i verdenen, ellers en ny (den eldste forsvinner over CHALK.MAX). */
   _board(world, spec) {
     let boards = this.lists.get(world);

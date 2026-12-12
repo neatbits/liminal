@@ -3,17 +3,19 @@
 // readPoolDay retter opp det som mangler eller er ødelagt; poolDayLine er setningen når man går ut. Ren logikk.
 import { COLLECTION, KINDS, kindById, kindOrder, untilNext } from './pool-ducks.js';
 import { MOMENTS, momentById } from './pool-moments.js';
+import { HIDDEN, hiddenById } from './pool-hidden.js';
+import { readFogTrail } from './pool-fog-trail.js';
 import { TIME_SPEEDS } from './day-arc.js';
 
 /** Kontrollbordet (view3d/pool-controls.js): valgene som huskes, og det de begynner på første gang. */
-export const DESK_START = Object.freeze({ waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0 });
-/** Tellerne: ender ned sklien, egne turer i sklien, soloppganger, sekunder i hallen, ganger man har sett bjørnen. */
-export const COUNTERS = Object.freeze(['slid', 'rides', 'dawns', 'presence', 'bears']);
+export const DESK_START = Object.freeze({ waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0, defog: 0 });
+/** Tellerne: ender ned sklien, egne turer i sklien, soloppganger, sekunder i hallen, ganger man har sett bjørnen, ender båten har tatt med. */
+export const COUNTERS = Object.freeze(['slid', 'rides', 'dawns', 'presence', 'bears', 'ferried', 'meetings', 'raceWins']);
 
 const count = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
 /**
- * Pool Day fra rekordene, rettet opp: { t, desk, seed, kinds, moments, counts, lastKind, visits }. sizes: hvor mange valg hver knapp på
+ * Pool Day fra rekordene, rettet opp: { t, desk, seed, kinds, hidden (de gjemte endene man har funnet), moments, counts, lastKind, visits }. sizes: hvor mange valg hver knapp på
  * bordet har ({ waves: 4, … }); seed: frøet til rekkefølgen sortene kommer i, når rekordene ikke har det (første besøk: tilfeldig,
  * view3d/pool-keep.js). Endene i bassengene er samlingen: and nr. i er sorten kinds[i] (core/pool-ducks.js kindFor).
  */
@@ -35,6 +37,8 @@ export function readPoolDay(raw, { sizes = {}, seed = 1 } = {}) {
     desk,
     seed: order,
     kinds,
+    hidden: ids(r.hidden, hiddenById),
+    fog: readFogTrail(r.fog), // det man har tegnet i duggen (core/pool-fog-trail.js)
     moments: ids(r.moments, momentById),
     counts,
     lastKind: Math.min(counts.presence, Number.isFinite(r.lastKind) && r.lastKind >= 0 ? r.lastKind : 0),
@@ -42,12 +46,21 @@ export function readPoolDay(raw, { sizes = {}, seed = 1 } = {}) {
   };
 }
 
+/** Rekordene uten Pool Day: neste besøk begynner på nytt (prestasjonene står for seg, i achievements). */
+export function withoutPoolDay(runs = {}) {
+  const { poolDay, ...rest } = runs;
+  return rest;
+}
+
 /** Rekordene med Pool Day lagret. */
 export function withPoolDay(runs = {}, record) {
   return { ...runs, poolDay: record };
 }
 
-/** Tallene på tavla: { next (sekunder til neste and, null når man har alle), slid, rides, dawns, hours, ducks: [har, av], moments: [har, av] }. */
+/**
+ * Tallene på tavla: { next (sekunder til neste and, null når man har alle), slid, rides, dawns, hours, ferried, ducks, hidden og moments
+ * ([har, av]) }.
+ */
 export function boardRows(rec) {
   return {
     next: rec.kinds.length < KINDS.length ? untilNext(rec.counts.presence, rec.lastKind) : null,
@@ -55,7 +68,9 @@ export function boardRows(rec) {
     rides: rec.counts.rides,
     dawns: rec.counts.dawns,
     hours: rec.counts.presence / 3600,
+    ferried: rec.counts.ferried,
     ducks: [rec.kinds.length, KINDS.length],
+    hidden: [rec.hidden.length, HIDDEN.length],
     moments: [rec.moments.length, MOMENTS.length],
   };
 }
@@ -71,7 +86,9 @@ export function poolDayLine(visit, rec) {
   const kinds = visit.kinds.map(kindById).filter(Boolean);
   const moment = visit.moments.map(momentById).find(Boolean);
   const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
-  const line = visit.bears > 0 ? 'A bear walked past. You saw it.'
+  const line = visit.meeting ? 'The ducks held a meeting. Nobody explained it.'
+    : visit.bears > 0 ? 'A bear walked past. You saw it.'
+    : visit.hidden?.length ? (visit.hidden.length > 1 ? `You found ${visit.hidden.length} ducks someone hid.` : 'You found a duck someone hid.')
     : kinds.some((k) => k.rare) ? 'The golden duck is yours now.'
     : kinds.length > 1 ? `You went home with ${kinds.length} new ducks.`
     : kinds.length ? `You went home with a new duck: ${kinds[0].label}.`

@@ -4,7 +4,7 @@
 // (core/looks.js) har samme navn med en endelse, så de slås opp på begynnelsen av navnet.
 
 export const RELIEF = {
-  wallpaperYellow: 0.3, carpetDamp: 0.45, ceilingTiles: 1, // teppet i Level 0: jevnt, ikke flekkete levelZeroCeiling: 1,
+  wallpaperYellow: 0.3, carpetDamp: 0.45, ceilingTiles: 1, levelZeroCeiling: 1, // teppet i Level 0: jevnt, ikke flekkete
   poolTiles: 1, officeWall: 0.3, officeCarpet: 0.8, tileWallWhite: 1, tileFloorGrey: 1,
   concreteWall: 0.7, concreteFloor: 0.6, garagePaint: 0.35, concretePink: 0.7,
   hotelCarpet: 0.7, hotelWallpaper: 0.4, hotelWood: 0.6, plaster: 0.5,
@@ -17,13 +17,15 @@ export const RELIEF = {
   asphalt: 0.6, snow: 0.35, atriumStone: 0.6, libraryCarpet: 0.5, libraryWall: 0.25, bookWall: 0.9,
   meadowGrass: 0.8, meadowGravel: 1, sidingWhite: 0.7, roofShingles: 0.9, floorboards: 0.5, wallpaperHome: 0.2,
   liftFloor: 0.9, // heisens gummiknotter; stålet er glatt (børstet, ingen struktur)
+  subwayTile: 0.9, subwayStripe: 0.9, subwayPlatform: 0.5, arcadeCeiling: 0.6,
+  marketFloor: 0.6, marketWall: 0.25, mossStone: 0.85, conservatoryWall: 0.45, cinemaCarpet: 0.65, cinemaWall: 0.7,
 };
 
 const MIN_SPAN = 70; // av 255: lysforskjellen som minst trengs for full høyde
 
 // Blanke, glaserte fliser (også variantene): flaten på flisene er glatt, bare fugene er lavere – ellers blir den svake
 // støyen i fargen til små humper over hele flisen.
-const GLAZED = ['poolTiles'];
+const GLAZED = ['poolTiles', 'subwayTile', 'subwayStripe'];
 const PLATEAU = [0.2, 0.5]; // høyden under dette er fuge; over er flisflaten flat
 
 /** Hvor mye struktur teksturen får (0 = ingen). */

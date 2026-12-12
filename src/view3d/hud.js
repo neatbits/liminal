@@ -1,6 +1,7 @@
 // HUD over 3D-vinduet: gålinje, hint, VHS-tekst, lastemelding, korte beskjeder og plask.
 import { getMood } from '../gen/moods.js';
-import { WALKBAR_HTML } from './hud-walkbar.js';
+import { walkbarHtml } from './hud-walkbar.js';
+import { t } from '../core/i18n.js';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -15,10 +16,10 @@ export class Hud {
   /** @param actions { exit(), resume(), vhs(), sound(), music(), photo(), mood(), setMood(id), drift() } */
   constructor(root, actions) {
     this.root = el('div', 'hud');
-    this.walkbar = el('div', 'hud-walkbar', WALKBAR_HTML); // pausepanelet (view3d/hud-walkbar.js)
+    this.walkbar = el('div', 'hud-walkbar', walkbarHtml()); // pausepanelet (view3d/hud-walkbar.js)
     this.hint = el('div', 'hud-hint');
     this.vhs = el('div', 'hud-vhs', '<span class="vhs-play">PLAY ▶</span><span class="vhs-speed">SP</span><span class="vhs-time"></span>');
-    this.loading = el('div', 'hud-loading', 'Building the room …');
+    this.loading = el('div', 'hud-loading', t('Building the room …'));
     this.message = el('div', 'hud-message');
     for (const n of [this.walkbar, this.hint, this.vhs, this.loading, this.message]) {
       n.hidden = true;
@@ -30,6 +31,12 @@ export class Hud {
     this.chalkDot = el('div', 'hud-chalk'); // midt i blikket mens man tegner med kritt (R, view3d/chalk-marks.js)
     this.chalkDot.hidden = true;
     this.root.append(this.chalkDot);
+    this.crosshair = el('div', 'hud-crosshair'); // diskret sikteprikk (settings.crosshair: 'auto' | 'on' | 'off')
+    this.crosshair.hidden = true;
+    this.root.append(this.crosshair);
+    this._crosshairMode = 'auto';
+    this._walking = false;
+    this._chalkOn = false;
     this.splash = el('div', 'hud-splash');
     this.root.prepend(this.splash);
     this.shot = el('div', 'hud-shot');
@@ -47,24 +54,49 @@ export class Hud {
     });
     root.append(this.root);
     this._clock = 0;
-    this._touch = matchMedia('(pointer: coarse)').matches;
+    this._touch = !globalThis.window?.liminalDesktop && matchMedia('(pointer: coarse)').matches;
     this.root.classList.toggle('touch', this._touch); // pausepanelet viser museteksten bare uten berøring
   }
 
+  _syncCrosshair() {
+    const aim = Boolean(this._promptText);
+    const paused = this.root.classList.contains('paused');
+    const show = this._walking && !paused && !this._chalkOn && (this._crosshairMode === 'on' || (this._crosshairMode === 'auto' && aim));
+    this.crosshair.hidden = !show;
+    this.crosshair.classList.toggle('aim', aim);
+  }
+
+  /** Sikteprikken midt på skjermen: 'auto' (bare når noe kan brukes), 'on' (alltid) eller 'off'. */
+  setCrosshair(mode = 'auto') {
+    this._crosshairMode = mode;
+    this._syncCrosshair();
+  }
+
   setWalking(on) {
+    this._walking = Boolean(on);
     this.walkbar.hidden = !on || (!this._touch && !this.root.classList.contains('paused'));
     if (!on) this.hint.hidden = true;
     if (!on) this.root.classList.remove('paused');
+    this._syncCrosshair();
   }
 
   /** Prikken krittet tegner etter, mens R holdes. */
   setChalk(on) {
+    this._chalkOn = Boolean(on);
     this.chalkDot.hidden = !on;
+    this._syncCrosshair();
+  }
+
+  /** Oppdaterer pausepanelet ved live språkbytte i Settings (core/i18n.js). */
+  refreshLanguage(settings) {
+    this.walkbar.innerHTML = walkbarHtml();
+    if (this._extra) this.walkbar.querySelector('.hud-extra').textContent = this._extra;
+    if (settings) this.setToggles(settings);
   }
 
   /** «Walking» eller «Sliding» i gålinjen. */
   setRiding(on) {
-    this.walkbar.querySelector('.hud-badge').textContent = on ? 'Sliding' : 'Walking';
+    this.walkbar.querySelector('.hud-badge').textContent = t(on ? 'Sliding' : 'Walking');
   }
 
   /** Kort tekst midt nede, f.eks. «E – open the door»; null skjuler den. */
@@ -73,6 +105,7 @@ export class Hud {
     this._promptText = text;
     this.prompt.hidden = !text;
     this.prompt.textContent = text ?? '';
+    this._syncCrosshair();
   }
 
   /** Et svakt blågrønt slør over bildet når man plasker ned i vannet: tydeligere jo fortere (m/s), men aldri sterkt. */
@@ -87,7 +120,7 @@ export class Hud {
   setDrifting(on) {
     this.root.classList.toggle('drifting', on);
     this.walkbar.querySelector('[data-act="drift"]').classList.toggle('on', on);
-    this.walkbar.querySelector('.hud-badge').textContent = on ? 'Drifting' : 'Walking';
+    this.walkbar.querySelector('.hud-badge').textContent = t(on ? 'Drifting' : 'Walking');
     if (on) this.hint.hidden = true;
   }
 
@@ -138,9 +171,10 @@ export class Hud {
     // På pause står hjelpen i panelet (.hud-help); berøring har sin egen tekst nederst.
     this.hint.hidden = !walking || (locked && !paused) || (paused && !this._touch);
     this.hint.textContent = paused
-      ? 'Paused · Tap Resume to keep walking'
+      ? t('Paused · Tap Resume to keep walking')
       : this.phoneControls ? 'Left thumb: move · Right thumb: look around'
-        : this._touch ? 'Left side: walk · Right side: look around' : 'Drag to look around · WASD to walk · Esc to exit';
+        : this._touch ? 'Left side: walk · Right side: look around' : t('Drag to look around · WASD to walk · Esc to exit');
+    this._syncCrosshair();
   }
 
   setStats(meters, explored) {
@@ -149,10 +183,10 @@ export class Hud {
 
   setToggles({ vhs, sound, music, mood }) {
     const m = this.walkbar.querySelector('[data-act="mood"]');
-    m.textContent = `Mood: ${getMood(mood).label}`;
+    m.textContent = `${t('Mood')}: ${t(getMood(mood).label)}`;
     m.dataset.mood = mood;
     for (const b of this.walkbar.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed', String(b.dataset.pick === mood));
-    this.walkbar.querySelector('.hud-mood-hint').textContent = getMood(mood).hint ?? ''; // hva stemningen gjør (på pause)
+    this.walkbar.querySelector('.hud-mood-hint').textContent = t(getMood(mood).hint ?? ''); // hva stemningen gjør (på pause)
     // Av/på vises både med farge og ikon, og leses opp (aria-pressed).
     const toggle = (act, on, icons) => {
       const b = this.walkbar.querySelector(`[data-act="${act}"]`);
@@ -172,7 +206,7 @@ export class Hud {
   /** «Building the room …» øverst; text: en annen tekst, midt på skjermen (over svart, view3d/noclip.js venter på butikken). */
   setLoading(on, text = null) {
     this.loading.hidden = !on;
-    this.loading.textContent = text ?? 'Building the room …';
+    this.loading.textContent = text ? t(text) : t('Building the room …');
     this.loading.classList.toggle('center', !!text);
   }
 

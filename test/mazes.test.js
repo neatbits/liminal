@@ -24,7 +24,7 @@ describe('labyrintene', () => {
     // 26 og 63: scenen på 63 (gen/noclip-scenes.js) tok lagunen, som grotten på 26 fikk i stedet (FIXED_LAYOUTS).
     // 93 er biblioteket (magasinet) nå: gen/noclip-levels.js LIBRARY_LEVELS.
     expect([15, 26, 33, 45, 55, 93].map(at)).toEqual(['blacklight', 'lagoon', 'pillars', 'lobby', 'classic', 'closed']);
-    expect([6, 13, 20, 27, 44, 57, 63, 81].map(at)).toEqual(['pillars', 'halls', 'ballsea', 'tower', 'lowrooms', 'wing', 'scene-collage', 'conference']);
+    expect([6, 13, 20, 27, 44, 57, 63, 81].map(at)).toEqual(['pillars', 'halls', 'ballsea', 'tower', 'lowrooms', 'wing', 'scene-collage', 'scene-letters']);
   });
 
   it('trekkes sjelden i genererte nivåer, også side om side med noe annet', () => {

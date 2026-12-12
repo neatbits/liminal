@@ -17,7 +17,7 @@ const of = (kind) => plan.filter((e) => e.kind === kind);
 describe('hendelsene i nivåene i Noclip (gen/noclip-events.js)', () => {
   it('er faste og spredt: alle slagene mange ganger, aldri det samme to ganger etter hverandre, ikke ved start, slutten eller ute', () => {
     expect(plan.length).toBeGreaterThan(35);
-    for (const kind of Object.keys(EVENTS)) expect(of(kind).length, kind).toBeGreaterThanOrEqual(8);
+    for (const kind of Object.keys(EVENTS)) expect(of(kind).length, kind).toBeGreaterThanOrEqual(6);
     plan.forEach((e, i) => {
       expect(e.depth, e.kind).toBeGreaterThanOrEqual(EVENTS[e.kind].from);
       expect(e.depth).toBeLessThan(LAST_LEVEL);
@@ -38,7 +38,7 @@ describe('hendelsene i nivåene i Noclip (gen/noclip-events.js)', () => {
   });
 
   it('radioen står der man når den, og lyden langt borte kommer fra et sted man når; det skjer inne i nivået', () => {
-    for (const e of [...of('radio'), ...of('distant').slice(0, 4), ...of('brownout').slice(0, 2)]) {
+    for (const e of [...of('radio'), ...of('duck').slice(0, 3), ...of('distant').slice(0, 4), ...of('muffled').slice(0, 3), ...of('close').slice(0, 3), ...of('brownout').slice(0, 2), ...of('wave').slice(0, 2)]) {
       const zone = makeZone({ index: e.depth - 1 });
       const { level } = zone;
       expect(level.event?.kind, `${e.depth}`).toBe(e.kind);
@@ -50,7 +50,13 @@ describe('hendelsene i nivåene i Noclip (gen/noclip-events.js)', () => {
         expect(reach[radio[0].z * level.w + radio[0].x], `${e.depth}`).toBeTruthy();
         expect(placedSources(level).filter((s) => s.kind === 'radio').length).toBe(1); // lyden (audio/placed-sources.js)
       }
-      if (e.kind === 'distant') expect(reach[Math.floor(level.event.at[1]) * level.w + Math.floor(level.event.at[0])], `${e.depth}`).toBeTruthy();
+      if (e.kind === 'duck') {
+        const duck = level.objects.filter((o) => o.wrongDuck);
+        expect(duck.length, `${e.depth}`).toBe(1);
+        expect(objectFits(level, duck[0]), `${e.depth}`).toBe(true);
+        expect(reach[duck[0].z * level.w + duck[0].x], `${e.depth}`).toBeTruthy();
+      }
+      if (e.kind === 'distant' || e.kind === 'muffled') expect(reach[Math.floor(level.event.at[1]) * level.w + Math.floor(level.event.at[0])], `${e.depth}`).toBeTruthy();
       if (level.event.x !== undefined) {
         expect(level.event.x).toBeGreaterThan(SEAM.S);
         expect(level.event.x).toBeLessThan(level.w - SEAM.S);

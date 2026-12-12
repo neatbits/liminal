@@ -110,4 +110,14 @@ export const INTERIOR_OBJECTS = {
     backWall: true,
     ...ccBy('wood stove', 'b0ho', 'https://sketchfab.com/3d-models/wood-stove-9cd4b23979c24307b884fb2b280b3676', 'https://sketchfab.com/b0ho', 'simplified and optimized for real-time rendering'),
   },
+  // Peisen i mur med hylle over (Pool Day: peiskroken; flammene i 3D inne i den: world/hearth-fire.js). Ukjente enheter (30,9 bred),
+  // skalert til 1,4 m; forsiden mot +x i kilden.
+  fireplace: {
+    label: 'Fireplace',
+    file: 'fireplace',
+    scale: 0.04528,
+    turn: -Math.PI / 2,
+    size: [1.4, 1.158, 0.621],
+    ...ccBy('fireplace', 'korolevalidia', 'https://sketchfab.com/3d-models/fireplace-c62cba4534ae49328d4a830c56d9c34c', 'https://sketchfab.com/korolevalidia213'),
+  },
 };

@@ -1,0 +1,158 @@
+// Håndkomponerte miniscener («set-pieces») langs hovedruten på 42 Noclip-nivåer: 26 helt ulike blikkfang
+// (TV-sirkel, telefonrad, forlatt sikkerhetsbord, sykehusseng i kjøpesenter, lampe-sirkel, stue i feil bygg,
+// popkornhjørne, koffert-TV, piknik-øy, lesekrok, musikk-krok, arkadealter m.m.) — alltid under et tent taklys
+// og uten å sperre gangveien. Ren logikk.
+import { TILE, LIGHT, canHaveLight } from '../core/level.js';
+import { objectFits } from '../core/objects.js';
+import { footprintCells } from '../core/object-pose.js';
+import { walkReach } from './zone-paths.js';
+import { SEAM } from './zone-corridor.js';
+
+/** Nivå → miniscene (42 nivåer spredt gjennom hele reisen, unngår utendørs og de tre nye landemerkene 68/69/87). */
+export const VIGNETTE_PLAN = Object.freeze({
+  2: 'meeting',
+  3: 'checkout',
+  4: 'luggage',
+  5: 'duckring',
+  6: 'lampcircle',
+  7: 'tvcircle',
+  8: 'queue',
+  9: 'popcornstand',
+  10: 'waitingisland',
+  13: 'livingroom',
+  15: 'overgrown',
+  17: 'phonebank',
+  19: 'cafeisland',
+  20: 'musiccorner',
+  22: 'classroom',
+  23: 'readingcorner',
+  25: 'luggagetv',
+  27: 'softmonolith',
+  29: 'clockshrine',
+  31: 'wardbed',
+  32: 'securitydesk',
+  33: 'laundry',
+  34: 'vendingnook',
+  35: 'briefing',
+  37: 'luggagetv',
+  39: 'picnic',
+  40: 'overgrown',
+  43: 'phonebank',
+  44: 'lampcircle',
+  45: 'livingroom',
+  46: 'arcadeshrine',
+  48: 'reception',
+  51: 'checkout',
+  53: 'zenbench',
+  56: 'clockshrine',
+  57: 'securitydesk',
+  60: 'popcornstand',
+  65: 'arcadeshrine',
+  66: 'wardbed',
+  70: 'readingcorner',
+  73: 'musiccorner',
+  77: 'softmonolith',
+  79: 'classroom',
+  80: 'briefing',
+  84: 'overgrown',
+  85: 'picnic',
+  88: 'laundry',
+  89: 'lampcircle',
+  91: 'waitingisland',
+  92: 'vendingnook',
+  94: 'duckring',
+  95: 'securitydesk',
+  98: 'zenbench',
+});
+
+/** Relativ plassering [dx, dz, id, rot] rundt sentrum (cx, cz). Hver del sjekkes med objectFits. */
+const VIGNETTES = {
+  meeting: [[0, 0, 'table', 0], [0, 0, 'desklamp', 0], [-1, 0, 'officechair', 3], [1, 0, 'officechair', 1], [0, -1, 'officechair', 0], [0, 1, 'officechair', 2]],
+  briefing: [[0, 0, 'table', 0], [0, 0, 'typewriter', 0], [-1, 0, 'foldingchair', 3], [1, 0, 'foldingchair', 1], [0, 1, 'foldingchair', 2]],
+  tvcircle: [[0, 0, 'officechair', 0], [-1, -1, 'tv', 0], [1, -1, 'tv', 0], [-1, 1, 'tv', 2], [1, 1, 'tv', 2]],
+  duckring: [[0, 0, 'woodenchair', 0], [-1, -1, 'dryduck', 0], [0, -1, 'dryduck', 0], [1, -1, 'dryduck', 0], [-1, 1, 'dryduck', 2], [0, 1, 'dryduck', 2], [1, 1, 'dryduck', 2]],
+  queue: [[0, -1, 'displaytable', 0], [0, -1, 'register', 0], [-1, 0, 'stanchion', 0], [1, 0, 'stanchion', 0], [-1, 1, 'stanchion', 0], [1, 1, 'stanchion', 0]],
+  luggage: [[0, 0, 'luggagecart', 0], [-1, 0, 'suitcase', 1], [1, 0, 'luggage', 3], [0, 1, 'suitcase', 0]],
+  overgrown: [[0, 0, 'pottedpalm', 0], [-1, 0, 'leafyplant', 1], [1, 0, 'pothos', 2], [0, -1, 'yucca', 0], [0, 1, 'gardenbench', 2]],
+  cafeisland: [[0, 0, 'pottedpalm', 0], [-1, 0, 'cafetable', 0], [1, 0, 'cafetable', 0], [0, -1, 'cafechair', 0], [0, 1, 'cafechair', 2]],
+  arcadeshrine: [[0, -1, 'clawmachine', 0], [-1, -1, 'arcade2', 0], [1, -1, 'arcade2', 0], [0, 1, 'plasticchair', 2]],
+  softmonolith: [[0, 0, 'softpillar', 0], [-1, 0, 'softcube', 0], [1, 0, 'softcube', 0], [0, 1, 'tv', 2]],
+  phonebank: [[-1, 0, 'table', 0], [-1, 0, 'deskphone', 0], [1, 0, 'table', 0], [1, 0, 'deskphone', 0], [0, 0, 'table', 0], [0, 0, 'deskphone', 0], [0, 1, 'officechair', 2]],
+  lampcircle: [[0, 0, 'table', 0], [0, 0, 'tablelamplit', 0], [-1, 0, 'foldingchair', 3], [1, 0, 'foldingchair', 1], [0, -1, 'foldingchair', 0], [0, 1, 'foldingchair', 2]],
+  classroom: [[-1, 0, 'table', 0], [1, 0, 'table', 0], [-1, 1, 'woodenchair', 2], [1, 1, 'woodenchair', 2], [0, -1, 'table', 0], [0, -1, 'binder', 0]],
+  wardbed: [[0, 0, 'hospitalbed', 0], [-1, 0, 'foldingchair', 3], [1, 0, 'table', 0], [1, 0, 'tablelamplit', 0]],
+  securitydesk: [[0, 0, 'table', 0], [0, 0, 'tv', 0], [-1, 0, 'table', 0], [-1, 0, 'mug', 0], [1, 0, 'alarmclock', 0], [0, 1, 'officechair', 2]],
+  luggagetv: [[0, -1, 'tv', 0], [-1, -1, 'suitcase', 1], [1, -1, 'luggage', 3], [0, 1, 'indoorbench', 2]],
+  picnic: [[0, 0, 'cafetable', 0], [0, 0, 'kettle', 0], [-1, 0, 'gardenbench', 3], [1, 0, 'pottedtree', 0], [0, 1, 'mug', 0]],
+  clockshrine: [[0, 0, 'woodenchair', 0], [-1, 0, 'alarmclock', 0], [1, 0, 'alarmclock', 2], [0, -1, 'table', 0], [0, -1, 'typewriter', 0]],
+  vendingnook: [[-1, -1, 'soda', 0], [1, -1, 'trashcan', 0], [0, 1, 'mallbench', 2]],
+  livingroom: [[0, 1, 'plaidarmchair', 2], [0, -1, 'tv', 0], [-1, 0, 'table', 0], [-1, 0, 'tablelamplit', 0], [1, 0, 'pottedpalm', 0]],
+  reception: [[0, 0, 'table', 0], [0, 0, 'deskbell', 0], [-1, 0, 'table', 0], [-1, 0, 'rolodex', 0], [1, 0, 'coffeebrewer', 0], [0, 1, 'officechair', 2]],
+  laundry: [[0, 0, 'foldingchair', 0], [-1, 0, 'cardbox', 0], [1, 0, 'suitcase', 2], [0, -1, 'cardboxbig', 0], [0, 1, 'mug', 0]],
+  popcornstand: [[0, -1, 'popcorn', 0], [-1, 1, 'cafetable', 0], [1, 1, 'plasticchair', 2], [0, 1, 'plasticchair', 2]],
+  readingcorner: [[0, -1, 'smallbookshelf', 0], [0, 1, 'libraryarmchair', 2], [-1, 0, 'table', 0], [-1, 0, 'tablelamplit', 0], [1, 0, 'mug', 0]],
+  waitingisland: [[0, 0, 'pottedpalm', 0], [-1, 0, 'plasticchair', 1], [1, 0, 'plasticchair', 3], [0, -1, 'plasticchair', 2], [0, 1, 'watercooler', 0]],
+  musiccorner: [[0, 0, 'table', 0], [0, 0, 'boombox', 0], [-1, 1, 'foldingchair', 0], [1, 1, 'foldingchair', 0], [0, -1, 'cardbox', 0]],
+  checkout: [[0, -1, 'displaytable', 0], [0, -1, 'register', 0], [-1, 0, 'stanchion', 0], [1, 0, 'stanchion', 0], [1, -1, 'mug', 0]],
+  zenbench: [[0, 0, 'gardenbench', 0], [-1, 0, 'pottedpalm', 0], [1, 0, 'leafyplant', 0], [0, -1, 'pothos', 0]],
+};
+
+/** Finner en fri 5×5-flate (eller 3×3 i trangere rom) nær midten av hovedveien mellom inngang og utgang. */
+function findPatch(level, reach, midX, midZ, minX, maxX) {
+  const taken = footprintCells(level);
+  for (const r of [2, 1]) {
+    let best = null;
+    let bestD = Infinity;
+    for (let z = r + 1; z < level.h - r - 1; z++) {
+      for (let x = Math.max(r + 1, minX + r); x <= Math.min(level.w - r - 2, maxX - r); x++) {
+        const i = z * level.w + x;
+        if (!reach[i] || level.tiles[i] !== TILE.FLOOR) continue;
+        const d = Math.hypot(x - midX, z - midZ);
+        if (d >= bestD) continue;
+        const fy = level.floors[i];
+        let clear = true;
+        for (let dz = -r; dz <= r && clear; dz++) {
+          for (let dx = -r; dx <= r && clear; dx++) {
+            const j = (z + dz) * level.w + x + dx;
+            if (level.tiles[j] !== TILE.FLOOR || level.floors[j] !== fy || taken.has(j)) clear = false;
+          }
+        }
+        if (clear) [best, bestD] = [[x, z], d];
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/**
+ * Plasserer en håndkomponert miniscene på nivået hvis det står i `VIGNETTE_PLAN` og har en fri 5×5-flate langs ruten.
+ * Returnerer listen av plasserte gjenstander (eller `[]`).
+ */
+export function placeVignette(level, depth, start, exitRow) {
+  const kind = VIGNETTE_PLAN[depth];
+  const parts = kind && VIGNETTES[kind];
+  if (!parts) return [];
+  const reach = walkReach(level, start[0] + 0.5, start[1] + 0.5);
+  const [minX, maxX] = [SEAM.S + 1, level.w - SEAM.S - 2];
+  const midX = (start[0] + maxX) / 2;
+  const midZ = (start[1] + (exitRow ?? level.h / 2)) / 2;
+  const center = findPatch(level, reach, midX, midZ, minX, maxX);
+  if (!center) return [];
+  const [cx, cz] = center;
+  const placed = [];
+  for (const [dx, dz, id, rot] of parts) {
+    const o = { id, x: cx + dx, z: cz + dz, rot, vignette: kind };
+    const next = [...level.objects, o];
+    if (objectFits({ ...level, objects: next }, o, next)) {
+      level.objects = next;
+      placed.push(o);
+    }
+  }
+  if (placed.length) {
+    const ci = cz * level.w + cx;
+    if (canHaveLight(level.tiles[ci]) && level.lights[ci] !== LIGHT.ON) level.lights[ci] = LIGHT.ON;
+    level.vignette = kind;
+  }
+  return placed;
+}

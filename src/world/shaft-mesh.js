@@ -3,8 +3,7 @@
 // borte i tåka. Én delt uniform for alle verdenene (grafikkinnstillingen Light shafts, view3d/look.js). Solen er
 // dagslys, så strømbrudd demper dem ikke.
 import * as THREE from 'three';
-import { shaftQuads } from './light-shafts.js';
-import { skyOf } from '../core/windows.js';
+import { shaftQuads, shaftTint } from './light-shafts.js';
 import { getTheme } from '../core/themes.js';
 
 export const SHAFTS = { uShafts: { value: 1 } };
@@ -40,11 +39,11 @@ void main() {
   gl_FragColor = vec4(uColor * a, 1.0);
 }`;
 
-/** @returns {{ mesh, update(time), dispose() }}; mesh er null uten sol eller vinduer med solflekk. */
+/** @returns {{ mesh, update(time), dispose() }}; mesh er null uten lysstråler i rommet. */
 export function createLightShafts(level) {
   const quads = shaftQuads(level);
-  const sun = skyOf(level).sun;
-  if (!quads.length || !sun) return { mesh: null, update() {}, dispose() {} };
+  const tint = shaftTint(level);
+  if (!quads.length || !tint) return { mesh: null, update() {}, dispose() {} };
   const theme = getTheme(level.theme);
   const pos = [], shaft = [], index = [];
   for (const q of quads) {
@@ -57,10 +56,10 @@ export function createLightShafts(level) {
   geometry.setAttribute('aShaft', new THREE.Float32BufferAttribute(shaft, 2));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
-  const strength = (sun.strength ?? 1) * (theme.window?.daylight ?? 1) * GAIN / theme.exposure;
+  const strength = tint.strength * (tint.daylight ? (theme.window?.daylight ?? 1) : 1) * GAIN / theme.exposure;
   const material = new THREE.ShaderMaterial({
     uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), SHAFTS, {
-      uColor: { value: new THREE.Color(sun.color ?? '#fff4dc').multiplyScalar(strength) },
+      uColor: { value: new THREE.Color(tint.color).multiplyScalar(strength) },
       uTime: { value: 0 },
     }),
     vertexShader: VERT, fragmentShader: FRAG, fog: true,

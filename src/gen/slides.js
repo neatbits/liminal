@@ -52,9 +52,10 @@ export function addPoolSlide(level, room, rand, o = {}) {
           continue;
         }
         placeStairs(level, stairs[steps - 1], stairs[0]);
-        // Hele bassengrommet får høyt tak, ikke bare en kasse over sklien og plattformen.
-        const ceiling = Math.max(level.height, height + ROOM_HEADROOM);
-        fillZone(level, 'ceiling', rectIndices(level, room), ceiling);
+        // Hele bassengrommet får høyt tak (aldri lavere enn et tak en høyere sklie i samme rom allerede har satt).
+        const cells = rectIndices(level, room);
+        const ceiling = Math.max(level.height, height + ROOM_HEADROOM, ...cells.map((i) => level.ceilings[i] / 10));
+        fillZone(level, 'ceiling', cells, ceiling);
         const colors = Object.keys(SLIDE_COLORS);
         addSlide(level, points, rand() < 0.5, colors[Math.floor(rand() * colors.length)]);
         return true;

@@ -59,5 +59,7 @@ export const BUILT_OBJECTS = {
   sconce: { label: 'Wall light', build: 'sconce', size: [0.22, 0.5, 0.14], mount: 'wall', lift: 2.6, glow: 0.5, glowAt: 0.25 }, // over ribbepanelet; lyset på veggen: wallWashes
   rug: { label: 'Rug', build: 'rug', size: [2.4, 0.012, 2], flat: true },
   // fire: lyset i blinkegruppen level.fireGroup der nivået har en (Pool Day: peisen tennes fra kontrollbordet), ellers fast.
+  duckshelf: { label: 'Duck shelf', build: 'duckshelf', size: [1.6, 1.85, 0.32] }, // andestua i Pool Day (gen/pool-gallery.js)
+  logbasket: { label: 'Log basket', build: 'logbasket', size: [0.56, 0.46, 0.4] }, // ved vedovnen i Pool Day: E legger på en kubbe
   fireglow: { label: 'Glow in the stove', build: 'fireglow', size: [0.1, 0.1, 0.1], flat: true, glow: 0.9, glowAt: 0.4, fire: true },
 };

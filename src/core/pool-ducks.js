@@ -85,3 +85,18 @@ export function kindDue(owned, seed, presence, last) {
 export function kindFor(i, kinds = []) {
   return (kinds[i] && kindById(kinds[i])) || PLAIN;
 }
+
+/**
+ * Personlighetene (world/duck-traits.js): noen sorter gjør det på sin måte. trait: night (bare fram om natten), hide (under sklien i det
+ * store bassenget), against (mot strømmen: aldri til sklien eller båndet), follow (etter den som svømmer i samme basseng). note: det som
+ * står når den kommer.
+ */
+export const TRAITS = Object.freeze({
+  midnight: { trait: 'night', note: 'it only comes out at night' },
+  'lavender-fade': { trait: 'hide', note: 'it likes it under the slide' },
+  'cherry-stripes': { trait: 'against', note: 'it swims against the current' },
+  sky: { trait: 'follow', note: 'it follows swimmers' },
+});
+
+/** Personligheten til sorten id ('night', 'hide', 'against', 'follow'), eller null. */
+export const traitOf = (id) => TRAITS[id]?.trait ?? null;

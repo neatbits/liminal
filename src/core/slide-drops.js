@@ -36,12 +36,15 @@ export function applyDrops(room, levels, at) {
       // Der rennen er så høy at den når opp i etasjeskillet: sjakt. Lenger ned: høyere tak der det trengs.
       const cells = new Set();
       for (const p of path.samples) {
-        const [x, z] = [Math.floor(p.x), Math.floor(p.z)];
-        const i = z * lower.w + x;
-        if (i === start) continue;
         const need = p.y + SLIDE.CLEARANCE;
-        if (need > gap - SLAB) cells.add(i);
-        else if (ceilingAt(lower, x, z) < need) lower.ceilings[i] = Math.max(lower.ceilings[i], dm(need));
+        for (const k of [-0.95, 0, 0.95]) {
+          const [x, z] = [Math.floor(p.x + p.side[0] * path.half * k), Math.floor(p.z + p.side[1] * path.half * k)];
+          if (x < 0 || z < 0 || x >= lower.w || z >= lower.h) continue;
+          const i = z * lower.w + x;
+          if (i === start) continue;
+          if (need > gap - SLAB) cells.add(i);
+          else if (ceilingAt(lower, x, z) < need) lower.ceilings[i] = Math.max(lower.ceilings[i], dm(need));
+        }
       }
       shaft(lower, upper, [...cells], gap + head);
     }

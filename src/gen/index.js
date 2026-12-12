@@ -16,6 +16,7 @@ import { mall, mallLayout } from './mall.js';
 import { school, ward } from './building.js';
 import { airport } from './airport.js';
 import { library } from './library.js';
+import { subway, arcade, supermarket } from './biomes-new.js';
 import { levelHeight, poolDepths, tallHalls } from './variety.js';
 import { untangleDoors, clearDoorways } from './door-space.js';
 import { shapeCorners } from './corners.js';
@@ -43,10 +44,13 @@ const BY_THEME = {
   ward,
   airport,
   library,
+  subway,
+  arcade,
+  supermarket,
 };
 
 /** Rutene krypeganger holder seg unna i en planløsning: rom med et bestemt innhold, ikke de store flatene. */
-const CRAWL_FREE = ['cubicles', 'archive', 'storage', 'lounge', 'office', 'kitchen', 'copy', 'bare', 'bays', 'waiting'];
+const CRAWL_FREE = ['cubicles', 'archive', 'storage', 'lounge', 'office', 'kitchen', 'copy', 'bare', 'bays', 'waiting', 'subconcourse', 'subtunnel', 'arcadefloor', 'arcadelounge', 'marketfloor', 'warehousebay', 'marketstock'];
 function roomCells(level) {
   return level.plan ? new Set(level.plan.filter((r) => !CRAWL_FREE.includes(r.kind)).flatMap((r) => rectIndices(level, r))) : null;
 }

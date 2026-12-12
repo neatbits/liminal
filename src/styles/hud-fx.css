@@ -85,3 +85,204 @@
 .hud-shot.go {
   animation: hud-splash 0.35s ease-out;
 }
+
+/* Diskret sikteprikk midt på skjermen (settings.crosshair, view3d/hud.js). */
+.hud > .hud-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(244, 241, 230, 0.55);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.hud > .hud-crosshair.aim {
+  background: rgba(255, 248, 220, 0.92);
+  transform: scale(1.35);
+}
+
+/* Man sitter i Pool Day (view3d/pool-rest.js): hint, valg og kritt-prikken blir borte, bare beskjedene står. */
+.hud.resting:not(.paused) .hud-hint,
+.hud.resting:not(.paused) .hud-prompt,
+.hud.resting:not(.paused) .hud-chalk,
+.hud.resting:not(.paused) .hud-crosshair,
+.hud.resting:not(.paused) .hud-vhs {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+/* Photo Mode (ui/photo-modal.js): skjuler pausemeny og mørklegging, viser forhåndsvisning + verktøylinje. */
+.hud.photo-open::before {
+  opacity: 0 !important;
+}
+
+.hud.photo-open .hud-walkbar,
+.hud.photo-open .hud-prompt,
+.hud.photo-open .hud-hint,
+.hud.photo-open .hud-crosshair,
+.hud.photo-open .hud-vhs {
+  display: none !important;
+}
+
+.hud > .photo-preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: 'VT323', var(--mono);
+}
+
+.photo-preview > * {
+  display: none;
+  position: absolute;
+}
+
+.photo-preview[data-style='vhs'] .pp-tl,
+.photo-preview[data-style='vhs'] .pp-bl,
+.photo-preview[data-style='vhs'] .pp-br {
+  display: block;
+  font-size: clamp(22px, 3.6vh, 38px);
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 2px 0 rgba(255, 0, 80, 0.5), -2px 0 rgba(0, 200, 255, 0.42);
+}
+
+.photo-preview[data-style='vhs'] .pp-tl { top: 4%; left: 3.5%; }
+.photo-preview[data-style='vhs'] .pp-bl { bottom: 5%; left: 3.5%; font-size: clamp(18px, 3vh, 32px); }
+.photo-preview[data-style='vhs'] .pp-br { bottom: 5%; right: 3.5%; }
+
+.photo-preview[data-style='cctv'] {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 4px),
+    rgba(20, 46, 30, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(180, 240, 195, 0.25);
+}
+
+.photo-preview[data-style='cctv'] .pp-cctv-tl,
+.photo-preview[data-style='cctv'] .pp-bl,
+.photo-preview[data-style='cctv'] .pp-br {
+  display: block;
+  font-size: clamp(20px, 3.4vh, 34px);
+  color: rgba(210, 255, 220, 0.92);
+  text-shadow: 0 0 8px rgba(80, 255, 130, 0.35);
+}
+
+.photo-preview[data-style='cctv'] .pp-cctv-tl { top: 4.5%; left: 4%; }
+.photo-preview[data-style='cctv'] .pp-bl { bottom: 5.5%; left: 4%; font-size: clamp(18px, 2.8vh, 30px); }
+.photo-preview[data-style='cctv'] .pp-br { bottom: 5.5%; right: 4%; }
+
+.photo-preview[data-style='polaroid'] {
+  border-style: solid;
+  border-color: #f2ede2;
+  border-width: 4.5vmin 4.5vmin 15vh 4.5vmin;
+  background: rgba(255, 238, 204, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(40, 34, 28, 0.16);
+}
+
+.photo-preview[data-style='polaroid'] .pp-polaroid-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  left: 0;
+  right: 0;
+  bottom: -15vh;
+  height: 15vh;
+  padding: 0 1vw;
+}
+
+.pp-pol-name {
+  font: italic clamp(16px, 3.6vh, 32px) Georgia, serif;
+  color: #3a342c;
+}
+
+.pp-pol-date {
+  font: clamp(12px, 2.4vh, 22px) var(--mono);
+  color: #6c6356;
+}
+
+.hud > .photo-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  max-width: calc(100% - 24px);
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(18, 19, 22, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f2efe6;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+}
+
+.photo-title {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+
+.photo-styles,
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.photo-btn {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2efe6;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.photo-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.photo-btn.active {
+  background: rgba(232, 199, 90, 0.25);
+  border-color: var(--yellow);
+  color: #fff6d6;
+  font-weight: 600;
+}
+
+.photo-btn.photo-shoot {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.photo-btn.photo-shoot:hover {
+  background: var(--accent-hover);
+}
+
+.photo-fov {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.photo-fov input[type='range'] {
+  width: 96px;
+}
+
+.photo-fov-out {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

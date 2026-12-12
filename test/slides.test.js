@@ -144,6 +144,13 @@ describe('vannsklier', () => {
       expect(top).toBeCloseTo(Math.max(level.height, path.h0 + 2.5), 6);
       expect(ceilingAt(level, ex, ez)).toBeCloseTo(top, 6);
     }
+    // Med flere tårn i samme hall (lagoon) skal en lavere sklie aldri senke taket over en høyere.
+    const lagoon = generateLevel({ theme: 'pool', w: 64, h: 64, seed: 1, layout: 'lagoon' });
+    expect(lagoon.slides.length).toBeGreaterThanOrEqual(2);
+    for (const s of lagoon.slides) {
+      const path = slidePath(lagoon, s);
+      for (const p of path.samples) expect(ceilingAt(lagoon, Math.floor(p.x), Math.floor(p.z))).toBeGreaterThanOrEqual(p.y + SLIDE.CLEARANCE - 1e-6);
+    }
   });
 
   it('rennen stopper spilleren der den er lav, men inngangen er fri', () => {

@@ -4,6 +4,7 @@
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { MOODS } from '../gen/moods.js';
+import { t } from '../core/i18n.js';
 
 const MODES = {
   tapes: ['Tape hunt', 'The doors stay locked until you find every VHS tape – listen for the hum.'],
@@ -27,16 +28,16 @@ export function startPage({ title, body, start, onStart, onBack, cancel = onBack
     return false;
   };
   const modal = openModal({
-    title,
+    title: t(title),
     body,
     className: 'start-screen start-page',
     persistent: true,
     onClose: () => !leaving && onBack?.(),
     actions: [
-      { label: cancel },
+      { label: t(cancel) },
       ...links.map((l) => ({ label: l.label, onClick: go(l.onClick) })),
       other && { label: other.label, onClick: go(other.onStart) },
-      { label: start, primary: true, onClick: go(onStart) },
+      { label: t(start), primary: true, onClick: go(onStart) },
     ].filter(Boolean),
   });
   // Hurtigtasten (Ctrl/Cmd + hotkey.code): som en lenke, til en annen side.
@@ -68,7 +69,7 @@ export function moodCards(first, ids = Object.keys(MOODS), hints = {}) {
           }
         },
       },
-      h('div', { class: 'card-main' }, h('div', { class: 'card-title', text: label }), h('div', { class: 'card-sub', text: hint })),
+      h('div', { class: 'card-main' }, h('div', { class: 'card-title', text: t(label) }), h('div', { class: 'card-sub', text: t(hint) })),
     ));
   }
   return { list, value: () => chosen };
@@ -82,10 +83,10 @@ export function gameModeDialog({ mood, mode = 'tapes', onStart, onBack }) {
     'div',
     { class: 'start-body' },
     h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }),
-    h('h1', { class: 'start-title', text: title }),
-    h('p', { class: 'start-lead', text }),
-    h('div', { class: 'side-label', text: 'Mood' }),
+    h('h1', { class: 'start-title', text: t(title) }),
+    h('p', { class: 'start-lead', text: t(text) }),
+    h('div', { class: 'side-label', text: t('Mood') }),
     moods.list,
   );
-  startPage({ title: 'Game mode', body, start: 'Start game', onStart: () => onStart(moods.value()), onBack });
+  startPage({ title: 'Game mode', body, start: 'Start', onStart: () => onStart(moods.value()), onBack });
 }

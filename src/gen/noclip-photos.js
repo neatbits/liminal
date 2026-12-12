@@ -1,7 +1,7 @@
 // Bildene i Noclip: på noen nivåer tar spillet stille et lite bilde av det man ser (view3d/noclip-photos.js), og langt senere henger
 // det bildet innrammet på en vegg – rommet man var i, sett derfra man sto. Uten bilde (en tur man fortsatte) henger et blekt,
 // nesten hvitt fotografi der. Her: hvilke nivåer, og hvor bildet henger. Ren logikk.
-import { TILE, getTile } from '../core/level.js';
+import { TILE, LIGHT, canHaveLight, getTile } from '../core/level.js';
 import { objectFits } from '../core/objects.js';
 import { FACING } from '../core/object-pose.js';
 import { reachableCells } from './tapes.js';
@@ -52,5 +52,7 @@ export function placePhoto(level, start, from) {
   const o = spots.find((s) => objectFits(level, s));
   if (!o) return null;
   level.objects = [...level.objects, o];
+  const ci = o.z * level.w + o.x;
+  if (canHaveLight(level.tiles[ci])) level.lights[ci] = LIGHT.ON; // et lite lys over rammen så man oppdager bildet
   return o;
 }

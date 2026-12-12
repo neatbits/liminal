@@ -4,6 +4,7 @@
 // Alt blir vanlige egenskaper i rommet (look, height, bright, fog, tint, sky, lysene), så romformatet er uendret.
 // Level 0 er alltid gul (bare de gule tapetene i core/looks.js); Poolrooms kan drive langt. Ren logikk.
 import { getTheme } from '../core/themes.js';
+import { MORE_VARIANTS } from './variants-more.js';
 //
 // Feltene i en variant (alle valgfrie):
 //   name       navnet i tittelkortet når man kommer dit (levelName); uten navn: temaets
@@ -162,6 +163,7 @@ export const VARIANTS = {
     // En grå dag: overskyet, flatt, kaldt lys.
     { id: 'grey', name: 'A Grey Day', weight: 2, sky: 'overcast', bright: [0.85, 0.95], fog: [1, 1.2], tint: [null, 'cold'] },
   ],
+  ...MORE_VARIANTS,
 };
 
 const DEFAULT = { id: 'classic' };

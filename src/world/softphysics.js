@@ -6,7 +6,9 @@
 import * as CANNON from 'cannon-es';
 import { TILE } from '../core/level.js';
 import { OBJECTS, poser } from '../core/objects.js';
-import { floorAt, ceilingAt, stairSpan, pillarBottom } from '../core/heights.js';
+import { isLooseInstance } from '../core/loose-props.js';
+import { scaleOf, objectSize } from '../core/object-scale.js';
+import { floorAt, ceilingAt, deckAt, SLAB, stairSpan, pillarBottom } from '../core/heights.js';
 import { pillarInfo } from '../core/pillars.js';
 import { submergedPillar } from '../core/pillar-water.js';
 import { getTheme } from '../core/themes.js';
@@ -41,40 +43,47 @@ export class SoftPhysics {
     const poseOf = poser(level);
     const roundMaterial = ballMaterial(world);
     let hasBalls = false;
+    let hasElevated = false;
     let x0 = Infinity;
     let z0 = Infinity;
     let x1 = -Infinity;
     let z1 = -Infinity;
     (level.objects ?? []).forEach((o, i) => {
+      if (!isLooseInstance(o, OBJECTS)) return;
       const def = OBJECTS[o.id];
-      if (!def?.soft && !def?.loose) return;
       const p = poseOf(o);
-      const radius = def.loose?.radius;
+      const sc = scaleOf(o);
+      const radius = def.loose?.radius ? def.loose.radius * sc : undefined;
       hasBalls ||= !!radius;
-      const [w, h, d] = def.size;
-      // Kroppens origo er tyngdepunktet: midt i klossen, eller loose.com over gulvet.
-      const com = def.loose ? def.loose.com : h / 2;
+      if (p.y > floorAt(level, o.x, o.z) + 0.04) hasElevated = true;
+      const size = objectSize(o);
+      const [w, h, d] = size;
+      // Kroppens origo er tyngdepunktet: midt i klossen, eller loose.com over gulvet (skalert med o.scale).
+      const com = def.loose ? def.loose.com * sc : h / 2;
       // Veltede gjenstander (o.tip) starter liggende: tyngdepunktet dreies med (object-tip.js).
-      const turn = new CANNON.Quaternion(...tipQuaternion(p, def.size));
+      const turn = new CANNON.Quaternion(...tipQuaternion(p, size));
       const up = turn.vmult(new CANNON.Vec3(0, com, 0));
-      const [ox, oy, oz] = tipOrigin(p, def.size);
+      const [ox, oy, oz] = tipOrigin(p, size);
       const body = new CANNON.Body({
         mass: def.loose ? def.loose.mass : Math.max(2, w * h * d * DENSITY),
         position: new CANNON.Vec3(ox + up.x, oy + up.y, oz + up.z),
         linearDamping: radius ? 0.18 : 0.25,
         angularDamping: radius ? 0.12 : 0.35,
         sleepSpeedLimit: 0.15,
+        sleepTimeLimit: 0.6,
         ...(radius ? { material: roundMaterial, collisionFilterGroup: BALL_GROUP } : {}),
       });
       if (radius) body.addShape(new CANNON.Sphere(radius));
       else if (def.loose) {
-        for (const [x, y, z, hx, hy, hz] of def.loose.parts) body.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), new CANNON.Vec3(x, y - com, z));
+        for (const [x, y, z, hx, hy, hz] of def.loose.parts) {
+          body.addShape(new CANNON.Box(new CANNON.Vec3(hx * sc, hy * sc, hz * sc)), new CANNON.Vec3(x * sc, y * sc - com, z * sc));
+        }
       } else addSoftShape(body, def);
       body.quaternion.copy(turn);
       body.addEventListener('collide', (e) => {
         const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
         if (v > 1.2) this.onImpact?.(Math.min(1, v / 5) * (radius ? 0.12 : 1), body.position.x, body.position.z,
-          def.soft ? 'rubber' : radius ? 'ball' : 'plastic');
+          def.soft ? 'rubber' : radius ? 'ball' : (def.loose?.sound ?? 'plastic'));
       });
       world.addBody(body);
       // Lette ting er åpne (bein, sete): man kommer nærmere enn ytterkanten før man stoppes.
@@ -93,6 +102,7 @@ export class SoftPhysics {
       }
       this._walls(x0 - MARGIN, z0 - MARGIN, x1 + MARGIN, z1 + MARGIN);
       this._ground(x0 - MARGIN, z0 - MARGIN, x1 + MARGIN, z1 + MARGIN);
+      if (hasElevated) this._surfaces(x0 - MARGIN, z0 - MARGIN, x1 + MARGIN, z1 + MARGIN, poseOf);
       if (hasBalls) addBallSupport(world, level, poseOf);
     }
 
@@ -101,7 +111,8 @@ export class SoftPhysics {
     // sekund i ro kunne man ellers ikke lenger dytte til noe.
     this.player = new CANNON.Body({ type: CANNON.Body.KINEMATIC, mass: 0, allowSleep: false });
     this.player.addShape(new CANNON.Sphere(PLAYER_R), new CANNON.Vec3(0, 0.35, 0));
-    this.player.addShape(new CANNON.Sphere(PLAYER_R), new CANNON.Vec3(0, 1.15, 0));
+    this.player.addShape(new CANNON.Sphere(PLAYER_R), new CANNON.Vec3(0, 0.95, 0));
+    this.player.addShape(new CANNON.Sphere(PLAYER_R), new CANNON.Vec3(0, 1.35, 0));
     this.player.position.set(-100, -100, -100);
     world.addBody(this.player);
     for (const body of world.bodies) body.material ??= world.defaultMaterial;
@@ -165,6 +176,34 @@ export class SoftPhysics {
         }
         x = end;
       }
+      // Andre etasje / gallerier (level.decks): tynn gulvplate så løse stoler og kopper oppe på galleriet ikke faller ned.
+      for (let x = xs; x <= xe; ) {
+        const d = deckAt(level, x, z);
+        let end = x + 1;
+        while (end <= xe && deckAt(level, end, z) === d) end++;
+        if (d > 0) {
+          const box = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3((end - x) / 2, SLAB / 2, 0.5)) });
+          box.position.set((x + end) / 2, d - SLAB / 2, z + 0.5);
+          this.world.addBody(box);
+        }
+        x = end;
+      }
+    }
+  }
+
+  /** Statiske bokser for bord/pulter/disker (surface) så løse bordting hviler stabilt på dem og kan slås av. */
+  _surfaces(x0, z0, x1, z1, poseOf) {
+    for (const o of this.level.objects ?? []) {
+      const def = OBJECTS[o.id];
+      if (!def?.surface || isLooseInstance(o, OBJECTS)) continue;
+      if (o.x < x0 || o.x > x1 || o.z < z0 || o.z > z1) continue;
+      const p = poseOf(o);
+      const body = new CANNON.Body({
+        type: CANNON.Body.STATIC,
+        shape: new CANNON.Box(new CANNON.Vec3(p.w / 2, p.h / 2, p.d / 2)),
+        position: new CANNON.Vec3(p.x, p.y + p.h / 2, p.z),
+      });
+      this.world.addBody(body);
     }
   }
 
@@ -197,16 +236,17 @@ export class SoftPhysics {
       const x = body.position.x + down.x, z = body.position.z + down.z;
       const ground = radius ? (getTheme(this.level.theme).pit === 'balls' &&
         this.level.tiles[Math.floor(z) * this.level.w + Math.floor(x)] === TILE.WATER ? pitBallSupport(x, z) : floorAt(this.level, Math.floor(x), Math.floor(z))) : body.aabb.lowerBound.y;
-      return { i, x, y: body.position.y + down.y, z, q: [q.x, q.y, q.z, q.w], low: ground };
+      return { i, x, y: body.position.y + down.y, z, q: [q.x, q.y, q.z, q.w], low: ground, sleeping: body.sleepState === CANNON.Body.SLEEPING };
     });
   }
 
   /**
    * Skyver spilleren (sirkel med radius r, føttene i høyden y) ut av klosser som står i veien –
-   * lave klosser (under 0,45 m) kan man gå over. Returnerer [x, z].
+   * lave klosser (under 0,45 m) og helt lette ting (< 1,8 kg) kan man gå rett gjennom og dytte unna. Returnerer [x, z].
    */
   pushOut(x, z, r, y) {
     for (const { body, give } of this.blocks) {
+      if (body.mass < 1.8) continue;
       body.updateAABB();
       const rr = r - give;
       const { lowerBound: lo, upperBound: hi } = body.aabb;

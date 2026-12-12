@@ -10,6 +10,7 @@ import { put } from './furnish-sets.js';
 import { rotOf } from './room-tools.js';
 import { chairPile } from './chair-piles.js';
 import { SCALE_SPECIALS, SCALE_ITEMS } from './special-rooms-scale.js';
+import { MORE_SPECIALS, MORE_SPECIAL_ITEMS } from './special-rooms-more.js';
 
 const CHAIRS = { office: 'officechair', school: 'plasticchair', ward: 'plasticchair', hotel: 'woodenchair', basement: 'woodenchair',
   backrooms: 'woodenchair', garage: 'plasticchair', mall: 'plasticchair', playroom: 'plasticchair', airport: 'plasticchair', pool: 'deckchair' };
@@ -17,7 +18,7 @@ const PLANTS = ['pottedplant', 'yucca', 'palmplant', 'pottedpalm', 'slimplant', 
 const BEDS = { ward: 'hospitalbed', basement: 'bunkbed', school: 'bunkbed' };
 
 /** Det spesialrommene kan sette inn, i alle temaer (i tillegg til temaets egne gjenstander). */
-export const SPECIAL_ITEMS = [...new Set([...Object.values(CHAIRS), ...PLANTS, ...Object.values(BEDS), 'double_bed', 'duck', 'tv', 'waitingchairs', 'clock', 'soda', 'archiveshelf', 'fan', ...SCALE_ITEMS])];
+export const SPECIAL_ITEMS = [...new Set([...Object.values(CHAIRS), ...PLANTS, ...Object.values(BEDS), 'double_bed', 'duck', 'tv', 'waitingchairs', 'clock', 'soda', 'archiveshelf', 'fan', ...SCALE_ITEMS, ...MORE_SPECIAL_ITEMS])];
 
 const xz = (level, i) => [i % level.w, Math.floor(i / level.w)];
 const pick = (rand, list) => list[Math.floor(rand() * list.length)];
@@ -210,4 +211,5 @@ export const SPECIALS = [
     return n >= 3;
   } },
   ...SCALE_SPECIALS, // kjempemøbler og dukkehus (gen/special-rooms-scale.js)
+  ...MORE_SPECIALS, // falske dører, enslig pult, stolring, lyssjakt, skrivestue, gummiender (gen/special-rooms-more.js)
 ];

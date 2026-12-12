@@ -23,7 +23,11 @@ import { courtlines, COURT_LOOK } from './props-court.js';
 import { lotlamp, stallrow, busshelter, litwindow } from './props-lot.js';
 import { librarystack, openbook } from './props-library.js';
 import { duckbelt, controldesk } from './props-poolday.js';
-import { sconce, rug, fireglow } from './props-poolday-lounge.js';
+import { sconce, rug, fireglow, logbasket, duckshelf } from './props-poolday-lounge.js';
+import { subwaycar, subwaytrack, subwayedge, turnstile, subwaysign } from './props-subway.js';
+import { cinemaseat, cinemascreen, projectorbooth, movieposter } from './props-cinema.js';
+import { conservatoryarch, gazebo, gardenlamp, pottingbench } from './props-conservatory.js';
+import { aislesign, freezer, neonsign } from './props-biomes-extra.js';
 import { courtFrame } from '../core/court.js';
 import { looksOf } from '../core/looks.js';
 
@@ -45,6 +49,8 @@ export function propKey(def, level, o) {
   if (def.build === 'chalk') return `chalk:${o.v ?? 0}:${def.small ? 1 : 0}`; // teksten (gen/story.js CHALK)
   if (def.build === 'chalkfloor') return `chalkfloor:${o.v ?? 10}`;
   if (def.build === 'note' || def.build === 'clipboard' || def.build === 'boxname') return `${def.build}:${o.v ?? 0}`; // teksten (gen/story-more.js)
+  if (['subwaysign', 'movieposter', 'aislesign', 'neonsign'].includes(def.build)) return `${def.build}:${o.v ?? (o.x * 7 + o.z * 13) % 6}`;
+  if (def.build === 'conservatoryarch') return `conservatoryarch:${o.v ?? 14}`;
   // Banetauet: lengden (o.v, meter) og vannflaten over bassengbunnen der det står (cm), så flottørene ligger i flaten.
   if (def.build === 'lanerope') return `lanerope:${o.v ?? 10}:${Math.round((WATER_SURFACE - floorAt(level, o.x, o.z)) * 100)}`;
   if (def.build !== 'kiosk') return def.build;
@@ -116,7 +122,8 @@ function cafe() {
 const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall, hoop, ortable, surgicallamp, morguewall, gurney, coveredcar, boiler,
   fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, doorkey, radio,
   picketfence, picketfence3, housewindow, lanerope, startblock, shower, trampoline, courtlines,
-  lotlamp, stallrow, busshelter, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow };
+  lotlamp, stallrow, busshelter, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf,
+  subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { START, fileFor, isFeedback, isExternal, insteadOfFrontPage } from '../desktop/files.mjs';
 import { loadWindowState, saveWindowState } from '../desktop/window-state.mjs';
+import { SAVE_FILES, loadAllSaves, readSave, saveDir, writeSave } from '../desktop/save-store.mjs';
+import { initSteam, savedAchievementIds } from '../desktop/steam.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 
@@ -63,6 +65,44 @@ describe('programmet (Electron): fullskjerm', () => {
       expect(loadWindowState(dir)).toEqual({ fullscreen: true });
       fs.writeFileSync(path.join(dir, 'window.json'), '{"fullscreen":"ja"}');
       expect(loadWindowState(dir)).toEqual({ fullscreen: true });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('programmet (Electron): filbasert lagring og Steam-bro', () => {
+  it('skriver og leser kjente lagringsnøkler som JSON-filer i saves/, og avviser ukjente nøkler', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-saves-'));
+    try {
+      expect(loadAllSaves(dir)).toEqual({});
+      expect(readSave(dir, 'liminal.rooms.v1')).toBeNull();
+      expect(writeSave(dir, '../evil.json', '{}')).toBe(false);
+      expect(writeSave(dir, 'liminal.rooms.v1', 123)).toBe(false);
+      expect(writeSave(dir, 'liminal.rooms.v1', '[{"id":"a"}]')).toBe(true);
+      expect(writeSave(dir, 'liminal.noclip.photos.v1', '{"9":"data:image/jpeg;base64,xx"}')).toBe(true);
+      expect(fs.existsSync(path.join(saveDir(dir), SAVE_FILES['liminal.rooms.v1']))).toBe(true);
+      expect(readSave(dir, 'liminal.rooms.v1')).toBe('[{"id":"a"}]');
+      expect(loadAllSaves(dir)).toEqual({
+        'liminal.rooms.v1': '[{"id":"a"}]',
+        'liminal.noclip.photos.v1': '{"9":"data:image/jpeg;base64,xx"}',
+      });
+      // Atomisk skriving etterlater ingen .tmp-filer.
+      expect(fs.readdirSync(saveDir(dir)).filter((f) => f.endsWith('.tmp'))).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('leser allerede tjente prestasjoner fra saves/runs.json og degraderer stille uten steamworks.js', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-steam-'));
+    try {
+      expect(savedAchievementIds(dir)).toEqual([]);
+      writeSave(dir, 'liminal.runs.v1', JSON.stringify({ achievements: { NOCLIPPED: '2026-12-04', POOL_GOLDEN: '2026-12-04', bad: '2026-12-04' } }));
+      expect(savedAchievementIds(dir)).toEqual(['NOCLIPPED', 'POOL_GOLDEN']);
+      const steam = await initSteam(dir);
+      expect(steam.active).toBe(false);
+      expect(steam.unlock('NOCLIPPED')).toBe(false);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

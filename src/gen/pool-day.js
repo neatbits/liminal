@@ -9,6 +9,7 @@ import { placeStairs } from '../core/stairs.js';
 import { addSlide } from '../core/slides.js';
 import { paintWindows } from '../core/windows.js';
 import { yawFromDir } from '../core/spawn.js';
+import { addGallery, GALLERY } from './pool-gallery.js';
 
 /** Hallen: rutene er [x0, z0, x1, z1] (begge med). Høyder i meter. */
 export const POOL_DAY = Object.freeze({
@@ -40,7 +41,8 @@ const index = (level, cs) => cs.map(([x, z]) => z * level.w + x);
 /** Hallen i Pool Day, med `poolDay` (bassengene, båndet, sklien) for strømmen og endene. */
 export function poolDayLevel() {
   const { W, H, HEIGHT, LOWER, TERRACE, BASIN, NOTCH, SLIDE, BELT, STAIRS, SPAWN } = POOL_DAY;
-  const level = createLevel({ name: 'Pool Day', theme: 'poolday', w: W, h: H, height: HEIGHT });
+  // H er hallen; under den (bak sørveggen) ligger andestua (gen/pool-gallery.js), så rommet er høyere enn hallen.
+  const level = createLevel({ name: 'Pool Day', theme: 'poolday', w: W, h: GALLERY.ROOM.z1 + 2, height: HEIGHT });
   for (const [x, z] of cells({ x0: 1, z0: 1, x1: W - 2, z1: H - 2 })) level.tiles[z * W + x] = TILE.FLOOR;
   const lower = cells(LOWER);
   for (const [x, z] of lower) level.tiles[z * W + x] = TILE.WATER;
@@ -60,6 +62,7 @@ export function poolDayLevel() {
   // Båndet går over terrassekanten: ikke noe vern der (core/railings.js openEdges).
   level.openEdges = [`${TERRACE.x0},${Math.floor(BELT.z)},-1,0`];
   level.objects = furniture();
+  addGallery(level); // andestua bak sørveggen, med den låste døren (view3d/pool-gallery.js)
   level.sky = 'day';
   level.view = 'alpine'; // utsikten (core/window-views.js), ikke temaets
   level.dayGroup = 3; // dagslyset fra vinduene bakes i blinkegruppe 3, så det kan dempes når dagen går (world/lighting.js)
@@ -70,6 +73,7 @@ export function poolDayLevel() {
     basin: { ...BASIN, notch: NOTCH },
     belt: BELT.line.map(([x, y]) => [x, y, BELT.z]), // linjen endene kjøres opp langs: [x, y, z]
     mouth: [SLIDE[0][0] + 0.9, SLIDE[0][1] + 0.5], // munningen på sklien: strømmen trekker endene inn her
+    hide: [14.55, 9.2], // under enden av sklien i det store bassenget: der den sky anda ligger (world/duck-traits.js)
     intake: [BELT.line[0][0] + 0.2, BELT.z], // over enden av båndet, under vannet: strømmen trekker endene hit
     slide: 0,
     bubbles: POOL_DAY.BUBBLES,
@@ -133,15 +137,16 @@ function lounge(put) {
   for (const z of [18, 22]) put('sconce', E, z, 1); // østveggen, sør for terrassen
   for (const x of [8, 12, 16, 20, 24, 28]) put('indoorbench', x, S, 2);
   const plants = ['leafyplant', 'yucca', 'slimplant'];
-  [6, 10, 14, 18, 22, 26, 30].forEach((x, k) => put(plants[k % plants.length], x, S, 2));
+  [6, 10, 14, 22, 26, 30].forEach((x, k) => put(plants[k % plants.length], x, S, 2)); // ikke ved 18: døren til andestua
   put('indoorbench', E, 20, 1);
   put('yucca', E, 24, 1);
   // Peiskroken.
-  put('woodstove', 1, 24, 3, { fire: true, off: true }); // peisen: knitringen (audio/placed-sources.js), slukket til den tennes
+  put('fireplace', 1, 24, 3, { fire: true, off: true }); // peisen: flammene (world/hearth-fire.js) og knitringen, slukket til den tennes
   put('fireglow', 1, 24, 3);
+  put('logbasket', 1, 22, 3); // vedkurven: E legger på en kubbe (view3d/pool-rest.js)
   put('rug', 3, 24, 0);
   put('tubchair', 3, 23, 1);
-  put('tubchair', 3, 25, 1);
+  put('tubchair', 3, 25, 1, { yaw: -0.4 }); // den innerste: vridd litt mot peisen
   put('sidetable', 2, S, 2);
   put('tablelamplit', 2, S, 2);
   put('leafyplant', 1, 21, 3);

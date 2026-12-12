@@ -14,8 +14,10 @@ import { createSwingDoors } from './swing-doors.js';
 import { createLiftDoors } from './lift-doors.js';
 import { createBalls } from './balls.js';
 import { createObjects } from './objects.js';
+import { buildPillarShadows } from './contact-shadows.js';
 import { createParkedCars } from './parked-cars.js';
 import { createLightShafts } from './shaft-mesh.js';
+import { createAirParticles } from './air-particles.js';
 import { createLightmapper } from './lightmapper.js';
 import { surfacesOf } from '../core/looks.js';
 import { buildWorldMeshes, DEFAULT_DOOR } from './world-meshes.js';
@@ -49,7 +51,7 @@ const DEFAULT_TILES = {
  *          doors: dører som kan dreies (createSwingDoors), objects: gjenstandene (createObjects),
  *          balls: ballbingene (createBalls) eller null
  */
-export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null, grass = 1 } = {}) {
+export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null, grass = 1 } = {}) {
   const started = performance.now();
   const theme = getTheme(level.theme);
   const lights = collectLights(level);
@@ -123,6 +125,8 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   // Gjenstander (ferdige 3D-modeller) lastes i bakgrunnen og dukker opp når de er klare.
   const objects = createObjects(level, field, shared);
   group.add(objects.group);
+  const pillarShadows = buildPillarShadows(level);
+  if (pillarShadows.mesh) group.add(pillarShadows.mesh);
   const parked = createParkedCars(level, materials.windowGlass); // bilene utenfor butikken i Noclip (bare den utsikten)
   group.add(parked.group);
   const ledStrips = buildLedStrips(level);
@@ -131,6 +135,8 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
   group.add(panels.group);
   const shafts = createLightShafts(level); // solen gjennom vinduene som lys i lufta (world/light-shafts.js)
   if (shafts.mesh) group.add(shafts.mesh);
+  const airParticles = createAirParticles(level, theme, shared); // svevende støv/damp/pollen i lufta (world/air-particles.js)
+  if (airParticles.mesh) group.add(airParticles.mesh);
   floorReflection?.attach(group);
   mirrors?.attach(group);
   const lightmap = createLightmapper(group, field); // lyskart for de store flatene, når valgt (world/lightmapper.js)
@@ -257,10 +263,12 @@ export function buildWorld(level, { anisotropy = 4, waterQuality = true, waterDe
       spray.dispose();
       balls?.dispose();
       objects.dispose();
+      pillarShadows.dispose();
       parked.dispose();
       ledStrips.dispose();
       panels.dispose();
       shafts.dispose();
+      airParticles.dispose();
       lightmap.dispose();
       skyDome?.dispose();
       meadow?.dispose();

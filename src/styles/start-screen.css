@@ -8,10 +8,15 @@
 .modal.start-screen {
   width: min(560px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto; /* uten overskriftsraden: innholdet ruller, knappene blir stående */
   background: transparent;
   box-shadow: none;
   border: 0;
+}
+
+.modal.start-page {
+  width: min(620px, calc(100vw - 32px));
 }
 
 .start-screen .modal-head {

@@ -19,10 +19,21 @@ export function concreteWall(rand) {
     const n = n1[y * S + x];
     let f = 0.78 + 0.34 * n + (rand() - 0.5) * 0.08;
     f *= 1 - 0.18 * smoothstep(0.62, 0.9, streaks((x / S) * 64, 0)) * (0.4 + 0.6 * n);
-    if (y % 128 < 2) f *= 0.9;
+    if (y % 128 < 2) f *= 0.86;
+    else if (y % 128 === 2) f *= 1.05;
+    if (x % 256 < 2) f *= 0.91;
     if (rand() < 0.004) f *= 0.55;
     setRGB(d, i, base, f);
   });
+  // Støpehull (formwork tie-holes) i betongplatene for ekte parkeringshus-følelse.
+  for (const y of [64, 192, 320, 448]) {
+    for (const x of [64, 192, 320, 448]) {
+      ctx.fillStyle = 'rgba(38,36,34,0.45)';
+      ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(210,208,200,0.22)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x, y, 5.2, 0.2, Math.PI * 0.9); ctx.stroke();
+    }
+  }
   return canvas;
 }
 

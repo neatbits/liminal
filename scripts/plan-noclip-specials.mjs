@@ -7,12 +7,14 @@ import { zoneLevel } from '../src/gen/zones.js';
 import { NOCLIP_LEVELS, CALM, levelSeed } from '../src/gen/noclip-levels.js';
 import { SPECIALS } from '../src/gen/special-rooms.js';
 import { NO_SPECIALS } from '../src/gen/specials.js';
+import { isScene } from '../src/gen/noclip-scenes.js';
 import { mulberry32 } from '../src/core/rng.js';
 
 const RECENT = 8; // nivåer før samme type kan komme igjen
-const MAX = 4; // ganger samme type høyst brukes (heller et nivå uten spesialrom)
+const MAX = 3; // ganger samme type høyst brukes (heller et nivå uten spesialrom)
 const suits = (s, theme) => (!s.themes || s.themes.includes(theme)) && !s.not?.includes(theme) && !NO_SPECIALS.includes(theme);
-const slots = NOCLIP_LEVELS.filter((l) => l.depth >= CALM.SPECIALS && l.depth % 3 !== 0 && !NO_SPECIALS.includes(l.theme));
+const SKIP = new Set([77, 97]); // trampolineparken (77) og mezzaninen (97) står rene
+const slots = NOCLIP_LEVELS.filter((l) => l.depth >= CALM.SPECIALS && !SKIP.has(l.depth) && !isScene(l.layout) && !NO_SPECIALS.includes(l.theme));
 
 // Hvilke typer får plass på hvert nivå (nivået lages med bare den typen, som Noclip lager det).
 const feasible = new Map();

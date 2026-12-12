@@ -6,6 +6,10 @@ import { openModal } from '../ui/modal.js';
 import { newRoom, openExamples, openMine, playGame, playDaily, playRun, playPoolDay } from './actions.js';
 import { openSettings } from './view-settings.js';
 import { bindMenuBackdrop } from './menu-backdrop.js';
+import { ACHIEVEMENTS } from '../core/achievements.js';
+import { loadRuns } from '../core/storage.js';
+import { achievementsDialog } from '../ui/achievements-dialog.js';
+import { t } from '../core/i18n.js';
 
 const BACK = '← Back';
 
@@ -19,33 +23,36 @@ export const desktop = () => typeof window !== 'undefined' && !!window.liminalDe
 function pages(app) {
   const home = { back: () => startMenu(app) }; // Back, Esc og Exit kommer hit igjen
   const more = { back: () => startMenu(app, 'more') };
+  const earned = loadRuns().achievements ?? {};
+  const got = ACHIEVEMENTS.filter((a) => earned[a.id]).length;
   return {
     main: [
-      { label: 'Play', sub: 'An ordinary store. A wall in the back that isn’t', run: () => playRun(app, 'noclip', home) },
-      { label: 'Daily level', sub: 'A new level every day, on the clock', run: () => playDaily(app, home) },
-      { label: 'Pool Day', sub: 'A warm pool hall in the mountains. Snow outside. Nobody else', run: () => playPoolDay(app, home) },
-      { label: 'More ways to play', sub: 'Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift', to: 'more' },
-      { label: 'Create', sub: `Build your own – continue “${app.level.name}”, or draw something new`, to: 'create' },
-      { label: 'Settings', sub: 'Graphics, controls, sound', run: () => openSettings(app, home) },
-      { label: 'About & credits', sub: 'Who made what', run: () => (location.href = '../about/') },
-      { label: 'Quit', sub: 'The lights stay on without you', run: () => window.liminalDesktop.quit() },
+      { label: t('Play'), sub: t('An ordinary store. A wall in the back that isn’t'), run: () => playRun(app, 'noclip', home) },
+      { label: t('Daily level'), sub: t('A new level every day, on the clock'), run: () => playDaily(app, home) },
+      { label: t('Pool Day'), sub: t('A warm pool hall in the mountains. Snow outside. Nobody else'), run: () => playPoolDay(app, home) },
+      { label: t('More ways to play'), sub: t('Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift'), to: 'more' },
+      { label: t('Create'), sub: t('Build your own – continue “{name}”, or draw something new', { name: app.level.name }), to: 'create' },
+      { label: t('Achievements'), sub: t('{got} of {total} unlocked – Noclip and Pool Day', { got, total: ACHIEVEMENTS.length }), run: () => achievementsDialog({ earned: loadRuns().achievements ?? {}, onBack: home.back }) },
+      { label: t('Settings'), sub: t('Graphics, controls, sound'), run: () => openSettings(app, home) },
+      { label: t('About & credits'), sub: t('Who made what'), run: () => (location.href = '../about/') },
+      { label: t('Quit'), sub: t('The lights stay on without you'), run: () => window.liminalDesktop.quit() },
     ],
     more: [
-      { label: 'Tape hunt', sub: 'Endless levels – find every tape to open the door', run: () => playGame(app, 'tapes', more) },
-      { label: 'The Descent', sub: 'One life, one battery, ever deeper', run: () => playRun(app, 'descent', more) },
-      { label: 'Spot the wrong', sub: 'The same corridor. Is anything different?', run: () => playRun(app, 'spot', more) },
-      { label: 'Lights out', sub: 'The power is gone – find the fuse boxes', run: () => playGame(app, 'lights', more) },
-      { label: 'Night Shift', sub: 'Watch the cameras. Keep it away from the door', run: () => playRun(app, 'shift', more) },
-      { label: BACK, to: 'main' },
+      { label: t('Tape hunt'), sub: t('Endless levels – find every tape to open the door'), run: () => playGame(app, 'tapes', more) },
+      { label: t('The Descent'), sub: t('One life, one battery, ever deeper'), run: () => playRun(app, 'descent', more) },
+      { label: t('Spot the wrong'), sub: t('The same corridor. Is anything different?'), run: () => playRun(app, 'spot', more) },
+      { label: t('Lights out'), sub: t('The power is gone – find the fuse boxes'), run: () => playGame(app, 'lights', more) },
+      { label: t('Night Shift'), sub: t('Watch the cameras. Keep it away from the door'), run: () => playRun(app, 'shift', more) },
+      { label: t(BACK), to: 'main' },
     ],
     // Første gang man går inn i editoren herfra, tilbys opplæringen (ui/tutorial.js).
     create: [
-      { label: 'Continue', sub: `“${app.level.name}”`, run: () => app.tutorial.offer() },
-      { label: 'Tutorial', sub: 'Build your first room, step by step – about three minutes', run: () => app.tutorial.start() },
-      { label: 'New room …', sub: 'Draw your own', run: () => (newRoom(app), app.tutorial.offer()) },
-      { label: 'Examples …', sub: 'Pools, malls, endless corridors', run: () => (openExamples(app), app.tutorial.offer()) },
-      { label: 'My rooms …', sub: 'Saved on this computer', run: () => (openMine(app), app.tutorial.offer()) },
-      { label: BACK, to: 'main' },
+      { label: t('Continue'), sub: `“${app.level.name}”`, run: () => app.tutorial.offer() },
+      { label: t('Tutorial'), sub: t('Build your first room, step by step – about three minutes'), run: () => app.tutorial.start() },
+      { label: t('New room …'), sub: t('Draw your own'), run: () => (newRoom(app), app.tutorial.offer()) },
+      { label: t('Examples …'), sub: t('Pools, malls, endless corridors'), run: () => (openExamples(app), app.tutorial.offer()) },
+      { label: t('My rooms …'), sub: t('Saved on this computer'), run: () => (openMine(app), app.tutorial.offer()) },
+      { label: t(BACK), to: 'main' },
     ],
   };
 }
@@ -100,7 +107,7 @@ export function startMenu(app, first = 'main') {
     nav,
     hint,
   );
-  modal = openModal({ title: 'Main menu', body, className: 'start-screen start-home', persistent: true, onEscape: back });
+  modal = openModal({ title: t('Main menu'), body, className: 'start-screen start-home', persistent: true, onEscape: back });
   show(first);
   return modal;
 }

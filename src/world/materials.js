@@ -7,7 +7,7 @@ import { TILT, GLOSS_PARS } from './gloss.js';
 import { METAL_PARS } from './metal.js';
 import { FLASH, FLASH_PARS } from './flashlight.js';
 import { FILL_PARS } from './fill.js';
-import { DETAIL, RELIEF_PARS, reliefUniforms } from './relief.js';
+import { DETAIL, RELIEF_PARS, TRIM_GLSL, reliefUniforms } from './relief.js';
 import { GRIME, GRIME_PARS } from './grime.js';
 import { CAUSTIC } from './caustics.js';
 import { REAL_WATER } from './water/realism.js';
@@ -93,6 +93,10 @@ ${GRIME_PARS}
 uniform sampler2D relief;
 uniform float uRelief;
 #endif
+#ifdef USE_RELIEF2
+uniform sampler2D relief2;
+uniform float uRelief2;
+#endif
 #ifdef USE_GLOSS
 uniform vec3 uGloss; // blankhet, fliser per teksturflate, hvor skjevt hver flis ligger (world/gloss.js)
 #ifdef USE_MAP2
@@ -117,26 +121,17 @@ void main() {
   albedo = meadowGround(map, vUv / uTexSize, albedo, vPos.xz, length(vWorld - cameraPosition)); // engen (world/meadow-patches.js)
   #endif
   #endif
-  #ifdef USE_MAP2
-  if (vUv.y < uSplit) albedo = texture2D(map2, vUv / uTex2Size).rgb;
-  #ifdef USE_TRIM
-  if (abs(vUv.y - uSplit) < uTrimH * 0.5) albedo = uTrimColor;
-  #endif
-  #endif
-  #ifdef USE_BASE
-  if (vUv.y > -0.01 && vUv.y < uBaseH) albedo = uBaseColor;
-  #endif
-  // Struktur (world/relief.js) og slitasje (world/grime.js): bare på hovedteksturen, ikke på brystning og gulvlist.
+  ${TRIM_GLSL}
+  // Struktur (world/relief.js) og slitasje (world/grime.js) på både hovedflate og nedre veggfelt, men ikke på selve listene.
   vec3 n = faceNormal(vPos, vWorld);
   vec3 nb = n;
-  float shade = 1.0;
+  float shade = trimShade;
   #ifndef USE_COLOR
-  bool onMain = true;
+  bool onMain = !onTrim;
+  bool onLower = false;
   #ifdef USE_MAP2
+  onLower = !onTrim && vUv.y < uSplit;
   onMain = onMain && vUv.y >= uSplit;
-  #endif
-  #ifdef USE_BASE
-  onMain = onMain && !(vUv.y > -0.01 && vUv.y < uBaseH);
   #endif
   #ifdef USE_RELIEF
   if (uDetail > 0.5) { // bare ensartede valg rundt prøvene (dFdx og teksturer); hvor den gjelder, velges etterpå
@@ -144,10 +139,21 @@ void main() {
     float cavity = reliefCavity(relief, vUv / uTexSize, uRelief);
     if (onMain) {
       nb = bumped;
-      shade = reliefShade(nb, n, vWorld) * cavity;
+      shade *= reliefShade(nb, n, vWorld) * cavity;
     }
   }
   #endif
+  #ifdef USE_RELIEF2
+  if (uDetail > 0.5) {
+    vec3 bumped2 = reliefNormal(relief2, vUv / uTex2Size, uTex2Size, n, vPos, uRelief2);
+    float cavity2 = reliefCavity(relief2, vUv / uTex2Size, uRelief2);
+    if (onLower) {
+      nb = bumped2;
+      shade *= reliefShade(nb, n, vWorld) * cavity2;
+    }
+  }
+  #endif
+  if (uDetail > 0.5 && !onTrim) albedo *= macroTone(vPos, n);
   albedo = grime(albedo, vPos, n, vUv);
   #endif
   vec3 lit = vLight;
@@ -235,6 +241,8 @@ export function surfaceMaterial(def, shared, anisotropy) {
     uniforms.map2 = { value: getTexture(def.map2.tex, anisotropy) };
     uniforms.uTex2Size = { value: new THREE.Vector2(...def.map2.size) };
     uniforms.uSplit = { value: def.map2.split };
+    const r2 = reliefUniforms(getRelief(def.map2.tex, anisotropy), reliefStrength(def.map2.tex));
+    if (r2) { defines.USE_RELIEF2 = ''; uniforms.relief2 = r2.relief; uniforms.uRelief2 = r2.uRelief; }
     if (def.map2.trim) {
       defines.USE_TRIM = '';
       uniforms.uTrimH = { value: def.map2.trim.h };

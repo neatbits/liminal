@@ -5,6 +5,7 @@ import { TILE, getTile } from '../core/level.js';
 import { objectFits, objectsAt } from '../core/objects.js';
 import { LETTERS_1 } from './letters-text-1.js';
 import { LETTERS_2 } from './letters-text-2.js';
+import { translatedLetter } from './letters-lang/index.js';
 
 export const LETTERS = [...LETTERS_1, ...LETTERS_2];
 export const LETTER = {
@@ -55,8 +56,8 @@ export function pinLetter(level, n, { entry = null, from = null } = {}) {
   return pinFirst(level, n, spots);
 }
 
-/** Teksten til brev nr. n (0 = det første). */
-export const letterText = (n) => LETTERS[n] ?? '';
+/** Teksten til brev nr. n (0 = det første) på aktivt språk (core/i18n.js). */
+export const letterText = (n, lang) => translatedLetter(n, lang) ?? LETTERS[n] ?? '';
 
 /** Brevene man har plukket opp, fra Noclip-rekorden (`loadRuns().noclip.letters`): en mengde med gyldige numre. */
 export function pickedLetters(records) {

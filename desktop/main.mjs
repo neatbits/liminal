@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SCHEME, START, FEEDBACK, fileFor, isFeedback, isExternal, insteadOfFrontPage } from './files.mjs';
 import { loadWindowState, saveWindowState } from './window-state.mjs';
+import { loadAllSaves, readSave, writeSave } from './save-store.mjs';
+import { initSteam } from './steam.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..', 'dist');
@@ -112,6 +114,8 @@ async function selfCheck(win) {
   }
   const result = await js(`(async () => {
     localStorage.setItem('liminal.desktop-check', '1');
+    window.liminalDesktop?.store?.setItem('liminal.progress.v1', JSON.stringify({ deepest: 2, tapes: 4 }));
+    const fileSaved = JSON.parse(window.liminalDesktop?.store?.getItem('liminal.progress.v1') ?? 'null')?.deepest === 2;
     const faces = await document.fonts.load('20px VT323'); // fonten pakket med, hentet fra app://
     const v = liminal.viewer;
     await v.world.objects?.ready;
@@ -125,7 +129,7 @@ async function selfCheck(win) {
     await new Promise((r) => setTimeout(r, 200));
     return {
       origin: location.origin, world: Boolean(v.world), webgl: Boolean(v.renderer?.getContext()),
-      storage: localStorage.getItem('liminal.desktop-check') === '1', desktop: Boolean(window.liminalDesktop),
+      storage: localStorage.getItem('liminal.desktop-check') === '1', fileSaved, desktop: Boolean(window.liminalDesktop),
       font: faces.some((f) => f.family.replace(/"/g, '') === 'VT323' && f.status === 'loaded'), models: v.world.group.children.length > 0,
       feedback, startMenu: Boolean(document.querySelector('.start-screen')),
     };
@@ -141,7 +145,9 @@ async function selfCheck(win) {
     await wait(1500);
     result.fullscreen = { before, walking, after: win.isFullScreen() };
   }
-  const ok = (!checkFullscreen || (result.fullscreen.before && result.fullscreen.walking === 'walk' && result.fullscreen.after)) && result.world && result.webgl && result.storage && result.desktop && result.font && result.startMenu && [415, 503].includes(result.feedback);
+  const diskFile = JSON.parse(readSave(app.getPath('userData'), 'liminal.progress.v1') ?? 'null')?.deepest === 2;
+  result.diskFile = diskFile;
+  const ok = (!checkFullscreen || (result.fullscreen.before && result.fullscreen.walking === 'walk' && result.fullscreen.after)) && result.world && result.webgl && result.storage && result.fileSaved && diskFile && result.desktop && result.font && result.startMenu && [415, 503].includes(result.feedback);
   console.log(`${ok ? 'PASS' : 'FAIL'} desktop: ${JSON.stringify(result)}`);
   app.exit(ok ? 0 : 1);
 }
@@ -153,12 +159,23 @@ else {
     if (win?.isMinimized()) win.restore();
     win?.focus();
   });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    const userData = app.getPath('userData');
+    const steam = await initSteam(userData, { enabled: !check });
     protocol.handle(SCHEME, serve);
     ipcMain.on('liminal:quit', () => app.quit());
     ipcMain.on('liminal:fullscreen', (e) => {
       const win = BrowserWindow.fromWebContents(e.sender);
       if (win) toggleFullscreen(win);
+    });
+    ipcMain.on('liminal:store:loadAll', (e) => {
+      e.returnValue = loadAllSaves(userData);
+    });
+    ipcMain.on('liminal:store:set', (e, key, value) => {
+      e.returnValue = writeSave(userData, key, value);
+    });
+    ipcMain.on('liminal:achievement', (_e, id) => {
+      steam.unlock(id);
     });
     const win = createWindow();
     if (check) win.webContents.once('did-finish-load', () => selfCheck(win));

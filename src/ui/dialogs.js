@@ -6,6 +6,7 @@ import { floorLimit } from '../gen/new-building.js';
 import { TOOLS, SHAPES } from '../editor/tools.js';
 import { h, formatDate } from './dom.js';
 import { openModal } from './modal.js';
+import { t } from '../core/i18n.js';
 
 const SIZES = [16, 24, 32, 48, 64, 96, 128];
 
@@ -179,12 +180,15 @@ export function nameDialog(name) {
 
 export function shareDialog({ url, onCopy }) {
   const input = h('input', { class: 'field share-link', value: url, readonly: true, onfocus: (e) => e.target.select() });
+  const hint = globalThis.window?.liminalDesktop
+    ? 'The whole room lives inside the link – nothing is uploaded. Send it to someone and have them paste it into File → Open shared link to walk the room and build on their own copy.'
+    : 'The whole room lives inside the link – nothing is uploaded. Anyone who opens it can walk the room and build on their own copy.';
   openModal({
     title: 'Share room',
     body: h(
       'div',
       {},
-      h('p', { text: 'The whole room lives inside the link – nothing is uploaded. Anyone who opens it can walk the room and build on their own copy.' }),
+      h('p', { text: hint }),
       input,
       h('p', { class: 'side-hint', text: `${url.length} characters` }),
     ),
@@ -222,9 +226,26 @@ export function helpDialog() {
     ['Esc', 'Pause – Resume to go on, Exit to leave'],
     ...(globalThis.window?.liminalDesktop ? [['F11', 'Fullscreen'], ['Ctrl+Q', 'Quit']] : []),
   ];
+  const padRows = [
+    ['Left / right stick', 'Walk and look around (menus: D-pad or left stick)'],
+    ['L3 / LT', 'Run (L3 toggles, LT holds)'],
+    ['A', 'Jump (menus: select · Night Shift: monitor)'],
+    ['X', 'Use, open, pick up (Night Shift: play sound)'],
+    ['B', 'Crawl (menus: back · toy boat: let go)'],
+    ['Y', 'Flashlight'],
+    ['RT (hold)', 'Chalk / draw in fogged glass'],
+    ['LB / RB', 'Map or Drift / Photo (Night Shift: cameras)'],
+    ['Start', 'Pause / resume'],
+  ];
   openModal({
-    title: 'Keyboard shortcuts',
-    body: h('div', { class: 'shortcut-list' }, rows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })])),
-    actions: [{ label: 'Close', primary: true }],
+    title: t('Keyboard & controller'),
+    body: h(
+      'div',
+      {},
+      h('div', { class: 'shortcut-list' }, rows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })])),
+      h('p', { class: 'side-label', text: t('Controller (Xbox / PlayStation / Steam Deck)') }),
+      h('div', { class: 'shortcut-list' }, padRows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })])),
+    ),
+    actions: [{ label: t('Close'), primary: true }],
   });
 }

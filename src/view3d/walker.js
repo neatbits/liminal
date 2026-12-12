@@ -63,6 +63,7 @@ export class Walker {
     this.distance = 0;
     this.stepPhase = 0;
     this.sensitivity = 1;
+    this.invertY = false; // speilvendt vertikal musebevegelse (settings.invertY)
     this.visited = null;
     this.dip = 0; // hvor dypt hodet er dukket etter et plask (m): glir mot dipTarget, som avtar raskt
     this.dipTarget = 0;
@@ -187,7 +188,7 @@ export class Walker {
     const [lx, ly] = input.consumeLook();
     const sens = 0.0022 * this.sensitivity;
     this.yaw -= lx * sens;
-    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - ly * sens));
+    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + (this.invertY ? ly : -ly) * sens));
     // Et mykt dukk i stedet for et rykk: hodet glir ned på et par tidels sekund og kommer rolig opp igjen.
     this.dip += (this.dipTarget - this.dip) * Math.min(1, dt * 8);
     this.dipTarget *= Math.exp(-dt * 3);
@@ -221,7 +222,8 @@ export class Walker {
 
     const px = this.x;
     const pz = this.z;
-    [this.x, this.z] = moveCircle(level, this.x, this.z, this.vx * dt, this.vz * dt, this.radius, true, this.floorY, body);
+    // Den som sitter (en stol, roret, Night Shift), flyttes ikke – heller ikke ut av stolen av kollisjonen, som ellers ga fottrinn hver ramme.
+    if (!this.seated) [this.x, this.z] = moveCircle(level, this.x, this.z, this.vx * dt, this.vz * dt, this.radius, true, this.floorY, body);
     const moved = Math.hypot(this.x - px, this.z - pz);
     this.distance += moved;
 
@@ -254,7 +256,7 @@ export class Walker {
     const sway = Math.cos(phase) * amp * 0.4;
     camera.position.set(
       this.x + Math.cos(this.yaw) * sway,
-      eyeHeight(this.floorY, this.low, this.scale, this.waveLift ?? 0) + bob - this.dip, // waveLift: view3d/pool-day.js
+      eyeHeight(this.floorY, this.low, this.scale, this.waveLift ?? 0) + bob - this.dip - (this.seatDrop ?? 0), // waveLift, seatDrop (sitter): Pool Day
       this.z - Math.sin(this.yaw) * sway,
     );
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

@@ -7,6 +7,7 @@
 // tegner dem.
 import { WATER_SURFACE } from '../core/level.js';
 import { BOAT, along, cumulative, spillDepth, steerBoat, turn } from './duck-motion.js';
+import { steer, ringSlots } from './duck-traits.js';
 
 export { BOAT, SPILL, along, cumulative, spillDepth } from './duck-motion.js'; // samlet her for dem som importerer fra duck-loop.js
 
@@ -35,6 +36,7 @@ export class DuckLoop {
    */
   constructor(pd, samples, rand, count = DUCKS.COUNT) {
     const { basin, lower, belt } = pd;
+    this.basin = basin; // møtet: ringen midt i det øvre (world/duck-traits.js)
     const [nx, nz] = basin.notch ?? [basin.x0, basin.z0];
     this.slide = samples.map((p) => [p.x, p.y, p.z]);
     this.slideLengths = samples.map((p) => p.s);
@@ -63,6 +65,7 @@ export class DuckLoop {
     this.lift = () => 0; // (x, z) → vannflaten i det store bassenget over den vanlige (dønningene): endene flyter, lander og tas av båndet der
     this.splashes = []; // [{ pool, x, z, s }]: der en and lander i vannet (view3d/pool-day.js lager ringer og tømmer listen)
     this.slid = 0; // ender som har gått inn i sklien
+    this.ferried = 0; // ender lekebåten har dyttet inn i sklien eller på båndet (_ferry)
     this.ducks = Array.from({ length: count }, (_, i) => this._spawn(i < count * 0.45 ? 'upper' : 'lower', i));
     this.boat = null; // lekebåten (launchBoat)
     this.helm = null; // roret når noen styrer båten: { throttle, steer }
@@ -122,7 +125,9 @@ export class DuckLoop {
   update(dt, pushers = []) {
     dt = Math.min(dt, 0.1);
     this.time += dt;
+    this.ring = this.meeting ? ringSlots(this.ducks, this.basin) : null; // andemøtet (world/duck-traits.js)
     for (const d of this.all) {
+      if (d.away) continue; // borte (den som bare kommer fram om natten): står der den står, usynlig
       if (d.state === 'upper' || d.state === 'lower') this._float(d, dt, pushers);
       else if (d.state === 'slide') this._slide(d, dt);
       else if (d.state === 'belt') this._belt(d, dt);
@@ -134,18 +139,19 @@ export class DuckLoop {
 
   _float(d, dt, pushers) {
     const p = this.pools[d.state];
-    const [tx, tz] = p.to;
+    const s = steer(this, d, p); // personlighetene og møtet (world/duck-traits.js); ellers mot munningen/båndet
+    const [tx, tz] = s.to;
     const [ox, oz] = [tx - d.x, tz - d.z];
     const dist = Math.hypot(ox, oz) || 1e-3;
     const t = this.time;
     d.heading += (this.rand() - 0.5) * dt * 2.5; // vandringen skifter retning sakte
-    const wander = DUCKS.WANDER * d.pace;
+    const wander = DUCKS.WANDER * d.pace * s.calm;
     const fx = Math.sin(d.z * 0.6 + t * 0.23 + p.seed) + 0.5 * Math.sin(d.x * 1.1 - t * 0.31);
     const fz = Math.cos(d.x * 0.5 - t * 0.19 + p.seed) + 0.5 * Math.cos(d.z * 0.9 + t * 0.27);
-    const pull = DUCKS.PULL[d.state] * this.flow * (0.4 + DUCKS.NEAR.boost * Math.exp(-dist / DUCKS.NEAR.reach));
+    const pull = DUCKS.PULL[d.state] * this.flow * (0.4 + DUCKS.NEAR.boost * Math.exp(-dist / DUCKS.NEAR.reach)) * s.strength * (s.keep && dist < s.keep ? 0 : s.sign);
     const [sx, sz] = d.state === 'lower' ? this.drift : [0, 0];
-    const wx = Math.sin(d.heading) * wander + fx * DUCKS.FIELD + (ox / dist) * pull + sx;
-    const wz = Math.cos(d.heading) * wander + fz * DUCKS.FIELD + (oz / dist) * pull + sz;
+    const wx = Math.sin(d.heading) * wander + fx * DUCKS.FIELD * s.calm + (ox / dist) * pull + sx; // calm: også strømmønsteret
+    const wz = Math.cos(d.heading) * wander + fz * DUCKS.FIELD * s.calm + (oz / dist) * pull + sz;
     const k = Math.min(1, dt * 0.9);
     if (d.boat && this.helm) steerBoat(d, this.helm, dt, sx, sz); // båten med roret: farten og retningen derfra (world/duck-motion.js)
     else {
@@ -166,15 +172,25 @@ export class DuckLoop {
     d.y = this._surface(d.state, d.x, d.z);
     d.phase += dt;
     if (Math.hypot(d.vx, d.vz) > 0.02 && !(d.boat && this.helm)) d.yaw = turn(d.yaw, Math.atan2(d.vx, d.vz), dt * 1.5);
-    if (Math.hypot(tx - d.x, tz - d.z) >= DUCKS.CAPTURE) return;
+    if (s.face && Math.hypot(d.vx, d.vz) < 0.05) d.yaw = turn(d.yaw, Math.atan2(s.face[0] - d.x, s.face[1] - d.z), dt);
+    if (!s.capture || Math.hypot(tx - d.x, tz - d.z) >= DUCKS.CAPTURE) return;
     if (d.state === 'upper' && this._free('slide', 0, DUCKS.SLIDE.gap)) {
       Object.assign(d, { state: 'slide', s: 0, v: DUCKS.SLIDE.wet, from: [d.x, d.z] });
       if (!d.boat) this.slid++; // tavla i Pool Day (view3d/pool-keep.js)
+      this._ferry(d);
     }
     else if (d.state === 'lower' && this.beltSpeed > 0) {
       const s = this._beltAt(d.x, d.z);
-      if (this._free('belt', s, DUCKS.BELT.gap)) Object.assign(d, { state: 'belt', s, s0: s, from: [d.x, d.z] });
+      if (this._free('belt', s, DUCKS.BELT.gap)) {
+        Object.assign(d, { state: 'belt', s, s0: s, from: [d.x, d.z] });
+        this._ferry(d);
+      }
     }
+  }
+
+  /** Gikk anda inn i sklien eller på båndet med lekebåten tett bak seg (noen styrer den)? Da telles den (tavla i Pool Day). */
+  _ferry(d) {
+    if (!d.boat && this.helm && this.boat && Math.hypot(this.boat.x - d.x, this.boat.z - d.z) < BOAT.FERRY) this.ferried++;
   }
 
   /** I bassenget, og ikke oppi sklien eller båndet: myk kant, så skyves den ut. */

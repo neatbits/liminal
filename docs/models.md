@@ -255,6 +255,12 @@ Monterte gjenstander skal aldri bruke møbler som underlag i `core/object-pose.j
 Dette unngår svarte trekantfelt på stoff der baksiden vender mot kameraet. Bare tosidige
 deler får de ekstra attributtene/prøvene; ensidige deler beholder sitt gamle budsjett.
 
+## Peisen (Pool Day)
+
+`fireplace` («fireplace», korolevalidia, CC BY 4.0) er i ukjente enheter (30,9 bred) og har forsiden mot +x: `scale` 0,04528 (1,4 m bred) og
+`turn: -π/2`. Brennkammeret (ca. 0,48 × 0,43 m, nederst i midten) er målt i bildet forfra; ilden i `world/hearth-fire.js` (`HEARTH`) står
+på rista der, litt fram fra midten av peisen.
+
 ## Bjørnen i utsikten (Pool Day)
 
 `bear_animated_walk` («Bear Walk», LostBoyz2078, CC BY 4.0) er ingen gjenstand i katalogen: `world/alpine-bear.js` tegner den fra siden

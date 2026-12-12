@@ -4,6 +4,7 @@
 import { posed } from './pose-cache.js';
 import { ringBuffer, playPhone } from '../audio/phone.js';
 import { CALLS, playCall } from '../audio/phone-calls.js';
+import { gateBuffer } from '../audio/gate.js';
 import { noteAchievements } from './achievements.js';
 import { NoclipEvents } from './noclip-events.js';
 import { NoclipCashier } from './noclip-cashier.js'; // ekspeditøren i butikken: én replikk per tur
@@ -11,11 +12,24 @@ import { NoclipGate } from './noclip-gate.js'; // sperren: døren ut er låst ti
 import { NoclipCctv } from './noclip-cctv.js'; // TV-ene som viser deg selv
 import { NoclipPhotos } from './noclip-photos.js'; // bildene: tatt på noen nivåer, henger på senere
 import { NoclipNotes } from './noclip-notes.js'; // lappene fra andre (E) og høyttaleren over bassenget
+import { NoclipProps } from './noclip-props.js'; // interaktive hverdagsgjenstander, Surveyor-kassetter og bak-ryggen-skift
+import { NoclipSense } from './noclip-sense.js'; // følgelys på utvalgte nivåer (gen/noclip-mutations.js)
 
 const RING_NEAR = 16; // m: nærmere enn dette ringer telefonen
 const RING_EVERY = 3.4; // s mellom ringene
 const REACH = 1.8; // m: nær nok til å svare eller ta nøkkelen
-// Det man hører i røret, ett per telefon på turen (i rekkefølge).
+const DOOR_LINES = {
+  tiny: [
+    'Too small for you. Something on the other side seems to agree.',
+    'You knock lightly. It sounds like a dollhouse.',
+    'The handle turns, half a centimetre, and stops.',
+  ],
+  giant: [
+    'The handle is above your head. It does not budge.',
+    'Your knock echoes as if the door is made for a much larger room.',
+    'Solid all the way up. Nothing answers from the other side.',
+  ],
+};
 
 export class NoclipThings {
   /** @param noclip view3d/noclip.js (NoclipRun) */
@@ -29,6 +43,8 @@ export class NoclipThings {
     this.cctv = new NoclipCctv(noclip);
     this.photos = new NoclipPhotos(noclip); // startes av NoclipRun.start (ny tur eller fortsatt)
     this.notes = new NoclipNotes(noclip);
+    this.props = new NoclipProps(noclip);
+    this.sense = new NoclipSense(noclip);
     noclip.ex.v.walk.onStep = (surface, volume) => this.events.step(surface, volume);
   }
 
@@ -44,6 +60,7 @@ export class NoclipThings {
     this.gate.reset();
     this.cctv.reset();
     this.notes.reset();
+    this.sense.reset();
   }
 
   /** Strømmen fra hendelsene og sperren (lyset som dupper), ganget inn i view3d/explore.js. */
@@ -76,6 +93,8 @@ export class NoclipThings {
     this.cctv.update(dt);
     this.photos.update(dt);
     this.notes.update(dt);
+    this.props.update();
+    this.sense.update();
     const level = this._level();
     if (!level || this.v.walk.paused) return;
     const phone = level.objects.find((o) => o.ring && !o.answered);
@@ -95,10 +114,15 @@ export class NoclipThings {
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
     if (this._near((o) => o.ring && !o.answered)) return `${e} answer the phone`;
     if (this._near((o) => o.id === 'key' && !o.taken)) return `${e} take the key`;
-    return this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
+    const sub = this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
+    if (sub) return sub;
+    const wd = this._near((o) => o.wrongDoor);
+    if (wd) return `${e} ${wd.wrongDoor === 'tiny' ? 'knock on the tiny door' : 'try the tall door'}`;
+    if (this._near((o) => o.id === 'photo')) return `${e} look at the photograph`;
+    return this.props.prompt();
   }
 
-  /** E: svarer telefonen, tar nøkkelen eller snakker med ekspeditøren. Returnerer true når noe ble brukt. */
+  /** E: svarer telefonen, tar nøkkelen, banker på feil-størrelse-dør, ser på bildet eller snakker med ekspeditøren. */
   use() {
     if (this.gate.use() || this.notes.use() || this.cashier.use()) return true;
     const v = this.v;
@@ -119,7 +143,26 @@ export class NoclipThings {
       v.hud.flash('A key. It looks like it fits a door somewhere here.', 3500);
       return true;
     }
-    return this.events.use(); // radioen
+    if (this.events.use()) return true; // radioen eller gummianden
+    const wd = this._near((o) => o.wrongDoor);
+    if (wd) {
+      if (v.walk.sound && v.audio?.ctx) {
+        const buf = gateBuffer(v.audio, 'knock');
+        if (buf) playPhone(v.audio, buf, 0, wd.wrongDoor === 'tiny' ? 0.35 : 0.65, wd.wrongDoor === 'tiny' ? 4500 : 1400);
+      }
+      const pool = DOOR_LINES[wd.wrongDoor] ?? DOOR_LINES.tiny;
+      const idx = ((this.noclip.zones.c ?? 0) + (wd.knocks ?? 0)) % pool.length;
+      wd.knocks = (wd.knocks ?? 0) + 1;
+      v.hud.flash(pool[idx], 5000);
+      return true;
+    }
+    const photo = this._near((o) => o.id === 'photo');
+    if (photo) {
+      const taken = !!this.photos.images[photo.from];
+      v.hud.flash(taken ? `Level ${photo.from}. You were standing right there.` : 'A pale photograph of a room you almost remember.', 5000);
+      return true;
+    }
+    return this.props.use();
   }
 
   /** WalkMode.doorLock: «Locked» for den låste døren til man har nøkkelen; første gang den åpnes, er det en prestasjon. */

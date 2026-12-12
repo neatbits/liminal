@@ -66,7 +66,8 @@ function basePose(level, o) {
   // dybde); det som flyter, ligger i vannflaten.
   const y = water ? (def.pit ? pitBallSupport(x, z) : def.sink != null ? WATER_SURFACE - def.sink : def.inWater ? floor : WATER_SURFACE - FLOAT_DEPTH) :
     def.mount === 'ceiling' ? ceilingAt(level, o.x, o.z) - h - 0.01 : floor + (def.lift ?? 0) * scaleOf(o) + (o.lift ?? 0);
-  return { x, y, z, rot: o.rot & 3, tip: o.tip ?? 0, w: across ? w : d, d: across ? d : w, h };
+  // yaw: en liten ekstra dreining (rad) i tillegg til rot, bare for utseendet (stolen vridd mot peisen i Pool Day); fotavtrykket følger rot.
+  return { x, y, z, rot: o.rot & 3, yaw: o.yaw ?? 0, tip: o.tip ?? 0, w: across ? w : d, d: across ? d : w, h };
 }
 
 /**

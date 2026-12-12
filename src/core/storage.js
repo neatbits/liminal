@@ -2,42 +2,20 @@
 // en ødelagt romliste skal aldri overskrives med en tom liste.
 import { levelFromJSON, levelToJSON } from './serialize.js';
 import { waveStrength } from './water.js';
+import { DEFAULT_LANG, normalizeLanguage } from './i18n.js';
+import { STORAGE_KEYS, store, readJSON, writeJSON, migrateLegacyStorage } from './store-backend.js';
 
-const ROOMS_KEY = 'liminal.rooms.v1';
-const DRAFT_KEY = 'liminal.draft.v1';
-const SETTINGS_KEY = 'liminal.settings.v1';
-const PROGRESS_KEY = 'liminal.progress.v1';
-const DAILY_KEY = 'liminal.daily.v1';
-const RUNS_KEY = 'liminal.runs.v1';
-const CHALK_KEY = 'liminal.chalk.v1'; // krittsporet i Noclip (core/chalk-trail.js)
+export { migrateLegacyStorage };
 
-function store() {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function readJSON(key, fallback) {
-  try {
-    const raw = store()?.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJSON(key, value) {
-  try {
-    const storage = store();
-    if (!storage) return false;
-    storage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const ROOMS_KEY = STORAGE_KEYS.ROOMS;
+const DRAFT_KEY = STORAGE_KEYS.DRAFT;
+const SETTINGS_KEY = STORAGE_KEYS.SETTINGS;
+const PROGRESS_KEY = STORAGE_KEYS.PROGRESS;
+const DAILY_KEY = STORAGE_KEYS.DAILY;
+const RUNS_KEY = STORAGE_KEYS.RUNS;
+const CHALK_KEY = STORAGE_KEYS.CHALK;
+const PHOTOS_KEY = STORAGE_KEYS.PHOTOS;
+const CROSSHAIR_MODES = new Set(['auto', 'on', 'off']);
 
 function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -117,6 +95,7 @@ export function loadDraft() {
 }
 
 export const DEFAULT_SETTINGS = Object.freeze({
+  language: DEFAULT_LANG, // visningsspråk (core/i18n.js): 'en', 'de', 'fr', 'es', 'pt-BR'
   vhs: false,
   mood: 'liminal', // stemningen i gåmodus (gen/moods.js): normal … nightmare
   noclipMood: 'uncanny', // den verste stemningen i Noclip, valgt før turen (gen/noclip.js NOCLIP_MOOD_CHOICES)
@@ -125,8 +104,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   grain: 'normal', // filmkornet i gåmodus: off, light, normal eller strong (core/graphics.js; eldre: true/false)
   sound: true,
   music: false, // musikken (audio/music.js)
-  volume: 0.8,
+  volume: 0.8, // lydeffekter og romlyd (audio/engine.js)
+  musicVolume: 0.8, // eget volum for musikken (audio/music.js)
   sensitivity: 1,
+  invertY: false, // speilvendt vertikal musebevegelse (view3d/walker.js)
+  toggleRun: false, // Shift slår løping av/på i stedet for å holdes nede (view3d/input.js)
+  crosshair: 'auto', // sikteprikk i gåmodus (view3d/hud.js): 'auto', 'on' eller 'off'
   headBob: 'full', // hodebevegelsen når man går (view3d/walker.js HEAD_BOB): full, reduced eller off
   fov: 75,
   waterReflections: true,
@@ -152,11 +135,19 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
 export function loadSettings() {
   const s = readJSON(SETTINGS_KEY, {});
-  const out = { ...DEFAULT_SETTINGS, ...(s && typeof s === 'object' ? s : {}) };
+  const raw = s && typeof s === 'object' ? s : {};
+  const out = { ...DEFAULT_SETTINGS, ...raw };
+  out.volume = Number.isFinite(out.volume) ? Math.max(0, Math.min(1, out.volume)) : DEFAULT_SETTINGS.volume;
+  // Eldre innstillinger uten eget musikkvolum følger det lagrede volumet.
+  out.musicVolume = raw.musicVolume === undefined ? out.volume : Number.isFinite(out.musicVolume) ? Math.max(0, Math.min(1, out.musicVolume)) : out.volume;
+  out.invertY = Boolean(out.invertY);
+  out.toggleRun = Boolean(out.toggleRun);
+  out.crosshair = CROSSHAIR_MODES.has(out.crosshair) ? out.crosshair : DEFAULT_SETTINGS.crosshair;
+  out.language = normalizeLanguage(out.language);
   out.waterWaves = waveStrength(out.waterWaves);
   if (typeof out.grain === 'boolean') out.grain = out.grain ? 'normal' : 'off'; // fra før kornet hadde flere nivåer
   // Fra før stemningsskalaen: Scary mode → Nightmare, Scary · mild → Uncanny.
-  if (s?.mood === undefined && s?.scary) out.mood = s.scaryMild ? 'uncanny' : 'nightmare';
+  if (raw.mood === undefined && raw.scary) out.mood = raw.scaryMild ? 'uncanny' : 'nightmare';
   delete out.scary;
   delete out.scaryMild;
   return out;
@@ -231,4 +222,14 @@ export function loadChalk() {
 /** Returnerer false når det ikke ble lagret (ikke kritisk: tegningene er da bare borte neste tur). */
 export function saveChalk(trail) {
   return writeJSON(CHALK_KEY, trail);
+}
+
+/** Fotografiene som tas underveis i Noclip (view3d/noclip-photos.js): { [depth]: dataUrl }. */
+export function loadNoclipPhotos() {
+  const data = readJSON(PHOTOS_KEY, {});
+  return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+}
+
+export function saveNoclipPhotos(images) {
+  return writeJSON(PHOTOS_KEY, images);
 }

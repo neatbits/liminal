@@ -24,7 +24,12 @@ export function playImpact(engine, strength, material = 'rubber') {
   const amount = Math.max(0, Math.min(1, Number(strength) || 0));
   if (amount <= 0) return;
   if (material !== 'rubber') {
-    engine._oneShot(engine.thump, 0.12 + amount * 0.45, 1.25 + Math.random() * 0.2);
+    const now = engine.ctx.currentTime;
+    if (now - (engine.lastHardImpact ?? -Infinity) < 0.065) return; // unngå klipping når flere ting faller samtidig
+    engine.lastHardImpact = now;
+    const rate = material === 'light' ? 1.7 + Math.random() * 0.35 : material === 'soft' ? 0.95 + Math.random() * 0.15 : 1.25 + Math.random() * 0.2;
+    const gain = (material === 'light' ? 0.08 : 0.12) + amount * (material === 'light' ? 0.28 : 0.42);
+    engine._oneShot(engine.thump, gain, rate);
     return;
   }
   const now = engine.ctx.currentTime;

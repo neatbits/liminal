@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { OBJECTS, poser } from '../core/objects.js';
+import { isLooseInstance } from '../core/loose-props.js';
 import { VERT, FRAG } from './object-shader.js';
 import { buildProp, propKey } from './props.js';
 import { bakeLightSliced } from './object-light.js';
@@ -182,10 +183,12 @@ export function createObjects(level, field, shared) {
     item.userData.object = o; // gjenstanden i nivået (view3d/tall-one.js finner den høye igjen)
     if (def.spin) spinners.push([item, def.spin]);
     group.add(item);
-    // pickup: brevene (view3d/letters.js); vanish: den høye, som blir borte (view3d/tall-one.js); gate: sperrens ting i Noclip (view3d/noclip-gate.js)
-    if (!def.floats && !def.soft && !def.loose && !def.spin && !def.pickup && !o.vanish && !o.gate) fixed.push(item);
+    // pickup: brevene (view3d/letters.js); vanish: den høye (view3d/tall-one.js); gate/surveyor/shiftHidden: skjules eller vises underveis
+    if (!def.floats && !isLooseInstance(o, OBJECTS) && !def.spin && !def.pickup && !o.vanish && !o.gate && !o.shiftHidden && !o.surveyor) fixed.push(item);
+    if (o.shiftHidden && !o.shiftShown) item.visible = false;
     const shadow = makeShadow(o);
     if (!shadow) return;
+    if (o.shiftHidden && !o.shiftShown) shadow.visible = false;
     item.userData.shadow = shadow; // følger med når fysikken flytter gjenstanden (view3d/softplay.js)
     group.add(shadow);
   });

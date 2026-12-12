@@ -78,7 +78,7 @@ export function bindButtons(app) {
   music.onclick = () => app.viewer.toggle('music');
   $('#view-actions').addEventListener('click', (e) => {
     const view = e.target.closest('[data-view]')?.dataset.view;
-    if (view === 'photo') app.viewer.photo();
+    if (view === 'photo') app.viewer.photoMode();
     else if (view) app.viewer.view(view);
   });
 }

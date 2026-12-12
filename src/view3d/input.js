@@ -23,9 +23,14 @@ export class WalkInput {
     this.lookX = 0;
     this.lookY = 0;
     this.touchMove = { x: 0, y: 0 };
+    this.padMove = { x: 0, y: 0 }; // håndkontroll (view3d/gamepad-loop.js)
+    this.padRun = false;
+    this.padJump = false;
     this.enabled = false;
     this.locked = false;
     this.secondary = false; // høyre museknapp holdt nede (det store kartet i Noclip flytter seg da med musa, view3d/minimap.js)
+    this._toggleRun = false; // Shift slår løping av/på (settings.toggleRun)
+    this._runToggled = false;
     this._drag = null;
     this._touches = new Map();
     this._bind();
@@ -33,20 +38,39 @@ export class WalkInput {
 
   get forward() {
     const k = (list) => list.some((c) => this.keys.has(c) || this.buttons.has(c));
-    return (k(FORWARD) ? 1 : 0) - (k(BACK) ? 1 : 0) - this.touchMove.y;
+    return Math.max(-1, Math.min(1, (k(FORWARD) ? 1 : 0) - (k(BACK) ? 1 : 0) - this.touchMove.y + this.padMove.y));
   }
 
   get strafe() {
     const k = (list) => list.some((c) => this.keys.has(c) || this.buttons.has(c));
-    return (k(RIGHT) ? 1 : 0) - (k(LEFT) ? 1 : 0) + this.touchMove.x;
+    return Math.max(-1, Math.min(1, (k(RIGHT) ? 1 : 0) - (k(LEFT) ? 1 : 0) + this.touchMove.x + this.padMove.x));
+  }
+
+  setToggleRun(on) {
+    this._toggleRun = Boolean(on);
+    if (!this._toggleRun) this._runToggled = false;
+  }
+
+  /** Oppdaterer akser og knapper fra håndkontrollen (view3d/gamepad-loop.js). */
+  setGamepad({ x = 0, y = 0, lookX = 0, lookY = 0, run = false, jump = false } = {}) {
+    this.padMove.x = x;
+    this.padMove.y = y;
+    this.padRun = Boolean(run);
+    this.padJump = Boolean(jump);
+    if (this.enabled) {
+      this.lookX += lookX;
+      this.lookY += lookY;
+    }
   }
 
   get running() {
+    if (this.padRun) return true;
+    if (this._toggleRun) return this._runToggled || RUN.some((c) => this.buttons.has(c));
     return RUN.some((c) => this.keys.has(c) || this.buttons.has(c));
   }
 
   get jumping() {
-    return this.keys.has('Space') || this.buttons.has('Space');
+    return this.keys.has('Space') || this.buttons.has('Space') || this.padJump;
   }
 
   /** Henter og nullstiller akkumulert musebevegelse. */
@@ -63,20 +87,25 @@ export class WalkInput {
     this.onReset?.();
     this.lookX = this.lookY = 0;
     this.touchMove = { x: 0, y: 0 };
+    this.padMove = { x: 0, y: 0 };
+    this.padRun = false;
+    this.padJump = false;
     this._touches.clear();
     this._drag = null;
     this.secondary = false;
+    this._runToggled = false;
   }
 
   _bind() {
     const el = this.element;
     this._onKeyDown = (e) => {
       if (!this.enabled || typingTarget(e) || e.ctrlKey || e.metaKey) return;
+      if (this._toggleRun && !e.repeat && RUN.includes(e.code)) this._runToggled = !this._runToggled;
       this.keys.add(e.code);
       if (MOVE_KEYS.has(e.code)) e.preventDefault();
     };
     this._onKeyUp = (e) => this.keys.delete(e.code);
-    this._onBlur = () => (this.keys.clear(), (this.secondary = false));
+    this._onBlur = () => (this.keys.clear(), (this.secondary = false), (this._runToggled = false));
     this._onMouseMove = (e) => {
       if (!this.enabled) return;
       if (this.locked) {

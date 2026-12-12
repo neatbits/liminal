@@ -2,7 +2,7 @@
 // dør i gangen ut som tingen åpner. Tingen står der man når fra inngangen, langt inne, og aldri i gangene.
 import { describe, expect, it } from 'vitest';
 import { GATES, HINTS, gateItem } from '../src/gen/gate-items.js';
-import { GATE } from '../src/gen/noclip-gates.js';
+import { GATE, GATE_LEVELS, hasGate } from '../src/gen/noclip-gates.js';
 import { OBJECTS, objectFits } from '../src/core/objects.js';
 import { EERIE_SOUNDS } from '../src/audio/eerie.js';
 import { GATE_SOUNDS } from '../src/audio/gate.js';
@@ -14,7 +14,7 @@ import { NOCLIP_LEVELS } from '../src/gen/noclip-levels.js';
 import { isOutdoor } from '../src/core/terrain.js';
 
 const SOUNDS = new Set([...EERIE_SOUNDS, ...GATE_SOUNDS]);
-const EVENTS = ['dim', 'dark', 'flicker', 'turn', 'vanish', 'far', 'behind', 'echo', 'everywhere', 'night', 'page', 'feed'];
+const EVENTS = ['dim', 'dark', 'flicker', 'surge', 'pulse', 'fog', 'turn', 'vanish', 'far', 'behind', 'echo', 'everywhere', 'night', 'page', 'feed'];
 
 describe('tingene som åpner veien videre (gen/gate-items.js)', () => {
   it('en for hvert nivå 1–99, med en ting fra katalogen, noe å gjøre og noe som skjer', () => {
@@ -50,8 +50,11 @@ describe('tingene som åpner veien videre (gen/gate-items.js)', () => {
 });
 
 describe('sperren i områdene (gen/noclip-gates.js)', () => {
-  it('døren ut er en lukket dør, og tingen står der man når fra inngangen uten den, langt inne', { timeout: 120000 }, () => {
-    for (const depth of [1, 2, 5, 9, 13, 17, 19, 26, 35, 36]) {
+  it('utvalgte nøkkelnivåer har låst dør ut med tingen nær hovedveien; de øvrige nivåene er åpne å gå rett gjennom', { timeout: 120000 }, () => {
+    expect(GATE_LEVELS.size).toBeGreaterThanOrEqual(25);
+    expect(GATE_LEVELS.size).toBeLessThanOrEqual(35);
+    for (const depth of [1, 6, 10, 14, 16, 26, 28, 30, 35, 48]) {
+      expect(hasGate(depth), `nivå ${depth}`).toBe(true);
       const zone = makeZone({ index: depth - 1 });
       const { level } = zone;
       const label = `nivå ${depth} (${level.theme}, ${zone.seams.out})`;
@@ -69,7 +72,12 @@ describe('sperren i områdene (gen/noclip-gates.js)', () => {
       const from = depth > 1 ? [SEAM.S + 0.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
       const reach = reachableCells(level, ...from, new Set([door]));
       expect(reach[o.z * level.w + o.x], `${label}: tingen nås uten å gå gjennom døren`).toBe(1);
-      expect(Math.hypot(o.x - from[0], o.z - from[1]), `${label}: langt inne`).toBeGreaterThan(8);
+      expect(Math.hypot(o.x - from[0], o.z - from[1]), `${label}: et stykke inn`).toBeGreaterThan(5);
+    }
+    // Åpne vandrenivåer: ingen låst sperre, man kan gå rett videre til neste nivå.
+    for (const depth of [2, 3, 5, 9, 13, 17, 19, 36, 99]) {
+      expect(hasGate(depth), `åpent nivå ${depth}`).toBe(false);
+      expect(makeZone({ index: depth - 1 }).level.gate, `åpent nivå ${depth}`).toBeUndefined();
     }
   });
 

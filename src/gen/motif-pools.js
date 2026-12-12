@@ -16,6 +16,9 @@ export const MOTIF_POOLS = {
   ward: { windowWall: 0.7, archways: 0.7, longHall: 2 },
   playroom: { tallZone: 1, pillarForest: 1, windowWall: 0.7 },
   airport: { windowWall: 0.7, tallZone: 1, pillarForest: 2 },
+  subway: { longHall: 1.5, archways: 0.8, lowZone: 0.7 },
+  arcade: { lowZone: 0.8, tallZone: 0.7, longHall: 1 },
+  supermarket: { longHall: 1.2, tallZone: 1, windowWall: 0.6 },
 };
 
 // Åpne nivåer (personligheten) får heller søyler og høye partier, trange heller lave partier.

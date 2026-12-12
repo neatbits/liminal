@@ -1,0 +1,11 @@
+Model Information:
+* title:	Metro Card Machine
+* source:	https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873
+* author:	johhny3D (https://sketchfab.com/johhny3D)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Metro Card Machine" (https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873) by johhny3D (https://sketchfab.com/johhny3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

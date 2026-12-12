@@ -6,6 +6,80 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+### Lagt til
+- Klargjøring for Steam-utgivelse:
+  - **Filbasert lagring for Steam Auto-Cloud** (`desktop/save-store.mjs`, `desktop/preload.cjs`, `desktop/main.mjs`, `src/core/storage.js`):
+    rom, utkast, innstillinger, fremgang, Daily, rekorder/prestasjoner/Pool Day, krittspor og Noclip-fotografier lagres nå som egne
+    JSON-filer i `saves/` i programmets brukermappe (atomisk skriving `.tmp` → rename). Eksisterende data i `localStorage` flyttes
+    automatisk over første gang programmet startes (`migrateLegacyStorage`), og `npm run desktop:check` verifiserer nå også filskriving
+    til disk.
+  - **Valgfri Steamworks-bro for prestasjoner** (`desktop/steam.mjs`, `src/view3d/achievements.js`): alle 28 prestasjoner sendes via
+    `liminalDesktop.unlockAchievement` til hovedprosessen og ettersynkroniseres fra `saves/runs.json` ved oppstart når `steamworks.js`
+    er installert; helt stille ellers.
+  - Oppdatert Steam-butikktekst, Auto-Cloud-oppsett og komplett tabell over de 28 prestasjonene i `docs/steam-store.md` og `docs/desktop.md`.
+- Spillpolering i innstillinger, kontroller og hovedmeny:
+  - **Grafikk-forhåndsvalg** (`GRAPHICS_PRESETS` i `core/graphics.js`, øverst i Settings): *Fast*, *Balanced*, *High* og *Ultra* (samt *Custom* ved egne endringer).
+  - **Separat musikkvolum** (`settings.musicVolume`, arver eldre `volume` ved første innlasting) ved siden av lydvolumet (`Sound volume`).
+  - **Invert Y-axis** (`settings.invertY` i `view3d/walker.js`), **Toggle run** (`settings.toggleRun` i `view3d/input.js`, Shift slår løping av/på) og **Crosshair dot** (`settings.crosshair`: *When aiming at something*, *Always on*, *Off* i `view3d/hud.js`).
+  - **Achievements** rett fra hovedmenyen (`src/app/start-menu.js`, med antall låst opp) og View-menyen i editoren (`src/app/menu-config.js`), så både Noclip- og Pool Day-prestasjonene er lette å finne.
+  - **Håndkontroll / Steam Deck-støtte** (`core/gamepad.js`, `view3d/gamepad-loop.js`, `view3d/input.js`): full støtte via W3C Gamepad API for gåmodus (venstre/høyre stikke med dødsone og responskurve, L3/LT løping, A hopp, X bruk/dører/gjenstander, B kryping/slipp båt, Y lommelykt, RT kritt/dugg, LB/RB kart/drift/foto, Start pause), Night Shift (skjerm, kameraer og lyd) og alle menyer/modaler (D-pad/stikke, glidebrytere og nedtrekkslister i Settings, A velg, B tilbake). Kontrolleroversikt lagt inn i Help → Keyboard & controller (`ui/dialogs.js`).
+  - **Flere språk** (`core/i18n.js`, `core/lang/{de,fr,es,pt-br}.js`, `gen/letters-lang/{index,de,fr,es,pt-br}.js`, `ui/translate-dom.js`, `settings.language`): språkvelger øverst i Settings for **engelsk, tysk, fransk, spansk og brasiliansk portugisisk** (byttes direkte uten omstart; inkluderer hovedmeny, lysfølsomhetsadvarsel, spillmoduser, stemninger, innstillinger, pausemeny/HUD, toppmeny, alle 28 prestasjoner, samt alle 100 brevene til Ellis, blyantsvarene og slutteksten i Noclip; `@fontsource/vt323/latin-ext-400.css` pakkes med for spesialtegn).
+- Mer å gjøre og oppdage i Pool Day:
+  - Sett deg (E ved en solseng, lenestol eller benk, `view3d/pool-rest.js`): blikket senkes, hint og valg tones bort (`.hud.resting`), og
+    klokka går fire ganger så fort mens man sitter (når den går som vanlig). Gå, hopp eller E for å reise seg. `walker.seatDrop` senker
+    øynene; man holdes på setet hver ramme, og den som sitter (`walker.seated`: stolen, roret, Night Shift), flyttes ikke av
+    kollisjonen – ellers ble man dyttet ut av stolen og tilbake hver ramme, og fottrinnene ble et sus.
+  - Dugg på glasset (`view3d/pool-fog.js`): om kvelden og natten, og når det snør, dugger vinduene mot nord og øst i et belte nederst og
+    ut mot kantene. Hold R mot ruta (nær nok), så tegner du med fingeren; streken tørker bort duggen, og den dugger sakte igjen (et
+    duggmønster minus en maske som blekner). Krittet tegner aldri på vinduer, så R gjør dette der. Står man ved en dugget rute, sier hintet
+    «Hold R – draw in the fog» (`PoolFog.prompt`). Duggfjerneren (Defogger) på kontrollbordet tar duggen bort (fort), og den kommer sakte
+    tilbake når den slås av; bordet har nå 6 × 2 ruter (`DESK.COLS`), den siste uten skjerm.
+  - Peisen brenner ned (`core/pool-fire.js`): en kubbe brenner i fem minutter, så glør den, så er den slukket. Vedkurven ved ovnen
+    (`logbasket`, bygget i `world/props-poolday-lounge.js`) legger på en kubbe med E; flere kubber brenner lenger.
+  - Seks gjemte ender i egne farger rundt i hallen (`core/pool-hidden.js`): bak palmen, oppå vedovnen, under en benk, bak planten på
+    terrassen, ved trappen og på sidebordet. E plukker en opp, og den settes på benken under tavla; tavla viser hvor mange, setningen når
+    man går ut forteller om det, og alle seks gir prestasjonen Hide and seek.
+  - Lekebåten: ender man dytter inn i sklien eller på båndet med båten tett bak, telles på tavla (`DuckLoop.ferried`, `BOAT.FERRY`).
+  - Mer liv ute (`world/alpine-life.js`, tatt inn i `world/alpine-shader.js`, som nordlyset, stjerneskuddet, lykta og bjørnen nå også
+    bor i): en skiløper i rød jakke som kommer ned lia nå og da om dagen (`skierAt`), en stolheis langt borte med master og stoler som går
+    om dagen, og røyk fra pipene på hyttene, mest om kvelden.
+  - Andestua (`gen/pool-gallery.js`, `view3d/pool-gallery.js`): en dør i hallens sørvegg, låst («When every duck is home», og hvor mange
+    man har; `WalkMode.doorLock`) til man har alle 96 sortene. Bak den et lunt rom med lavt tak, teppe, lenestol og lampe, og fire hyller
+    (`duckshelf`) der hver sort man har, står på sin plass (`gallerySpots`: 4 × 4 × 6). Når den siste kommer, klikker låsen.
+    Rommet ligger under hallen i rutenettet (nivået er 34 ruter dypt; hallen er fortsatt `POOL_DAY.H`).
+  - Strålen fra vannkanonene kommer ut av tuten den veien tuten peker (ut og litt ned), i stedet for vannrett og oppover fra en tut som
+    peker ned (`stream` i `world/pool-jets.js`).
+- Peisen i Pool Day: en ny modell («fireplace», korolevalidia, CC BY 4.0; `fireplace` i katalogen, skalert til 1,4 m og dreid fra +x)
+  står i peiskroken i stedet for vedovnen, og ilden er i 3D inne i brennkammeret (`world/hearth-fire.js`): tre forkullede kubber på
+  rista, glør under, og flammer på fire flater i kryss med en flamme-shader (støy som stiger, hvitgul nederst, rød i tuppene); når den
+  glør, er flammene lave. Peisen står også i kjellerstuer (`PLANS`), uten ild. Den gjemte anda Ember sitter nå på peishylla.
+- Gjenstander kan vris litt i tillegg til rot (`o.yaw`, radianer; `objectPose`, `tipOrigin`/`tipQuaternion` i `core/object-tip.js`), bare for
+  utseendet – fotavtrykket følger rot. Den innerste lenestolen ved peisen i Pool Day er vridd mot peisen. I andestua står hyllene på
+  sørveggen lenger ut (14 og 22), så sidebordet, stolen og planten ikke står inni hverandre eller i hyllene (`pool-gallery.test.js`).
+- Endene lever i Pool Day:
+  - Personligheter (`TRAITS` i `core/pool-ducks.js`, styrt i `world/duck-traits.js` `steer`, koblet i `view3d/pool-life.js`): Midnight
+    kommer bare fram om natten (`d.away` om dagen), Lavender Fade gjemmer seg under sklien i det store bassenget (`poolDay.hide`), Cherry
+    Stripes svømmer mot strømmen og går aldri inn i sklien eller på båndet, og Sky følger etter den som svømmer. Når de kommer, sier
+    beskjeden det.
+  - Andemøtet (`meetingAt` i `core/pool-wonders.js`): en sjelden natt (aldri den første) fra litt før tre til morgenen legger endene i
+    det øvre bassenget seg i en ring og ser inn mot midten (`ringSlots`), helt stille. Er man der, gir det prestasjonen Three in the
+    morning og en egen setning når man går. Feilsøkingen: «[».
+  - Andeløp (Race, den siste skjermen på kontrollbordet; `view3d/pool-race.js`, `core/pool-race.js`): første trykk stiller opp fem
+    ender (helst fra det øvre bassenget), flere trykk bytter hvem man gjetter på (den snurrer), og etter seks sekunder slippes de i toppen
+    av sklien. Den første til båndet vinner; bordet og en beskjed sier hvordan det gikk, og riktig gjetning gir Lucky guess.
+- Svar i duggen (`core/pool-fog-trail.js`): det man tegner i duggen, huskes og står svakt igjen neste besøk (et eget lag, `ghost`), og av
+  og til står det noe under den siste streken, speilvendt – skrevet fra utsiden av glasset («hi», «hello in there» …).
+- Start Pool Day på nytt: Settings (fra pausen, editoren og hovedmenyen) har «Start Pool Day over …» (to klikk), og feilsøkingen har «=».
+  Det som huskes, slettes (`withoutPoolDay`, `startPoolDayOver` i `view3d/pool-keep.js`); er man i Pool Day, begynner besøket på nytt
+  (`PoolDayRun.startOver`). Prestasjonene står.
+- Feilsøking i Pool Day (`view3d/pool-debug.js`): F9 slår den på, og talltastene hopper rett til det sjeldne – 1 bjørnen, 2 skiløperen,
+  3 lykta, 4 nordlyset, 5 et stjerneskudd, 6 natt, 7 like før soloppgang (klokka settes dit det skjer: `findTime`), 8 alle endene (døren
+  åpnes), 9 alle de gjemte endene, 0 alle øyeblikkene, «-» rett inn i andestua (døren åpnes, man står innenfor). Mens den er på, lagres ingenting fra besøket og ingen prestasjoner tjenes.
+
+### Endret
+- Programmet (Electron): `src/main.js` slår ikke lenger over til mobilspilleren på berøringsskjermer/håndholdte PC-er (`!desktop()`), og `view3d/hud.js`, `view3d/walk-session.js` og `view3d/photo.js` behandler heller ikke berøringsskjermer i programmet som mobil/nettbrett (beholder muselås, skjult gålinje og lagring til Pictures).
+- Ryddet gjenværende nettlesertekster i dialoger og About (`src/ui/dialogs.js`, `src/app/menu-config.js`, `src/app/actions.js`, `src/ui/daily-dialog.js`, `about/index.html`), la til manglende kreditering for `Lago d'Isola` (Pool Day-utsikten) på About-siden, og la inn veiledning for delte romlenker på `web/index.html`.
+
 ## [0.8.0] – 2026-11-23
 
 ### Lagt til

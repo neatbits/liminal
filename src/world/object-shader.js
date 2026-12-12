@@ -13,6 +13,7 @@ uniform vec3 uTint;
 varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vWorld;
+varying vec3 vNormal;
 #ifdef SOFT_VINYL
 varying vec3 vSoftNormal;
 varying vec3 vSoftView;
@@ -26,6 +27,7 @@ varying vec3 vBackLight;
 void main() {
   vUv = uv;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  vNormal = normalize(mat3(modelMatrix) * normal);
   vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
   #ifdef DOUBLE_SIDED
   vBackLight = (aBackLight + uFlickColor * dot(aBackFlick, uFlick)) * uTint;
@@ -55,6 +57,7 @@ uniform vec4 uScreen;
 uniform sampler2D uFeed; // et kamerabilde i stedet for sne-støyen (uFeedOn: Night Shift, view3d/shift-run.js)
 uniform float uFeedOn;
 uniform float uUnlit;
+uniform float uDetail;
 #ifdef PHOTO
 uniform sampler2D uPhoto; // bildet i en ramme (Noclip, view3d/noclip-photos.js): grunnfargen, lyst av rommet som papir
 uniform float uPhotoOn;
@@ -62,6 +65,7 @@ uniform float uPhotoOn;
 varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vWorld;
+varying vec3 vNormal;
 ${FLASH_PARS}
 ${FILL_PARS}
 #ifdef SOFT_VINYL
@@ -81,14 +85,29 @@ void main() {
   vec3 blank = vec3(0.93, 0.91, 0.86) - 0.05 * smoothstep(0.45, 0.0, length(vUv - vec2(0.42, 0.55)));
   albedo = uPhotoOn > 0.5 ? texture2D(uPhoto, vUv).rgb : blank;
   #endif
-  float ao = uHasArm > 0.5 ? mix(1.0, texture2D(arm, vUv).r, 0.8) : 1.0;
+  vec3 armSample = uHasArm > 0.5 ? texture2D(arm, vUv).rgb : vec3(1.0, 0.72, 0.0);
+  float ao = uHasArm > 0.5 ? mix(1.0, armSample.r, 0.8) : 1.0;
   vec3 light = vLight;
   #ifdef DOUBLE_SIDED
   light = gl_FrontFacing ? vLight : vBackLight;
   #endif
   light = withFill(light);
-  vec3 col = mix(albedo * ao * light, albedo, uUnlit) * uBoost;
-  col += albedo * ao * flashlight(vWorld) * (1.0 - uUnlit);
+  vec3 N = normalize(vNormal);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(cameraPosition - vWorld);
+  // Retningslys fra taket og subtil ruhetsstyrt glans/kantlys (skalert av det bakte lyset, så mørke rom forblir mørke).
+  float hemi = mix(1.0, 0.88 + 0.16 * N.y + 0.05 * max(dot(N, V), 0.0), uDetail);
+  vec3 col = mix(albedo * ao * light * hemi, albedo, uUnlit) * uBoost;
+  if (uDetail > 0.5 && uUnlit < 0.5) {
+    float rough = clamp(armSample.g, 0.18, 0.96);
+    float metal = clamp(armSample.b, 0.0, 1.0);
+    vec3 H = normalize(normalize(vec3(0.2, 1.0, 0.25)) + V);
+    float spec = pow(max(dot(N, H), 0.0), mix(48.0, 6.0, rough)) * (1.0 - rough * 0.85) * mix(0.18, 0.48, metal);
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0) * (1.0 - rough * 0.65) * 0.14;
+    vec3 specTint = mix(light, light * albedo * 1.4, metal);
+    col += specTint * (spec + fres) * ao * uBoost;
+  }
+  col += albedo * ao * flashlight(vWorld) * (0.55 + 0.45 * max(dot(N, V), 0.0)) * (1.0 - uUnlit);
   #ifdef SOFT_VINYL
   // Broad, restrained vinyl sheen. Baked light supplies its energy, so dark rooms stay dark.
   vec3 n = normalize(vSoftNormal), eye = normalize(vSoftView);

@@ -29,7 +29,7 @@ export function placeWrongDoor(level, start, kind) {
         if (getTile(level, x - fx, z - fz) !== TILE.WALL || getTile(level, x + fx, z + fz) !== TILE.FLOOR) return;
         // Den høye døren er nesten to ruter bred: taket må være høyt nok i ruten ved siden av også.
         if (kind === 'giant' && [[fz, fx], [-fz, -fx]].every(([sx, sz]) => getTile(level, x + sx, z + sz) !== TILE.FLOOR || ceilingAt(level, x + sx, z + sz) < top)) return;
-        spots.push({ id: 'walldoor', x, z, rot, scale });
+        spots.push({ id: 'walldoor', x, z, rot, scale, wrongDoor: kind });
       });
     }
   }

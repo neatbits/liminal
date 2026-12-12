@@ -20,6 +20,9 @@ const BASE = {
   basement: [36, 28],
   airport: [56, 40], // lange ganger og store haller
   library: [52, 44], // salene med hyllerader, lesesalene og magasinet
+  subway: [56, 34], // lange perronger, haller og tunneler
+  arcade: [44, 36], // tette arkadehaller og neonrom
+  supermarket: [52, 38], // lange midtganger og lagerhaller
   meadow: [88, 72], // landskapet: et stort felt med åser og noen få hus
 };
 const FALLBACK = [40, 36];

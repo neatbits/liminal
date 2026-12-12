@@ -356,6 +356,28 @@ henger på en tavle man kan gå bort og se på.
   båndet, vinden ved glasset mot nord og øst) blir kilder i `audio/placed-sources.js` (`object.off`, `object.level` ganges inn);
   `view3d/pool-controls.js` `_sounds` setter dem etter bordet og natten. Temaet har ikke lysrørsurr, og bare drypp og gurgling.
   Endene som lander: `duckPlop` (`plopBuffer`), høyst ett om gangen og svakere langt unna.
+- **Å være der** (`view3d/pool-rest.js`): E ved et sete (`REST.SEATS`: solseng, lenestol, benk) setter en der (`walker.seated`,
+  `seatDrop`; holdt på setet hver ramme), tar bort hint og valg (`.hud.resting`) og lar klokka gå `REST.TIME` ganger så fort. E ved
+  vedkurven legger på en kubbe (`PoolControls.addLog`, `core/pool-fire.js` `burnDown`/`addLog`/`setFire`: peisen brenner ned).
+  De gjemte endene (`core/pool-hidden.js` `HIDDEN`, plassene fra gjenstandene i hallen: `hiddenSpot`, de funne på benken under
+  tavla: `shelfSpot`) tegnes av en egen `createDucks`; `PoolKeep.foundHidden`. Kontrollbordet går foran setene for E.
+- **Dugg på glasset** (`view3d/pool-fog.js`): én flate med lerret per glassvegg (nord og øst), `base` (mønsteret) minus `mask` (det
+  som er tørket bort, blekner med `FOG.REFOG`). R (`walk.chalk.drawing`) tegner i masken der blikket treffer ruta innen `FOG.REACH`. Hintet: `PoolFog.prompt`.
+  Defogger på kontrollbordet (`CONTROLS.DEFOG`, `desk.defog`) ganger duggen ned mot null (`PoolDayRun._fog`).
+- **Livet ute** (`world/alpine-life.js`): nordlys, stjerneskudd, lykt, bjørn, skiløper (`skierAt`, et kort tegnet av former), stolheis
+  (`raySeg`: kabel, master, stoler; mindre dis enn bakken) og røyk fra pipene (`chimneySmoke`, i hytteløkka). Bjørnen, skiløperen og
+  stolheisen bare i glasset mot nord (`n.z > 0.7`). Verdiene: `setAlpineWonders` (`skier`, `lift`, `smoke`).
+- **Endene lever** (`view3d/pool-life.js`): personlighetene (`TRAITS`, `traitOf`; `DuckLoop.traits` per and nr. i, `steer` i
+  `world/duck-traits.js` gir mål, trekk, om sklien/båndet kan ta den, og `calm`), `d.away` for den som bare er ute om natten, og møtet
+  (`DuckLoop.meeting`, `ringSlots`). Andeløpet: `view3d/pool-race.js` (`RACE`, `lineUp`, `raceOutcome` i `core/pool-race.js`), den
+  12. skjermen på bordet. Svarene i duggen: `rec.fog` (`readFogTrail`, `withStrokes`, `replyFor`), `PoolFog.takeStrokes` og `ghost`.
+- **Andestua** (`gen/pool-gallery.js` `GALLERY`, `addGallery`, `gallerySpots`; `view3d/pool-gallery.js`): rommet bak sørveggen (under
+  hallen i rutenettet), døren låst via `WalkMode.doorLock` til `rec.kinds` har alle `KINDS`; endene på hyllene i katalogens rekkefølge.
+- **Start på nytt** (`startPoolDayOver` i `view3d/pool-keep.js`): sletter `runs.poolDay` (`withoutPoolDay`) og starter besøket på nytt om
+  man er der (`PoolDayRun.startOver`; det som går, merkes `test`, så det ikke lagres tilbake). Fra Settings (`settingsDialog`, fjerde
+  argument `{ startPoolDayOver }`) og feilsøkingen («=»).
+- **Feilsøking** (`view3d/pool-debug.js`): F9, så talltastene og «-» (andestua: døren åpnes med `toggleDoor`, man flyttes inn) (se `ACTIONS`); hoppene setter klokka (`findTime` i
+  `core/pool-wonders.js`), og `PoolKeep.test` stopper lagringen og prestasjonene for resten av besøket.
 - **Setningen når man går ut** (`poolDayLine`, vist av `runSummaryDialog` med `mode: 'poolday'`): det viktigste som skjedde (ny sort,
   soloppgang, et øyeblikk, stjernene, turer i sklien, ender ned sklien), og tallene. Ingen etter en rask titt.
 
@@ -391,14 +413,14 @@ henger på en tavle man kan gå bort og se på.
   Solflekkene og lysstrålene ganges ned med sola.
 - **Bakveggene**: `lounge` i `gen/pool-day.js` – ribbepanel (temaets `wall2`, `textures/spa.js`), vegglamper (`sconce`, med
   `wallWashes` i `world/props-poolday-lounge.js` for lyset på veggen rett ved lampen, som det bakte lyset ikke får med), benker og
-  planter langs sørveggen og peiskroken i sørvest (vedovnen med `fireglow`, lenestoler, `rug`, sidebord med tent lampe).
+  planter langs sørveggen og peiskroken i sørvest (peisen, `fireplace`, med `fireglow`, lenestoler, `rug`, sidebord med tent lampe).
 - **Sklien** kan man ta selv: gå framover inn i toppen fra det øvre bassenget. `inlet: true` på sklien gir en åpen start uten balje og
   håndtak (`world/slides.js`). Endene som kommer ut i bunnen, faller i en bue (`drop` med `into: 'lower'`).
 - **Kontrollbordet** (gjenstanden `controldesk`, `view3d/control-desk.js`): åtte skjermer på ett lerret på den skrå platen (`PANEL` i
   `world/props-poolday.js`). `_aim` finner skjermen man ser på (strålen fra kameraet mot platen), og E/Use trykker på den. Hva de gjør:
   `view3d/pool-controls.js` (`CONTROLS`): Waves, Jets (bobler, og vannkanoner – svanehalser, `JETS.NECK` – med strålen fra tuten, `world/pool-jets.js`), Flow (`DuckLoop.flow`/`beltSpeed`),
   Ducks (bare å se på: hvor mange av de 96 man har og tiden til neste; de kommer av seg selv, `view3d/pool-keep.js`), Hall lights (Full til Off: taklyset i blinkegruppen
-  `level.lampGroup`, `flicker.pin`; omgivelseslyset flyttes dit også, utenom `LAMP_AMBIENT_KEEP`, og armaturene slukkes helt på 0), Pool lights (`setGlow` i vannet og lampene i veggene), Snow (`setAlpineSnow`), Time (`TIME_SPEEDS`: Running, Hold, ×12, ×60, ×240), Fire (peisen: `world/stove-fire.js`, gløden i
+  `level.lampGroup`, `flicker.pin`; omgivelseslyset flyttes dit også, utenom `LAMP_AMBIENT_KEEP`, og armaturene slukkes helt på 0), Pool lights (`setGlow` i vannet og lampene i veggene), Snow (`setAlpineSnow`), Time (`TIME_SPEEDS`: Running, Hold, ×12, ×60, ×240), Fire (peisen: flammene i 3D inne i brennkammeret, `world/hearth-fire.js` (`HEARTH`, fire flater i kryss med en flamme-shader, kubber og glør; vedovnen har fortsatt `world/stove-fire.js`), gløden i
   `level.fireGroup`, knitringen `fire` i `audio/placed-sources.js`) og Boat (`view3d/toy-boat.js`).
 - **Lånt til resten:** `level.waves` (Waves i editoren, `roomSwell`/`waterFade`; `Floaters.wave` og `walker.waveLift` i
   `view3d/water-play.js`), lekebåten i alle rom (`view3d/rc-boat.js`: `Floaters.steered`/`helm`), og i Noclip nattbassenget på 52

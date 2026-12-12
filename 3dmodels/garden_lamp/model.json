@@ -1,0 +1,7 @@
+{
+  "dropMaterials": ["lambert1"],
+  "join": true,
+  "simplify": 0.08,
+  "simplifyError": 0.004,
+  "textureSize": 1024
+}

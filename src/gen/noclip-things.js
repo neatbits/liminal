@@ -2,7 +2,7 @@
 // langt borte), og en låst dør med nøkkelen et annet sted i nivået. Hvilke nivåer som får dem, er fast (som resten av planen):
 // tema der det finnes pulter og dører, med god avstand. Den låste døren står aldri på veien videre, og bak den er et rom med en
 // stol vendt mot veggen. view3d/noclip-things.js styrer det i gåmodus. Ren logikk.
-import { TILE, getTile } from '../core/level.js';
+import { TILE, LIGHT, getTile } from '../core/level.js';
 import { OBJECTS, objectFits, objectsAt } from '../core/objects.js';
 import { doorInfo, DOOR } from '../core/doors.js';
 import { NOCLIP_LEVELS } from './noclip-levels.js';
@@ -68,7 +68,7 @@ export function placePhone(level, start) {
  * En dør (med dørblad) inn til et rom som ikke er på veien fra start til goal, låst, med nøkkelen et sted man når uten den. Ingen
  * brev eller ting fra brevene bak døren. Returnerer { door, key } (door: rutenummeret, også i level.locks), eller null.
  */
-export function lockDoor(level, rand, start, goal) {
+export function lockDoor(level, rand, start, goal, depth = 0) {
   const at = ([x, z]) => z * level.w + x;
   const all = reachableCells(level, start[0] + 0.5, start[1] + 0.5);
   const doors = [];
@@ -91,10 +91,13 @@ export function lockDoor(level, rand, start, goal) {
     if (level.objects.some((o) => cut(o) && (o.id === 'letter' || o.vanish || o.ring || OBJECTS[o.id]?.build === 'chalk'))) continue;
     const key = keySpot(level, shut, [x, z]);
     if (!key) continue;
+    const idx = at([x, z]);
+    level.meta[idx] = (level.meta[idx] & ~3) | DOOR.CLOSED; // en låst dør må alltid stå lukket (ikke på gløtt eller åpen)
     level.objects = [...level.objects, key];
-    level.locks = [...(level.locks ?? []), at([x, z])];
-    chairToWall(level, all, shut, [x, z]);
-    return { door: at([x, z]), key };
+    level.locks = [...(level.locks ?? []), idx];
+    const kind = Math.max(0, LOCK_LEVELS.indexOf(depth)) % 7;
+    secretTableau(level, all, shut, [x, z], kind);
+    return { door: idx, key };
   }
   return null;
 }
@@ -118,16 +121,63 @@ function keySpot(level, shut, [dx, dz]) {
   return null;
 }
 
-/** Bak den låste døren: en stol midt i rommet, vendt mot veggen (lyset er på, ingen er der). */
-function chairToWall(level, all, shut, door) {
+/** Bak den låste døren: et eget lite tablå per låst rom i reisen (7 ulike, med stolen mot veggen som reserve). */
+function secretTableau(level, all, shut, door, kind) {
   const cells = [];
-  for (let i = 0; i < all.length; i++) if (all[i] && !shut[i] && i !== door[1] * level.w + door[0]) cells.push(i);
+  for (let i = 0; i < all.length; i++) if (all[i] && !shut[i] && i !== door[1] * level.w + door[0] && level.tiles[i] === TILE.FLOOR) cells.push(i);
+  if (!cells.length) return;
   const [cx, cz] = cells.reduce(([sx, sz], i) => [sx + (i % level.w), sz + Math.floor(i / level.w)], [0, 0]).map((v) => Math.round(v / cells.length));
-  for (const rot of [0, 1, 2, 3]) {
-    const chair = { id: 'woodenchair', x: cx, z: cz, rot };
-    if (getTile(level, cx, cz) === TILE.FLOOR && objectFits(level, chair, [...level.objects, chair])) {
-      level.objects = [...level.objects, chair];
-      return;
+  const byCenter = [...cells].sort((a, b) => Math.hypot((a % level.w) - cx, Math.floor(a / level.w) - cz) - Math.hypot((b % level.w) - cx, Math.floor(b / level.w) - cz));
+  const add = (id, x, z, more = {}) => {
+    for (const rot of more.rot !== undefined ? [more.rot] : [0, 1, 2, 3]) {
+      const o = { id, x, z, ...more, rot };
+      const next = [...level.objects, o];
+      if (getTile(level, x, z) === TILE.FLOOR && objectFits({ ...level, objects: next }, o, next)) {
+        level.objects = next;
+        return o;
+      }
     }
+    return null;
+  };
+  const spot = (k) => [byCenter[k] % level.w, Math.floor(byCenter[k] / level.w)];
+  const dimRoom = (state) => { for (const i of cells) if (level.lights[i]) level.lights[i] = state; };
+  let placed = false;
+  if (kind === 1) {
+    // Mørkt rom med bare én tent bordlampe på gulvet og et kaldt krus ved siden av.
+    if (add('tablelamplit', ...spot(0))) {
+      dimRoom(LIGHT.BROKEN);
+      if (byCenter[1] !== undefined) add('mug', ...spot(1));
+      placed = true;
+    }
+  } else if (kind === 2) {
+    // En liten flokk tørre gummiender fra Pool Day, alle vendt samme vei.
+    let n = 0;
+    for (let k = 0; k < Math.min(4, byCenter.length); k++) if (add('dryduck', ...spot(k), { rot: 0 })) n++;
+    placed = n > 0;
+  } else if (kind === 3) {
+    // Et ensomt TV-apparat midt på gulvet, med flakkende lys over.
+    if (add('tv', ...spot(0))) {
+      dimRoom(LIGHT.FLICKER);
+      placed = true;
+    }
+  } else if (kind === 4) {
+    // En gammel koffert og en veltet stol.
+    const a = add('suitcase', ...spot(0));
+    const b = byCenter[1] !== undefined ? add('woodenchair', ...spot(1), { tip: 0 }) : null;
+    placed = !!(a || b);
+  } else if (kind === 5) {
+    // En enslig pult med skrivemaskin under et flakkende lys.
+    const [dx, dz] = spot(0);
+    if (add('desk', dx, dz)) {
+      add('typewriter', dx, dz);
+      dimRoom(LIGHT.FLICKER);
+      placed = true;
+    }
+  } else if (kind === 6) {
+    // Et sammenbrettet teppe og en bunke papirer i et stille rom.
+    const a = add('blanket', ...spot(0));
+    const b = byCenter[1] !== undefined ? add('papers', ...spot(1)) : null;
+    placed = !!(a || b);
   }
+  if (!placed) add('woodenchair', ...spot(0));
 }

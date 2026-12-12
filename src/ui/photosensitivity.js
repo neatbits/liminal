@@ -2,6 +2,7 @@
 // leses når som helst under Help (app/menu-config.js) og på About-siden (about/index.html). Egen tekst, i samme ånd som spillenes vanlige.
 import { h } from './dom.js';
 import { openModal } from './modal.js';
+import { t } from '../core/i18n.js';
 
 export const PHOTOSENSITIVITY = {
   title: 'Photosensitivity warning',
@@ -27,9 +28,9 @@ export function photosensitivityWarning({ startup = false, onClose } = {}) {
   const body = h(
     'div',
     { class: 'warning-body' },
-    startup ? h('h1', { class: 'warning-title', text: title }) : null,
-    lines.map((text) => h('p', { text })),
-    startup ? h('p', { class: 'warning-hint', text: 'Press any key to continue' }) : null,
+    startup ? h('h1', { class: 'warning-title', text: t(title) }) : null,
+    lines.map((text) => h('p', { text: t(text) })),
+    startup ? h('p', { class: 'warning-hint', text: t('Press any key to continue') }) : null,
   );
   let timer = null;
   let modal = null;
@@ -44,11 +45,11 @@ export function photosensitivityWarning({ startup = false, onClose } = {}) {
     document.removeEventListener('pointerdown', next, true);
   };
   modal = openModal({
-    title,
+    title: t(title),
     body,
     className: startup ? 'warning-screen' : 'warning-dialog',
     persistent: startup,
-    actions: startup ? [] : [{ label: 'OK', primary: true }],
+    actions: startup ? [] : [{ label: t('OK'), primary: true }],
     onClose: () => {
       unbind();
       onClose?.();

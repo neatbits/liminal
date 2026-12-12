@@ -13,7 +13,7 @@ import { fillRect } from './util.js';
 import { applyChange } from './wrong.js';
 
 export const SPOT = { GOAL: 8, CHANCE: 0.6 }; // rett på rad for å komme ut; sjansen for at noe er feil
-export const SPOT_THEMES = ['backrooms', 'office', 'hotel', 'school', 'ward', 'basement'];
+export const SPOT_THEMES = ['backrooms', 'office', 'hotel', 'school', 'ward', 'basement', 'subway', 'arcade', 'supermarket'];
 
 const [W, H] = [36, 16];
 const [Z0, Z1] = [6, 9]; // gangen
@@ -26,13 +26,16 @@ const ITEMS = {
   school: ['schoolcabinet', 'whiteboard', 'plasticchair', 'clock', 'desk2', 'plasticchair'],
   ward: ['hospitalbed', 'waitingchairs', 'medicalcabinet', 'clock', 'medicaltrolley', 'pottedplant'],
   basement: ['sofa', 'plaidarmchair', 'tvbench', 'clock', 'hifi', 'pottedplant'],
+  subway: ['mallbench', 'turnstile', 'cardmachine', 'clock', 'soda', 'trashcan'],
+  arcade: ['arcade2', 'clawmachine', 'pinball', 'clock', 'soda', 'boombox'],
+  supermarket: ['gondola', 'freezer', 'displaytable', 'clock', 'fridge', 'soda'],
 };
 
 // Fra det man ser med en gang til det man må lete etter. Lengre rekke gir vanskeligere endringer.
 const TIERS = [
-  ['lonePillar', 'objectGone', 'wrongLook', 'wrongTint', 'stairsNowhere', 'objectTwin', 'objectTipped'],
-  ['lightOut', 'tilePatch', 'outOfPlace', 'facingWall', 'lightFlicker', 'objectGone', 'wallGap', 'doorRemoved', 'lightPair'],
-  ['ceilingDown', 'ceilingUp', 'lightOffGrid', 'doorChanged', 'dimmer', 'fog', 'facingWall', 'objectMoved', 'floorRaised'],
+  ['lonePillar', 'objectGone', 'wrongLook', 'wrongTint', 'stairsNowhere', 'objectTwin', 'objectTipped', 'tallWatcher'],
+  ['lightOut', 'tilePatch', 'outOfPlace', 'facingWall', 'lightFlicker', 'objectGone', 'wallGap', 'doorRemoved', 'lightPair', 'strayDuck'],
+  ['ceilingDown', 'ceilingUp', 'lightOffGrid', 'doorChanged', 'dimmer', 'fog', 'facingWall', 'objectMoved', 'floorRaised', 'extraSign'],
 ];
 
 // Endringer som bare gjelder denne modusen (de andre står i gen/wrong.js).
@@ -53,6 +56,30 @@ const OWN = {
   wrongTint(level) {
     level.tint = 'red';
     return { what: 'The light had the wrong colour', cells: [] };
+  },
+  tallWatcher(level, rand) {
+    const spots = [[7, Z0 - 2], [15, Z1 + 2], [23, Z0 - 2], [29, Z1 + 2]].sort(() => rand() - 0.5);
+    for (const [x, z] of spots) {
+      if (placeObject(level, x, z, 'tallone')) return { what: 'Someone was standing in the niche', cells: [[x, z]] };
+    }
+    return null;
+  },
+  strayDuck(level, rand) {
+    const xs = [10, 14, 19, 24, 28].sort(() => rand() - 0.5);
+    for (const x of xs) {
+      const z = rand() < 0.5 ? Z0 + 1 : Z1 - 1;
+      if (placeObject(level, x, z, 'dryduck')) return { what: 'A rubber duck was sitting on the floor', cells: [[x, z]] };
+    }
+    return null;
+  },
+  extraSign(level, rand) {
+    const id = level.theme === 'arcade' ? 'movieposter' : 'neonsign';
+    const xs = [9, 16, 22, 27].sort(() => rand() - 0.5);
+    for (const x of xs) {
+      const z = rand() < 0.5 ? Z0 : Z1;
+      if (placeObject(level, x, z, id)) return { what: 'Something was hanging on the wall that did not belong', cells: [[x, z]] };
+    }
+    return null;
   },
 };
 

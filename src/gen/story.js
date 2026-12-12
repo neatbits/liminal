@@ -30,6 +30,13 @@ export const CHALK = [
   { lines: ['E-88   →   12'], pen: true }, // 88: tolv rom til døren
   { lines: ['S-3'] }, // 58: på en pilar på vei mot døren (gen/scene-surveyor.js)
   { lines: ['S-2'] },
+  // Nedtellingen mot den grå døren på nivå 100 (etter E-88 → 12): penn fra butikken på veggene de siste ti nivåene.
+  { lines: ['E-91   →   9'], pen: true, small: true }, // 18: nivå 91
+  { lines: ['E-92   →   8'], pen: true, small: true }, // 19: nivå 92
+  { lines: ['E-93   →   7'], pen: true, small: true }, // 20: nivå 93
+  { lines: ['E-95   →   5'], pen: true, small: true }, // 21: nivå 95
+  { lines: ['E-98   →   2'], pen: true }, // 22: nivå 98
+  { lines: ['E-99   →   1', 'THE GREY DOOR.'], pen: true }, // 23: nivå 99
 ];
 
 /**
@@ -68,7 +75,13 @@ export const STORY = {
   80: [{ id: 'letterrows', far: true }],
   83: [{ id: 'tallone', distant: true }], // 84: snudd mot en, langt borte // 81: hundre brev i rader (trenger et åpent rom, så den leter lenger inn)
   87: [{ id: 'chalk', v: 15 }], // 88: kanten er funnet, tolv rom lenger inn (døren på nivå 100, gen/zones.js endDoor)
+  90: [{ id: 'chalklow', v: 18 }], // 91: nedtelling mot døren (9 igjen)
+  91: [{ id: 'chalklow', v: 19 }], // 92: 8 igjen
+  92: [{ id: 'chalklow', v: 20 }], // 93: 7 igjen
+  94: [{ id: 'chalklow', v: 21 }], // 95: 5 igjen
   95: [{ id: 'receipt', under: true }], // 96: kvitteringen under brevet
+  97: [{ id: 'chalk', v: 22 }], // 98: 2 igjen
+  98: [{ id: 'chalk', v: 23 }], // 99: 1 igjen – rett før døren tilbake
   // 94: den høye sitter ved døren – på nivå 100, der døren er (gen/zones.js endDoor).
 };
 

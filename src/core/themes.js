@@ -13,6 +13,7 @@ import { AIRPORT_THEMES } from './themes-airport.js';
 import { OUTDOOR_THEMES } from './themes-outdoor.js';
 import { RARE_THEMES } from './themes-rare.js';
 import { MORE_RARE_THEMES } from './themes-rare-more.js';
+import { NEW_THEMES } from './themes-new.js';
 import { POOLDAY_THEMES } from './themes-poolday.js';
 
 export const THEMES = {
@@ -164,6 +165,7 @@ export const THEMES = {
   ...OUTDOOR_THEMES, // landskapet under åpen himmel (themes-outdoor.js)
   ...RARE_THEMES, // de sjeldne nivåene (themes-rare.js, gen/rare-levels.js)
   ...MORE_RARE_THEMES, // og flere (themes-rare-more.js): parkeringsplassen, snøfeltet og glassgården
+  ...NEW_THEMES, // T-banen, arkadehallen, supermarkedet, vinterhagen og kinosalen (themes-new.js)
   ...POOLDAY_THEMES, // svømmehallen i Pool Day (themes-poolday.js)
 };
 

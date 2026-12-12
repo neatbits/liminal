@@ -42,6 +42,12 @@ describe('kontrollbordet', () => {
     expect(Math.abs(low)).toBeLessThan(0.15); // ned i vannet når den lander
     for (const [x, z] of jets) expect(x + far).toBeLessThan(lower.x1 + 1);
     expect(jets.every(([x]) => x === lower.x0)).toBe(true);
+    // Strålen kommer ut av tuten den veien tuten peker (ut og litt ned), og starter der tuten er.
+    const [[px, py], [tx, ty]] = JETS.NECK.path.slice(-2);
+    expect(Math.atan2(JETS.STREAM.vy, JETS.STREAM.vx)).toBeCloseTo(Math.atan2(ty - py, tx - px), 6);
+    expect(JETS.STREAM.vy).toBeLessThan(0);
+    expect(streamAt(0)[0]).toBeCloseTo(tx, 6);
+    expect(far).toBeGreaterThan(0.6); // ut i bassenget, ikke rett ned ved kanten
     const lamps = poolLamps(lower);
     expect(lamps.length).toBeGreaterThan(12);
     for (const [x, z, nx, nz] of lamps) expect(Math.abs(nx) + Math.abs(nz)).toBe(1);

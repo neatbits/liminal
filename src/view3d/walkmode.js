@@ -20,6 +20,7 @@ import { crawlPrompt } from '../core/crawl.js';
 import { Flashlight } from './flashlight.js';
 import { ChalkMarks } from './chalk-marks.js';
 import { lockedDoor } from '../audio/tape-hum.js';
+import { t } from '../core/i18n.js';
 
 const SEALED = 'Locked.'; // dørene til ingensteds i en etasje med `sealed` (trapperommet, gen/stairwell.js)
 
@@ -195,9 +196,10 @@ export class WalkMode {
     const w = this.walker;
     const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     const verb = door?.info.oneSided ? 'go through' : door?.info.state === DOOR.CLOSED ? 'open' : 'close';
-    const locked = door?.info.oneSided ? (this.level.sealed ? SEALED : this.exitLock?.()) : door ? this.doorLock?.(door.i) ?? null : null; // kassettjakten (view3d/tape-hunt.js), låste dører i Noclip
+    const locked = door?.info.oneSided ? (this.level.sealed ? t(SEALED) : this.exitLock?.()) : door ? this.doorLock?.(door.i) ?? null : null; // kassettjakten (view3d/tape-hunt.js), låste dører i Noclip
     const crawl = this.rider.active ? null : crawlPrompt(w, this.level, this.session.touch);
-    this.hud.setPrompt(door ? locked ?? `${this.session.touch ? 'Tap Use to' : 'E –'} ${verb} the door` : crawl);
+    const doorPrompt = this.session.touch ? `Tap Use to ${verb} the door` : t(`E – ${verb} the door`);
+    this.hud.setPrompt(door ? locked ?? doorPrompt : crawl);
   }
 
   /** Går man framover inn i toppen av en sklie, tar sklien over. */

@@ -9,7 +9,7 @@ import { FACING } from '../src/core/object-pose.js';
 import { reachableCells } from '../src/gen/tapes.js';
 import { buildProp } from '../src/world/props.js';
 
-const ROOMS = ['backrooms', 'office', 'hotel', 'school', 'ward', 'basement', 'mall', 'pool', 'playroom', 'garage', 'airport', 'library', 'bookstacks'];
+const ROOMS = ['backrooms', 'office', 'hotel', 'school', 'ward', 'basement', 'mall', 'pool', 'playroom', 'garage', 'airport', 'library', 'bookstacks', 'arcade', 'subway', 'supermarket', 'cinema'];
 
 describe('bildene i Noclip', () => {
   it('hvert bilde henger godt over tjue nivåer etter at det ble tatt, i vanlige nivåer med vegger', () => {
@@ -34,7 +34,7 @@ describe('bildene i Noclip', () => {
       const [fx, fz] = FACING[o.rot];
       expect(level.tiles[(o.z - fz) * level.w + o.x - fx]).toBe(TILE.WALL);
       expect(level.tiles[(o.z + fz) * level.w + o.x + fx]).toBe(TILE.FLOOR);
-      const reach = reachableCells(level, 3.5, (entry ?? level.spawn.z) + 1.5);
+      const reach = reachableCells(level, 1.5, (entry ?? level.spawn.z) + 1.5);
       expect(reach[o.z * level.w + o.x], `nivå ${at}`).toBeTruthy();
       expect(objectFits(level, o)).toBe(true);
       expect(OBJECTS.photo.lift).toBeGreaterThan(1);

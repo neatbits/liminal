@@ -25,6 +25,9 @@ import { foodcourt, promenade, service } from './mall-layouts.js';
 import { storage, boiler, shelter, laundry } from './basement-layouts.js';
 import { concourse, checkin, baggage } from './airport-layouts.js';
 import { halls as libraryHalls, reading, closed } from './library-layouts.js';
+import { platforms, ticketHall, underpass } from './subway-layouts.js';
+import { arcadeFloor, lanes, backroom } from './arcade-layouts.js';
+import { aisles, warehouse, backofhouse } from './supermarket-layouts.js';
 
 const MIX_SIZE = 40; // så lang må den lengste siden være for to planløsninger
 const MIX_CHANCE = 0.4;
@@ -128,10 +131,25 @@ export const LAYOUTS = {
     reading: { build: reading, min: [20, 15], pairs: ['halls', 'closed'] },
     closed: { build: closed, min: [16, 10], dim: 0.3, pairs: ['halls', 'reading'] },
   },
+  subway: {
+    platforms: { build: platforms, min: [26, 14], weight: 2, pairs: ['ticketHall', 'underpass'], noMotifs: ['pillarForest', 'lowZone'] },
+    ticketHall: { build: ticketHall, min: [22, 14], pairs: ['platforms', 'underpass'] },
+    underpass: { build: underpass, min: [22, 14], dim: 0.15, pairs: ['platforms', 'ticketHall'] },
+  },
+  arcade: {
+    arcadeFloor: { build: arcadeFloor, min: [22, 14], weight: 2, pairs: ['lanes', 'backroom'] },
+    lanes: { build: lanes, min: [22, 14], pairs: ['arcadeFloor', 'backroom'] },
+    backroom: { build: backroom, min: [22, 14], dim: 0.55, pairs: ['arcadeFloor', 'lanes'] },
+  },
+  supermarket: {
+    aisles: { build: aisles, min: [24, 16], weight: 2, pairs: ['warehouse', 'backofhouse'] },
+    warehouse: { build: warehouse, min: [22, 14], pairs: ['aisles', 'backofhouse'] },
+    backofhouse: { build: backofhouse, min: [24, 14], pairs: ['aisles', 'warehouse'] },
+  },
 };
 
 // Hvor mange av lysene som er døde eller blinker i rommene der det skal være mørkt.
-const DIM = { archive: 0.6, storage: 0.45, laundry: 0.2, stockroom: 0.3, cage: 0.3, drying: 0.35 };
+const DIM = { archive: 0.6, storage: 0.45, laundry: 0.2, stockroom: 0.3, marketstock: 0.35, cage: 0.3, drying: 0.35 };
 
 const fits = ({ min }, rect) => {
   const [a, b] = [rect.x1 - rect.x0 + 1, rect.z1 - rect.z0 + 1];

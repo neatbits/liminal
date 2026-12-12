@@ -8,6 +8,7 @@ import { DOOR, doorInfo, setDoor } from '../src/core/doors.js';
 import { getTheme } from '../src/core/themes.js';
 import { objectPose } from '../src/core/object-pose.js';
 import { makeZone, SEAM } from '../src/gen/zones.js';
+import { SEAM_KINDS } from '../src/gen/seam-kinds.js';
 import { blocked, open, stepOk, footShare, FOOT_SHARE } from '../src/gen/zone-paths.js';
 import { Walker } from '../src/view3d/walker.js';
 import { GATE_VIEW } from '../src/view3d/noclip-gate.js';
@@ -104,11 +105,12 @@ export function runLevel(index) {
   const stop = new Set([...blocked(level)].filter((i) => level.tiles[i] !== TILE.CRAWL));
   for (const i of locks) stop.add(i);
   const walker = new Walker();
-  const from = index ? [SEAM.S / 2 + 1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
+  const [inMid, outMid] = [zone.seams?.inn, zone.seams?.out].map((k) => Math.floor(((SEAM_KINDS[k]?.rows ?? SEAM.ROWS) - 1) / 2));
+  const from = index ? [SEAM.S / 2 + 1.5, zone.entry + inMid + 0.5] : [level.spawn.x, level.spawn.z];
   walker.reset(level, { x: from[0], z: from[1], a: 0 });
   const cell = () => [Math.floor(walker.x), Math.floor(walker.z)];
   // Det meste av området skal nås til fots, ikke ligge på et platå uten vei opp (gen/zone-paths.js footShare).
-  const share = footShare(level, index ? [SEAM.S + 0.5, zone.entry + 1.5] : from);
+  const share = footShare(level, index ? [SEAM.S + 0.5, zone.entry + inMid + 0.5] : from);
   if (share < FOOT_SHARE) fails.push({ what: `only ${Math.round(share * 100)} % of the floor reachable on foot`, at: from });
   // Står den fast mot noe rutenettet ikke ser (en skliestøtte), går den rundt: ruten den ikke kom til, regnes som stengt.
   const go = (what, goal, extra = stop) => {
@@ -158,7 +160,7 @@ export function runLevel(index) {
     }
   }
   // Ut: gjennom døren (nå åpen) og gangen videre.
-  const goal = (zone.exit + 1) * level.w + level.w - SEAM.S;
+  const goal = (zone.exit + outMid) * level.w + level.w - SEAM.S;
   if (!fails.length) go('to the way out', (i) => i === goal);
   return { depth, ok: !fails.length, fails };
 }

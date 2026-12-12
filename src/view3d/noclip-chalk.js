@@ -66,6 +66,7 @@ export class NoclipChalk {
     this.restored.add(zone.world);
     const depth = zones.c + 1;
     this.v.walk.chalk.restore(zone.world, zone.level, strokesFor(this.trail, depth), replyFor(this.trail, depth));
+    if (zone.level.ellisMark) this.v.walk.chalk.drawMark(zone.world, zone.level, zone.level.ellisMark);
   }
 
   /** Krittbiten i butikken, om den ligger der og man står nær nok: gjenstanden, eller null. */

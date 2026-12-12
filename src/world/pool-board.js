@@ -21,6 +21,8 @@ export function boardLines(rows, hint) {
     ['SUNRISES', group3(rows.dawns)],
     ['HOURS HERE', hours],
     ['DUCKS COLLECTED', `${rows.ducks[0]} / ${rows.ducks[1]}`],
+    ['HIDDEN DUCKS FOUND', `${rows.hidden[0]} / ${rows.hidden[1]}`],
+    ['DUCKS FERRIED BY BOAT', group3(rows.ferried)],
     ['MOMENTS FOUND', `${rows.moments[0]} / ${rows.moments[1]}`],
     hint ? ['', hint] : null,
   ].filter(Boolean);
@@ -44,9 +46,9 @@ function paint(canvas, lines) {
   g.font = `bold 34px ${FONT}`;
   g.textAlign = 'center';
   g.fillText('P O O L   D A Y', w / 2, 52);
-  const row = 62;
+  const row = 50;
   lines.forEach(([label, value], k) => {
-    const y = 122 + k * row;
+    const y = 112 + k * row;
     if (!label) { // hintet, nederst og mindre
       g.font = `italic 32px ${FONT}`;
       g.fillStyle = '#b9c2bb';
@@ -54,7 +56,7 @@ function paint(canvas, lines) {
       g.fillText(value, w / 2, y + 10, w - 80);
       return;
     }
-    g.font = `bold 42px ${FONT}`;
+    g.font = `bold 36px ${FONT}`;
     g.fillStyle = '#ecebe4';
     g.textAlign = 'left';
     g.fillText(label, 60, y, 620);

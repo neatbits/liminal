@@ -18,7 +18,7 @@ export const SLIDE = Object.freeze({
   ENTRY: 1, // de første metrene er inngang (ingen kollisjon der)
   LAUNCH: 1.2, // kort, rett og vannrett innløp; forlenges til rennen er klar av plattformen
   LIP: 0.03, // 3 cm over gulvet, så rennebunnen ikke flimrer mot platåflaten
-  CLEARANCE: 1.5, // takhøyde over bunnen av rennen
+  CLEARANCE: 2.1, // takhøyde over bunnen av rennen (minst ståhøyde, så taket ikke henger ned i sklien)
   SUPPORT_EVERY: 2.5,
   MAX_SLIDES: 32,
   MAX_POINTS: 400,
@@ -201,15 +201,18 @@ export function addSlide(level, points, shape = 'open', color = DEFAULT_SLIDE_CO
   // En sklie fra etasjen over får plass i trapperommet core/slide-drops.js lager (ikke her: høyere tak
   // ville løftet etasjen over, som igjen ville gjort sklien høyere).
   if (!path.problem && !drop) {
-    // Rutene der rennen ikke får plass løftes alle til samme høyde (én sone, ikke en trapp).
-    const low = [];
+    // Rutene der rennen (hele bredden) ikke får plass løftes alle til samme høyde (én sone, ikke en trapp).
+    const low = new Set();
     let need = 0;
     for (const p of path.samples) {
-      const x = Math.floor(p.x);
-      const z = Math.floor(p.z);
-      if (ceilingAt(level, x, z) >= p.y + SLIDE.CLEARANCE - 1e-6) continue;
-      low.push(z * level.w + x);
-      need = Math.max(need, p.y + SLIDE.CLEARANCE);
+      const req = p.y + SLIDE.CLEARANCE;
+      for (const k of [-0.95, 0, 0.95]) {
+        const x = Math.floor(p.x + p.side[0] * path.half * k);
+        const z = Math.floor(p.z + p.side[1] * path.half * k);
+        if (x < 0 || z < 0 || x >= level.w || z >= level.h || ceilingAt(level, x, z) >= req - 1e-6) continue;
+        low.add(z * level.w + x);
+        need = Math.max(need, req);
+      }
     }
     const dm = Math.round(Math.min(HEIGHT_MAX, Math.ceil(need * 10) / 10) * 10);
     for (const i of low) level.ceilings[i] = Math.max(level.ceilings[i], dm);

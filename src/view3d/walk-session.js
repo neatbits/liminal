@@ -8,7 +8,7 @@ export class WalkSession {
     this.walk = walk;
     this.paused = false;
     this.focused = true;
-    this.touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+    this.touch = !globalThis.window?.liminalDesktop && (globalThis.matchMedia?.('(pointer: coarse)').matches ?? false);
     window.addEventListener('keydown', (e) => {
       if (!walk.active || this.paused || e.repeat || e.ctrlKey || e.metaKey || isTyping(e)) return;
       if (e.code === 'KeyE') walk.useDoor();

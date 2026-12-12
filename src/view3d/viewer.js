@@ -10,13 +10,13 @@ import { roomSwell, roomScale } from '../world/swell.js';
 import { FlickerController } from './flicker.js';
 import { Hud } from './hud.js';
 import { WalkMode } from './walkmode.js';
-import { HEAD_BOB } from './walker.js';
 import { shootPhoto } from './photo.js';
+import { openPhotoBar } from '../ui/photo-modal.js';
 import { Explorer } from './explore.js';
 import { getMood, nextMood } from '../gen/moods.js';
 import { setMood } from './mood.js';
-import { pauseSettings } from './pause-settings.js';
-import { applyLook, OVERVIEW_BG } from './look.js';
+import { pauseSettings, pauseLetters, pausePlaces } from './pause-settings.js';
+import { applyLook, syncControls, OVERVIEW_BG } from './look.js';
 import { resizeView, frameDue } from './display.js';
 import { Music } from '../audio/music.js';
 import { activeTint, tintFactor } from '../core/tints.js';
@@ -71,9 +71,7 @@ export class Viewer {
     this.overview = new OverviewCamera(this.camera, renderer.domElement);
     this.flicker = new FlickerController();
     this.audio = new AudioEngine();
-    this.audio.setVolume(this.settings.volume);
     this.music = new Music(); // av og på med settings.music (M i gåmodus er lyden, N musikken)
-    this.music.setVolume(this.settings.volume);
     this.music.setOn(this.settings.music);
     this.hud = new Hud(container, {
       exit: () => this.exitWalk(),
@@ -81,10 +79,12 @@ export class Viewer {
       vhs: () => this.toggle('vhs'),
       sound: () => this.toggle('sound'),
       music: () => this.toggle('music'),
-      photo: () => this.photo(),
+      photo: () => this.photoMode(),
       mood: () => this.setMood(nextMood(this.settings.mood)),
       setMood: (id) => this.setMood(id),
       drift: () => this.walk.drift.toggle(),
+      letters: () => pauseLetters(this),
+      places: () => pausePlaces(this),
       settings: () => pauseSettings(this),
     });
     this.walk = new WalkMode({ canvas: renderer.domElement, hud: this.hud, audio: this.audio });
@@ -96,13 +96,14 @@ export class Viewer {
     this.walk.onExit = (door) => this.explorer.goDeeper({ door });
     this.walk.exitLock = () => this.explorer.hunt.lockText();
     this.walk.exitsOff = () => this.explorer.homeWalk; // et eget rom: ingen dører ut (view3d/explore.js)
+    syncControls(this);
     this.hud.setToggles(this.settings);
 
     // Pause: Esc slipper musa (og i Firefox/Safari også fullskjermen) – menyen står da midt på
     // skjermen (hud.js). Et klikk, «Resume» eller Esc fortsetter; bare Exit går ut.
     this._pausedAt = 0;
     renderer.domElement.addEventListener('click', () => {
-      if (this.mode === 'walk' && !this.walk.locked) this.walkFullscreen();
+      if (this.mode === 'walk' && !this.walk.locked && !this._photoOpen) this.walkFullscreen();
     });
     window.addEventListener('keydown', (e) => walkKey(this, e));
     document.addEventListener('pointerlockchange', () => {
@@ -168,8 +169,7 @@ export class Viewer {
   enterWalk(anywhere = false) {
     if (!this.level) return false;
     if (this.mode !== 'walk') {
-      this.walk.walker.sensitivity = this.settings.sensitivity;
-      this.walk.walker.headBob = HEAD_BOB[this.settings.headBob] ?? 1;
+      syncControls(this);
       if (!this.walk.enter({ anywhere })) {
         this.hud.flash('This room has no floor to stand on yet. Draw some floor first.');
         return false;
@@ -186,6 +186,7 @@ export class Viewer {
 
   exitWalk(tween = true) {
     if (this.mode !== 'walk') return;
+    this.closePhotoMode?.();
     this.storeys.leave();
     if (document.fullscreenElement) document.exitFullscreen?.();
     const { x, z } = this.walk.walker;
@@ -225,6 +226,8 @@ export class Viewer {
 
   // Fotomodus (P, photo.js) og stemningen i gåmodus (Normal … Nightmare, mood.js).
   photo = () => shootPhoto(this);
+  photoMode = () => openPhotoBar(this);
+  openLetters = () => pauseLetters(this);
   setMood = (id) => setMood(this, id);
 
   toggle(key) {
@@ -238,10 +241,7 @@ export class Viewer {
 
   updateSettings(patch) {
     Object.assign(this.settings, patch);
-    this.walk.walker.sensitivity = this.settings.sensitivity;
-    this.walk.walker.headBob = HEAD_BOB[this.settings.headBob] ?? 1;
-    this.audio.setVolume(this.settings.volume);
-    this.music.setVolume(this.settings.volume);
+    syncControls(this);
     this.music.setOn(this.settings.music);
     this.hud.setToggles(this.settings);
     this.world?.water?.setQuality(this.settings.waterReflections);

@@ -8,13 +8,15 @@ import { LAST_LEVEL } from '../gen/noclip-levels.js';
 import { openModal } from './modal.js';
 import { pickedLetters } from '../gen/letters.js';
 import { lettersDialog } from './letters-dialog.js';
-import { ENDING_TEXT } from '../gen/noclip-ending.js';
+import { endingText } from '../gen/noclip-ending.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
 import { achievementsDialog } from './achievements-dialog.js';
+import { placesDialog, NOCLIP_PLACES } from './places-dialog.js';
 import { loadRuns } from '../core/storage.js';
+import { t } from '../core/i18n.js';
 
 const page = (title, ...rest) => h('div', { class: 'daily start-body' },
-  h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }), h('h1', { class: 'start-title', text: title }), ...rest);
+  h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }), h('h1', { class: 'start-title', text: t(title) }), ...rest);
 
 // Stemningene i Noclip er et tak: turen begynner vanlig ved butikken og blir verre innover, men ikke verre enn valget
 // (gen/noclip.js: NOCLIP_MOODS, noclipChanges, noclipBlackouts). Tekstene sier hva stemningen legger til – nivåene har sitt eget
@@ -30,8 +32,8 @@ const NOCLIP_HINTS = {
 export function spotDialog({ records = {}, onStart, onBack }) {
   const { wins = 0, bestTime = null, bestStreak = 0 } = records;
   const body = page('Spot the wrong',
-    h('p', { text: 'The same corridor, again and again. If everything is as it was, go on through the far door. If anything is wrong, turn around and leave through the door behind you.' }),
-    h('p', { text: `${SPOT.GOAL} right in a row and you are out. One mistake, and you start from zero.` }),
+    h('p', { text: t('The same corridor, again and again. If everything is as it was, go on through the far door. If anything is wrong, turn around and leave through the door behind you.') }),
+    h('p', { text: t('{goal} right in a row and you are out. One mistake, and you start from zero.', { goal: SPOT.GOAL }) }),
     bestStreak ? h('p', { class: 'daily-best', text: wins ? `Escaped ${wins} ${wins > 1 ? 'times' : 'time'} · best ${formatTime(bestTime)}` : `Your best: ${bestStreak} in a row` }) : null);
   startPage({ title: 'Spot the wrong', body, start: 'Start', onStart, onBack });
 }
@@ -39,8 +41,8 @@ export function spotDialog({ records = {}, onStart, onBack }) {
 /** @param o { records ({ runs, bestDepth, tapes }), onStart, onBack } */
 export function descentDialog({ records = {}, onStart, onBack }) {
   const body = page('The Descent',
-    h('p', { text: 'One life. Find the tapes to open the door, and keep going down. Every level is darker than the last.' }),
-    h('p', { text: 'Your flashlight (F) runs on a battery, so look for new ones. From level 4, something down there can end the run. Hide in the crawlways (C): it cannot follow you in. You carry chalk: hold R and draw on the walls, so you know where you have been.' }),
+    h('p', { text: t('One life. Find the tapes to open the door, and keep going down. Every level is darker than the last.') }),
+    h('p', { text: t('Your flashlight (F) runs on a battery, so look for new ones. From level 4, something down there can end the run. Hide in the crawlways (C): it cannot follow you in. You carry chalk: hold R and draw on the walls, so you know where you have been.') }),
     records.bestDepth ? h('p', { class: 'daily-best', text: `Deepest so far: level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null);
   startPage({ title: 'The Descent', body, start: 'Go down', onStart, onBack });
 }
@@ -55,14 +57,14 @@ export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart
   const resume = noclipResume(records);
   const moods = moodCards(NOCLIP_MOOD_CHOICES.includes(mood) ? mood : NOCLIP_DEFAULT_MOOD, NOCLIP_MOOD_CHOICES, NOCLIP_HINTS);
   const body = page('Noclip',
-    h('p', { text: 'A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – lean against it.' }),
-    h('p', { text: 'Behind it the yellow rooms begin: a hundred levels, one after another, with no doors out – just further in. The further you go, the stranger it gets.' }),
-    h('p', { text: 'Someone called Ellis went in before you, and pinned a letter at the way into every level. At the very end, there is a door.' }),
-    h('p', { text: 'Take the chalk in the storeroom. Hold R to draw on the walls, so you know where you have been – what you draw is still there next time.' }),
+    h('p', { text: t('A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – lean against it.') }),
+    h('p', { text: t('Behind it the yellow rooms begin: a hundred levels, one after another, with no doors out – just further in. The further you go, the stranger it gets.') }),
+    h('p', { text: t('Someone called Ellis went in before you, and pinned a letter at the way into every level. At the very end, there is a door.') }),
+    h('p', { text: t('Take the chalk in the storeroom. Hold R to draw on the walls, so you know where you have been – what you draw is still there next time.') }),
     resume ? h('p', { class: 'daily-best', text: `You left off on level ${resume.zone + 1}, ${resume.distance} m in.` }) : null,
     records.bestDepth ? h('p', { class: 'daily-best', text: `Furthest so far: ${records.bestDistance ?? 0} m, level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null,
     records.finished ? h('p', { class: 'daily-best', text: 'You found the door back. The store is still Saturday.' }) : null,
-    h('div', { class: 'side-label', text: 'Mood – it starts ordinary and gets stranger, up to the one you pick' }),
+    h('div', { class: 'side-label', text: t('Mood – it starts ordinary and gets stranger, up to the one you pick') }),
     moods.list);
   const store = () => onStart({ mood: moods.value() });
   // Brevene man har funnet, til å lese igjen (ui/letters-dialog.js); Back der går hit igjen.
@@ -70,13 +72,17 @@ export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart
   const again = () => noclipDialog({ records, mood: moods.value(), onStart, onBack });
   // Ctrl+G: testturen til et valgfritt nivå (også i programmet, der man ikke kan skrive app/#noclip=57); Back kommer hit igjen.
   const hotkey = { code: 'KeyG', onClick: () => noclipTestPage({ jump: resume ? resume.zone + 1 : 1, mood: moods.value(), onStart, onBack: again }) };
-  const earned = loadRuns().achievements ?? {}; // prestasjonene (core/achievements.js, ui/achievements-dialog.js)
+  const allRuns = loadRuns();
+  const earned = allRuns.achievements ?? {}; // prestasjonene (core/achievements.js, ui/achievements-dialog.js)
+  const facts = allRuns.facts ?? {};
+  const visitedCount = NOCLIP_PLACES.filter((id) => new Set((facts.seen ?? []).map((x) => x.split(':')[0])).has(id)).length;
   const links = [
-    ...(picked.size ? [{ label: `Letters (${picked.size})`, onClick: () => lettersDialog({ picked, onBack: again }) }] : []),
-    { label: `Achievements (${ACHIEVEMENTS.filter((a) => earned[a.id]).length}/${ACHIEVEMENTS.length})`, onClick: () => achievementsDialog({ earned, onBack: again }) },
+    ...(picked.size ? [{ label: t('Letters ({n})', { n: picked.size }), onClick: () => lettersDialog({ picked, onBack: again }) }] : []),
+    { label: t('Places ({got}/{total})', { got: visitedCount, total: NOCLIP_PLACES.length }), onClick: () => placesDialog({ facts, onBack: again, onVisit: (depth) => onStart({ resume: { zone: depth - 1, distance: 0 }, test: true, visit: true, mood: moods.value() }) }) },
+    { label: t('Achievements ({got}/{total})', { got: ACHIEVEMENTS.filter((a) => earned[a.id]).length, total: ACHIEVEMENTS.length }), onClick: () => achievementsDialog({ earned, onBack: again }) },
   ];
   if (!resume) return void startPage({ title: 'Noclip', body, start: 'Go to the store', onStart: store, onBack, links, hotkey });
-  startPage({ title: 'Noclip', body, start: `Continue – level ${resume.zone + 1}`, onStart: () => onStart({ resume, mood: moods.value() }), onBack, other: { label: 'New run', onStart: store }, links, hotkey });
+  startPage({ title: 'Noclip', body, start: t('Continue – level {n}', { n: resume.zone + 1 }), onStart: () => onStart({ resume, mood: moods.value() }), onBack, other: { label: t('New run'), onStart: store }, links, hotkey });
 }
 
 /**
@@ -103,7 +109,7 @@ function noclipTestPage({ jump, mood, onStart, onBack }) {
 export function runSummaryDialog(s, { onBack } = {}) {
   if (s.mode === 'poolday') { // Pool Day (core/pool-keep.js poolDayLine): bare én setning og tallene, stille
     const body = page('Pool Day', h('p', { class: 'pool-day-line', text: s.line }), h('p', { text: s.facts }));
-    return openModal({ title: 'Pool Day', body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Done', primary: true }] });
+    return openModal({ title: t('Pool Day'), body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: t('Done'), primary: true }] });
   }
   const walked = s.walked >= 1000 ? `${(s.walked / 1000).toFixed(1)} km` : `${s.walked} m`;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -117,7 +123,7 @@ export function runSummaryDialog(s, { onBack } = {}) {
     h('p', { class: 'daily-time', text: noclip ? `Level ${s.depth} · ${s.distance} m in` : `Level ${s.depth}` }),
     h('p', { text: facts }),
     h('p', { class: 'daily-best', text: best }));
-  openModal({ title: `${title} – how far you got`, body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Done', primary: true }] });
+  openModal({ title: `${t(title)} – how far you got`, body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: t('Done'), primary: true }] });
 }
 
 /**
@@ -127,9 +133,9 @@ export function runSummaryDialog(s, { onBack } = {}) {
 export function noclipEndingDialog(info, { onBack } = {}) {
   const runs = info.runs === 1 ? '1 walk' : `${info.runs} walks`;
   const body = page('Ellis says hello',
-    ...ENDING_TEXT.map((text) => h('p', { text })),
+    ...endingText().map((text) => h('p', { text })),
     h('p', { class: 'daily-best', text: `${info.letters} of 100 letters · ${runs} · furthest ${info.bestDistance} m${info.finished > 1 ? ` · finished ${info.finished} times` : ''}` }));
-  openModal({ title: 'Ellis says hello', body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Done', primary: true }] });
+  openModal({ title: t('Ellis says hello'), body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: t('Done'), primary: true }] });
 }
 
 /** Resultatet (view3d/spot.js, view3d/descent.js). again: spill på nytt; onBack: Close. */

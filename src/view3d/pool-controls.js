@@ -10,6 +10,9 @@ import { TIME_SPEEDS, dayClock } from '../core/day-arc.js';
 import { KINDS } from '../core/pool-ducks.js';
 import { ControlDesk } from './control-desk.js';
 import { createStoveFire } from '../world/stove-fire.js';
+import { createHearthFire } from '../world/hearth-fire.js';
+import { burnDown, addLog, setFire } from '../core/pool-fire.js';
+import { TRACKS } from '../audio/music.js';
 
 export const CONTROLS = Object.freeze({
   JETS: ['Off', 'Bubbles', 'Jets', 'Both'],
@@ -21,6 +24,7 @@ export const CONTROLS = Object.freeze({
     { label: 'Heavy', density: 0.55, wind: 0.7, haze: 0.25 }, { label: 'Storm', density: 0.95, wind: 2.8, haze: 0.7 }],
   // Peisen: gløden ut i rommet (blinkegruppen level.fireGroup) og flammene i ovnen (world/stove-fire.js).
   FIRE: [{ label: 'Out', amount: 0 }, { label: 'Embers', amount: 0.35 }, { label: 'Burning', amount: 1 }],
+  DEFOG: ['Off', 'On'], // duggfjerneren: med den på, dugger ikke glasset (view3d/pool-fog.js)
 });
 
 const next = (list, k) => (k + 1) % list.length;
@@ -30,7 +34,7 @@ export class PoolControls {
   /** @param run view3d/pool-day.js (PoolDayRun); o: kontrollbordet ({ x, z, rot }) */
   constructor(run, o) {
     this.run = run;
-    this.state = { waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0 };
+    this.state = { waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0, defog: 0 };
     this.amp = 0; // bølgene nå (m), glir mot valget
     this.nextSplash = 0;
     this.jets = null;
@@ -74,6 +78,29 @@ export class PoolControls {
         },
       },
       cycle('fire', CONTROLS.FIRE, 'Fire'),
+      cycle('defog', CONTROLS.DEFOG, 'Defogger'),
+      { title: 'Race', show: () => this.run.race.show(), hint: () => this.run.race.hint(), press: () => this.run.race.press() }, // view3d/pool-race.js
+      {
+        title: 'Music',
+        show: () => ({ main: this.v.music?.on ? (this.v.music.title || 'Playing') : 'Off', sub: this.v.music?.on ? 'next track' : 'hall radio', n: 0 }),
+        hint: () => (this.v.music?.on ? 'music: next track / off' : 'music: turn on'),
+        press: () => {
+          const m = this.v.music;
+          if (!m || !TRACKS.length) return void this.v.hud.flash('Music: quiet hall', 2000);
+          if (!m.on) {
+            this._musicSteps = 0;
+            this.v.toggle('music');
+            this.v.hud.flash(`Music: ${m.title}`, 2400);
+          } else if ((this._musicSteps = (this._musicSteps ?? 0) + 1) >= TRACKS.length) {
+            this._musicSteps = 0;
+            this.v.toggle('music');
+            this.v.hud.flash('Music: Off', 2000);
+          } else {
+            const name = m.nextTrack();
+            this.v.hud.flash(`Music: ${name}`, 2400);
+          }
+        },
+      },
     ]);
   }
 
@@ -105,7 +132,8 @@ export class PoolControls {
     this.jets = createPoolJets(this.run.run.level.poolDay);
     world.group.add(this.jets.group);
     this.fire?.dispose();
-    this.fire = createStoveFire(this.run.run.level);
+    const level = this.run.run.level;
+    this.fire = level.objects.some((o) => o.id === 'fireplace' && o.fire) ? createHearthFire(level) : createStoveFire(level); // peisen eller vedovnen
     world.group.add(this.fire.group);
   }
 
@@ -121,6 +149,7 @@ export class PoolControls {
   update(dt, parts) {
     const v = this.v, s = this.state, loop = this.loop, pd = this.run.run.level.poolDay, w = v.walk.walker;
     this.desk.update();
+    this.run.race.update(dt); // andeløpet
     // Bølgene i det store bassenget: vannflaten, endene og den som svømmer.
     this.amp = easeSwell(this.amp, SWELL.LEVELS[s.waves].amp, dt);
     const amp = this.amp, t = v.time, pool = pd.lower;
@@ -146,13 +175,17 @@ export class PoolControls {
     parts.world.water?.setGlow(glow);
     parts.water.setGlow(glow);
     this.jets.setLamps(glow);
-    // Peisen: gløden (flakker litt), flammene og knitringen (audio/placed-sources.js fire: av når ovnen er slukket).
+    // Peisen brenner ned (core/pool-fire.js): satt fra bordet, eller en kubbe fra vedkurven (addLog). Gløden (flakker litt), flammene og
+    // knitringen (audio/placed-sources.js fire: av når ovnen er slukket).
+    if (s.fire !== this.flame?.fire) this.flame = setFire(s.fire); // bordet (eller første gang)
+    this.flame = burnDown(this.flame, dt);
+    s.fire = this.flame.fire;
     const fire = CONTROLS.FIRE[s.fire].amount;
     const flick = fire * (0.82 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17.9 + 2));
     v.flicker.pin(this.run.run.level.fireGroup, flick);
     v.flicker.values[this.run.run.level.fireGroup] = flick;
     this.fire.update(t, fire);
-    const stove = v.walk.level.objects.find((o) => o.id === 'woodstove' && o.fire);
+    const stove = v.walk.level.objects.find((o) => o.fire && (o.id === 'woodstove' || o.id === 'fireplace'));
     if (stove) stove.off = fire === 0;
     // Snøværet.
     for (const m of parts.alpine) setAlpineSnow(m, CONTROLS.SNOW[s.snow], t);
@@ -176,6 +209,14 @@ export class PoolControls {
       else if (spot.kind === 'wind') Object.assign(spot, { off: s.snow === 0, level: CONTROLS.SNOW[s.snow].density });
       else if (spot.kind === 'poolwater') spot.level = Math.min(1.3, 0.85 - 0.25 * night + amp * 1.5);
     }
+  }
+
+  /** En kubbe på peisen (vedkurven, view3d/pool-rest.js). */
+  addLog() {
+    const was = this.flame?.fire ?? 0;
+    this.flame = addLog(this.flame ?? { fire: 0 });
+    this.state.fire = this.flame.fire;
+    this.v.hud.flash(was === 2 ? 'Another log on the fire.' : was === 1 ? 'The embers catch again.' : 'The fire is lit.', 2200);
   }
 
   /** Helningen på bølgene i det store bassenget i (x, z): [gx, gz], eller null når det er flatt (endene og båten vipper etter den). */

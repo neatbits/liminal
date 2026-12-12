@@ -3,10 +3,10 @@
 import { OBJECTS } from '../core/objects.js';
 
 export const OBJECT_GROUPS = [
-  ['Furniture', ['sofa', 'classicsofa', 'classicarmchair', 'classictable','desk', 'desk2', 'moderndesk', 'table', 'officechair', 'dinerchair', 'dinerset', 'plasticchair', 'woodenchair', 'deckchair', 'tvbench', 'mallbench', 'indoorbench', 'cafe', 'cafetable', 'cafechair', 'tubchair', 'sidetable', 'plaidarmchair', 'foldingchair', 'smallbookshelf']],
+  ['Furniture', ['sofa', 'classicsofa', 'classicarmchair', 'classictable','desk', 'desk2', 'moderndesk', 'table', 'officechair', 'dinerchair', 'dinerset', 'plasticchair', 'woodenchair', 'deckchair', 'tvbench', 'mallbench', 'indoorbench', 'gardenbench', 'cafe', 'cafetable', 'cafechair', 'tubchair', 'sidetable', 'plaidarmchair', 'foldingchair', 'smallbookshelf']],
   ['School & office', ['schoolcabinet', 'whiteboard', 'wallboard', 'desklamp', 'mug', 'halfwall', 'glasswall', 'copier', 'archiveshelf', 'bookshelf', 'hoop', 'hoopstand', 'scoreboard', 'elevator', 'chalkboard', 'cafeteriatable', 'watercooler', 'filecabinet', 'drawerunit', 'stool', 'deskphone', 'radio', 'cactus', 'cardbox', 'cardboxbig', 'corkboard', 'typewriter', 'fax', 'rolodex', 'papers', 'binder', 'coffeebrewer', 'exitsign', 'extinguisher']],
   ['Hotel', ['double_bed', 'nightstand', 'toilet', 'sink', 'mirror', 'washer', 'tablelamp', 'tablelamplit', 'deskbell', 'bellcart', 'suitcase']],
-  ['Home', ['fridge', 'stove', 'woodstove', 'kettle', 'homelamp', 'alarmclock', 'vase', 'figurine']],
+  ['Home', ['fridge', 'stove', 'woodstove', 'fireplace', 'logbasket', 'duckshelf', 'kettle', 'homelamp', 'alarmclock', 'vase', 'figurine']],
   ['Hospital', ['hospitalbed', 'waitingchairs', 'medicalscreen', 'medicalcabinet', 'medicaltrolley', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'wheelchair', 'ventilator', 'computercart', 'hospitalbench', 'receptiondesk', 'mopbucket']],
   ['Parking', ['coveredcar', 'sedan', 'smallcar']],
   ['Outdoors', ['picketfence', 'picketfence3', 'housewindow', 'streetlamp', 'streetlampsign', 'snowlamp', 'lotlamp', 'stallrow', 'busshelter', 'snowpine', 'snowpinetall', 'snowpinewide', 'litwindow', 'clothesline', 'trashcan', 'garbagebag', 'icecream']], // landskapet (gen/meadow.js)
@@ -15,12 +15,13 @@ export const OBJECT_GROUPS = [
   ['Markings', ['noclipmark', 'floorvent', 'darkwindow', 'letter', 'photo', 'walldoor', 'chalk', 'chalklow', 'chalkfloor', 'key', 'courtlines']],
   ['From the letters', ['peachtin', 'blanket', 'bellstand', 'walldrawer', 'drawing', 'receipt', 'letterrows', 'tallone', 'shoes', 'pen', 'chalkstick', 'note', 'clipboard', 'pricetag', 'boxname', 'fidsgate0', 'speaker']], // Noclip (gen/story.js, gen/story-more.js)
   ['People', ['cashier']],
-  ['Electronics', ['tv', 'pc', 'retropcdesktop', 'retropctower', 'retropccompact', 'retropcterminal', 'laptop', 'console', 'gamepad', 'boombox', 'hifi', 'walkman', 'vhsplayer', 'cassette', 'arcade2', 'pinball', 'register', 'soda', 'clock', 'fan']],
+  ['Electronics', ['tv', 'pc', 'retropcdesktop', 'retropctower', 'retropccompact', 'retropcterminal', 'laptop', 'console', 'gamepad', 'boombox', 'hifi', 'walkman', 'vhsplayer', 'cassette', 'arcade2', 'clawmachine', 'pinball', 'neonsign', 'register', 'soda', 'clock', 'fan']],
   ['Pool & water', ['divingboard', 'flamingo', 'donut', 'duck', 'toyboat', 'boat', 'pier', 'lighthouse', 'lanerope', 'startblock', 'shower', 'ringpink', 'ringyellow', 'ringorange', 'ringmelon']],
   ['Plants', ['pottedpalm', 'pottedplant', 'pottedtree', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos']],
   ['Play', ['playball', 'playground', 'softcube', 'softblock', 'softpillar', 'softbeam', 'softslab', 'softramp', 'softcylinder', 'softsteps', 'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'duckbelt', 'controldesk', 'sconce', 'rug', 'fireglow']],
   ['Library', ['librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'openbook']], // gen/furnish-library.js, gen/book-stacks.js
-  ['Shop & food', ['kiosk', 'shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf', 'vhsshelf', 'minifridge', 'counter', 'gondola', 'displaytable']],
+  ['Shop & food', ['kiosk', 'shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf', 'vhsshelf', 'minifridge', 'freezer', 'counter', 'gondola', 'displaytable', 'aislesign', 'popcorn']],
+  ['Subway, cinema & conservatory', ['subwaycar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'cinemaseat', 'cinemascreen', 'projectorbooth', 'movieposter', 'conservatoryarch', 'gazebo', 'fountain', 'gardenlamp', 'pottingbench']],
 ];
 
 export const OBJECT_ICONS = {
@@ -42,7 +43,7 @@ export const OBJECT_ICONS = {
   table: '🗄️', fids: '🛫', checkin: '🛄', carousel: '🧳', stanchion: '🚧', luggagecart: '🛒',
   vhsshelf: '📼', vhsplayer: '📼', minifridge: '🧊',
   hifi: '🎶', walkman: '📼', retropcdesktop: '🖥️', retropctower: '🖥️', retropccompact: '🖥️', retropcterminal: '🖥️',
-  mallbench: '🪑', indoorbench: '🪑', woodstove: '🔥', pottedpalm: '🌴', pottedplant: '🪴', pottedtree: '🌳', yucca: '🪴', palmplant: '🌿', slimplant: '🌱', leafyplant: '🌿', pothos: '🪴',
+  mallbench: '🪑', indoorbench: '🪑', woodstove: '🔥', fireplace: '🔥', logbasket: '🪵', duckshelf: '🦆', pottedpalm: '🌴', pottedplant: '🪴', pottedtree: '🌳', yucca: '🪴', palmplant: '🌿', slimplant: '🌱', leafyplant: '🌿', pothos: '🪴',
   moderndesk: '🗄️', mug: '☕', desklamp: '💡', schoolcabinet: '🗃️', whiteboard: '📋', wallboard: '📋',
   hospitalbed: '🛏️', waitingchairs: '💺', medicalscreen: '🏥', medicalcabinet: '🗄️', medicaltrolley: '🏥',
   picketfence: '🏡', picketfence3: '🏡', housewindow: '🪟',
@@ -54,6 +55,10 @@ export const OBJECT_ICONS = {
   trampoline: '🤸', trampolinesmall: '🤸', trampolinelong: '🤸', trampolinebig: '🤸',
   softcube: '🟥', softblock: '🟦', softpillar: '🟨', softbeam: '🟩',
   softslab: '🟪', softramp: '🔺', softcylinder: '🟠', softsteps: '🪜', kiosk: '🏪', shelf: '🛒', wallshelf: '🧺', cosmeticsshelf: '🧴', pharmacyshelf: '💊', counter: '🧾',
+  subwaycar: '🚇', subwaytrack: '🛤️', subwayedge: '🟨', turnstile: '🚧', cardmachine: '🎫', subwaysign: '🪧',
+  cinemaseat: '💺', popcorn: '🍿', cinemascreen: '🎬', projectorbooth: '📽️', movieposter: '🎞️',
+  conservatoryarch: '🏛️', gazebo: '⛺', fountain: '⛲', gardenlamp: '🏮', gardenbench: '🪑', pottingbench: '🪴',
+  aislesign: '🏷️', freezer: '🧊', clawmachine: '🕹️', neonsign: '✨',
 };
 
 /** Gruppene med alle gjenstandene i katalogen: [[overskrift, [id, …]], …]. */

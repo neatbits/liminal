@@ -3,14 +3,27 @@
 // tavla teller ned; man kan ikke lage flere selv), øyeblikkene (core/pool-moments.js) oppdages, tavla (world/pool-board.js) viser det,
 // og setningen når man går ut (summary). Alt lagres jevnlig og når man går, og prestasjonene sjekkes da (view3d/achievements.js).
 import { loadRuns, saveRuns } from '../core/storage.js';
-import { readPoolDay, withPoolDay, boardRows, poolDayLine } from '../core/pool-keep.js';
-import { KINDS, PLAIN, kindFor, kindDue } from '../core/pool-ducks.js';
+import { readPoolDay, withPoolDay, withoutPoolDay, boardRows, poolDayLine } from '../core/pool-keep.js';
+import { KINDS, PLAIN, TRAITS, kindFor, kindDue } from '../core/pool-ducks.js';
 import { MomentWatch, momentHint } from '../core/pool-moments.js';
+import { HIDDEN } from '../core/pool-hidden.js';
+import { withStrokes, replyFor } from '../core/pool-fog-trail.js';
 import { dayClock, dawnsBetween, TIME_SPEEDS } from '../core/day-arc.js';
 import { SWELL } from '../world/swell.js';
 import { BOARD, createPoolBoard, boardLines } from '../world/pool-board.js';
 import { noteAchievements } from './achievements.js';
 import { CONTROLS } from './pool-controls.js';
+
+/**
+ * Start Pool Day på nytt: det som huskes, slettes (prestasjonene står), og er man der nå, begynner besøket på nytt (Settings: «Start Pool
+ * Day over», feilsøkingen: =). viewer: der Pool Day kanskje går.
+ */
+export function startPoolDayOver(viewer) {
+  const run = viewer?.explorer?.poolday;
+  if (run?.active) run.keep.test = true; // det som går nå, skal ikke lagres tilbake når det stopper
+  saveRuns(withoutPoolDay(loadRuns()));
+  if (run?.active) run.startOver();
+}
 
 export const KEEP = Object.freeze({ SAVE: 20, BOARD: 1 }); // sekunder mellom lagringene og mellom hver gang tavla oppdateres
 
@@ -30,12 +43,14 @@ export class PoolKeep {
   /** Når man kommer: det som huskes (readPoolDay). Returnerer det. */
   start() {
     const sizes = { waves: SWELL.LEVELS.length, jets: CONTROLS.JETS.length, flow: CONTROLS.FLOW.length, hall: CONTROLS.HALL.length,
-      pool: CONTROLS.POOL.length, snow: CONTROLS.SNOW.length, time: TIME_SPEEDS.length, fire: CONTROLS.FIRE.length };
+      pool: CONTROLS.POOL.length, snow: CONTROLS.SNOW.length, time: TIME_SPEEDS.length, fire: CONTROLS.FIRE.length, defog: CONTROLS.DEFOG.length };
     const seed = 1 + Math.floor(Math.random() * 0x7ffffffe); // rekkefølgen sortene kommer i, første gang
     this.rec = readPoolDay(loadRuns().poolDay, { sizes, seed });
+    this.test = false;
     this.first = this.rec.visits === 0;
+    this.reply = replyFor(this.rec.fog, this.rec.visits); // et svar i duggen under det man tegnet sist (core/pool-fog-trail.js)
     this.rec.visits++;
-    this.visit = { seconds: 0, slid: 0, rides: 0, dawns: 0, kinds: [], moments: [], night: false };
+    this.visit = { seconds: 0, slid: 0, rides: 0, dawns: 0, kinds: [], moments: [], hidden: [], night: false };
     this.watch = new MomentWatch(this.rec.moments);
     this.saveIn = KEEP.SAVE;
     this.boardIn = 0;
@@ -61,19 +76,52 @@ export class PoolKeep {
     world.group.add(this.board.group);
     this.boardIn = 0;
     this.slid = this.run.loop?.slid ?? 0;
+    this.ferried = this.run.loop?.ferried ?? 0;
   }
 
   /** En ny sort (hvert minutt, core/pool-ducks.js kindDue): ned i det øvre bassenget, som and nr. kinds.length. */
   _arrive(kind) {
-    const rec = this.rec, loop = this.run.loop;
+    const rec = this.rec;
     rec.lastKind = rec.counts.presence;
-    const [d] = loop.add(1);
-    if (!d) return;
-    rec.kinds.push(kind.id);
+    if (!this.give(kind)) return;
+    const n = `(${rec.kinds.length} of ${KINDS.length})`;
+    const note = TRAITS[kind.id]?.note; // personligheten (core/pool-ducks.js)
+    this.v.hud.flash(kind.rare ? `That one is shiny. A golden duck ${n}` : `New duck: ${kind.label} ${n}${note ? ` – ${note}.` : ''}`, kind.rare || note ? 5000 : 3500);
+    this._save();
+  }
+
+  /** En sort til: en and ned i det øvre bassenget (and nr. kinds.length), i samlingen. Returnerer false når det ikke er plass. */
+  give(kind) {
+    const [d] = this.run.loop?.add(1) ?? [];
+    if (!d) return false;
+    this.rec.kinds.push(kind.id);
     this.visit.kinds.push(kind.id);
     this.run.parts?.ducks.setKind(d.i, kind);
-    const n = `(${rec.kinds.length} of ${KINDS.length})`;
-    this.v.hud.flash(kind.rare ? `That one is shiny. A golden duck ${n}` : `New duck: ${kind.label} ${n}`, kind.rare ? 5000 : 3500);
+    return true;
+  }
+
+  /** En gjemt and er funnet (view3d/pool-rest.js): den huskes, og settes på benken under tavla. */
+  foundHidden(h) {
+    const rec = this.rec;
+    if (!rec || rec.hidden.includes(h.id)) return;
+    rec.hidden.push(h.id);
+    (this.visit.hidden ??= []).push(h.id);
+    this.v.hud.flash(`Someone hid this one: ${h.label} (${rec.hidden.length} of ${HIDDEN.length})`, 4000);
+    this._save();
+  }
+
+  /** Man gjettet riktig i andeløpet (view3d/pool-race.js). */
+  wonRace() {
+    if (!this.rec) return;
+    this.rec.counts.raceWins++;
+    this._save();
+  }
+
+  /** Man var der da endene holdt møte (view3d/pool-life.js): telles, og prestasjonen sjekkes. */
+  sawMeeting() {
+    if (!this.rec) return;
+    this.rec.counts.meetings++;
+    this.visit.meeting = true;
     this._save();
   }
 
@@ -105,6 +153,11 @@ export class PoolKeep {
     this.slid = loop?.slid ?? 0;
     rec.counts.slid += Math.max(0, slid);
     visit.slid += Math.max(0, slid);
+    const strokes = this.run.fog.takeStrokes(); // det man tegnet i duggen, til neste besøk
+    if (strokes.length) rec.fog = withStrokes(rec.fog, strokes);
+    const ferried = (loop?.ferried ?? 0) - (this.ferried ?? 0);
+    this.ferried = loop?.ferried ?? 0;
+    rec.counts.ferried += Math.max(0, ferried);
     const riding = this.v.walk.rider?.active ?? false;
     if (riding && !this.riding) {
       rec.counts.rides++;
@@ -136,7 +189,7 @@ export class PoolKeep {
   /** Lagrer det som huskes, og sjekker prestasjonene. */
   _save() {
     const rec = this.rec;
-    if (!rec) return;
+    if (!rec || this.test) return; // feilsøkingen (view3d/pool-debug.js): ingenting lagres fra dette besøket
     this.saveIn = KEEP.SAVE;
     if (this.run.controls) rec.desk = { ...this.run.controls.state };
     saveRuns(withPoolDay(loadRuns(), rec));

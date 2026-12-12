@@ -5,12 +5,14 @@
 import { TILE, getTile } from '../core/level.js';
 import { fillZone } from '../core/zones.js';
 import { ceilingAt, STAIR_DIRS } from '../core/heights.js';
+import { objectFits } from '../core/objects.js';
 import { getTheme } from '../core/themes.js';
 import { mulberry32 } from '../core/rng.js';
 import { findRooms } from './specials.js';
 import { tryChange } from './safe-change.js';
 import { noclipLevel } from './noclip-levels.js';
 import { HALLS_THEME } from './concrete-halls.js';
+import { rotOf } from './room-tools.js';
 
 export const GALLERY = {
   FROM: 10, // de første nivåene er rolige
@@ -25,7 +27,7 @@ export const GALLERY = {
   PILLARS: 4, // ruter mellom søylene under kanten
   AREA: 80, // minste rom (ruter); i store åpne flater (Level 0) blir taket høyere bare i en bukt rundt galleriet
   BAY: 6, // ruter foran galleriet med høyere tak
-  NOT: ['mall', HALLS_THEME, 'cistern', 'skybridge', 'atrium', 'bookstacks'], // har gallerier fra før (kjøpesenteret, betongsalene), eller er vann og en smal bro (gen/rare-levels.js)
+  NOT: ['mall', HALLS_THEME, 'cistern', 'skybridge', 'atrium', 'bookstacks', 'conservatory', 'cinema'], // har gallerier fra før (kjøpesenteret, betongsalene), eller er spesialnivåer (gen/rare-levels.js)
 };
 
 /** Prøver nivå nr. depth å få et galleri? Fast for alle (som resten av planen, gen/noclip-levels.js). */
@@ -106,8 +108,43 @@ export function addGallery(level, depth, inside) {
       const cells = [];
       for (let s = 0; s < strip.len; s++) for (let t = 0; t < GALLERY.DEPTH; t++) cells.push((strip.o[1] + s * strip.u[1] + t * strip.v[1]) * level.w + strip.o[0] + s * strip.u[0] + t * strip.v[0]);
       // Tømmes for gjenstander (de sto under platen eller i trappen); angres om noe stenges inne.
-      if (tryChange(level, rand, { cells }, () => build(level, room, strip, deck))) return true;
+      if (tryChange(level, rand, { cells }, () => build(level, room, strip, deck))) {
+        perch(level, strip, deck, depth);
+        return true;
+      }
     }
   }
   return false;
+}
+
+/** En liten utkikkspost oppe på galleriet (lift: deck), vendt ut over rekkverket. */
+function perch(level, { o, u, v, len }, deck, depth) {
+  const s = len - 2; // nær den rolige enden av galleriet, godt forbi toppen av trappen
+  const x = o[0] + s * u[0] + 1 * v[0];
+  const z = o[1] + s * u[1] + 1 * v[1];
+  const x2 = o[0] + (s - 1) * u[0] + 1 * v[0];
+  const z2 = o[1] + (s - 1) * u[1] + 1 * v[1];
+  const rot = rotOf(v); // vendt ut mot salen over rekkverket
+  const add = (id, px, pz, r = rot) => {
+    const item = { id, x: px, z: pz, rot: r, lift: deck };
+    const next = [...level.objects, item];
+    if (objectFits({ ...level, objects: next }, item, next)) {
+      level.objects = next;
+      return item;
+    }
+    return null;
+  };
+  const kind = depth % 4;
+  if (kind === 0) {
+    add('woodenchair', x, z);
+    add('mug', x2, z2);
+  } else if (kind === 1) {
+    if (add('sidetable', x, z)) add('tablelamplit', x, z);
+  } else if (kind === 2) {
+    add('woodenchair', x, z);
+    add('suitcase', x2, z2);
+  } else {
+    add('woodenchair', x, z);
+    add('dryduck', x2, z2);
+  }
 }

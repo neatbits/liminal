@@ -33,6 +33,8 @@ export const STORY_OBJECTS = {
   key: { label: 'Key', build: 'doorkey', size: [0.08, 0.008, 0.032], flat: true, pickup: true },
   // Radioen som spiller langt borte i noen nivåer (gen/noclip-events.js); E slår den av og på (view3d/noclip-events.js).
   radio: { label: 'Old radio', build: 'radio', size: [0.34, 0.2, 0.12] },
+  // En enslig gummiand på tørt gulv (gen/noclip-events.js og gen/special-rooms-more.js): samme CC0-modell som duck, uten floats.
+  dryduck: { label: 'Rubber duck (dry)', file: 'rubber_duck', size: [0.214, 0.286, 0.3], credit: 'Rubber Duck Toy – Poly Haven (CC0)' },
   // Den høye ved døren på nivå 100 (gen/zones.js): en skannet skulptur, malt svart i modellsteget (model.json color) – uten
   // kunstnerens maling og uten ansikt, som i brevene. Står (ingen skjelett å forme). Så høy at den nesten når taket i gangen (2,6 m).
   tallone: {

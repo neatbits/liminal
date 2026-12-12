@@ -1,1 +1,1 @@
-{ "split": { "snowy_pine_1": ["Tree_Pine_Snowy_T1$"], "snowy_pine_2": ["Tree_Pine_Snowy_T2$"], "snowy_pine_3": ["Tree_Pine_Snowy_T3$"] } }
+{ "alphaMask": 0.4, "split": { "snowy_pine_1": ["Tree_Pine_Snowy_T1$"], "snowy_pine_2": ["Tree_Pine_Snowy_T2$"], "snowy_pine_3": ["Tree_Pine_Snowy_T3$"] } }

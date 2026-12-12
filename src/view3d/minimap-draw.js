@@ -5,6 +5,7 @@ import { TILE } from '../core/level.js';
 import { seenWall } from '../world/discover.js';
 import { seamEast } from '../gen/zones.js';
 import { LETTER } from '../gen/letters.js';
+import { noclipName } from '../gen/noclip-names.js';
 
 const FLOOR = [236, 226, 186, 200];
 const WATER = [150, 196, 206, 215];
@@ -46,7 +47,7 @@ export function drawMap(g, o) {
     if (!zone?.seen || !zone.offset) continue;
     const [ox, oz] = zone.offset;
     g.drawImage(zoneImage(zone), sx(ox), sz(oz), zone.level.w * scale, zone.level.h * scale);
-    letters(g, zone, sx, sz, scale);
+    markers(g, zone, sx, sz, scale);
   }
   seams(g, o, sx);
   arrow(g, o, sx(w.x), sz(w.z));
@@ -54,17 +55,51 @@ export function drawMap(g, o) {
   else smallText(g, o);
 }
 
-/** Brev man har sett: et lite hvitt ark med mørk kant. */
-function letters(g, { level, seen, offset: [ox, oz] }, sx, sz, scale) {
+/** Ikoner på kartet for det man har sett: brev, Surveyor-kassetter, aktiv port/nøkkel og Ellis-spor. */
+function markers(g, { level, seen, offset: [ox, oz] }, sx, sz, scale) {
   const s = Math.max(4, scale * 0.9);
-  g.fillStyle = '#fbfaf5';
-  g.strokeStyle = 'rgba(40, 34, 20, 0.9)';
   g.lineWidth = 1;
   for (const o of level.objects) {
-    if (o.id !== LETTER.ID || o.taken || !seen[o.z * level.w + o.x]) continue;
-    const [x, y] = [sx(ox + o.x + 0.5) - s / 2, sz(oz + o.z + 0.5) - s * 0.65];
-    g.fillRect(x, y, s, s * 1.3);
-    g.strokeRect(x, y, s, s * 1.3);
+    if (o.taken || !seen[o.z * level.w + o.x]) continue;
+    const [cx, cy] = [sx(ox + o.x + 0.5), sz(oz + o.z + 0.5)];
+    if (o.id === LETTER.ID) {
+      g.fillStyle = '#fbfaf5';
+      g.strokeStyle = 'rgba(40, 34, 20, 0.9)';
+      g.fillRect(cx - s / 2, cy - s * 0.65, s, s * 1.3);
+      g.strokeRect(cx - s / 2, cy - s * 0.65, s, s * 1.3);
+    } else if (o.surveyor) {
+      g.fillStyle = '#f3a833';
+      g.strokeStyle = 'rgba(40, 26, 8, 0.9)';
+      g.fillRect(cx - s * 0.7, cy - s * 0.45, s * 1.4, s * 0.9);
+      g.strokeRect(cx - s * 0.7, cy - s * 0.45, s * 1.4, s * 0.9);
+    } else if (o.gate) {
+      g.fillStyle = '#5ce1e6';
+      g.strokeStyle = 'rgba(10, 36, 40, 0.9)';
+      g.beginPath();
+      g.moveTo(cx, cy - s * 0.75);
+      g.lineTo(cx + s * 0.75, cy);
+      g.lineTo(cx, cy + s * 0.75);
+      g.lineTo(cx - s * 0.75, cy);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (o.ellisCamp && o.id !== 'mug' && o.id !== 'binder' && o.id !== 'alarmclock' && o.id !== 'kettle') {
+      g.strokeStyle = 'rgba(245, 240, 224, 0.85)';
+      const r = Math.max(2.5, s * 0.45);
+      g.beginPath();
+      g.moveTo(cx - r, cy - r); g.lineTo(cx + r, cy + r);
+      g.moveTo(cx + r, cy - r); g.lineTo(cx - r, cy + r);
+      g.stroke();
+    }
+  }
+  if (level.gate && !level.gate.open && seen[level.gate.door]) {
+    const gx = level.gate.door % level.w;
+    const gz = Math.floor(level.gate.door / level.w);
+    const [cx, cy] = [sx(ox + gx + 0.5), sz(oz + gz + 0.5)];
+    g.fillStyle = '#e8c75a';
+    g.strokeStyle = 'rgba(40, 32, 12, 0.9)';
+    g.fillRect(cx - s * 0.55, cy - s * 0.55, s * 1.1, s * 1.1);
+    g.strokeRect(cx - s * 0.55, cy - s * 0.55, s * 1.1, s * 1.1);
   }
 }
 
@@ -89,6 +124,12 @@ function seams(g, { W, H, big, zones }, sx) {
     if (!big || west > W || east < 0) return;
     const mid = Math.min(W - 70, Math.max(70, (Math.max(0, west) + Math.min(W, east)) / 2));
     g.fillText(zone.store ? 'THE STORE' : `LEVEL ${i + 1}`, mid, 62); // gen/end-store.js
+    const place = !zone.store && noclipName(i + 1);
+    if (place) {
+      g.font = 'italic 500 10.5px system-ui, sans-serif';
+      g.fillText(place, mid, 76);
+      g.font = '600 12px system-ui, sans-serif';
+    }
   });
   g.restore();
 }
@@ -174,6 +215,8 @@ function legend(g, y) {
   };
   item((c) => { g.fillStyle = ARROW; g.beginPath(); g.moveTo(c, y - 6); g.lineTo(c + 5, y + 5); g.lineTo(c - 5, y + 5); g.fill(); }, 'You');
   item((c) => { g.fillStyle = '#fbfaf5'; g.fillRect(c - 3, y - 5, 7, 10); }, 'Letter');
+  item((c) => { g.fillStyle = '#f3a833'; g.fillRect(c - 5, y - 3, 10, 6); }, 'Tape');
+  item((c) => { g.fillStyle = '#5ce1e6'; g.beginPath(); g.moveTo(c, y - 5); g.lineTo(c + 5, y); g.lineTo(c, y + 5); g.lineTo(c - 5, y); g.closePath(); g.fill(); }, 'Key');
   item((c) => { g.fillStyle = `rgba(${WATER.slice(0, 3)}, 0.85)`; g.fillRect(c - 5, y - 5, 10, 10); }, 'Water');
   item((c) => { g.strokeStyle = 'rgba(255, 246, 214, 0.6)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(c, y - 7); g.lineTo(c, y + 7); g.stroke(); g.setLineDash([]); }, 'Way to the next level');
 }

@@ -13,6 +13,13 @@ export const PLACED_SOUNDS = {
   radio: { range: 26, gain: 0.2, cutoff: 3000 }, // radioen i Noclip (gen/noclip-events.js, audio/radio.js); høres gjennom vegger
   breath: { range: 10, gain: 0.3, cutoff: 1800 }, // risten som puster inn på nivå 65 (gen/story-more.js): bare nær
   fire: { range: 12, gain: 0.24, cutoff: 5200 }, // peisen i Pool Day (vedovnen med fire, gen/pool-day.js): knitrer når den er tent
+  projector: { range: 26, gain: 0.16, cutoff: 2600 }, // 35mm-filmfremviser i kinosalen (projectorbooth)
+  freezer: { range: 10, gain: 0.14, cutoff: 1400 }, // kjøledisk-kompressor i supermarkedet (freezer)
+  train: { range: 20, gain: 0.18, cutoff: 1100 }, // lav transformatorsumming fra parkert T-banevogn (subwaycar)
+  rain: { range: 36, gain: 0.24, cutoff: 3400 }, // regn mot ruter/glasstak (gen/noclip-soundscapes.js)
+  mallmuzak: { range: 34, gain: 0.15, cutoff: 1900 }, // fjern heismusikk fra høyttalere i taket
+  machinery: { range: 32, gain: 0.2, cutoff: 950 }, // dyp kjeller- og maskinromsdur
+  hallwind: { range: 40, gain: 0.22, cutoff: 1600 }, // svak vind gjennom store, høye haller
   ...POOL_SOUNDS, // vannet, boblene, strålene, båndet og vinden i Pool Day (level.soundSpots, audio/pool-buffers.js)
 };
 
@@ -27,13 +34,25 @@ export function placedSources(level) {
     });
   const pose = poser(level);
   for (const o of level.objects ?? [])
-    if (o.id === 'arcade' || o.id === 'arcade2') {
+    if (o.id === 'arcade' || o.id === 'arcade2' || o.id === 'clawmachine') {
       const p = pose(o);
       sources.push({ kind: 'arcade', x: p.x, y: p.y + 1.2, z: p.z });
+    } else if (o.id === 'fountain') {
+      const p = pose(o);
+      sources.push({ kind: 'fountain', x: p.x, y: p.y + 0.8, z: p.z });
+    } else if (o.id === 'projectorbooth') {
+      const p = pose(o);
+      sources.push({ kind: 'projector', x: p.x, y: p.y + 0.45, z: p.z });
+    } else if (o.id === 'freezer') {
+      const p = pose(o);
+      sources.push({ kind: 'freezer', x: p.x, y: p.y + 0.5, z: p.z });
+    } else if (o.id === 'subwaycar') {
+      const p = pose(o);
+      sources.push({ kind: 'train', x: p.x, y: p.y + 1.2, z: p.z });
     } else if (o.id === 'radio') {
       const p = pose(o);
       sources.push({ kind: 'radio', x: p.x, y: p.y + 0.1, z: p.z, object: o }); // object.off: slått av (E, view3d/noclip-events.js)
-    } else if (o.id === 'woodstove' && o.fire) {
+    } else if (o.fire && (o.id === 'woodstove' || o.id === 'fireplace')) {
       const p = pose(o);
       sources.push({ kind: 'fire', x: p.x, y: p.y + 0.35, z: p.z, object: o }); // object.off: slukket (view3d/pool-controls.js)
     } else if (o.breath) {

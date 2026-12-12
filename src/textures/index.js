@@ -27,6 +27,7 @@ import { snow } from './snow.js';
 import { atriumStone } from './atrium.js';
 import { courtFloor } from './court.js';
 import { spaSlats } from './spa.js';
+import { subwayTile, subwayStripe, subwayPlatform, arcadeCeiling, marketFloor, marketWall, mossStone, conservatoryWall, cinemaCarpet, cinemaWall } from './biomes-new.js';
 import { reliefStrength, reliefCanvas, isGlazed } from './relief.js';
 
 const PAINTERS = {
@@ -42,6 +43,7 @@ const PAINTERS = {
   retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles,
   courtFloor, // idrettsgulvet (textures/court.js)
   spaSlats, // ribbepanelet i svømmehallen i Pool Day (textures/spa.js)
+  subwayTile, subwayStripe, subwayPlatform, arcadeCeiling, marketFloor, marketWall, mossStone, conservatoryWall, cinemaCarpet, cinemaWall,
   shopSigns,
   mallMosaic,
   fountainStone,
@@ -104,9 +106,12 @@ function seedFor(key) {
 }
 
 /** Henter (og lager første gang) teksturen for nøkkelen. */
-export function getTexture(key, anisotropy = 4) {
+export function getTexture(key, anisotropy = 8) {
   let tex = cache.get(key);
-  if (tex) return tex;
+  if (tex) {
+    if (anisotropy > tex.anisotropy) { tex.anisotropy = anisotropy; tex.needsUpdate = true; }
+    return tex;
+  }
   const painter = PAINTERS[key];
   if (!painter) throw new Error(`Unknown texture: ${key}`);
   tex = new THREE.CanvasTexture(painter(mulberry32(seedFor(key))));
@@ -123,10 +128,13 @@ export function getTexture(key, anisotropy = 4) {
 const reliefs = new Map();
 
 /** Høydekartet for teksturen (textures/relief.js), eller null når den ikke skal ha struktur. */
-export function getRelief(key, anisotropy = 4) {
+export function getRelief(key, anisotropy = 8) {
   if (!reliefStrength(key)) return null;
   let tex = reliefs.get(key);
-  if (tex) return tex;
+  if (tex) {
+    if (anisotropy > tex.anisotropy) { tex.anisotropy = anisotropy; tex.needsUpdate = true; }
+    return tex;
+  }
   tex = new THREE.CanvasTexture(reliefCanvas(getTexture(key, anisotropy).image, { glazed: isGlazed(key) }));
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.NoColorSpace;

@@ -108,3 +108,9 @@ export const NOCLIP_NAMES = [
 
 /** Navnet på nivå nr. depth (1–100), eller null utenfor de hundre. */
 export const noclipName = (depth) => NOCLIP_NAMES[depth - 1] ?? null;
+
+/** Overskriften på tittelkortet: «LEVEL 28 · THE CINEMA» (stedet + nummeret, over det poetiske navnet). */
+export function noclipHeading(depth, place) {
+  const clean = place && place.toLowerCase() !== `level ${depth}` ? place.toUpperCase() : null;
+  return clean ? `LEVEL ${depth} · ${clean}` : `LEVEL ${depth}`;
+}

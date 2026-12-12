@@ -21,9 +21,17 @@ og da kjører Electron som vanlig Node: «does not provide an export named 'Brow
 
 - `desktop/main.mjs`: vinduet og protokollen `app://liminal/`, som serverer `dist/` (adressene:
   `desktop/files.mjs`, ren logikk, `test/desktop-files.test.js` – ingenting utenfor bygget).
-  Egen, sikker opprinnelse, så `localStorage` (rom, utkast, innstillinger, kassettfremgang) lagres
-  i programmets brukermappe (Windows: `%APPDATA%/Liminal Simulator/`, satt fast i `main.mjs`,
-  siden den urørte exe-en ikke har produktnavnet i seg).
+  Egen, sikker opprinnelse, og filbasert lagring i `saves/*.json` i programmets brukermappe
+  (`desktop/save-store.mjs`, eksponert via `desktop/preload.cjs` → `window.liminalDesktop.store`;
+  Windows: `%APPDATA%/Liminal Simulator/saves/`, Linux: `~/.config/Liminal Simulator/saves/`).
+  Eksisterende data i `localStorage` migreres automatisk én gang ved oppstart (`migrateLegacyStorage`
+  i `src/core/storage.js`).
+- `desktop/steam.mjs`: valgfri Steamworks-bro i hovedprosessen. Når `steamworks.js` er installert
+  og Steam kjører, sendes alle 28 prestasjoner fra `src/view3d/achievements.js` til Steam (og
+  tidligere tjente prestasjoner i `saves/runs.json` ettersynkroniseres ved oppstart). Uten
+  `steamworks.js` er broen stille og påvirker verken utvikling eller `--check`.
+- `src/main.js` slår aldri på mobilspilleren (`MobilePlayer`) i programmet (`!desktop()`), så
+  Windows-maskiner med berøringsskjerm og håndholdte PC-er alltid får hele programmet.
 - Starter i simulatoren (`app/index.html`) med **startmenyen** (`src/app/start-menu.js`) foran et Level 0 i 3D (`app/menu-backdrop.js`):
   Play (alle spillene), Create (Continue, New room, Examples, My rooms), Settings, About & credits og Quit. Logoen øverst og
   File → Main menu åpner den igjen; File → Quit og Ctrl+Q avslutter. `window.liminalDesktop`
@@ -80,13 +88,18 @@ og da kjører Electron som vanlig Node: «does not provide an export named 'Brow
      argumentet krasjer programmet ved oppstart. Last opp Linux-depotet fra Linux eller WSL, så
      filene beholder kjørerettighetene.
    - Alternativ for Deck: bare Windows-depotet, kjørt med Proton.
-3. **Steam-integrasjon** (valgfritt): `steamworks.js` i hovedprosessen for prestasjoner (f.eks.
-   dypeste nivå, alle kassetter), overlegg og skylagring. Overlegget krever ofte ekstra
+3. **Steam-integrasjon** (valgfritt): broen ligger allerede klar i `desktop/steam.mjs` (koblet fra
+   `view3d/achievements.js` via `liminal:achievement`). Installer `steamworks.js` når du har app-id
+   og legg inn de 28 prestasjonene fra tabellen i `docs/steam-store.md`. Overlegget krever ofte ekstra
    Chromium-valg (f.eks. `--in-process-gpu`) og må prøves på ekte.
-4. **Skylagring**: Steam Auto-Cloud kan peke på brukermappen, men `localStorage` er en LevelDB-
-   database. Tryggere: lagre rommene som JSON-filer i en egen mappe som synkroniseres.
-5. **Steam Deck**: Linux-bygget kjører direkte. For «Deck Verified» trengs håndkontroll
-   (Gamepad API), som ikke finnes ennå.
+4. **Skylagring**: lagringen skjer nå som rene JSON-filer i `saves/` (`rooms.json`, `draft.json`,
+   `settings.json`, `progress.json`, `daily.json`, `runs.json`, `chalk.json`, `noclip-photos.json`),
+   med atomisk skriving og migrering fra eldre `localStorage`. Pek Steam Auto-Cloud dit (se `docs/steam-store.md`).
+5. **Steam Deck og håndkontroll**: Linux-bygget kjører direkte (og Windows-bygget via Proton).
+   Håndkontroll (Xbox / PlayStation / Steam Deck via W3C Gamepad API) støttes nå i hele
+   gåmodusen (inkludert Noclip, Pool Day, lekebåt og Night Shift) og i hovedmenyen, pausemenyen
+   og innstillingene (`src/core/gamepad.js`, `src/view3d/gamepad-loop.js`). 2D-editoren bruker
+   fortsatt mus og tastatur, så i Steamworks bør kontrollerstøtte settes til *Partial Controller Support*.
 6. **Lisenser**: CC BY-modellene tillater salg, men krever kreditering i programmet (About-siden
    følger med). Musikken er laget med Mureka – sjekk at abonnementet gir kommersiell rett, og oppgi
    AI-generert innhold i Steams innholdsskjema.

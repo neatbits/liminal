@@ -1,0 +1,11 @@
+Model Information:
+* title:	Pavillon 6-Eck 6
+* source:	https://sketchfab.com/3d-models/pavillon-6-eck-6-942a97bcb3554e33b70332294bede8c0
+* author:	holz-bauplan.de (https://sketchfab.com/holz-bauplan.de)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Pavillon 6-Eck 6" (https://sketchfab.com/3d-models/pavillon-6-eck-6-942a97bcb3554e33b70332294bede8c0) by holz-bauplan.de (https://sketchfab.com/holz-bauplan.de) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

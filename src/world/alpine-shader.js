@@ -4,6 +4,7 @@
 // natthimmelen over himmelen i det (uSkyMix, bare der bildet er himmel) og tenner vinduene i hyttene (uCabins). Rommet: x langs
 // veggen, y opp, z ut fra glasset.
 import { LANDSCAPE_SHAPES } from './landscape-shapes.js';
+import { ALPINE_LIFE } from './alpine-life.js';
 
 /** Bakken utenfor (m): ved veggen, hvor den begynner å stige, stigningen og hvor høyt ryggen ligger. */
 /** Kortene med furuene (world/alpine-pines.js): bredde over høyde, som rutene i bildet. */
@@ -18,21 +19,13 @@ uniform float uGain, uSkyMix, uNight, uCabins;
 uniform float uSnow, uWind, uSnowHaze, uTime; // snøværet (kontrollbordet i Pool Day): tetthet, vind, dis, tid
 uniform sampler2D uPines; // furuene sett fra siden, tre ruter (world/alpine-pines.js)
 uniform float uPinesOn; // 1 når bildet er klart: kort i stedet for kjegler
-// Det sjeldne om natten i Pool Day (core/pool-wonders.js): nordlyset (0–1), stjerneskuddet (retning, høyde, vinkel, 0–1; −1: ingen)
-// og lykta på bakken (x langs glasset, z ut, 1 når den er der).
-uniform float uAurora;
-uniform vec4 uMeteor, uLantern;
-// Bjørnen om dagen (world/alpine-bear.js): kortet (tegnet hver ramme mens den går), uBear = x, z, 1 når den er der, 1 når den skal speiles;
-// uBearCard = bredde og høyde (m) og andelen under føttene.
-uniform sampler2D uBearTex;
-uniform vec4 uBear;
-uniform vec3 uBearCard;
 varying vec3 vWorld;
 ${LANDSCAPE_SHAPES}
 const float GROUND = ${ALPINE.GROUND.toFixed(2)}, RISE = ${ALPINE.RISE.toFixed(1)}, SLOPE = ${ALPINE.SLOPE.toFixed(3)}, RIDGE = ${ALPINE.RIDGE.toFixed(1)};
 const float TOP = RISE + RIDGE / SLOPE; // ryggen
 
 float groundAt(float z) { return GROUND + SLOPE * clamp(z - RISE, 0.0, RIDGE / SLOPE); }
+${ALPINE_LIFE}
 
 // En loddrett kjegle med toppen i apex, høyde h og radius r nederst: avstanden langs strålen, eller 100000.
 float coneHit(vec3 ro, vec3 rd, vec3 apex, float h, float r, out vec3 normal) {
@@ -97,28 +90,6 @@ vec3 pano(vec3 V) {
   return textureGrad(uPano, uv, dx, dy).rgb;
 }
 
-// Nordlyset: grønne forheng med fiolett i toppen, en bølgende underkant og striper som driver sakte.
-vec3 aurora(vec3 V) {
-  if (uAurora <= 0.0 || V.y <= 0.0) return vec3(0.0);
-  float az = atan(V.x, -V.z), el = asin(clamp(V.y, 0.0, 1.0));
-  float edge = 0.3 + 0.07 * sin(az * 2.3 + uTime * 0.04) + 0.04 * sin(az * 6.1 - uTime * 0.07);
-  float rays = 0.45 + 0.55 * noise(vec2(az * 38.0 + uTime * 0.05, uTime * 0.12));
-  float body = smoothstep(edge - 0.015, edge + 0.03, el) * exp(-max(el - edge, 0.0) * 6.0);
-  vec3 colour = mix(vec3(0.12, 0.9, 0.42), vec3(0.45, 0.18, 0.75), smoothstep(0.05, 0.35, el - edge));
-  return colour * body * rays * uAurora * 0.38;
-}
-
-// Stjerneskuddet: et kort strøk med hale, i retning/høyde på himmelen.
-float meteor(vec3 V) {
-  if (uMeteor.w < 0.0) return 0.0;
-  vec2 q = vec2(atan(V.x, -V.z), asin(clamp(V.y, -1.0, 1.0)));
-  vec2 dir = vec2(cos(uMeteor.z), sin(uMeteor.z));
-  vec2 d = q - (uMeteor.xy + dir * uMeteor.w * 0.3);
-  float behind = dot(d, -dir), across = abs(dot(d, vec2(-dir.y, dir.x)));
-  float tail = 0.01 + 0.09 * uMeteor.w;
-  return step(0.0, behind) * (1.0 - smoothstep(0.0, tail, behind)) * smoothstep(0.003, 0.0, across) * sin(3.14159 * uMeteor.w);
-}
-
 // Tiden på døgnet: landet i bildet får lyset (uPanoTint); himmelen i bildet byttes mot skumringen og natten (uSkyMix).
 vec3 graded(vec3 p, vec3 V) {
   float sky = smoothstep(0.04, 0.16, p.b - p.r) * smoothstep(0.22, 0.4, p.b);
@@ -136,7 +107,7 @@ void main() {
   vec3 rd = normalize(vec3(dot(delta, along), delta.y, dot(delta, outside)));
   vec3 horizon = graded(pano(normalize(vec3(V.x, 0.03, V.z))), V); // disen: bildet rett over horisonten i samme retning
   float hit = 100000.0;
-  int surface = 0; // 0 himmel/bildet, 1 snø, 2 hyttevegg, 3 hyttetak, 4 gran (kjegler), 5 furu (kort), 6 bjørnen
+  int surface = 0; // 0 himmel/bildet, 1 snø, 2 hyttevegg, 3 hyttetak, 4 gran (kjegler), 5 furu (kort), 6 bjørnen, 7 skiløperen
   vec3 sp = vec3(0.0), sn = vec3(0.0, 1.0, 0.0);
   float sid = 0.0;
   // Snøbakken: flat inn mot glasset, så jevnt opp til ryggen.
@@ -183,7 +154,8 @@ void main() {
       if (t < hit) { hit = t; surface = 4; sp = ro + rd * t - base; sn = nrm; sid = id; }
     }
   }
-  // Hyttene: lave tømmerhus med saltak i lia, noen med lys i vinduene når det mørkner.
+  // Hyttene: lave tømmerhus med saltak i lia, noen med lys i vinduene når det mørkner, og røyk fra pipene (world/alpine-life.js).
+  float smoke = 0.0, smokeT = 100000.0;
   for (int row = 0; row < 3; row++) {
     float z = 64.0 + float(row) * 52.0;
     float spacing = 30.0 + float(row) * 8.0;
@@ -198,6 +170,7 @@ void main() {
       if (t < hit) { hit = t; surface = 2; sp = ro + rd * t - centre; sn = boxNormal(sp / size); sid = id * 7.0 + float(row); }
       vec3 roof = centre + vec3(0.0, size.y, 0.0);
       float rise = 2.0 + h * 0.8;
+      chimneySmoke(ro, rd, centre, size, id * 7.0 + float(row), smoke, smokeT);
       t = roofHit(ro, rd, roof, size.xz + vec2(0.45), rise);
       if (t < hit) {
         vec3 p = ro + rd * t - roof;
@@ -206,21 +179,11 @@ void main() {
       }
     }
   }
-  // Bjørnen: et kort som furuene, bare utenfor glasset mot nord (ellers kom den også i vinduene mot øst).
-  vec3 bear = vec3(0.0);
-  if (uBear.z > 0.5 && n.z > 0.7) {
-    vec3 base = vec3(uBear.x, groundAt(uBear.y) - uBearCard.z * uBearCard.y - 0.06, uBear.y);
-    vec2 dir = normalize(rd.xz);
-    float t = dot(base.xz - ro.xz, dir) / dot(rd.xz, dir);
-    if (t > 0.0 && t < hit) {
-      vec3 p = ro + rd * t - base;
-      vec2 uv = vec2(dot(p.xz, vec2(-dir.y, dir.x)) / uBearCard.x + 0.5, p.y / uBearCard.y);
-      if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-        if (uBear.w > 0.5) uv.x = 1.0 - uv.x;
-        vec4 tex = texture(uBearTex, uv);
-        if (tex.a > 0.5) { hit = t; surface = 6; bear = tex.rgb; }
-      }
-    }
+  // Bjørnen og skiløperen (world/alpine-life.js): kort, bare utenfor glasset mot nord (ellers kom de også i vinduene mot øst).
+  vec3 figure = vec3(0.0);
+  if (n.z > 0.7) {
+    bearHit(ro, rd, hit, surface, figure);
+    skierHit(ro, rd, hit, surface, figure);
   }
   vec3 col;
   float sun = max(0.0, dot(sn, uSun));
@@ -242,7 +205,7 @@ void main() {
     col = mix(col, mix(vec3(0.08, 0.09, 0.11) * uLight, vec3(1.0, 0.62, 0.3) * 2.6, lit), win * step(abs(sn.y), 0.5));
   } else if (surface == 3) col = vec3(0.9, 0.93, 0.98) * uLight * (0.6 + 0.45 * sun); // snø på taket
   else if (surface == 5) col = pine * uLight * (0.7 + 0.35 * max(0.0, uSun.y)); // furuene (bildet har skyggene)
-  else if (surface == 6) col = bear * uLight; // bjørnen (lyset ovenfra er i kortet)
+  else if (surface == 6 || surface == 7) col = figure * uLight; // bjørnen (lyset ovenfra er i kortet) og skiløperen
   else {
     float needles = noise(sp.xz * 3.0 + sp.y * 2.0);
     float snowy = smoothstep(0.62, 0.95, needles + fract(sp.y * 1.3) * 0.35); // snø i flekker oppå greinene
@@ -259,6 +222,17 @@ void main() {
     }
   }
   if (surface != 0) col = mix(col, horizon, 1.0 - exp(-hit * 0.0035 * (1.0 + uSnowHaze * 6.0))); // disen, tettere i snøvær
+  // Stolheisen og røyken: foran det strålen treffer, med sin egen dis.
+  if (n.z > 0.7) {
+    float liftT;
+    vec4 lift = chairLift(ro, rd, hit, liftT);
+    // Mindre dis enn bakken: ellers blir mastene lysere enn snøen i skumringen.
+    if (lift.a > 0.0) col = mix(col, mix(lift.rgb, horizon, 1.0 - exp(-liftT * 0.0015 * (1.0 + uSnowHaze * 6.0))), lift.a);
+  }
+  if (smoke > 0.0 && smokeT < hit) {
+    vec3 grey = vec3(0.78, 0.8, 0.84) * (uLight * 0.9 + 0.06);
+    col = mix(col, mix(grey, horizon, 1.0 - exp(-smokeT * 0.0035 * (1.0 + uSnowHaze * 6.0))), smoke);
+  }
   vec3 snowLight = vec3(0.92, 0.94, 0.97) * (uLight * 0.85 + 0.08);
   col = mix(col, snowLight * 0.9, uSnowHaze * (surface == 0 ? 0.55 : 0.25)); // i storm: grått, fjellene blir borte
   col = mix(col, snowLight, flakes(ro, rd, hit));

@@ -1,0 +1,137 @@
+// 3D-modeller / placeholders for T-banestasjonen (core/object-catalog-biomes.js): T-banevogn, togskinner med sviller,
+// gul taktil sikkerhetsstripe, sperreporter og hengende stasjonsskilt. Forsiden mot +z, bunnen i y = 0.
+import * as THREE from 'three';
+import { box, cylinder, parts } from './props-geo.js';
+import { canvasTexture } from './props-story.js';
+
+const STEEL = '#9da6a8';
+const STEEL_DARK = '#4d5457';
+const DARK = '#1c2022';
+
+/** SKETCHFAB-PLACEHOLDER: T-banevogn (10 × 3,2 × 2,5 m) i børstet stål med grønn/gul linjestripe, frontlykter og opplyste vinduer. */
+export function subwaycar() {
+  const [L, H, W] = [10.0, 3.2, 2.5];
+  const wheels = [];
+  for (const bx of [-3.3, 3.3]) {
+    for (const dx of [-0.65, 0.65]) {
+      for (const sz of [-0.72, 0.72]) {
+        wheels.push(cylinder(0.32, 0.14, 0, 0, 0, 14).rotateX(Math.PI / 2).translate(bx + dx, 0.34, sz));
+      }
+    }
+  }
+  // Opplyste sidevinduer og dørvinduer på begge sider + frontrute.
+  const winLit = [];
+  const trim = [];
+  for (const side of [-1, 1]) {
+    const z = side * (W / 2 + 0.01);
+    for (let x = -4.0; x <= 4.0; x += 1.6) {
+      const door = Math.abs(x) === 2.4;
+      winLit.push(box(door ? 0.95 : 1.15, door ? 1.05 : 0.9, 0.02, x, door ? 1.88 : 1.95, z));
+      trim.push(box(door ? 1.06 : 1.24, door ? 2.02 : 0.98, 0.014, x, door ? 1.48 : 1.95, side * (W / 2 + 0.004)));
+    }
+  }
+  // Front- og bakrute, frontlykter (hvite) og baklykter (røde).
+  const headLights = [box(0.03, 0.2, 0.26, L / 2 + 0.01, 1.05, -0.78), box(0.03, 0.2, 0.26, L / 2 + 0.01, 1.05, 0.78)];
+  const tailLights = [box(0.03, 0.2, 0.26, -L / 2 - 0.01, 1.05, -0.78), box(0.03, 0.2, 0.26, -L / 2 - 0.01, 1.05, 0.78)];
+  const destMap = canvasTexture(1.4, 0.28, (g, cw, ch) => {
+    g.fillStyle = '#0c1010';
+    g.fillRect(0, 0, cw, ch);
+    g.fillStyle = '#f5c242';
+    g.font = `bold ${Math.round(ch * 0.58)}px monospace`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('LINE 0 · OUT OF SERVICE', cw / 2, ch / 2);
+  });
+  const destFront = new THREE.PlaneGeometry(1.4, 0.28).rotateY(Math.PI / 2).translate(L / 2 + 0.02, 2.66, 0);
+  const destBack = new THREE.PlaneGeometry(1.4, 0.28).rotateY(-Math.PI / 2).translate(-L / 2 - 0.02, 2.66, 0);
+  return [
+    ...parts([
+      { color: DARK, geoms: [box(L - 0.3, 0.45, W - 0.25, 0, 0.5, 0), ...wheels, ...trim] },
+      { color: STEEL, geoms: [box(L, 2.1, W, 0, 1.72, 0), box(L - 0.2, 0.32, W - 0.26, 0, 2.9, 0)] },
+      { color: STEEL_DARK, geoms: [box(L - 0.5, 0.14, W - 0.7, 0, 3.12, 0), box(L + 0.08, 0.16, W - 0.1, 0, 0.72, 0)] },
+      { color: '#1b6d5e', geoms: [box(L + 0.02, 0.32, W + 0.02, 0, 1.24, 0)] }, // grønn linjestripe
+      { color: '#d8ab36', geoms: [box(L + 0.03, 0.08, W + 0.03, 0, 1.44, 0)] }, // gul fartsstripe
+      { color: '#ffefc8', unlit: true, geoms: [...winLit, box(0.02, 0.85, 1.85, L / 2 + 0.01, 1.98, 0), box(0.02, 0.85, 1.85, -L / 2 - 0.01, 1.98, 0)] },
+      { color: '#ffffff', unlit: true, geoms: headLights },
+      { color: '#ff3434', unlit: true, geoms: tailLights },
+    ]),
+    ...parts([{ color: '#ffffff', map: destMap, unlit: true, geoms: [destFront, destBack] }]),
+  ];
+}
+
+/** Sporseksjon (4 m lang × 2,2 m bred, flat): pukk, tresviller, to stålskinner og isolert strømskinne. */
+export function subwaytrack() {
+  const sleepers = [];
+  for (let x = -1.75; x <= 1.76; x += 0.5) sleepers.push(box(0.18, 0.045, 2.05, x, 0.025, 0));
+  return parts([
+    { color: '#272a2c', geoms: [box(4.0, 0.014, 2.2, 0, 0.007, 0)] },
+    { color: '#3b3026', geoms: sleepers },
+    { color: '#8f989c', geoms: [box(4.0, 0.055, 0.07, 0, 0.058, -0.68), box(4.0, 0.055, 0.07, 0, 0.058, 0.68)] },
+    { color: '#8a5828', geoms: [box(4.0, 0.05, 0.08, 0, 0.055, 1.02)] }, // strømskinne
+  ]);
+}
+
+/** Gul taktil sikkerhetsstripe langs perrongkanten (4 m lang, flat). */
+export function subwayedge() {
+  const bumps = [];
+  for (let x = -1.85; x <= 1.86; x += 0.25) bumps.push(box(0.12, 0.008, 0.24, x, 0.01, 0));
+  return parts([
+    { color: '#d8ab24', geoms: [box(4.0, 0.008, 0.34, 0, 0.004, 0)] },
+    { color: '#b48a16', geoms: bumps },
+  ]);
+}
+
+/** SKETCHFAB-PLACEHOLDER: T-bane-sperreport i børstet stål med kortleser, statuslys og tre metallarmer. */
+export function turnstile() {
+  const arms = [
+    box(0.55, 0.035, 0.035, 0.32, 0.78, 0.02),
+    box(0.45, 0.035, 0.035, 0.26, 0.56, 0.14, 0.35),
+    box(0.45, 0.035, 0.035, 0.26, 0.56, -0.14, -0.35),
+  ];
+  return parts([
+    { color: STEEL, geoms: [box(0.32, 0.94, 0.88, -0.34, 0.47, 0), box(0.36, 0.06, 0.92, -0.34, 0.96, 0), ...arms] },
+    { color: DARK, geoms: [box(0.22, 0.04, 0.26, -0.34, 1.0, 0.15), box(0.28, 0.14, 0.03, -0.34, 0.72, 0.445)] },
+    { color: '#39d878', unlit: true, geoms: [box(0.08, 0.08, 0.02, -0.34, 0.82, 0.45)] },
+    { color: '#ff4242', unlit: true, geoms: [box(0.08, 0.08, 0.02, -0.34, 0.82, -0.45)] },
+  ]);
+}
+
+const SUBWAY_SIGNS = [
+  ['0', 'PLATFORM 1 · NORTHBOUND', '#1e7868'],
+  ['0', 'PLATFORM 2 · TERMINUS', '#1e7868'],
+  ['→', 'EXIT · STREET LEVEL', '#263848'],
+  ['T', 'TRANSFERS · LINES 0–4', '#263848'],
+];
+
+/** Hengende, opplyst T-baneskilt fra taket (key subwaysign:v). */
+export function subwaysign(key) {
+  const [badge, text, bg] = SUBWAY_SIGNS[+key.split(':')[1] % SUBWAY_SIGNS.length] ?? SUBWAY_SIGNS[0];
+  const map = canvasTexture(2.1, 0.46, (g, cw, ch) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, cw, ch);
+    g.fillStyle = '#e2b638';
+    g.fillRect(0, ch - 12, cw, 12);
+    g.beginPath();
+    g.arc(ch * 0.52, ch * 0.46, ch * 0.3, 0, Math.PI * 2);
+    g.fillStyle = '#e8ecea';
+    g.fill();
+    g.fillStyle = bg;
+    g.font = `bold ${Math.round(ch * 0.42)}px sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(badge, ch * 0.52, ch * 0.47);
+    g.fillStyle = '#f2f7f4';
+    g.font = `bold ${Math.round(ch * 0.34)}px sans-serif`;
+    g.textAlign = 'left';
+    g.fillText(text, ch * 1.0, ch * 0.47, cw - ch * 1.15);
+  });
+  const front = new THREE.PlaneGeometry(2.1, 0.46).translate(0, 0.25, 0.075);
+  const back = new THREE.PlaneGeometry(2.1, 0.46).rotateY(Math.PI).translate(0, 0.25, -0.075);
+  return [
+    ...parts([
+      { color: DARK, geoms: [box(2.18, 0.52, 0.14, 0, 0.25, 0)] },
+      { color: STEEL_DARK, geoms: [cylinder(0.025, 0.26, -0.82, 0.62, 0, 8), cylinder(0.025, 0.26, 0.82, 0.62, 0, 8)] },
+    ]),
+    ...parts([{ color: '#ffffff', map, unlit: true, geoms: [front, back] }]),
+  ];
+}

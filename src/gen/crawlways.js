@@ -7,7 +7,7 @@ import { TILE, LIGHT, getTile, setTile } from '../core/level.js';
 import { footprintCells } from '../core/object-pose.js';
 import { reachableCells } from './tapes.js';
 
-export const NO_CRAWLWAYS = ['mall', 'airport', 'meadow']; // butikkene og galleriene, terminalens tynne vegger, og landskapet under åpen himmel
+export const NO_CRAWLWAYS = ['mall', 'airport', 'meadow', 'cinema', 'conservatory']; // butikkene, terminalen, landskapet, kinosalen og vinterhagen
 const SIZE = [6, 9]; // blokkens sider (ruter)
 const TRIES = 90; // tilfeldige blokker per gang
 const CHECKS = 12; // de beste av dem som får en full sjekk av hva man når

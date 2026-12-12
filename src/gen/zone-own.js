@@ -16,6 +16,8 @@ import { whiteoutLevel, WHITEOUT_THEME } from './whiteout.js';
 import { atriumLevel, ATRIUM_THEME } from './atrium.js';
 import { stacksLevel, STACKS_THEME } from './book-stacks.js';
 import { seaLevel, SEA_THEME } from './sea.js';
+import { conservatoryLevel, CONSERVATORY_THEME } from './conservatory.js';
+import { cinemaLevel, CINEMA_THEME } from './cinema.js';
 
 /** De sjeldne nivåene under åpen himmel som har sin egen tid på døgnet (ikke døgnet i gen/noclip-sky.js, som landskapet følger). */
 export const OWN_SKIES = [DUNES_THEME, LOT_THEME, WHITEOUT_THEME, SEA_THEME];
@@ -32,6 +34,8 @@ export function ownZone(theme, depth, rand) {
   if (theme === WHITEOUT_THEME) return outdoor(whiteoutLevel(rand, name, 1, { edge: SEAM.S }));
   if (theme === SEA_THEME) return outdoor(seaLevel(rand, name, { edge: SEAM.S })); // havet (nivå 78)
   if (theme === ATRIUM_THEME) return atriumLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
+  if (theme === CONSERVATORY_THEME) return conservatoryLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
+  if (theme === CINEMA_THEME) return cinemaLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
   if (getTheme(theme).outdoor) return meadowZone(theme, name, rand);
   return null;
 }

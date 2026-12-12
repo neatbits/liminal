@@ -1,7 +1,7 @@
 // Det Pool Day husker og teller (core/pool-keep.js), samlingen av ender (core/pool-ducks.js), øyeblikkene (core/pool-moments.js) og
 // det sjeldne om natten (core/pool-wonders.js).
 import { describe, expect, it } from 'vitest';
-import { readPoolDay, withPoolDay, boardRows, poolDayLine, DESK_START } from '../src/core/pool-keep.js';
+import { readPoolDay, withPoolDay, withoutPoolDay, boardRows, poolDayLine, DESK_START } from '../src/core/pool-keep.js';
 import { KINDS, COLORS, PATTERNS, PLAIN, COLLECTION, kindOrder, kindFor, kindDue, nextKind, untilNext } from '../src/core/pool-ducks.js';
 import { MOMENTS, MOMENT_HOLD, MomentWatch, momentHint } from '../src/core/pool-moments.js';
 import { WONDERS, auroraAt, meteorAt, lanternAt, nightOf } from '../src/core/pool-wonders.js';
@@ -15,7 +15,7 @@ describe('det Pool Day husker', () => {
     const fresh = readPoolDay(undefined, { seed: 7 });
     expect(fresh.kinds).toEqual(kindOrder(7).slice(0, COLLECTION.START));
     expect(fresh).toMatchObject({ t: 0, seed: 7, desk: DESK_START, moments: [], visits: 0, lastKind: 0 });
-    expect(fresh.counts).toEqual({ slid: 0, rides: 0, dawns: 0, presence: 0, bears: 0 });
+    expect(fresh.counts).toEqual({ slid: 0, rides: 0, dawns: 0, presence: 0, bears: 0, ferried: 0, meetings: 0, raceWins: 0 });
     const odd = readPoolDay({ t: -3, ducks: 500, kinds: ['sky', 'nope', 'sky', 'pea-dots'], moments: ['still', 'what'],
       desk: { waves: 9, snow: 2, time: 4 }, counts: { slid: 12.7, rides: 'x' }, lastKind: 1e9 }, { sizes: { waves: 4, snow: 4 } });
     expect(odd.t).toBe(0);
@@ -27,12 +27,20 @@ describe('det Pool Day husker', () => {
     expect(odd.lastKind).toBe(0); // aldri etter tiden man har vært der
   });
 
+  it('start på nytt: Pool Day glemmes, resten av rekordene (og prestasjonene) står', () => {
+    const runs = withPoolDay({ noclip: { bestDepth: 3 }, achievements: { POOL_GOLDEN: '2026-11-23' } }, readPoolDay({ kinds: ['sky'] }));
+    const fresh = withoutPoolDay(runs);
+    expect(fresh.poolDay).toBeUndefined();
+    expect(fresh).toEqual({ noclip: { bestDepth: 3 }, achievements: { POOL_GOLDEN: '2026-11-23' } });
+    expect(readPoolDay(fresh.poolDay, { seed: 9 }).kinds).toEqual(kindOrder(9).slice(0, COLLECTION.START));
+  });
+
   it('lagres i rekordene og leses tilbake likt', () => {
     const rec = readPoolDay({ t: 4000, ducks: 7, seed: 3, kinds: ['sky'], lastKind: 7180, counts: { slid: 300, presence: 7200 }, desk: { hall: 2 } });
     const runs = withPoolDay({ noclip: { bestDepth: 3 } }, rec);
     expect(runs.noclip.bestDepth).toBe(3);
     expect(readPoolDay(JSON.parse(JSON.stringify(runs.poolDay)), { seed: 99 })).toEqual(rec);
-    expect(boardRows(rec)).toEqual({ next: COLLECTION.EVERY - 20, slid: 300, rides: 0, dawns: 0, hours: 2, ducks: [1, KINDS.length], moments: [0, MOMENTS.length] });
+    expect(boardRows(rec)).toEqual({ next: COLLECTION.EVERY - 20, slid: 300, rides: 0, dawns: 0, hours: 2, ferried: 0, ducks: [1, KINDS.length], hidden: [0, 6], moments: [0, MOMENTS.length] });
     expect(boardRows({ ...rec, kinds: KINDS.map((k) => k.id) }).next).toBeNull();
   });
 

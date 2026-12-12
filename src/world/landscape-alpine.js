@@ -63,6 +63,7 @@ export function alpineMaterial(sky, theme) {
       uPines: { value: null }, uPinesOn: { value: 0 }, // furuene, når bildet er tegnet (world/alpine-pines.js)
       uAurora: { value: 0 }, uMeteor: { value: new THREE.Vector4(0, 0, 0, -1) }, uLantern: { value: new THREE.Vector4() }, // setAlpineWonders
       uBearTex: { value: null }, uBear: { value: new THREE.Vector4() }, uBearCard: { value: new THREE.Vector3(1, 1, 0) }, // bjørnen
+      uSkier: { value: new THREE.Vector4() }, uLift: { value: new THREE.Vector2() }, uSmoke: { value: 0 }, // world/alpine-life.js
     },
     vertexShader: VERT,
     fragmentShader: ALPINE_FRAGMENT,
@@ -99,9 +100,10 @@ export function setAlpineSnow(material, { density = 0, wind = 0, haze = 0 } = {}
 
 /**
  * Det sjeldne om natten (Pool Day, core/pool-wonders.js): aurora (0–1), meteor ({ az, el, angle, p } eller null) og lantern
- * ({ x, z, on (0–1) } eller null) og bear ({ x, z, flip, card } eller null; card: world/alpine-bear.js). Alt av når de mangler.
+ * ({ x, z, on (0–1) } eller null), bear ({ x, z, flip, card } eller null; card: world/alpine-bear.js), skier ({ x, z, on, dir } eller null),
+ * lift ({ on, running } 0–1, eller null) og smoke (0–1). Alt av når de mangler (world/alpine-life.js).
  */
-export function setAlpineWonders(material, { aurora = 0, meteor = null, lantern = null, bear = null } = {}) {
+export function setAlpineWonders(material, { aurora = 0, meteor = null, lantern = null, bear = null, skier = null, lift = null, smoke = 0 } = {}) {
   const u = material.uniforms;
   u.uAurora.value = aurora;
   if (meteor) u.uMeteor.value.set(meteor.az, meteor.el, meteor.angle, meteor.p);
@@ -113,6 +115,9 @@ export function setAlpineWonders(material, { aurora = 0, meteor = null, lantern 
     u.uBear.value.set(bear.x, bear.z, 1, bear.flip ? 1 : 0);
     u.uBearCard.value.set(...bear.card.size, bear.card.base);
   } else u.uBear.value.z = 0;
+  u.uSkier.value.set(skier?.x ?? 0, skier?.z ?? 0, skier ? skier.on ?? 1 : 0, skier?.dir ?? 1);
+  u.uLift.value.set(lift?.on ?? 0, lift?.running ?? 0);
+  u.uSmoke.value = smoke;
 }
 
 /** Tiden på døgnet i utsikten: sky (SKIES / blendSky), skyMix (skumrings-/natthimmel over bildets), night (stjerner), cabins (lys i hyttene). */

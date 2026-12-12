@@ -1,0 +1,6 @@
+{
+  "dropMaterials": ["lambert11"],
+  "matte": true,
+  "simplify": 0.5,
+  "textureSize": 1024
+}

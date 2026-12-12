@@ -6,20 +6,32 @@
 import * as THREE from 'three';
 import { WATER_SURFACE } from '../core/level.js';
 
+// Svanehalsen: røret fra flisene (x = −0,5 fra kanten) opp og ut over vannet til tuten (x, y over flisene); tuten peker ut og litt ned.
+const NECK_PATH = [[-0.5, 0], [-0.5, 0.7], [-0.47, 0.92], [-0.33, 1.03], [-0.15, 1.02], [0, 0.97], [0.08, 0.93]];
+const DECK = 0.12; // flisene over vannflaten
+const GRAVITY = 9.8;
+/** Strålen kommer ut av tuten i samme retning som den peker (de to siste punktene), med fart SPEED, og faller i bue ned i vannet. */
+function stream(speed) {
+  const [[px, py], [tx, ty]] = NECK_PATH.slice(-2);
+  const len = Math.hypot(tx - px, ty - py);
+  const [vx, vy] = [(speed * (tx - px)) / len, (speed * (ty - py)) / len];
+  const from = DECK + ty; // tuten over vannflaten
+  return { vx, vy, from, life: (vy + Math.sqrt(vy * vy + 2 * GRAVITY * from)) / GRAVITY }; // life: sekunder til den treffer vannet
+}
+
 export const JETS = Object.freeze({
   BUBBLES: { per: 16, speed: 0.35, radius: [0.012, 0.03], spread: 0.18, push: 0.55 },
-  STREAM: { per: 64, up: 0.4, out: 2.2, from: 0.96, life: 0.485, push: 0.7 }, // dråper per stråle, fart opp/ut (m/s) fra tuten, tuten over vannet, sekunder i lufta
-  // Svanehalsen: røret fra flisene (x = −0,5 fra kanten) opp og ut over vannet til tuten (x, y over flisene); radius.
-  NECK: { path: [[-0.5, 0], [-0.5, 0.7], [-0.47, 0.92], [-0.33, 1.03], [-0.15, 1.0], [0, 0.9], [0.05, 0.84]], radius: 0.035 },
+  STREAM: { per: 64, push: 0.7, ...stream(3) }, // dråper per stråle, hvor langt den skyver endene; fart (m/s) ut og opp, tuten over vannet, sekunder i lufta
+  NECK: { path: NECK_PATH, radius: 0.035 },
   LAMPS: { every: 3, depth: 0.55, radius: 0.13 }, // lampene i bassengveggene: avstand, under vannflaten, størrelse
-  GRAVITY: 9.8,
+  GRAVITY,
 });
 
 /** Dråpen i strålen etter t sekunder: [ut fra kanten, høyde over vannflaten]. Den kommer fra tuten på svanehalsen. */
 export function streamAt(t) {
-  const { up, out, from } = JETS.STREAM;
+  const { vx, vy, from } = JETS.STREAM;
   const tip = JETS.NECK.path[JETS.NECK.path.length - 1][0];
-  return [tip + out * t, from + up * t - (JETS.GRAVITY / 2) * t * t];
+  return [tip + vx * t, from + vy * t - (JETS.GRAVITY / 2) * t * t];
 }
 
 /**

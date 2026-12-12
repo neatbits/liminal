@@ -25,7 +25,10 @@ const LIGHT = {
   dim: [[0.25, 0.3], [1.4, 0.32], [1.2, 1]],
   dark: [[0.05, 0], [2.4, 0], [0.4, 1]],
   flicker: [[1.2, 'flicker'], [0.1, 1]],
+  surge: [[0.18, 1.45], [0.9, 1.35], [1.1, 1]],
+  pulse: [[0.35, 0.45], [0.35, 1.15], [0.35, 0.45], [0.9, 1]],
 };
+const FOG_PULSE = { rise: 1.1, fall: 2.2, peak: 1.55 };
 
 export class NoclipGate {
   /** @param noclip view3d/noclip.js (NoclipRun) */
@@ -41,6 +44,8 @@ export class NoclipGate {
   reset() {
     this.opened = new Set(); // nivåene der tingen er brukt (turen)
     this.power = 1; // ganges inn i strømmen (view3d/noclip-things.js power)
+    if (this.fogPulse && this.v.scene?.fog) this.v.scene.fog.density = this.fogPulse.base;
+    this.fogPulse = null;
     this.light = null; // { steps, k, t }
     this.timers = []; // { t, fn }
     this.wait = 2;
@@ -50,6 +55,7 @@ export class NoclipGate {
     this.nights = new Set(); // nivåene der det er natt (event night, landskapet): resten av turen
     this.feeds = new Set(); // nivåene der TV-ene viser deg (event feed, view3d/noclip-cctv.js): resten av turen
     this.dusk = null; // { depth, t }: natten som faller nå
+    this.fogPulse = null; // { t, base }: tåken som puster ut når man bruker tingen
     for (const p of this.pages ?? []) p.dispose();
     this.pages = []; // arkene fra faksen (event page, view3d/gate-page.js)
   }
@@ -136,6 +142,9 @@ export class NoclipGate {
       this.nights.add(o.gate);
       this.dusk = { depth: o.gate, t: 0 };
     }
+    if (item.event === 'fog' && this.v.scene?.fog) {
+      this.fogPulse = { t: 0, base: this.fogPulse?.base ?? this.v.scene.fog.density };
+    }
     if (LIGHT[item.event]) {
       this.light = { steps: LIGHT[item.event], k: 0, t: 0 };
       if (this.v.walk.sound) this.v.audio.power(true);
@@ -184,6 +193,7 @@ export class NoclipGate {
     if (!level || this.v.walk.paused) return;
     this.timers = this.timers.filter((tm) => ((tm.t -= dt) > 0 ? true : (tm.fn(), false)));
     this._light(dt);
+    this._fog(dt);
     this._night(dt);
     for (const page of this.pages) if (!page.done) page.done = page.update(dt);
     const o = this._token(level);
@@ -206,6 +216,8 @@ export class NoclipGate {
     this.level = level;
     this.timers = [];
     if (this.light && this.v.walk.sound) this.v.audio.power(false); // lyset som duppet: lyden av det skal ikke bli hengende
+    if (this.fogPulse && this.v.scene?.fog) this.v.scene.fog.density = this.fogPulse.base;
+    this.fogPulse = null;
     this.light = null;
     this.power = 1;
     this.wait = 2;
@@ -230,6 +242,20 @@ export class NoclipGate {
       const k = u * u * (3 - 2 * u);
       if (zone.world.nightK !== k) zone.world.setNight(k);
     });
+  }
+
+  _fog(dt) {
+    const f = this.fogPulse;
+    if (!f || !this.v.scene?.fog) return;
+    f.t += dt;
+    const total = FOG_PULSE.rise + FOG_PULSE.fall;
+    if (f.t >= total) {
+      this.v.scene.fog.density = f.base;
+      this.fogPulse = null;
+      return;
+    }
+    const u = f.t < FOG_PULSE.rise ? f.t / FOG_PULSE.rise : 1 - (f.t - FOG_PULSE.rise) / FOG_PULSE.fall;
+    this.v.scene.fog.density = f.base * (1 + (FOG_PULSE.peak - 1) * u * u * (3 - 2 * u));
   }
 
   _light(dt) {

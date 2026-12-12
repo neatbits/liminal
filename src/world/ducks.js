@@ -133,8 +133,9 @@ export function createDucks(count, shared, lightAt, kindOf = () => PLAIN) {
         const floating = d.state === 'upper' || d.state === 'lower';
         const bob = floating ? Math.sin(time * 1.7 + d.phase * 3) * 0.012 : 0;
         const [pitch, roll] = floating && d.state === 'lower' && slopeAt ? waveTilt(slopeAt(d.x, d.z), d.yaw) : [0, 0];
-        q.setFromEuler(e.set(pitch + (floating ? Math.sin(time * 1.3 + d.phase) * 0.07 : 0), d.yaw, roll, 'YXZ'));
-        p.set(d.x, d.y - 0.05 * DUCK_SCALE + bob, d.z);
+        const yaw = d.yaw + (d.spin ? time * 5 : 0); // spin: den man gjetter på i andeløpet (view3d/pool-race.js)
+        q.setFromEuler(e.set(pitch + (floating ? Math.sin(time * 1.3 + d.phase) * 0.07 : 0), yaw, roll, 'YXZ'));
+        p.set(d.x, d.away ? -50 : d.y - 0.05 * DUCK_SCALE + bob, d.z); // away: borte (den som bare kommer fram om natten)
         mesh.setMatrixAt(i, m.compose(p, q, s));
         if ((i + Math.floor(time * 20)) % 12 === 0) state.light.setXYZ(i, ...lightAt(d.x, d.y, d.z));
       }

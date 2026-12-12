@@ -8,8 +8,21 @@ import { GRIME } from '../world/grime.js';
 import { DETAIL } from '../world/relief.js';
 import { SHAFTS } from '../world/shaft-mesh.js';
 import { REAL_WATER } from '../world/water/realism.js';
+import { HEAD_BOB } from './walker.js';
 
 export const OVERVIEW_BG = new THREE.Color('#d8d6cf');
+
+/** Synkroniserer kontroller, sikteprikk og lydvolum fra innstillingene (viewer.js). */
+export function syncControls(viewer) {
+  const s = viewer.settings;
+  viewer.walk.walker.sensitivity = s.sensitivity;
+  viewer.walk.walker.headBob = HEAD_BOB[s.headBob] ?? 1;
+  viewer.walk.walker.invertY = !!s.invertY;
+  viewer.walk.input.setToggleRun(!!s.toggleRun);
+  viewer.hud.setCrosshair(s.crosshair ?? 'auto');
+  viewer.audio.setVolume(s.volume);
+  viewer.music.setVolume(s.musicVolume ?? s.volume);
+}
 
 export function applyLook(viewer) {
   viewer.storeys?.setWalking(viewer.mode === 'walk'); // først: kan bytte viewer.world (view3d/storeys.js)

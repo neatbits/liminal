@@ -2,6 +2,7 @@
 // slutten, når turen slutter), lagres med en gang og vises som en kort melding, én om gangen.
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { newAchievements, withAchievements, withFact } from '../core/achievements.js';
+import { t } from '../core/i18n.js';
 
 const GAP = 3200; // ms mellom meldingene når flere kommer samtidig
 
@@ -12,6 +13,7 @@ export function noteAchievements(viewer, fact = null, live = {}) {
   if (fact) runs = withFact(runs, fact);
   const fresh = newAchievements(runs, live);
   if (fact || fresh.length) saveRuns(fresh.length ? withAchievements(runs, fresh.map((a) => a.id)) : runs);
-  fresh.forEach((a, k) => setTimeout(() => viewer.hud.flash(`🏆 ${a.label}`, 3000), k * GAP));
+  for (const a of fresh) window.liminalDesktop?.unlockAchievement?.(a.id);
+  fresh.forEach((a, k) => setTimeout(() => viewer.hud.flash(`🏆 ${t(a.label)}`, 3000), k * GAP));
   return fresh;
 }

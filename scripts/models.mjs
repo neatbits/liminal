@@ -45,6 +45,37 @@ const selected = new Set(process.argv.slice(2).filter((arg) => !arg.startsWith('
 mkdirSync(OUT, { recursive: true });
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
+/** Sprer nabofargen ut i helt gjennomsiktige piksler (alpha = 0), så utskårne blader/nåler ikke får mørk rand ved filtrering. */
+async function bleedAlpha(bytes) {
+  const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const out = Uint8Array.from(data);
+  let filled = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (out[i * 4 + 3] > 0) filled[i] = 1;
+  for (let pass = 0; pass < 8; pass++) {
+    const next = Uint8Array.from(filled);
+    let any = false;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (filled[i]) continue;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (!filled[j]) continue;
+        r += out[j * 4]; g += out[j * 4 + 1]; b += out[j * 4 + 2]; n++;
+      }
+      if (!n) continue;
+      out[i * 4] = Math.round(r / n); out[i * 4 + 1] = Math.round(g / n); out[i * 4 + 2] = Math.round(b / n);
+      next[i] = 1; any = true;
+    }
+    filled = next;
+    if (!any) break;
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
+}
+
 /** Nyeste endringstid i mappen (modellfil, bin, teksturer, model.json). */
 function newest(dir) {
   let t = 0;
@@ -157,6 +188,19 @@ async function build(dir, file, config, name, keep) {
   // Normal- og okklusjonskart brukes ikke (lyset bakes per hjørne; world/objects.js leser bare farge og metall/ruhet): ut.
   for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null).setOcclusionTexture(null);
   await doc.transform(prune());
+  // alphaMask: blader/nåler som ligger som alphaMode BLEND i kilden (f.eks. snowy_tree_pack) gjøres om til MASK med terskel,
+  // og kantfargen spres ut i gjennomsiktige piksler så det ikke blir svarte/faste kanter rundt grenene i world/objects.js.
+  if (config.alphaMask) {
+    const bled = new Set();
+    for (const m of doc.getRoot().listMaterials()) {
+      const tex = m.getBaseColorTexture();
+      if (!tex) continue;
+      m.setAlphaMode('MASK').setAlphaCutoff(config.alphaMask);
+      if (bled.has(tex)) continue;
+      bled.add(tex);
+      tex.setImage(await bleedAlpha(tex.getImage())).setMimeType('image/png');
+    }
+  }
   // Teksturene: WebP i god kvalitet, høyst textureSize px (forstørres aldri). Optimaliseringen under rører dem ikke.
   await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [config.textureSize ?? TEXTURE.SIZE, config.textureSize ?? TEXTURE.SIZE], quality: TEXTURE.QUALITY }));
   const tmp = join(tmpdir(), `liminal-model-${name}.glb`);

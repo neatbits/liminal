@@ -30,7 +30,7 @@ export async function checkStartMenu(browser, origin) {
       newRoom: Boolean(document.querySelector('.modal[aria-label="New room"]')),
       fileMenu: [...document.querySelectorAll('.menu-list')].map((l) => l.textContent).join('|'),
     }))()`);
-    assert.deepEqual(menu.items, ['Play', 'Daily level', 'Pool Day', 'More ways to play', 'Create', 'Settings', 'About & credits', 'Quit']);
+    assert.deepEqual(menu.items, ['Play', 'Daily level', 'Pool Day', 'More ways to play', 'Create', 'Achievements', 'Settings', 'About & credits', 'Quit']);
     assert.match(menu.focus, /Play/, 'Play has focus');
     assert.equal(menu.newRoom, false);
     assert.match(menu.fileMenu, /Main menu.*Quit/, 'File menu: Main menu and Quit');
@@ -148,7 +148,7 @@ export async function checkStartMenu(browser, origin) {
     });
     await open('/app/', 'Boolean(window.liminal?.level) && Boolean(document.querySelector(".start-screen"))');
     await waitFor(() => evaluate('!document.body.classList.contains("menu-3d")'), 'yellow menu without WebGL');
-    assert.deepEqual(await evaluate('[Boolean(document.querySelector(".menu-canvas")), document.querySelectorAll(".start-item").length]'), [false, 8]);
+    assert.deepEqual(await evaluate('[Boolean(document.querySelector(".menu-canvas")), document.querySelectorAll(".start-item").length]'), [false, 9]);
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noGl.identifier });
   } finally {
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });

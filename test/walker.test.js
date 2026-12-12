@@ -56,3 +56,43 @@ describe('gange og svømming', () => {
     expect(speed(7.2)).toBeLessThan(speed(4.2));
   });
 });
+
+describe('å sitte', () => {
+  it('den som sitter i en stol, dyttes ikke ut av den og får ingen fottrinn (suset i Pool Day), og senker blikket med seatDrop', () => {
+    const level = createLevel({ w: 8, h: 8 });
+    fillTiles(level, rectIndices(level, { x0: 1, z0: 1, x1: 6, z1: 6 }), TILE.FLOOR);
+    level.objects = [{ id: 'tubchair', x: 3, z: 3, rot: 0 }];
+    const theme = getTheme('pool');
+    const walker = new Walker();
+    walker.reset(level, { x: 1.5, z: 1.5, a: 0 });
+    Object.assign(walker, { x: 3.5, z: 3.5, seated: true }); // midt i stolen
+    const steps = [];
+    for (let i = 0; i < 120; i++) {
+      const step = walker.update(1 / 60, still, level, theme);
+      if (step) steps.push(step);
+    }
+    expect([walker.x, walker.z]).toEqual([3.5, 3.5]);
+    expect(steps).toEqual([]);
+    const cam = camera();
+    walker.applyToCamera(cam);
+    const standing = cam.position.y;
+    walker.seatDrop = 0.6;
+    walker.applyToCamera(cam);
+    expect(cam.position.y).toBeCloseTo(standing - 0.6, 5);
+  });
+
+  it('invertY speilvender vertikal musebevegelse', () => {
+    const level = pool();
+    const theme = getTheme('pool');
+    const down = { ...still, consumeLook: () => [0, 100] };
+    const normal = new Walker();
+    normal.reset(level, { x: 2.5, z: 2.5, a: 0 });
+    normal.update(1 / 60, down, level, theme);
+    const inv = new Walker();
+    inv.invertY = true;
+    inv.reset(level, { x: 2.5, z: 2.5, a: 0 });
+    inv.update(1 / 60, down, level, theme);
+    expect(normal.pitch).toBeLessThan(0);
+    expect(inv.pitch).toBeCloseTo(-normal.pitch, 6);
+  });
+});

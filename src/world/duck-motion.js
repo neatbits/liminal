@@ -6,7 +6,7 @@
  * med roret (helm: { throttle, steer }, −1..1) når noen har kontrollen; ellers flyter den med de andre. Fart (m/s), bakover, sving
  * (rad/s ved full fart), hvor fort den når farten, og halv lengde.
  */
-export const BOAT = Object.freeze({ SPEED: 0.9, BACK: 0.35, TURN: 2.2, ACCEL: 1.6, R: 0.2 });
+export const BOAT = Object.freeze({ SPEED: 0.9, BACK: 0.35, TURN: 2.2, ACCEL: 1.6, R: 0.2, FERRY: 1 }); // FERRY: så nær en and båten må være når den går inn i sklien
 
 /**
  * Vannet som renner over kanten ut av det øvre bassenget og ned i sklien: synker jevnt over DROP meter til en tynn hinne (FILM), som

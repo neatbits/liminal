@@ -1,8 +1,9 @@
 // Det som gjør bakveggene i svømmehallen i Pool Day lune (gen/pool-day.js): vegglampene (frostet glass i en bronseramme, som lyser – glow
-// i katalogen gjør dem til lyskilder i det bakte lyset), teppet i peiskroken og gløden i vedovnen (en usynlig lyskilde inne i den).
+// i katalogen gjør dem til lyskilder i det bakte lyset), teppet i peiskroken, gløden i vedovnen (en usynlig lyskilde inne i den) og
+// vedkurven ved siden av (E legger på en kubbe: view3d/pool-rest.js).
 // Forsiden mot +z, bunnen i y = 0.
 import * as THREE from 'three';
-import { box, parts } from './props-geo.js';
+import { box, cylinder, parts } from './props-geo.js';
 import { canvasTexture, decal } from './props-story.js';
 
 /** Vegglampen: en smal bakplate i bronse, et frostet glass som lyser varmt, og en topp og bunn i bronse. */
@@ -40,6 +41,29 @@ export function rug() {
     g.fill();
   });
   return [decal(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, 0.006, 0), map, 0)];
+}
+
+/** Vedkurven: en lav kurv i flettet brunt med en håndfull kløyvde kubber oppi (liggende sylindre i lys bjørk med mørkere ender). */
+export function logbasket() {
+  const logs = [[-0.1, 0.3, 0.02, 0.1], [0.05, 0.3, -0.06, -0.05], [0.12, 0.3, 0.07, 0.15], [-0.04, 0.38, 0.0, -0.12], [0.08, 0.38, -0.02, 0.08]]
+    .map(([x, y, z, ry]) => cylinder(0.055, 0.48, 0, 0, 0, 8).rotateZ(Math.PI / 2).rotateY(ry).translate(x, y, z));
+  return parts([
+    { color: '#6b4a2c', geoms: [box(0.56, 0.3, 0.4, 0, 0.15, 0), box(0.04, 0.12, 0.04, -0.2, 0.36, 0), box(0.04, 0.12, 0.04, 0.2, 0.36, 0), box(0.44, 0.03, 0.04, 0, 0.43, 0)] },
+    { color: '#c9a878', geoms: logs },
+  ]);
+}
+
+/**
+ * Hylla i andestua (gen/pool-gallery.js): en åpen bokhylle i mørk eik, 1,6 m bred, med fire brett der endene står (GALLERY.TIERS), sider og
+ * en bakplate. Endene tegnes for seg (view3d/pool-gallery.js).
+ */
+export function duckshelf() {
+  const [w, h, d] = [1.6, 1.85, 0.32];
+  const boards = [0.34, 0.74, 1.14, 1.54].map((y) => box(w - 0.06, 0.025, d - 0.02, 0, y, 0.01));
+  return parts([
+    { color: '#4b3320', geoms: [box(0.03, h, d, -w / 2 + 0.015, h / 2, 0), box(0.03, h, d, w / 2 - 0.015, h / 2, 0), box(w, 0.03, d, 0, h - 0.015, 0), box(w, 0.08, d, 0, 0.04, 0), ...boards] },
+    { color: '#6b4c33', geoms: [box(w - 0.04, h - 0.04, 0.012, 0, h / 2, -d / 2 + 0.006)] },
+  ]);
 }
 
 /** Gløden i vedovnen: ingenting å se, bare lyskilden (glow) inne i ovnen. */

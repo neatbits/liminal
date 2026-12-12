@@ -1,0 +1,17 @@
+{
+  "dropMaterials": ["Glass"],
+  "matte": true,
+  "colors": {
+    "DarkMetal": "#34373c",
+    "Undercarriage": "#2c2f34",
+    "Wheel": "#282b30",
+    "GreyBox": "#464a50",
+    "FrostedGlass": "#c6d4dc",
+    "RedLgt": "#c83028",
+    "WhiteLgt": "#f4f2e8"
+  },
+  "join": true,
+  "simplify": 0.22,
+  "simplifyError": 0.004,
+  "textureSize": 1024
+}

@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
+import { t } from '../core/i18n.js';
 
 /** @param o { earned ({ id: dato }, loadRuns().achievements), onBack (tilbake til Noclip-siden) } */
 export function achievementsDialog({ earned = {}, onBack }) {
@@ -13,13 +14,13 @@ export function achievementsDialog({ earned = {}, onBack }) {
     return h('li', { class: got ? 'achievement got' : 'achievement' },
       h('span', { class: 'achievement-icon', 'aria-hidden': 'true', text: got ? '🏆' : hidden ? '?' : '·' }),
       h('span', { class: 'achievement-text' },
-        h('b', { text: hidden ? 'Hidden' : a.label }),
-        h('span', { text: hidden ? 'Keep reading.' : got ? `${a.hint} · ${got}` : a.hint })));
+        h('b', { text: hidden ? t('Hidden') : t(a.label) }),
+        h('span', { text: hidden ? t('Keep reading.') : got ? `${t(a.hint)} · ${got}` : t(a.hint) })));
   });
   const body = h('div', { class: 'daily start-body' },
     h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }),
-    h('h1', { class: 'start-title', text: 'Achievements' }),
-    h('p', { text: `${count} of ${ACHIEVEMENTS.length}` }),
+    h('h1', { class: 'start-title', text: t('Achievements') }),
+    h('p', { text: t('{got} of {total}', { got: count, total: ACHIEVEMENTS.length }) }),
     h('ul', { class: 'achievement-list' }, rows));
-  openModal({ title: 'Achievements', body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: 'Back', primary: true }] });
+  openModal({ title: t('Achievements'), body, className: 'start-screen start-page', persistent: true, onClose: () => onBack?.(), actions: [{ label: t('Back'), primary: true }] });
 }

@@ -62,11 +62,18 @@ export class App {
       workspace: $('.workspace'),
       onChange: (layout) => (this._show3D(layout !== '2d'), this.tutorial?.poke()),
     });
-    buildMenus($('#menus'), menuConfig(this));
+    this.rebuildMenus();
     bindShortcuts(this);
     bindButtons(this);
     this.setTool('floor');
     this.tutorial = new Tutorial(this, (level) => replaceRoom(this, level)); // opplæringen (core/tutorial.js)
+  }
+
+  /** Bygger toppmenyene på nytt (f.eks. ved språkbytte i Settings). */
+  rebuildMenus() {
+    const root = $('#menus');
+    root.replaceChildren();
+    buildMenus(root, menuConfig(this));
   }
 
   /** Bytter til et nytt rom (nullstiller angre-historikken). */

@@ -3,6 +3,7 @@
 // skyggene) etter fysikken og stopper spilleren ved høye ting. Gummiklosser har dempet støtlyd. Rommet endres ikke; alt er tilbake etterpå.
 import { resolveCircle } from '../world/collision.js';
 import { OBJECTS } from '../core/objects.js';
+import { isLooseInstance } from '../core/loose-props.js';
 import { bump } from '../audio/effects.js';
 
 const RADIUS = 0.28;
@@ -26,7 +27,7 @@ export class SoftPlay {
   reset(attempt = 0) {
     const level = this.level;
     this.phys = null;
-    if (!level?.objects?.some((o) => OBJECTS[o.id]?.soft || OBJECTS[o.id]?.loose)) return;
+    if (!level?.objects?.some((o) => isLooseInstance(o, OBJECTS))) return;
     import('../world/softphysics.js').then(({ SoftPhysics }) => {
       if (this.level !== level) return;
       this.phys = new SoftPhysics(level);
@@ -34,7 +35,7 @@ export class SoftPlay {
         if (this.walk.sound) bump(this.walk.audio, strength, material);
       };
       this.phys.onSplash = (x, z, strength) => this.onSplash?.(x, z, strength);
-      this._apply();
+      this._apply(true);
     }).catch((e) => {
       // Prøv igjen et par ganger (f.eks. mens dev-serveren bunter avhengigheter); ellers står klossene stille.
       if (attempt < 3) setTimeout(() => this.level === level && this.reset(attempt + 1), 1500);
@@ -57,8 +58,9 @@ export class SoftPlay {
     this._apply();
   }
 
-  _apply() {
+  _apply(force = false) {
     for (const p of this.phys.poses()) {
+      if (p.sleeping && !force) continue;
       const item = this.objects?.items?.[p.i];
       if (!item) continue; // ikke bygget ennå
       item.position.set(p.x, p.y, p.z);

@@ -6,7 +6,7 @@
 export const SMALL = 0.45;
 
 /** Nivåene der man er liten: møblerte rom med vanlig takhøyde, spredt utover etter de rolige første. */
-export const SMALL_LEVELS = [28, 51, 80, 92];
+export const SMALL_LEVELS = [32, 53, 80, 92];
 
 /** Størrelsen på nivå `depth`. */
 export const playerSize = (depth) => (SMALL_LEVELS.includes(depth) ? SMALL : 1);

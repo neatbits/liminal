@@ -24,7 +24,7 @@ import { openSharedLinkDialog } from './shared-link.js';
 import { toast } from '../ui/toast.js';
 
 export { SHARE_PARAM };
-const STORAGE_FULL = 'Could not save – browser storage is full, blocked or damaged. Export the room to keep a copy.';
+const STORAGE_FULL = 'Could not save – local storage is full, blocked or damaged. Export the room to keep a copy.';
 
 /** Spør før ulagret arbeid erstattes. */
 async function confirmReplace(app) {
@@ -161,7 +161,7 @@ export function openMine(app) {
     },
     onDelete: (id) => {
       if (!deleteRoom(id)) {
-        toast('Could not delete – browser storage is blocked or damaged.', { error: true });
+        toast('Could not delete – local storage is blocked or damaged.', { error: true });
         return false;
       }
       if (app.level.id === id) {

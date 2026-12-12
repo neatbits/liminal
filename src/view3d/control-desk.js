@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PANEL } from '../world/props-poolday.js';
 
-export const DESK = { REACH: 2.2, COLS: 5, ROWS: 2, PX: [1024, 400], MARGIN: 0.04 };
+export const DESK = { REACH: 2.2, COLS: 7, ROWS: 2, PX: [1400, 400], MARGIN: 0.04 }; // 7 × 2: ruter uten skjerm er mørke
 
 export class ControlDesk {
   /** @param v viewer; o: gjenstanden ({ x, z, rot }); sections: se toppen */

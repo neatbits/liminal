@@ -13,6 +13,8 @@ import { PROP_OBJECTS } from './object-catalog-props.js';
 import { PACK_OBJECTS } from './object-catalog-packs.js';
 import { HOME_OBJECTS } from './object-catalog-home.js';
 import { LIBRARY_OBJECTS } from './object-catalog-library.js';
+import { BIOME_OBJECTS } from './object-catalog-biomes.js';
+import { applyLooseSpecs } from './loose-props.js';
 
 /**
  * Katalogen. size = [bredde, høyde, dybde] i meter slik gjenstanden står i rommet (selve filen
@@ -237,6 +239,9 @@ export const OBJECTS = {
   ...PACK_OBJECTS, // sykehus-, hotell-, kontor-, butikk- og bassengting fra modellpakkene (object-catalog-packs.js)
   ...HOME_OBJECTS, // kjøkken, stue og bakgård (object-catalog-home.js)
   ...LIBRARY_OBJECTS, // biblioteket: lenestol, bokskap, skap, stol, lampe og lesebord (object-catalog-library.js)
+  ...BIOME_OBJECTS, // de fem nye biomene: T-bane, kino, vinterhage, supermarked og arkade (object-catalog-biomes.js)
 };
+
+applyLooseSpecs(OBJECTS);
 
 export const OBJECT_IDS = Object.keys(OBJECTS);

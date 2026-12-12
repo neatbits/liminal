@@ -66,14 +66,32 @@ export const LIBRARY_LEVELS = {
   93: { was: 'hotel', layout: 'closed' },
 };
 /**
+ * De tre nye hovedtemaene (T-banen, arkadehallen og supermarkedet) står på tre nivåer hver – ett per planløsning – der
+ * planen hadde en duplikatvariant; rundgangen regnes med `was` som før, så alle andre nivåer beholder sine planløsninger.
+ */
+export const NEW_BIOME_LEVELS = {
+  3: { was: 'mall:classic', layout: 'aisles' },
+  9: { was: 'backrooms:classic', layout: 'arcadeFloor' },
+  10: { was: 'garage:classic', layout: 'platforms' },
+  34: { was: 'pool:deep', layout: 'ticketHall' },
+  51: { was: 'office:classic', layout: 'warehouse' },
+  60: { was: 'backrooms:harsh', layout: 'lanes' },
+  73: { was: 'office:daylight', layout: 'backroom' },
+  76: { was: 'airport:redeye', layout: 'underpass' },
+  99: { was: 'school:classic', layout: 'backofhouse' },
+};
+/**
  * Bokgangen (gen/book-stacks.js, brev 50: «I keep finding blank sheets») står der et kjellernivå var: rundgangen regnes med kjelleren,
  * så de andre kjellernivåene beholder planløsningene sine.
  */
 const STACKS_WAS = { 50: 'basement' };
 /** Havet (gen/sea.js, brev 78: «nothing is humming») står der et sykehusnivå var: rundgangen regnes som før. */
 const SEA_WAS = { 78: 'ward' };
-const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS };
-const PLAN_WAS = PLAN.map((entry, i) => LIBRARY_LEVELS[i + 1]?.was ?? OWN_WAS[i + 1] ?? entry);
+/** Kinosalen (28) og vinterhagen (61): nye sjeldne biomer i Noclip. */
+const RARE_NEW_WAS = { 28: 'backrooms:harsh', 61: 'office:cubicles' };
+const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS, ...RARE_NEW_WAS };
+const FIXED_THEME = { ...LIBRARY_LEVELS, ...NEW_BIOME_LEVELS };
+const PLAN_WAS = PLAN.map((entry, i) => FIXED_THEME[i + 1]?.was ?? OWN_WAS[i + 1] ?? entry);
 
 /** Frø for enkeltnivåer som må lages på nytt (nivå → frø), når et nivå ble feil. */
 const SEEDS = {
@@ -139,7 +157,7 @@ export const OWN_SIZE = { 69: 'medium', 70: 'large' };
 export const NOCLIP_LEVELS = PLAN.map((entry, i) => {
   const [theme, variant = null] = entry.split(':');
   const depth = i + 1;
-  return { depth, theme, variant, seed: SEEDS[depth] ?? null, layout: FIXED_LAYOUTS[depth] ?? LIBRARY_LEVELS[depth]?.layout ?? (OWN_WAS[depth] ? null : LAYOUT_PLAN[i]), special: SPECIAL_PLAN[depth] ? [SPECIAL_PLAN[depth]] : null,
+  return { depth, theme, variant, seed: SEEDS[depth] ?? null, layout: FIXED_LAYOUTS[depth] ?? FIXED_THEME[depth]?.layout ?? (OWN_WAS[depth] ? null : LAYOUT_PLAN[i]), special: SPECIAL_PLAN[depth] ? [SPECIAL_PLAN[depth]] : null,
     maxMotifs: depth <= CALM.NONE ? 0 : depth <= CALM.ONE ? 1 : null, ...RHYTHM_PLAN[i], ...(OWN_SIZE[depth] ? { size: OWN_SIZE[depth] } : {}) };
 });
 

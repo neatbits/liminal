@@ -12,6 +12,7 @@ import { HALL_ROOMS } from './furnish-halls.js';
 import { AIRPORT_ROOMS, AIRPORT_ITEMS } from './furnish-airport.js';
 import { PLAY_ROOMS } from './trampolines.js';
 import { LIBRARY_ROOMS } from './furnish-library.js';
+import { BIOME_ROOMS } from './furnish-biomes.js';
 
 const PLANTS = ['pottedplant', 'palmplant', 'yucca', 'slimplant', 'leafyplant', 'pothos'];
 const MAX_SHELVES = 30;
@@ -21,14 +22,16 @@ const BUDGET = 280; // gjenstander i ett bygg: i de største byggene blir noen r
 /** Det som kan stå i rommene i planløsningene, i tillegg til temaets vanlige liste (`PLANS`). */
 export const ROOM_ITEMS = ['double_bed', 'nightstand', 'desklamp', 'toilet', 'sink', 'mirror', 'washer', 'copier', 'archiveshelf', 'elevator', 'glasswall', 'halfwall',
   'counter', 'register', 'wallshelf', 'cafe', 'sofa', 'tvbench', 'tv', 'minifridge', 'schoolcabinet', 'whiteboard', 'wallboard', 'pottedpalm', 'pottedplant', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'clock', 'officechair', 'table', 'soda',
-  'bookshelf', 'hoop', 'courtlines', 'hoopstand', 'scoreboard', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'coveredcar', 'mallbench', 'indoorbench', 'woodstove', 'plaidarmchair', 'librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'tubchair', 'plasticchair', 'desk2', 'moderndesk', 'medicalcabinet', 'medicaltrolley', 'medicalscreen', 'hospitalbed', 'waitingchairs',
+  'bookshelf', 'hoop', 'courtlines', 'hoopstand', 'scoreboard', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'coveredcar', 'mallbench', 'indoorbench', 'woodstove', 'fireplace', 'plaidarmchair', 'librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'tubchair', 'plasticchair', 'desk2', 'moderndesk', 'medicalcabinet', 'medicaltrolley', 'medicalscreen', 'hospitalbed', 'waitingchairs',
   'dinerset', 'cafe', 'kiosk', 'pottedtree', 'shelf', 'boombox', 'woodenchair', 'boiler', 'bunkbed', 'darkwindow', 'floorvent',
   'classicsofa', 'classicarmchair', 'classictable', 'sedan', 'smallcar', 'chalkboard', 'cafeteriatable', ...AIRPORT_ITEMS,
   // Fra modellpakkene (core/object-catalog-packs.js, object-catalog-home.js).
   'cafetable', 'cafechair', 'tablelamp', 'alarmclock', 'suitcase', 'tubchair', 'sidetable', 'metalshelf', 'fridge', 'stove', 'coffeebrewer', 'kettle',
   'corkboard', 'watercooler', 'deskbell', 'bellcart', 'exitsign', 'extinguisher', 'fusebox', 'mopbucket', 'clothesline', 'icecream', 'gondola', 'displaytable',
   'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'airportseats', 'hospitalbench', 'ventilator', 'computercart', 'cardbox', 'garbagebag', 'foldingchair', 'smallbookshelf', 'vase', 'figurine', 'receptiondesk',
-  'lanerope', 'startblock', 'shower']; // konkurransehallen og badehuset i Poolrooms (gen/pool-halls.js, gen/furnish-baths.js)
+  'lanerope', 'startblock', 'shower', // konkurransehallen og badehuset i Poolrooms (gen/pool-halls.js, gen/furnish-baths.js)
+  'arcade2', 'pinball', 'trashcan', 'cardboxbig', 'luggage', // de tre nye hovedtemaene (gen/furnish-biomes.js)
+  'subwaycar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'aislesign', 'freezer', 'clawmachine', 'neonsign', 'popcorn', 'gardenbench', 'fountain'];
 
 function bedroom(level, rand, r) {
   const [x, z] = r.bed;
@@ -167,7 +170,7 @@ function lifts(level, rand, r) {
   alongWalls(level, rand, edges(level, r, r.fronts), ['elevator', 'elevator', 'pottedplant', 'clock'], 0);
 }
 
-const ROOMS = { ...PLAY_ROOMS, ...LIBRARY_ROOMS, ...INSTITUTION_ROOMS, ...BATH_ROOMS, ...CELLAR_ROOMS, ...HALL_ROOMS, ...AIRPORT_ROOMS, bedroom, bath, wc, storage, laundry, copy, kitchen, office, lounge, meeting, archive, lobby, ballroom, lifts,
+const ROOMS = { ...PLAY_ROOMS, ...LIBRARY_ROOMS, ...BIOME_ROOMS, ...INSTITUTION_ROOMS, ...BATH_ROOMS, ...CELLAR_ROOMS, ...HALL_ROOMS, ...AIRPORT_ROOMS, bedroom, bath, wc, storage, laundry, copy, kitchen, office, lounge, meeting, archive, lobby, ballroom, lifts,
   cubicles: (level, rand, r) => { for (const pod of r.pods ?? []) podDesk(level, rand, pod); } };
 
 const inside = (o, r) => o.x >= r.x0 - 3 && o.x <= r.x1 + 3 && o.z >= r.z0 - 3 && o.z <= r.z1 + 3;

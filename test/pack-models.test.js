@@ -62,6 +62,12 @@ describe('modellpakkene', () => {
       let triangles = 0;
       for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) triangles += (p.getIndices()?.getCount() ?? 0) / 3;
       expect(triangles, id).toBeLessThan(BIG[id] ?? MODEL_BUDGET.TRIANGLES);
+      if (id.startsWith('snowpine')) {
+        for (const mat of doc.getRoot().listMaterials()) {
+          expect(mat.getAlphaMode(), id).toBe('MASK');
+          expect(mat.getAlphaCutoff(), id).toBeGreaterThan(0);
+        }
+      }
     }
   });
 

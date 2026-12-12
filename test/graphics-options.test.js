@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { graphicsOptions, ANTIALIAS, TEXTURE_FILTER, GRAIN, grainAmount } from '../src/core/graphics.js';
+import { graphicsOptions, ANTIALIAS, TEXTURE_FILTER, GRAIN, grainAmount, CROSSHAIR, GRAPHICS_PRESETS, PRESET_CHOICES, graphicsPreset, presetPatch } from '../src/core/graphics.js';
 import { DEFAULT_SETTINGS } from '../src/core/storage.js';
 import { createLevel, TILE } from '../src/core/level.js';
 import { paintWindows, skyOf } from '../src/core/windows.js';
@@ -67,7 +67,18 @@ describe('grafikkvalgene (core/graphics.js)', () => {
   it('menyvalgene har engelske tekster og standardverdiene finnes blant dem', () => {
     expect(ANTIALIAS.map(([v]) => v)).toContain(DEFAULT_SETTINGS.antialiasing);
     expect(TEXTURE_FILTER.map(([v]) => v)).toContain(DEFAULT_SETTINGS.textureFilter);
-    for (const [, text] of [...ANTIALIAS, ...TEXTURE_FILTER]) expect(text).not.toMatch(/[æøå]/i);
+    expect(CROSSHAIR.map(([v]) => v)).toContain(DEFAULT_SETTINGS.crosshair);
+    for (const [, text] of [...ANTIALIAS, ...TEXTURE_FILTER, ...CROSSHAIR, ...PRESET_CHOICES]) expect(text).not.toMatch(/[æøå]/i);
+  });
+
+  it('grafikk-forhåndsvalgene matcher standarden, runder fram og tilbake, og faller tilbake til custom ved endring', () => {
+    expect(graphicsPreset(DEFAULT_SETTINGS)).toBe('balanced');
+    for (const [id] of GRAPHICS_PRESETS) {
+      const next = { ...DEFAULT_SETTINGS, ...presetPatch(id) };
+      expect(graphicsPreset(next)).toBe(id);
+    }
+    expect(presetPatch('custom')).toEqual({});
+    expect(graphicsPreset({ ...DEFAULT_SETTINGS, wear: false })).toBe('custom');
   });
 });
 

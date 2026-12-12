@@ -12,7 +12,7 @@ import { Minimap } from './minimap.js';
 import { Letters } from './letters.js';
 import { LETTER } from '../gen/letters.js';
 import { levelName } from '../gen/variants.js';
-import { noclipName } from '../gen/noclip-names.js';
+import { noclipName, noclipHeading } from '../gen/noclip-names.js';
 import { NoclipEnding } from './noclip-ending.js';
 import { noteAchievements } from './achievements.js';
 import { NoclipIntro } from './noclip-intro.js';
@@ -56,13 +56,14 @@ export class NoclipRun {
    * området man var i sist, i stedet for i butikken. test (app/#noclip=57): en testtur som ikke lagrer noe, med PageUp/PageDown
    * til forrige/neste nivå (jump). mood: den verste stemningen turen får (valgt på siden før, gen/noclip.js noclipMood).
    */
-  start({ resume = null, test = false, mood } = {}) {
+  start({ resume = null, test = false, visit = false, mood } = {}) {
     const ex = this.ex;
     this.run = { store: storeLevel(), push: 0, best: 0, far: 0, flash: false, test }; // flash: lommelykten har vært på (In the dark)
     this.zones.cap = mood;
     lockMood(ex.v, true); // stemningen følger dybden, opp til valget (view3d/mood.js)
+    ex.v.hud.root.classList.add('noclip-active');
     this.letters.noSave = test;
-    if (test) this._testKeys();
+    if (test && !visit) this._testKeys();
     ex.home ??= ex.v.level;
     ex.tapeCount = () => 0; // ingen kassetter: målet er å komme langt
     ex.v.walk.noDrift = true;
@@ -71,7 +72,8 @@ export class NoclipRun {
     this.things.reset();
     this.things.photos.start({ fresh: !resume, save: !test }); // bildene fra forrige tur er borte (view3d/noclip-photos.js)
     this.chalk.start({ resume, test });
-    if (test) setTimeout(() => this.run && ex.v.hud.flash('Test run – PageDown: next level · PageUp: previous · nothing is saved', 6000), 1800);
+    if (visit) setTimeout(() => this.run && ex.v.hud.flash('Landmark visit – explore freely; your main run stays saved', 5500), 1800);
+    else if (test) setTimeout(() => this.run && ex.v.hud.flash('Test run – PageDown: next level · PageUp: previous · nothing is saved', 6000), 1800);
     if (resume) {
       this._resume(resume, test ? null : undefined);
       return void this._loadIn('Loading …');
@@ -111,7 +113,8 @@ export class NoclipRun {
     this.zones.begin(this.ex, resume);
     this.run.best = this.ex.depth;
     this.run.far = this.zones.distance;
-    v.hud.title(`LEVEL ${this.ex.depth}`, title ?? noclipName(this.ex.depth) ?? levelName(this.zones.zone.level));
+    const place = levelName(this.zones.zone.level);
+    v.hud.title(noclipHeading(this.ex.depth, place), title ?? noclipName(this.ex.depth) ?? place);
   }
 
   /** For testing (også fra konsollen: liminal.viewer.explorer.noclip.jump(57)): rett til nivå depth (1–100), med svart skjerm imellom. */
@@ -174,8 +177,11 @@ export class NoclipRun {
       if (depth > LAST_LEVEL) return this._endStore(); // gjennom døren på nivå 100
       this.ex.depth = depth;
       const deeper = depth > run.best;
-      // Første gang man kommer så dypt på turen: tittelkortet over bildet, med nivåets navn (gen/noclip-names.js).
-      if (deeper && this.zones.zone) v.hud.title(`LEVEL ${depth}`, noclipName(depth) ?? levelName(this.zones.zone.level));
+      // Første gang man kommer så dypt på turen: tittelkortet over bildet, med stedets og nivåets navn (gen/noclip-names.js).
+      if (deeper && this.zones.zone) {
+        const place = levelName(this.zones.zone.level);
+        v.hud.title(noclipHeading(depth, place), noclipName(depth) ?? place);
+      }
       run.best = Math.max(run.best, depth);
       this._save(this.zones.resume);
       if (deeper) this._noteLevel();
@@ -263,7 +269,7 @@ export class NoclipRun {
   /** Et nytt nivå på turen: varianten man har sett, og hvor dypt man er kommet uten lommelykt (core/achievements.js). */
   _noteLevel() {
     const level = this.zones.zone?.level;
-    const seen = level?.variant ? `${level.theme}:${level.variant}` : null;
+    const seen = level?.theme ? (level.variant ? `${level.theme}:${level.variant}` : level.theme) : null;
     noteAchievements(this.ex.v, { seen, dark: this.run.flash ? 0 : this.run.best }, this._live());
   }
 
@@ -277,6 +283,7 @@ export class NoclipRun {
   stop() {
     const ex = this.ex;
     lockMood(ex.v, false);
+    ex.v.hud.root.classList.remove('noclip-active');
     if (this.run) {
       if (this.zones.active) this._save(this.zones.resume);
       if (this.run.best && !this.run.test) {
@@ -284,6 +291,7 @@ export class NoclipRun {
         saveRuns({ ...runs, noclip: recordNoclip(runs.noclip, { depth: this.run.best, distance: this.run.far }) });
       }
       this.letters.reset();
+      this.things.sense.reset();
       this.chalk.stop();
       this.intro.stop(); // ikke ferdig: den kommer neste gang
       this.zones.clear();

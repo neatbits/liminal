@@ -4,6 +4,7 @@
 // biler utenfor. Brev 99: «If the store is empty, wait by the lamps.» Venter man ved lampen, er historien slutt. Ren logikk;
 // view3d/noclip-ending.js styrer det i gåmodus.
 import { NOCLIP } from './noclip.js';
+import { translatedEnding } from './letters-lang/index.js';
 
 export const ENDING = {
   REACH: 2.6, // m fra lampen på disken: man står foran disken
@@ -22,6 +23,9 @@ export const ENDING_TEXT = [
   'The chime sounds again, closer this time. On the counter there is a reading lamp, still in its box, and a receipt dated today.',
   'Thank you for carrying them out.',
 ];
+
+/** Slutteksten på aktivt språk (core/i18n.js). */
+export const endingText = (lang) => translatedEnding(lang) ?? ENDING_TEXT;
 
 /**
  * Hvordan butikken er når man kommer inn: lørdag (saturday) når man kom gjennom døren på nivå 100 på denne turen (arrived) –

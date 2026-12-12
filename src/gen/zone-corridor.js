@@ -43,7 +43,7 @@ export function corridor(level, x0, x1, z, dug, spec) {
   if ((spec.lift > 0 && x0 > 0) || (spec.lift < 0 && x0 === 0)) stairs(level, x0, z, spec, x0 > 0);
   const row = z + Math.floor((spec.rows - 1) / 2);
   for (const lx of spec.lamps) level.lights[row * level.w + (x0 === 0 ? lx : level.w - SEAM.S + lx)] = spec.flicker ? LIGHT.FLICKER : LIGHT.ON;
-  if (spec.wade || spec.strip || spec.panel) dress(level, x0, z, spec);
+  if (spec.wade || spec.strip || spec.panel || spec.finish || spec.ceilProfile || spec.canal || spec.pillars || spec.chicane || spec.airlock) dress(level, x0, z, spec);
   // Hver gang har en døråpning (en bue, eller en dør man åpner, etter typen) rett vest for skjøten, i begge områdene, så den ligger på
   // samme sted. Østsiden av karmen er skjøten: der skifter temaet, så man ser det nye nivået gjennom en dør i stedet for et brått skille
   // midt i gangen. Klippingen ligger en centimeter øst for skjøten (view3d/zone-clip.js), så bare det vestre området tegner karmen
@@ -52,23 +52,43 @@ export function corridor(level, x0, x1, z, dug, spec) {
 }
 
 /**
- * Det særegne ved gangtypen (gen/seam-kinds.js), likt i begge områdene: vann man vasser i (wade), en farget LED-stripe under taket
- * langs nordveggen (strip) eller lyspanel i hele taket (panel). Døråpningen er uten panel (overliggeren er der). Vannet står bare vest
- * for døråpningen, på det gamle nivåets side: man går tørrskodd inn i det nye, der brevet henger (gjenstander står på gulv).
+ * Det særegne ved gangtypen (gen/seam-kinds.js), likt i begge områdene: vann (wade/canal), LED-striper på nord- og evt. sørvegg
+ * (strip/ledSouth), lyspanel (panel), gulv-/veggbelegg (finish), trinnvis takhøyde (ceilProfile), søylepar (pillars),
+ * blindhjørne (chicane) eller ekstra slusedør ved c = 1 (airlock). Kolonne 6 holdes åpen/tørr så brevet (gen/letters.js) alltid får plass.
  */
 function dress(level, x0, z, spec) {
   const door = seamDoorX(level, x0 === 0);
-  for (let x = x0; x < x0 + SEAM.S; x++) {
-    if (spec.strip) level.leds[(z - 1) * level.w + x] = spec.led ?? 8;
+  const mid = z + Math.floor((spec.rows - 1) / 2);
+  for (let c = 0; c < SEAM.S; c++) {
+    const x = x0 + c;
+    if (spec.strip) {
+      level.leds[(z - 1) * level.w + x] = spec.led ?? 8;
+      if (spec.ledSouth) level.leds[(z + spec.rows) * level.w + x] = spec.ledSouth;
+    }
     if (x === door) continue;
     for (let r = z; r < z + spec.rows; r++) {
       const i = r * level.w + x;
+      if (spec.ceilProfile && level.tiles[i] === TILE.FLOOR) level.ceilings[i] = spec.ceilProfile[c];
+      if (spec.finish) level.finish[i] = spec.finish;
       if (spec.wade && x < door) {
         level.tiles[i] = TILE.WATER;
         level.depths[i] = spec.wade;
       }
-      if (spec.panel) level.panels[i] = spec.panelType ?? 1;
+      if (spec.canal && c <= 5 && r !== mid) {
+        level.tiles[i] = TILE.WATER;
+        level.depths[i] = spec.canal;
+      }
+      if (spec.pillars && (c === 1 || c === 5) && r !== mid) {
+        clearCell(level, x, r, TILE.PILLAR, spec.ceil);
+        continue;
+      }
+      if (spec.chicane && ((c === 2 && r === z) || (c === 5 && r === z + spec.rows - 1))) {
+        clearCell(level, x, r, TILE.WALL, spec.ceil);
+        continue;
+      }
+      if (spec.panel && !(spec.airlock && c === 1)) level.panels[i] = spec.panelType ?? 1;
     }
+    if (spec.airlock && c === 1) doorway(level, x, z, { ...spec, door: true, arch: false });
   }
 }
 

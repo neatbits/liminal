@@ -1,0 +1,11 @@
+Model Information:
+* title:	Market Freezer
+* source:	https://sketchfab.com/3d-models/market-freezer-93231b2844174815b02705cde27f2abf
+* author:	Escoly (https://sketchfab.com/Escoly)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Market Freezer" (https://sketchfab.com/3d-models/market-freezer-93231b2844174815b02705cde27f2abf) by Escoly (https://sketchfab.com/Escoly) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

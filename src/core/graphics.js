@@ -32,6 +32,53 @@ export const TEXTURE_FILTER = [
   [16, 'Ultra – sharpest floors at a distance'],
 ];
 
+/** Sikteprikken midt i blikket i gåmodus (view3d/hud.js): auto vises bare når man sikter på noe man kan bruke. */
+export const CROSSHAIR = [
+  ['auto', 'When aiming at something (default)'],
+  ['on', 'Always on'],
+  ['off', 'Off'],
+];
+
+/** Forhåndsvalg for grafikk (ui/settings-dialog.js): setter oppløsning, effekter, lys og vann samlet. */
+export const GRAPHICS_PRESETS = Object.freeze([
+  ['fast', 'Fast – laptops & Steam Deck', Object.freeze({
+    renderScale: 0.75, effects: 'reduced', antialiasing: 'off', textureFilter: 4, lighting: 'standard',
+    lightShafts: false, surfaceDetail: false, colorGrading: true, wear: false,
+    waterReflections: false, waterDetail: false, waterRealism: false,
+  })],
+  ['balanced', 'Balanced (default)', Object.freeze({
+    renderScale: 1, effects: 'full', antialiasing: 'auto', textureFilter: 8, lighting: 'standard',
+    lightShafts: true, surfaceDetail: true, colorGrading: true, wear: true,
+    waterReflections: true, waterDetail: false, waterRealism: false,
+  })],
+  ['high', 'High – detailed lighting & water', Object.freeze({
+    renderScale: 1, effects: 'full', antialiasing: 'msaa', textureFilter: 8, lighting: 'detailed',
+    lightShafts: true, surfaceDetail: true, colorGrading: true, wear: true,
+    waterReflections: true, waterDetail: true, waterRealism: false,
+  })],
+  ['ultra', 'Ultra – SMAA, detailed lighting & realistic water', Object.freeze({
+    renderScale: 1, effects: 'full', antialiasing: 'smaa', textureFilter: 16, lighting: 'detailed',
+    lightShafts: true, surfaceDetail: true, colorGrading: true, wear: true,
+    waterReflections: true, waterDetail: true, waterRealism: true,
+  })],
+]);
+
+export const PRESET_CHOICES = Object.freeze([...GRAPHICS_PRESETS.map(([id, label]) => [id, label]), ['custom', 'Custom']]);
+
+/** Hvilket forhåndsvalg innstillingene svarer til, eller 'custom'. */
+export function graphicsPreset(settings) {
+  for (const [id, , values] of GRAPHICS_PRESETS) {
+    if (Object.entries(values).every(([k, v]) => settings[k] === v)) return id;
+  }
+  return 'custom';
+}
+
+/** Innstillingene som tilhører et forhåndsvalg (tomt objekt for 'custom' eller ukjent id). */
+export function presetPatch(id) {
+  const hit = GRAPHICS_PRESETS.find(([key]) => key === id);
+  return hit ? { ...hit[2] } : {};
+}
+
 /** Hvor tett gresset og blomstene i landskapet står (world/meadow-grass.js): færre med Effects: Reduced. */
 export const grassDensity = (settings) => (settings.effects === 'reduced' ? 0.45 : 1);
 

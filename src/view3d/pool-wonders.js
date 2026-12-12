@@ -2,7 +2,7 @@
 // (setAlpineWonders, world/landscape-alpine.js), bjørnen som rusler forbi om dagen (world/alpine-bear.js; ser man den, telles det:
 // view3d/pool-keep.js sawBear), og dampen over det øvre bassenget når det er kaldt ute (world/pool-steam.js).
 import * as THREE from 'three';
-import { auroraAt, meteorAt, lanternAt, bearAt } from '../core/pool-wonders.js';
+import { auroraAt, meteorAt, lanternAt, bearAt, skierAt } from '../core/pool-wonders.js';
 import { CYCLE } from '../core/day-arc.js';
 import { createBearCard } from '../world/alpine-bear.js';
 import { ALPINE } from '../world/alpine-shader.js';
@@ -33,7 +33,11 @@ export class PoolWonders {
     const clear = snow.density === 0;
     const lamp = lanternAt(t);
     const lantern = lamp && { ...lamp, on: Math.min(1, lamp.p * 12, (1 - lamp.p) * 12) };
-    const wonders = { aurora: auroraAt(t, clear), meteor: meteorAt(t, clear), lantern, bear: this._bear(t, snow, dt) };
+    // Om dagen: skiløperen (ikke i tett snøvær) og stolheisen som går; røyk fra pipene, mest når det er kaldt og hyttene er tent.
+    const skier = snow.density <= 0.25 ? skierAt(t) : null;
+    const lift = { on: 1, running: day.daylight > 0.35 ? 1 : 0 };
+    const smoke = Math.min(1, 0.35 + day.cabins * 0.65);
+    const wonders = { aurora: auroraAt(t, clear), meteor: meteorAt(t, clear), lantern, bear: this._bear(t, snow, dt), skier, lift, smoke };
     for (const m of parts.alpine) setAlpineWonders(m, wonders);
     // Dampen: mest når det er kaldt ute (kveld, natt, snø), litt mer med boblene på.
     const jets = desk?.jets ?? 0;

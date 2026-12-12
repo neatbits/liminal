@@ -46,9 +46,10 @@ export function collectLights(level) {
       const i = z * level.w + x;
       const state = level.lights[i];
       if (state === LIGHT.NONE || open?.[i] || !canHaveLight(level.tiles[i]) || pillarContains(level, x + .5, z + .5)) continue;
-      // level.lampGroup (Pool Day): alle lampene i den blinkegruppen, så taklyset kan dimmes uten ny baking (view3d/pool-lights.js).
-      const group = level.lampGroup ?? flickerGroup(x, z);
-      const lit = level.lampGroup != null && state === LIGHT.ON ? LIGHT.FLICKER : state;
+      // level.lampGroup (Pool Day) eller level.followLights (Noclip følgelys i 4 bånd langs x): bakes som blinkegrupper så de kan styres live.
+      const band = level.followLights ? Math.min(FLICKER_GROUPS - 1, Math.floor((x / Math.max(1, level.w)) * FLICKER_GROUPS)) : null;
+      const group = level.lampGroup ?? band ?? flickerGroup(x, z);
+      const lit = (level.lampGroup != null || band != null) && state === LIGHT.ON ? LIGHT.FLICKER : state;
       const d = deckAt(level, x, z);
       // Med dekke: én armatur under dekket og én under taket over det. Armaturen sitter alltid i taket
       // (top = ceil). I rom høyere enn HANG lyser den som en søyle fra taket ned til HANG over gulvet

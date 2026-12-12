@@ -20,6 +20,7 @@ import { DescentRun } from './descent.js';
 import { NoclipRun } from './noclip.js';
 import { ShiftRun } from './shift-run.js';
 import { PoolDayRun } from './pool-day.js';
+import { promptWorldProp, useWorldProp } from './noclip-props.js';
 import { SeaBoat } from './sea-boat.js';
 import { placeLevelTapes } from './tape-placing.js';
 import { DESCENT } from '../gen/descent.js';
@@ -50,11 +51,10 @@ export class Explorer {
     this.shift = new ShiftRun(this); // Night Shift: vaktrommet midt i navet (gen/shift.js)
     this.poolday = new PoolDayRun(this); // Pool Day: svømmehallen i fjellet (gen/pool-day.js)
     viewer.walk.sea = new SeaBoat(viewer); // båten på havet (gen/sea.js, Noclip 78)
-    // E ved et sikringsskap (Lights out), et brev eller ekspeditøren i slutten (Noclip); bare én av modusene er aktiv om gangen.
     const noclip = this.noclip;
     viewer.walk.interact = {
-      use: () => this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.letters.use() || noclip.chalk.use() || noclip.things.use() || noclip.ending.use())),
-      prompt: () => this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() : null),
+      use: () => this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.letters.use() || noclip.chalk.use() || noclip.things.use() || noclip.ending.use())) || (!noclip.active && useWorldProp(viewer)),
+      prompt: () => this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() : promptWorldProp(viewer)),
     };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();

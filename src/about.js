@@ -2,6 +2,7 @@
 // med CC BY-lisens krediteres med tittel, skaper, kilde og lisens (lenket), slik lisensen krever.
 import './styles/landing.css';
 import '@fontsource/vt323/latin-400.css'; // VHS-fonten pakkes med (OFL), ingen henting fra Google
+import '@fontsource/vt323/latin-ext-400.css';
 import './styles/landing-sections.css';
 import './styles/changelog.css';
 import { OBJECTS } from './core/objects.js';

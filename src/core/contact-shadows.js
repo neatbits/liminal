@@ -6,7 +6,7 @@ import { surfaceOf } from './object-scale.js';
 import { cornerShape } from './corners.js';
 
 export const SHADOW_KINDS = ['box', 'round', 'legs'];
-const ROUND = new Set(['pottedplant', 'pottedpalm', 'pottedtree', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'cafe', 'softcylinder', 'playball']);
+const ROUND = new Set(['pottedplant', 'pottedpalm', 'pottedtree', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos', 'cafe', 'softcylinder', 'playball', 'snowpine', 'snowpinetall', 'snowpinewide']);
 const LEGS = new Set([
   'desk',
   'desk2',
@@ -56,7 +56,7 @@ const valid = b => b[2] - b[0] > 0.001 && b[3] - b[1] > 0.001;
 
 export function contactShadowPlan(level, o, poseOf) {
   const def = OBJECTS[o.id];
-  if (!def || def.mount || def.flat || getTile(level, o.x, o.z) === TILE.WATER) return null; // flat: ligger på gulvet (kritt, papir)
+  if (!def || def.mount || def.flat || (o.lift ?? 0) >= 1.5 || getTile(level, o.x, o.z) === TILE.WATER) return null; // flat: ligger på gulvet; høyt løft: på et galleri
   const p = poseOf(o);
   const box = [p.x - p.w * 0.65, p.z - p.d * 0.65, p.x + p.w * 0.65, p.z + p.d * 0.65];
   let y = floorAt(level, o.x, o.z),

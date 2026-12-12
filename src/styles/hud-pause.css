@@ -261,3 +261,8 @@
 .hud.mood-locked .hud-key-mood {
   display: none;
 }
+
+/* Noclip-knapper på pausemenyen (brev og feltdagbok): skjules i andre moduser. */
+.hud:not(.noclip-active) .hud-noclip-only {
+  display: none !important;
+}

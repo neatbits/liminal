@@ -38,6 +38,21 @@ export class Music {
     this._fade();
   }
 
+  /** Bytter til neste spor i spillelisten (slår på musikken om den var av). Returnerer tittel eller null. */
+  nextTrack() {
+    if (!TRACKS.length) return null;
+    if (!this.on) {
+      this.setOn(true);
+      return this.title;
+    }
+    this.pos++;
+    if (this.pos >= this.order.length) [this.order, this.pos] = [shuffled(TRACKS.length, Math.random, this.order.at(-1)), 0];
+    this._ensure();
+    this._load();
+    this._play();
+    return this.title;
+  }
+
   _gain() {
     return Math.min(1, this.volume * LEVEL * this.level);
   }

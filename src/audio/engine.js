@@ -245,10 +245,12 @@ export class AudioEngine {
   /** @param humLevel 0..1 – hvor nær og mange lys som surrer */
   update(dt, humLevel) {
     if (!this.graph || !this.enabled || !this.playing) return;
-    const { sound, hum, ambient } = this.graph;
+    const { sound, hum, room, ambient } = this.graph;
+    const silent = Boolean(this.listener?.level?.silentRoom);
     ambient.update(dt, this.listener);
-    const quiet = ambient.level; // < 1 i de stille periodene
-    this.graph.placed.update(dt, this.listener, quiet);
+    const quiet = silent ? 0 : ambient.level; // 0 i dødsstille Noclip-nivåer, ellers < 1 i de stille periodene
+    this.graph.placed.update(dt, this.listener, ambient.level);
+    room.gain.setTargetAtTime(silent ? 0 : sound.room, this.ctx.currentTime, 0.35);
     // Surret er dempet, nesten borte langt fra lysene, og glir sakte opp og ned (bølger) så
     // det ikke ligger helt jevnt hele tiden.
     this.humIn -= dt;
@@ -257,10 +259,10 @@ export class AudioEngine {
       this.humTarget = 0.35 + Math.random() * 0.65;
     }
     this.humMood += (this.humTarget - this.humMood) * Math.min(1, dt * 0.4);
-    const level = sound.hum * HUM_SCALE * (0.05 + 0.95 * humLevel) * this.humMood * quiet;
+    const level = silent ? 0 : sound.hum * HUM_SCALE * (0.05 + 0.95 * humLevel) * this.humMood * quiet;
     hum.gain.setTargetAtTime(level, this.ctx.currentTime, 0.4);
     this.eventIn -= dt;
-    if (this.eventIn > 0 || quiet < 1) return; // stille periode: ingen små lyder heller
+    if (this.eventIn > 0 || quiet < 1) return; // stille periode eller dødsstille nivå: ingen små lyder heller
     // Små lyder (drypp/dunk) ofte, skumle lyder av og til – av og til to-tre tett på hverandre.
     if (this.burst > 0 || Math.random() < 0.45) {
       const name = pickEerie(sound.eerie, this.eerieExtra); // eerieExtra: stemningens egne (look.js)

@@ -24,7 +24,7 @@ export function tipFrame(tip, [w, h, d]) {
 /** Bunnpunktet til modellen i rommet: posituren (midt i fotavtrykket på gulvet) + offset dreid med rot. */
 export function tipOrigin(pose, size) {
   const [ox, oy, oz] = tipFrame(pose.tip ?? 0, size).offset;
-  const a = (-pose.rot * Math.PI) / 2; // som rotation.y i world/objects.js
+  const a = (-pose.rot * Math.PI) / 2 + (pose.yaw ?? 0); // som rotation.y i world/objects.js (yaw: ekstra dreining, object-pose.js)
   return [pose.x + ox * Math.cos(a) + oz * Math.sin(a), pose.y + oy, pose.z - ox * Math.sin(a) + oz * Math.cos(a)];
 }
 
@@ -32,7 +32,7 @@ export function tipOrigin(pose, size) {
 export function tipQuaternion(pose, size) {
   const { axis, angle } = tipFrame(pose.tip ?? 0, size);
   const t = [axis[0] * Math.sin(angle / 2), axis[1] * Math.sin(angle / 2), axis[2] * Math.sin(angle / 2), Math.cos(angle / 2)];
-  const half = (-pose.rot * Math.PI) / 4;
+  const half = ((-pose.rot * Math.PI) / 2 + (pose.yaw ?? 0)) / 2;
   const y = [0, Math.sin(half), 0, Math.cos(half)];
   // y · t (Hamilton-produkt)
   return [

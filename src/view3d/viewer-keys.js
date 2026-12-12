@@ -7,7 +7,8 @@ export function walkKey(v, e) {
   else if (e.code === 'KeyM') { if (!v.explorer?.noclip.map.toggle()) v.toggle('sound'); } // i Noclip: det store kartet
   else if (e.code === 'Tab' && v.explorer?.noclip.map.toggle()) e.preventDefault(); // også Tab, som i mange spill
   else if (e.code === 'KeyN') v.toggle('music');
-  else if (e.code === 'KeyP') v.photo();
+  else if (e.code === 'KeyP') (e.shiftKey ? v.photoMode() : v.photo());
+  else if (e.code === 'KeyL' && v.explorer?.noclip.active) v.openLetters?.();
   else if (e.code === 'KeyX') v.setMood(nextMood(v.settings.mood));
   else if (e.code === 'KeyG') v.walk.drift.toggle();
   else if (e.code === 'Escape') v._escape();

@@ -10,6 +10,7 @@ import { pillarsTouchBox } from './pillars.js';
 import { getTheme } from './themes.js';
 import { floorAt, ceilingAt } from './heights.js';
 import { OBJECTS } from './object-catalog.js';
+import { isLooseInstance } from './loose-props.js';
 import { FACING, objectBox, objectPose, overlaps, poser } from './object-pose.js';
 import { tipFromJSON } from './object-tip.js';
 import { potCollider } from './object-pot.js';
@@ -182,7 +183,7 @@ export function objectColliders(level, cx, cz) {
   const pose = poser(level);
   for (const o of list(level)) {
     const def = OBJECTS[o.id];
-    if (!def || def.floats || def.soft || def.loose || def.walk) continue;
+    if (!def || def.floats || def.walk || isLooseInstance(o, OBJECTS)) continue;
     const reach = Math.max(3, Math.ceil((Math.max(def.size[0], def.size[2]) * scaleOf(o)) / 2) + 1); // store gjenstander (holmen med fyret)
     if (Math.abs(o.x - cx) > reach || Math.abs(o.z - cz) > reach) continue;
     const p = pose(o);

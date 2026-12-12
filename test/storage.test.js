@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLevel } from '../src/core/level.js';
-import { saveRoom, loadRoom, listRooms, deleteRoom, saveDraft, loadDraft, saveSettings, loadSettings, setQuietMood, setChosenMood, loadDaily, saveDaily } from '../src/core/storage.js';
+import { saveRoom, loadRoom, listRooms, deleteRoom, saveDraft, loadDraft, saveSettings, loadSettings, setQuietMood, setChosenMood, loadDaily, saveDaily, loadNoclipPhotos, saveNoclipPhotos, migrateLegacyStorage } from '../src/core/storage.js';
 
 const ROOMS = 'liminal.rooms.v1';
 let data;
@@ -114,5 +114,41 @@ describe('lokal lagring', () => {
     expect(loadDaily()).toEqual({ '2026-10-27': { best: 90, plays: 1 } });
     data.set('liminal.daily.v1', '{not json');
     expect(loadDaily()).toEqual({});
+  });
+
+  it('bruker fil-lagringen i programmet (liminalDesktop.store), migrerer fra localStorage og melder skrivefeil', () => {
+    const deskData = new Map();
+    const deskStore = {
+      getItem: (key) => (deskData.has(key) ? deskData.get(key) : null),
+      setItem: (key, value) => deskData.set(key, String(value)),
+    };
+    const oldLevel = createLevel({ name: 'Old browser room' });
+    expect(saveRoom(oldLevel)).toBe(true); // skrevet til localStorage før oppgradering
+    data.set('liminal.noclip.photos.v1', JSON.stringify({ 9: 'data:image/jpeg;base64,abc' }));
+
+    vi.stubGlobal('liminalDesktop', { store: deskStore });
+    expect(migrateLegacyStorage()).toBe(2);
+    expect(deskData.has(ROOMS)).toBe(true);
+    expect(loadRoom(oldLevel.id).name).toBe('Old browser room');
+    expect(loadNoclipPhotos()).toEqual({ 9: 'data:image/jpeg;base64,abc' });
+    expect(migrateLegacyStorage()).toBe(0); // ikke igjen når filene allerede finnes
+
+    expect(saveNoclipPhotos({ 16: 'data:image/jpeg;base64,xyz' })).toBe(true);
+    expect(JSON.parse(deskData.get('liminal.noclip.photos.v1'))).toEqual({ 16: 'data:image/jpeg;base64,xyz' });
+
+    // Skrivefeil i programmet skal gi false og aldri tildele id.
+    deskStore.setItem = () => { throw new Error('disk full'); };
+    const failLevel = createLevel({ name: 'Should fail' });
+    expect(saveRoom(failLevel)).toBe(false);
+    expect(failLevel.id).toBeNull();
+  });
+
+  it('musikkvolum arver eldre volum når det mangler, og nye kontrollvalg valideres', () => {
+    saveSettings({ volume: 0.45 });
+    expect(loadSettings()).toMatchObject({ volume: 0.45, musicVolume: 0.45, invertY: false, toggleRun: false, crosshair: 'auto' });
+    saveSettings({ volume: 0.8, musicVolume: 0.25, invertY: true, toggleRun: true, crosshair: 'on' });
+    expect(loadSettings()).toMatchObject({ volume: 0.8, musicVolume: 0.25, invertY: true, toggleRun: true, crosshair: 'on' });
+    saveSettings({ volume: 5, musicVolume: -1, crosshair: 'bogus' });
+    expect(loadSettings()).toMatchObject({ volume: 1, musicVolume: 0, crosshair: 'auto' });
   });
 });

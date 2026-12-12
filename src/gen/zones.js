@@ -3,6 +3,12 @@
 // kanten av kartet. Neste område legges slik at gangene ligger oppå hverandre; midt i gangen (skjøten) slutter det
 // ene og det andre tar over. Ganger og lamper er like i begge, så lyset og formen fortsetter. Ren logikk.
 import { noclipAmbience } from './noclip-ambience.js';
+import { placeVignette } from './noclip-vignettes.js';
+import { placeShiftProp } from './prop-interactions.js';
+import { placeSurveyorTape } from './surveyor-tapes.js';
+import { placeEllisTrace } from './ellis-traces.js';
+import { placeWayfinding } from './noclip-wayfinding.js';
+import { placeSoundscape } from './noclip-soundscapes.js';
 import { TILE } from '../core/level.js';
 import { DOOR, doorInfo, setDoor } from '../core/doors.js';
 import { footprintCells } from '../core/object-pose.js';
@@ -25,13 +31,14 @@ import { cctvLevel, placeTv } from './cctv.js';
 import { photoFrom, placePhoto } from './noclip-photos.js';
 import { WRONG_DOORS, placeWrongDoor } from './noclip-doors.js';
 import { placeEvent } from './noclip-events.js';
-import { placeGate, gateDoor, GATE } from './noclip-gates.js';
+import { placeGate, gateDoor, hasGate } from './noclip-gates.js';
 import { addGallery } from './galleries.js';
 import { noclipMood, noclipChanges } from './noclip.js';
 import { SEAM_KINDS, seamSpec, LIFT, END_SEAM } from './seam-kinds.js';
 import { SEAM, seamWest, seamDoorX, clearCell, corridor, crawlSeam, tunnel, raiseSeams } from './zone-corridor.js';
 import { mezzanineLevel, MEZZANINE } from './mezzanine.js';
 import { isScene, sceneLevel } from './noclip-scenes.js';
+import { landmarkLevel } from './noclip-landmarks.js';
 import { endStoreZone, END_STORE } from './end-store.js';
 import { needsPad, padLevel } from './zone-pad.js';
 import { ownZone, OWN_SKIES } from './zone-own.js';
@@ -60,6 +67,8 @@ export function zoneLevel(depth, rand) {
     if (variant) scene.variant = variant;
     return applyNoclipSky(scene, depth);
   }
+  const landmark = landmarkLevel(depth, `Level ${depth}`, { margin: SEAM.S });
+  if (landmark) return applyNoclipSky(landmark, depth);
   // Betongsalene, landskapet og de sjeldne nivåene bygges for seg, uten planløsning og spesialrom (gen/zone-own.js).
   const own = ownZone(theme, depth, rand);
   if (own) return getTheme(own.theme).outdoor && !OWN_SKIES.includes(own.theme) ? applyNoclipSky(own, depth) : own;
@@ -131,8 +140,9 @@ export function addSeams(level, rand, { entry = true, inn = SEAM_KINDS.classic, 
   // Ingenting står i gangene – heller ikke en seng ved siden av som rekker inn i dem.
   level.objects = level.objects.filter((o) => ![...footprintCells({ ...level, objects: [o] })].some((i) => dug.has(i)));
   // Man skal komme seg fra der man kommer inn til gangen ut uten å krype eller gå gjennom møbler.
-  const from = entry ? [1.5, out.entry + 1.5] : [level.spawn.x, level.spawn.z];
-  out.through = connect(level, from, [level.w - 1.5, out.exit + 1.5], [SEAM.S, level.w - SEAM.S - 1]); // gen/zone-paths.js
+  const midRow = (rows) => Math.floor((rows - 1) / 2);
+  const from = entry ? [1.5, out.entry + midRow(inn.rows) + 0.5] : [level.spawn.x, level.spawn.z];
+  out.through = connect(level, from, [level.w - 1.5, out.exit + midRow(outSpec.rows) + 0.5], [SEAM.S, level.w - SEAM.S - 1]); // gen/zone-paths.js
   // Og resten av nivået: det kantene murte inne (was: det man nådde i rånivået), graves fram igjen.
   if (out.through && was) reconnect(level, was, from, [SEAM.S, level.w - SEAM.S - 1]);
   // Og ingen møbler som stenger en del av det (en plante i en smal gang, en rad med stoler på tvers): gen/passage.js.
@@ -177,6 +187,7 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   // Heller ikke når det meste av området ligger utenfor rekkevidde til fots (aulaen på nivå 69: gangen inn ble gravd som en
   // tunnel under et platå 5 m oppe, og 92 % av gulvet var et sted man ikke kom; fant roboten, test/noclip-bot.js).
   // Blant forsøkene man kommer gjennom: det første som når nok, ellers det som når mest; ingen gjennom: det siste (som før).
+  const [inMid, outMid] = [Math.floor((inn.rows - 1) / 2), Math.floor((out.rows - 1) / 2)];
   let best = null;
   for (let k = 0; k < 10; k++) {
     const raw = zoneLevel(depth, rand);
@@ -184,19 +195,26 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
     level = (!raw.endless && !raw.mezzanine && !raw.scene && moodLevel(raw, mood, rand, noclipChanges(depth, mood))) || raw; // mezzaninen står ren // mørket kommer gradvis (gen/noclip.js); glassbroen må være lik hele veien
     seams = addSeams(level, rand, { entry: index > 0, inn, out, was, base: zoneBase(depth) });
     if (!seams.through) continue;
-    const share = footShare(level, index ? [SEAM.S + 0.5, seams.entry + 1.5] : [level.spawn.x, level.spawn.z]);
+    const share = footShare(level, index ? [SEAM.S + 0.5, seams.entry + inMid + 0.5] : [level.spawn.x, level.spawn.z]);
     if (!best || share > best.share) best = { level, seams, share };
     if (share >= FOOT_SHARE) break;
   }
   if (best) ({ level, seams } = best);
-  noclipAmbience(level, depth); // nattbassenget (52) og fjellutsikten (40, 85): gen/noclip-ambience.js
+  noclipAmbience(level, depth); // nattbassenget (52), fjellutsikt, nivåsignaturer og grunt speilvann (76)
+  const startCell = seams.entry !== null ? [SEAM.S, seams.entry + inMid] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
+  placeVignette(level, depth, startCell, seams.exit); // håndkomponerte miniscener langs hovedruten på utvalgte nivåer
+  placeShiftProp(level, depth, startCell); // ikke-evklidsk «bak ryggen din»-ting på 8 utvalgte nivåer
+  placeSurveyorTape(level, depth, startCell, seams.exit); // tolv skjulte Surveyor-kassetter i sideganger/hjørner
+  placeEllisTrace(level, depth, startCell, seams.exit); // tolv hvilehjørner + krittmerker etter Ellis langs reisen
+  placeWayfinding(level, startCell, seams.exit, out.rows); // EXIT-skilt ved utgangsgangen på store/kommersielle nivåer
+  placeSoundscape(level, depth); // eget lydlandskap (regn, heismusikk, maskinrom, hallvind) på utvalgte nivåer
   delete seams.through;
   const furnished = new Set(level.objects); // det som kommer etter (brevet, telefonen, sperren …), må stå
   if (depth === LAST_LEVEL) endDoorway(level, seams.exit);
   if (inn.crawl && seams.entry !== null) crawlSeam(level, 0, seams.entry);
   if (out.crawl) crawlSeam(level, level.w - SEAM.S, seams.exit);
-  // Den låste døren i gangen ut (gen/noclip-gates.js), før noe annet settes inn; tingen som åpner den, til slutt.
-  const gate = depth <= GATE.LAST ? gateDoor(level, seams.exit, out) : null;
+  // Den låste døren i gangen ut på nøkkelnivåene (gen/noclip-gates.js hasGate); de andre nivåene har åpen gjennomgang.
+  const gate = hasGate(depth) ? gateDoor(level, seams.exit, out) : null;
   if (zoneBase(depth)) raiseSeams(level, zoneBase(depth)); // døren ble satt på gulvhøyde 0
   if (!level.scene) addGallery(level, depth, [SEAM.S, level.w - SEAM.S - 1]); // en etasje til i et rom, i noen nivåer (gen/galleries.js)
   if (letter !== null) {
@@ -206,16 +224,16 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
     const entry = seams.entry !== null ? { row: seams.entry, rows: inn.rows, x0, x1 } : null;
     const pinned = pinLetter(level, letter, { entry, from: [level.spawn.x, level.spawn.z] });
     // Det brevet snakker om, i området (gen/story.js): på veggene ved inngangen og på gulvet like innenfor, ikke i gangen.
-    const start = entry ? [SEAM.S, seams.entry + 1] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
+    const start = entry ? [SEAM.S, seams.entry + inMid] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
     placeStory(level, letter, mulberry32(levelSeed(depth) + 4242), { start, minX: entry ? seamWest() + 1 : 0, floorX: entry ? SEAM.S : 0, letter: pinned });
     // Allerede tatt: lappen henger ikke der – men alt annet ble lagt som om den gjorde det, så området er det samme.
     if (taken && pinned) level.objects = level.objects.filter((o) => o !== pinned);
   }
   // Småting (gen/noclip-things.js): en telefon som ringer, eller en låst dør med nøkkelen et annet sted. Innenfor gangene (krypegangene).
-  const inside = seams.entry !== null ? [SEAM.S, seams.entry + 1] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
+  const inside = seams.entry !== null ? [SEAM.S, seams.entry + inMid] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
   if (PHONE_LEVELS.includes(depth)) placePhone(level, inside);
-  if (LOCK_LEVELS.includes(depth)) lockDoor(level, mulberry32(levelSeed(depth) + 9191), inside, [level.w - SEAM.S - 1, seams.exit + 1]);
-  if (cctvLevel(depth)) placeTv(level, inside); // TV-en som viser deg selv (gen/cctv.js), om møbleringen ikke ga en
+  if (LOCK_LEVELS.includes(depth)) lockDoor(level, mulberry32(levelSeed(depth) + 9191), inside, [level.w - SEAM.S - 1, seams.exit + outMid], depth);
+  if (cctvLevel(depth) || gateItem(depth)?.event === 'feed') placeTv(level, inside); // TV-en som viser deg selv (gen/cctv.js), om møbleringen ikke ga en
   if (photoFrom(depth)) placePhoto(level, inside, photoFrom(depth)); // bildet fra et nivå man var på (gen/noclip-photos.js)
   if (WRONG_DOORS[depth]) placeWrongDoor(level, inside, WRONG_DOORS[depth]); // en dør med feil størrelse (gen/noclip-doors.js)
   // Hendelsen i nivået (gen/noclip-events.js): en radio, en lyd langt borte, lyset som dupper eller ekkoet. Uten tilfeldige tall.

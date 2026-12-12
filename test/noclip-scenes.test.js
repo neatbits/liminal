@@ -101,4 +101,26 @@ describe('scenene fra brevene (gen/noclip-scenes.js)', () => {
     expect(level.objects.some((o) => o.id === 'clock')).toBe(true);
     expect(level.tiles.some((t) => t === TILE.WATER)).toBe(true);
   });
+
+  it('62: Gate 0-avgangshallen med avgangstavle, tomme køsperrer og bagasjen i køen', () => {
+    const { level } = zone(62);
+    expect(token(level).id).toBe('luggage');
+    expect(level.objects.some((o) => o.id === 'fidsgate0')).toBe(true);
+    expect(level.objects.filter((o) => o.id === 'stanchion').length).toBeGreaterThan(10);
+  });
+
+  it('72: barnerommet med en enslig boks midt i salen, dør utenpå og pappesken inni', () => {
+    const { level } = zone(72);
+    expect(token(level).id).toBe('cardbox');
+    expect(level.objects.some((o) => o.id === 'walldoor')).toBe(true);
+    expect(level.tiles.some((t) => t === TILE.DOOR)).toBe(true);
+  });
+
+  it('81: hotellsalen med søyler, lukkede dører og bunken av brev på sidebordet', () => {
+    const { level } = zone(81);
+    const papers = token(level);
+    expect(papers.id).toBe('papers');
+    expect(level.objects.some((o) => o.id === 'sidetable' && o.x === papers.x && o.z === papers.z)).toBe(true);
+    expect(level.objects.filter((o) => o.id === 'walldoor').length).toBeGreaterThan(10);
+  });
 });

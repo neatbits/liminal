@@ -4,7 +4,7 @@
 // kontrollbordet ved det store bassenget styrer bølger, bobler og stråler, strømmen, flere ender, lyset, snøværet og klokka
 // (view3d/pool-controls.js).
 // En modus i Explorer.runs; ingen strømbrudd, skikkelse eller endringer bak ryggen (stemningen Normal, view3d/game-mode.js).
-import { poolDayLevel } from '../gen/pool-day.js';
+import { poolDayLevel, POOL_DAY } from '../gen/pool-day.js';
 import { slidePath } from '../core/slides.js';
 import { WATER_SURFACE } from '../core/level.js';
 import { mulberry32 } from '../core/rng.js';
@@ -21,6 +21,12 @@ import { BoatControl } from './toy-boat.js';
 import { PoolKeep } from './pool-keep.js';
 import { duckPlop } from '../audio/effects.js';
 import { PoolWonders } from './pool-wonders.js';
+import { PoolRest } from './pool-rest.js';
+import { PoolFog } from './pool-fog.js';
+import { PoolGallery } from './pool-gallery.js';
+import { PoolDebug } from './pool-debug.js';
+import { PoolLife } from './pool-life.js';
+import { PoolRace } from './pool-race.js';
 
 export const POOL_DAY_RUN = { SEED: 1957, PUSH: 0.65, PLOP: 14, HINT: 'Nobody else is coming. Take the slide, or just watch the ducks.', BACK: 'The water is still warm.' };
 
@@ -32,7 +38,13 @@ export class PoolDayRun {
     this.parts = null;
     this.boat = new BoatControl(this); // lekebåten man kan styre (view3d/toy-boat.js)
     this.keep = new PoolKeep(this); // det som huskes og telles, tavla og samlingen (view3d/pool-keep.js)
-    this.wonders = new PoolWonders(this); // nordlyset, stjerneskuddene, lykta og dampen (view3d/pool-wonders.js)
+    this.wonders = new PoolWonders(this); // nordlyset, stjerneskuddene, lykta, bjørnen og dampen (view3d/pool-wonders.js)
+    this.rest = new PoolRest(this); // sitte, legge ved på peisen og finne de gjemte endene (view3d/pool-rest.js)
+    this.fog = new PoolFog(); // dugg på glasset om kvelden, som man kan tegne i (view3d/pool-fog.js)
+    this.gallery = new PoolGallery(this); // andestua bak den låste døren (view3d/pool-gallery.js)
+    this.debug = new PoolDebug(this); // F9: hopp til det sjeldne (view3d/pool-debug.js)
+    this.life = new PoolLife(this); // personlighetene og andemøtet (view3d/pool-life.js)
+    this.race = new PoolRace(this); // andeløpet på kontrollbordet (view3d/pool-race.js)
   }
 
   get active() {
@@ -53,6 +65,8 @@ export class PoolDayRun {
     v.hud.title('POOL DAY', 'Somewhere in the mountains');
     v.hud.fade(false);
     clearTimeout(this._hint);
+    v.walk.doorLock = (i) => this.gallery.doorLock(i); // døren til andestua
+    this.debug.start();
     const hint = this.keep.first ? POOL_DAY_RUN.HINT : POOL_DAY_RUN.BACK;
     this._hint = setTimeout(() => this.run && v.hud.flash(hint, 6000), 4000);
   }
@@ -98,6 +112,9 @@ export class PoolDayRun {
     this.controls?.attach(world); // kontrollbordet (view3d/pool-controls.js)
     this.keep.attach(world);
     this.wonders.attach(world, pd.basin);
+    this.rest.attach(world, sample);
+    this.fog.attach(world, this.keep.rec?.fog, this.keep.reply); // det man tegnet før, og kanskje et svar (view3d/pool-keep.js)
+    this.gallery.attach(world, sample);
   }
 
   _clear() {
@@ -117,10 +134,12 @@ export class PoolDayRun {
     const parts = this.parts;
     if (!parts) return;
     const t0 = run.t;
-    run.t += dt * (this.controls?.timeSpeed ?? 1); // kontrollbordet kan holde klokka eller spole
+    const speed = this.controls?.timeSpeed ?? 1;
+    run.t += dt * speed * (speed === 1 ? this.rest.timeScale : 1); // kontrollbordet kan holde klokka eller spole; den som sitter, ser den gå
     const day = this._day(run.t, parts);
     this.wonders.update(run.t, day, parts, dt);
     const jets = this.controls?.update(dt, parts) ?? { pushers: [], upper: [], lower: [] };
+    this.life.update(run.t, day);
     this.loop.update(dt, [...this._pushers(), ...jets.pushers]);
     const slope = this.controls?.amp > 0 ? (x, z) => this.controls.slopeAt(x, z) : null; // bølgene: det som flyter, vipper etter dem
     parts.ducks.update(this.loop.ducks, v.time, slope);
@@ -129,6 +148,9 @@ export class PoolDayRun {
     this._water(dt, parts, jets);
     parts.toy.update(this.loop.boat, v.time, slope);
     this.boat.update(dt); // kameraet bak båten når man styrer den (sist: etter gåmodus)
+    this.rest.update(dt, v.time); // på setet til man reiser seg, og de gjemte endene
+    this._fog(dt, day, parts);
+    this.gallery.update(v.time);
     this.keep.update(dt, t0, run.t, day, parts); // tellerne, samlingen, øyeblikkene og tavla
   }
 
@@ -193,6 +215,18 @@ export class PoolDayRun {
     return day;
   }
 
+  /**
+   * Duggen på glasset: om kvelden og natten, og når det snør; R tegner i den (view3d/pool-fog.js). Duggfjerneren på kontrollbordet tar den
+   * bort (og den kommer sakte tilbake når den slås av).
+   */
+  _fog(dt, day, parts) {
+    const v = this.ex.v, desk = this.controls?.state, snow = CONTROLS.SNOW[desk?.snow ?? 0].density;
+    const target = desk?.defog ? 0 : 1;
+    this.defog = (this.defog ?? target) + (target - (this.defog ?? target)) * Math.min(1, dt * (target ? 0.15 : 0.6)); // fjernes fort, kommer sakte
+    const amount = this.defog * Math.min(1, Math.max(0, day.night * 0.85 + (1 - day.daylight) * 0.15 + snow * 0.25 - 0.1));
+    this.fog.update(dt, { amount, drawing: v.walk.chalk.drawing, camera: v.camera, light: parts.sample(POOL_DAY.W / 2, 1.5, 2) });
+  }
+
   /** Den som vasser eller svømmer, skyver endene i det bassenget unna. */
   _pushers() {
     const w = this.ex.v.walk.walker;
@@ -205,16 +239,25 @@ export class PoolDayRun {
   /** E ved kontrollbordet (view3d/explore.js interact). */
   use() {
     if (this.boat.active) return true; // ikke bordet mens man styrer båten
-    return this.controls?.use() ?? false;
+    if (this.rest.seated) return this.rest.use(); // E reiser en opp
+    return (this.controls?.use() ?? false) || this.rest.use(); // skjermen man ser på, ellers setet, vedkurven eller en gjemt and
   }
 
   prompt() {
-    return this.boat.prompt() ?? this.controls?.prompt() ?? null;
+    return this.boat.prompt() ?? this.controls?.prompt() ?? this.rest.prompt() ?? this.fog.prompt(this.ex.v.camera) ?? null;
   }
 
   /** Gålinjen: tiden på dagen. */
   extra() {
     return this.run ? `POOL DAY · ${dayLabel(this.run.t)}` : null;
+  }
+
+  /** Begynn besøket på nytt med det som er lagret nå (view3d/pool-keep.js startPoolDayOver har slettet det). */
+  startOver() {
+    if (!this.run) return;
+    this.stop();
+    this.start();
+    this.ex.v.hud.flash('Pool Day starts over.', 3000);
   }
 
   /** Setningen når man går ut (view3d/pool-keep.js), eller null. */
@@ -227,6 +270,12 @@ export class PoolDayRun {
     clearTimeout(this._hint);
     this.keep.stop(); // lagrer klokka, bordet og endene: før de ryddes bort
     this.wonders.stop();
+    this.rest.stop();
+    this.fog.dispose();
+    this.gallery.stop();
+    this.race.stop();
+    this.debug.stop();
+    this.ex.v.walk.doorLock = null;
     this.ex.v.flicker.pin(this.run.level.dayGroup, null);
     this.boat.release();
     this.controls?.stop();

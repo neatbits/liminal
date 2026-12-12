@@ -9,6 +9,8 @@ import { lotLevel, LOT_THEME } from './empty-lot.js';
 import { whiteoutLevel, WHITEOUT_THEME } from './whiteout.js';
 import { atriumLevel, ATRIUM_THEME } from './atrium.js';
 import { stacksLevel, STACKS_THEME } from './book-stacks.js';
+import { conservatoryLevel, CONSERVATORY_THEME } from './conservatory.js';
+import { cinemaLevel, CINEMA_THEME } from './cinema.js';
 
 export const RARE_CHANCE = 0.08; // til sammen, for de åtte under (betongsalene i tillegg: 0,05)
 
@@ -22,6 +24,8 @@ export const RARE_LEVELS = {
   whiteout: { theme: WHITEOUT_THEME, build: whiteoutLevel },
   atrium: { theme: ATRIUM_THEME, build: atriumLevel },
   bookstacks: { theme: STACKS_THEME, build: (rand, name) => stacksLevel(rand, name) }, // bokgangen (gen/book-stacks.js)
+  conservatory: { theme: CONSERVATORY_THEME, build: conservatoryLevel }, // vinterhagen (gen/conservatory.js)
+  cinema: { theme: CINEMA_THEME, build: cinemaLevel }, // kinosalen (gen/cinema.js)
 };
 
 export const RARE_THEMES_IDS = Object.values(RARE_LEVELS).map((r) => r.theme);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createLevel, TILE } from '../src/core/level.js';
 import { poser } from '../src/core/objects.js';
-import { SHADOW_KINDS, shadowAlpha, contactShadowPlan } from '../src/core/contact-shadows.js';
+import { SHADOW_KINDS, shadowAlpha, shadowKind, contactShadowPlan } from '../src/core/contact-shadows.js';
 
 function room() {
   const l = createLevel({ theme: 'office', w: 12, h: 12 });
@@ -21,6 +21,7 @@ describe('contact shadow receivers', () => {
     expect(shadowAlpha('box', 1, 1)).toBe(0);
     expect(shadowAlpha('round', 0.7, 0.7)).toBeLessThan(shadowAlpha('box', 0.7, 0.7));
     expect(shadowAlpha('legs', 0.6, 0.6)).toBeGreaterThan(shadowAlpha('legs', 0, 0) * 3);
+    for (const id of ['snowpine', 'snowpinetall', 'snowpinewide']) expect(shadowKind(id)).toBe('round');
   });
   it('clips broad footprints away from walls, pool openings and a lower floor', () => {
     const l = room(),

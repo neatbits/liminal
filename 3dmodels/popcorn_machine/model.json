@@ -1,0 +1,9 @@
+{
+  "drop": ["Cylinder056"],
+  "dropMaterials": ["14_-_Default"],
+  "matte": true,
+  "join": true,
+  "simplify": 0.35,
+  "simplifyError": 0.004,
+  "textureSize": 1024
+}

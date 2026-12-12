@@ -36,6 +36,12 @@ export const GRADES = {
   whiteout: { lift: [0.012, 0.012, 0.014], gain: [0.98, 1, 1.02], sat: 0.8, contrast: 0.98 },
   sea: { lift: [0.01, 0.012, 0.014], gain: [0.97, 1, 1.02], sat: 0.75, contrast: 1.02 }, // disen over havet (gen/sea.js)
   atrium: { lift: [0.008, 0.007, 0.004], gain: [1.02, 1, 0.97], sat: 0.95, contrast: 1.03 },
+  // De fem nye biomene (core/themes-new.js): kald metroflis, neon-arkade, klinisk supermarked, mosegrønn vinterhage, varm burgunder kino.
+  subway: { lift: [0.004, 0.012, 0.011], gain: [0.96, 1.02, 1], sat: 0.88, contrast: 1.06 },
+  arcade: { lift: [0.008, 0.004, 0.016], gain: [1.02, 0.98, 1.06], sat: 1.12, contrast: 1.08 },
+  supermarket: { lift: [0.004, 0.008, 0.01], gain: [0.99, 1.01, 1.03], sat: 0.94, contrast: 1.03 },
+  conservatory: { lift: [0.004, 0.012, 0.007], gain: [0.98, 1.03, 0.98], sat: 0.98, contrast: 1.02 },
+  cinema: { lift: [0.016, 0.005, 0.006], gain: [1.05, 0.98, 0.92], sat: 1.04, contrast: 1.08 },
 };
 
 /** Stemningen: metningen og kontrasten ganges, skyggene løftes (forlatt: melkete) eller presses (Nightmare). */

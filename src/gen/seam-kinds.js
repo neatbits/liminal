@@ -1,27 +1,59 @@
-// Gangene mellom områdene i Noclip (gen/zones.js): hvordan overgangen fra ett nivå til det neste ser ut. Begge områdene har
-// den samme gangen ved kanten (de ligger oppå hverandre), så typen bestemmes av overgangen – nr. t går fra nivå t til t + 1 – og
-// begge sider bygger den likt. De første er alltid den vanlige (brev 7: «a corridor that is always exactly the same. Three
-// wide, eight long, two lights»); deretter går typene på rundgang, de mørke først når lysene begynner å dø (Abandoned, nivå 13).
-// Ren data og logikk.
+// Gangene mellom områdene i Noclip (gen/zones.js): 39 ulike overganger fra ett nivå til det neste. Begge områdene har den samme
+// gangen ved kanten (de ligger oppå hverandre), så typen bestemmes av overgangen – nr. t går fra nivå t til t + 1 – og begge sider
+// bygger den likt. De første er alltid den vanlige (brev 7: «a corridor that is always exactly the same. Three wide, eight long, two
+// lights»); deretter varierer overgangene rikt etter både rundgang og hvilket biom som venter på neste nivå. Ren data og logikk.
+import { FINISH } from '../core/finishes.js';
+import { NOCLIP_LEVELS } from './noclip-levels.js';
 
 /** rows: bredde (2–3, så lappen nås fra midt i gangen), ceil: takhøyde i dm, lamps: kolonnene med lys (0–7 fra vest). */
 export const SEAM_KINDS = {
   classic: { rows: 3, ceil: 26, lamps: [2, 5] },
-  doorway: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true }, // den vanlige med lysene ved endene (døråpningen har alle, gen/zones.js)
-  narrow: { rows: 2, ceil: 23, lamps: [4] }, // smal og lav, ett lys (rett øst for døråpningen)
-  tall: { rows: 3, ceil: 42, lamps: [2, 5] }, // høy, som en sjakt
-  arch: { rows: 3, ceil: 30, lamps: [1, 6], doorway: true, arch: true }, // en bue i stedet for døråpningen
-  low: { rows: 3, ceil: 22, lamps: [4] }, // lavt tak, så vidt over hodet
-  flicker: { rows: 3, ceil: 26, lamps: [2, 5], flicker: true, from: 13 }, // lysene blinker
-  dark: { rows: 3, ceil: 26, lamps: [], from: 13 }, // ingen lys: lommelykten
-  door: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true, door: true }, // en lukket dør man må åpne (E)
-  crawl: { rows: 3, ceil: 26, lamps: [0, 6], crawl: true, from: 15 }, // en krypegang over skjøten (C), gen/zones.js crawlSeam
-  // Gangen står under vann fram til døråpningen (dybden i dm fra gulvkanten til bunnen, core/zones.js): man vasser gjennom.
+  doorway: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true },
+  narrow: { rows: 2, ceil: 23, lamps: [4] },
+  tall: { rows: 3, ceil: 42, lamps: [2, 5] },
+  arch: { rows: 3, ceil: 30, lamps: [1, 6], doorway: true, arch: true },
+  low: { rows: 3, ceil: 22, lamps: [4] },
+  flicker: { rows: 3, ceil: 26, lamps: [2, 5], flicker: true, from: 13 },
+  dark: { rows: 3, ceil: 26, lamps: [], from: 13 },
+  door: { rows: 3, ceil: 26, lamps: [1, 6], doorway: true, door: true },
+  crawl: { rows: 3, ceil: 26, lamps: [0, 6], crawl: true, from: 15 },
   wade: { rows: 3, ceil: 26, lamps: [2, 5], wade: 4 },
-  // Ingen taklys, bare fargede LED-striper under taket langs begge veggene (core/leds.js; fargen per overgang i seamSpec).
   strip: { rows: 3, ceil: 26, lamps: [], strip: true, from: 13 },
-  // Hele taket er et lysende panel (core/panels.js; kaldt hvitt eller gulnet, per overgang i seamSpec), ingen armaturer.
+  emergency: { rows: 3, ceil: 24, lamps: [], strip: true, led: 8, from: 13 },
+  shaft: { rows: 2, ceil: 48, lamps: [4] },
   panel: { rows: 3, ceil: 28, lamps: [], panel: true },
+  shutter: { rows: 3, ceil: 24, lamps: [1, 6], crawl: true, strip: true, led: 3, from: 14 },
+  flooded: { rows: 3, ceil: 23, lamps: [5], wade: 7, strip: true, led: 2, flicker: true, from: 13 },
+  service: { rows: 2, ceil: 21, lamps: [1], doorway: true, door: true, flicker: true, from: 13 },
+
+  // --- 20 nye overgangstyper ---
+  // Geometri & romform:
+  chicane: { rows: 3, ceil: 26, lamps: [2, 4], chicane: true }, // blindt S-hjørne før døren
+  airlock: { rows: 3, ceil: 26, lamps: [], airlock: true, door: true, finish: FINISH.TILES, panel: true, panelType: 1 }, // dobbel dørsluse med hvite fliser
+  canal: { rows: 3, ceil: 32, lamps: [2, 5], canal: 6, finish: FINISH.TILES, strip: true, led: 2, ledSouth: 2 }, // vannkanaler langs veggene + tørr gangbro i midten
+  colonnade: { rows: 3, ceil: 42, lamps: [2, 5], arch: true, pillars: true }, // høy buegang med søylepar på begge sider
+  funnel: { rows: 3, ceil: 26, lamps: [1, 6], ceilProfile: [44, 35, 27, 22, 22, 27, 35, 44] }, // taket synker trinnvis inn mot skjøten og åpner seg igjen
+  vault: { rows: 3, ceil: 30, lamps: [], arch: true, panel: true, panelType: 2, ceilProfile: [22, 26, 46, 52, 52, 46, 26, 22] }, // lav inngang inn i et 5,2 m høyt varmt hvelv
+
+  // Lys & fargestemning:
+  neon: { rows: 3, ceil: 28, lamps: [], finish: FINISH.ARCADE, strip: true, led: 1, ledSouth: 2 }, // rosa + turkis to-siders neon (Arcade/Mall)
+  velvet: { rows: 3, ceil: 34, lamps: [1], arch: true, strip: true, led: 8, ledSouth: 8 }, // rød kino-/teaterfoajé
+  cathedral: { rows: 3, ceil: 54, lamps: [], arch: true, panel: true, panelType: 2, strip: true, led: 7, ledSouth: 7 }, // 5,4 m høyt gullbelyst katedralhvelv
+  blacklight: { rows: 3, ceil: 25, lamps: [5], flicker: true, strip: true, led: 5, ledSouth: 5, from: 13 }, // lilla UV-gang
+  amber: { rows: 2, ceil: 29, lamps: [], arch: true, strip: true, led: 3, ledSouth: 3 }, // smal ravfarget undergang (Subway/Parking)
+  strobe: { rows: 3, ceil: 25, lamps: [1, 4, 6], flicker: true, finish: FINISH.TILES, strip: true, led: 8, from: 13 }, // flimrende karantenegang med rød varselstripe
+
+  // Materialkontraster:
+  tiled: { rows: 3, ceil: 27, lamps: [], door: true, finish: FINISH.TILES, panel: true, panelType: 1 }, // steril hvit flissluse
+  garden: { rows: 3, ceil: 36, lamps: [], arch: true, finish: FINISH.LAWN, panel: true, panelType: 2, strip: true, led: 6, ledSouth: 6 }, // gresskledd buegang (Conservatory/Meadow)
+  court: { rows: 3, ceil: 34, lamps: [2, 5], finish: FINISH.COURT }, // blank parkett-idrettsgang (School)
+  cafe: { rows: 3, ceil: 25, lamps: [], arch: true, finish: FINISH.CAFE, panel: true, panelType: 2 }, // lun retro kafépassasje
+  tech: { rows: 2, ceil: 23, lamps: [], door: true, finish: FINISH.ELECTRONICS, strip: true, led: 4, ledSouth: 4 }, // kjølig blå server-/elektronikksluse
+
+  // Dyp liminal:
+  sluice: { rows: 3, ceil: 22, lamps: [], wade: 5, panel: true, panelType: 3, strip: true, led: 4, from: 13 }, // lav våt kulvert med gulnet taklys og blå stripe
+  duct: { rows: 3, ceil: 22, lamps: [], crawl: true, finish: FINISH.ELECTRONICS, strip: true, led: 6, from: 15 }, // mørk ventilasjonskanal (C) med svak grønn LED
+  alcove: { rows: 2, ceil: 38, lamps: [5], door: true, finish: FINISH.RETAIL, strip: true, led: 7, ledSouth: 7 }, // smal, høy varmhvit nisje med lukket dør
 };
 
 /** Fargene på LED-stripene (core/leds.js LED_COLORS: rød, teal, lilla, amber, blå) og panelene (core/panels.js: hvit, svak), etter tur. */
@@ -46,24 +78,89 @@ export function seamLift(t) {
 
 /** Overgangene før denne er alltid den vanlige. */
 export const SAME_UNTIL = 8;
-// panel, wade og strip står der det før var en vanlig (de andre typene ligger der de lå): ingen av dem havner på en trapp eller
-// ved landskapet (seam-kinds.test.js).
-const ORDER = ['doorway', 'narrow', 'panel', 'tall', 'flicker', 'door', 'arch', 'classic', 'low', 'crawl', 'dark', 'wade', 'classic', 'narrow', 'door', 'arch', 'tall', 'strip', 'crawl', 'dark', 'low', 'flicker'];
+
+// Rundgangen dekker alle de 37 øvrige overgangstypene (ingen krypegang på t = 12 eller t = 21, som leder inn i trappetesten).
+const ORDER = [
+  'doorway', 'chicane', 'panel', 'colonnade', 'amber', 'flicker', 'airlock', 'neon', 'funnel', 'door',
+  'canal', 'tiled', 'arch', 'vault', 'emergency', 'velvet', 'flooded', 'cathedral', 'shutter', 'blacklight',
+  'service', 'court', 'crawl', 'dark', 'cafe', 'wade', 'strobe', 'garden', 'shaft', 'tech',
+  'sluice', 'narrow', 'duct', 'tall', 'strip', 'alcove', 'low',
+];
+
+/** Biom-signaturer: når neste nivå er et karakteristisk tema, får overgangen gjerne en matchende forsmak (på ledige ekstraspor). */
+const BIOME_SEAMS = {
+  arcade: ['neon', 'blacklight'],
+  cinema: ['velvet'],
+  conservatory: ['garden', 'cathedral'],
+  pool: ['canal', 'flooded', 'sluice'],
+  cistern: ['sluice', 'flooded'],
+  hospital: ['airlock', 'tiled', 'strobe'],
+  subway: ['amber', 'chicane', 'service'],
+  school: ['court'],
+  mall: ['colonnade', 'cafe', 'neon'],
+  supermarket: ['tiled', 'panel', 'alcove'],
+  basement: ['duct', 'service', 'funnel'],
+  parking: ['amber', 'funnel', 'shutter'],
+  hotel: ['velvet', 'alcove', 'vault'],
+  library: ['cathedral', 'colonnade'],
+};
+
+/** Bygger den faste 100-nivås overgangsplanen én gang: dekker alle 38 typene og tilpasser overskuddsspor til neste biom. */
+function buildSeamPlan(last = 100) {
+  const plan = {};
+  const usedBuilt = new Set(['classic']);
+  let cursor = 0;
+
+  // Første pass: plasser alle unike typer i rekkefølge på ledige (ikke-trapp) overganger først, og fyll trappespor med rundgang.
+  const queue = [...ORDER];
+  for (let t = SAME_UNTIL; t < last - 1; t++) {
+    const lift = seamLift(t);
+    const prev = plan[t - 1] ?? 'classic';
+    const nextTheme = NOCLIP_LEVELS[t]?.theme; // nivå t + 1 (0-indeksert t)
+    const ok = (k) => k !== prev && (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21));
+
+    // På ikke-trappespor: prioriter en ubrukt type som passer biomet, ellers neste ubrukte type, ellers biom-match.
+    let pick = null;
+    const prefs = BIOME_SEAMS[nextTheme] ?? [];
+    if (!lift) {
+      pick = prefs.find((k) => !usedBuilt.has(k) && ok(k))
+        ?? queue.find((k) => !usedBuilt.has(k) && ok(k))
+        ?? prefs.find((k) => ok(k));
+    }
+    if (!pick) {
+      for (let i = 0; i < ORDER.length; i++) {
+        const k = ORDER[(cursor + i) % ORDER.length];
+        if (ok(k)) { pick = k; cursor = (cursor + i + 1) % ORDER.length; break; }
+      }
+    }
+    plan[t] = pick ?? 'classic';
+    if (!lift && pick) usedBuilt.add(pick);
+  }
+  return plan;
+}
+
+const SEAM_PLAN = buildSeamPlan(100);
 
 /** Typen på overgang nr. t (fra nivå t til t + 1), som id. last: overgangen inn til nivå 100 og gangen ut der er vanlige. */
 export function seamKind(t, last = 100) {
   if (t < SAME_UNTIL || t >= last - 1) return 'classic';
+  if (last === 100 && SEAM_PLAN[t]) return SEAM_PLAN[t];
   const kind = ORDER[(t - SAME_UNTIL) % ORDER.length];
-  return (SEAM_KINDS[kind].from ?? 0) > t ? 'classic' : kind; // de mørke først fra nivå `from`; før det den vanlige
+  return (SEAM_KINDS[kind].from ?? 0) > t ? 'classic' : kind;
 }
 
 /** Hele beskrivelsen av overgang nr. t: med trapp (lift ≠ 0) er typen alltid stairs. */
 export function seamSpec(t, last) {
   const lift = t < last - 1 ? seamLift(t) : 0;
   const kind = lift ? 'stairs' : seamKind(t, last);
-  const turn = Math.floor((t - SAME_UNTIL) / ORDER.length); // hvilken gang i rundgangen: fargen skifter fra gang til gang
-  const look = kind === 'strip' ? { led: STRIP_COLORS[turn % STRIP_COLORS.length] } : kind === 'panel' ? { panelType: PANEL_TYPES[turn % PANEL_TYPES.length] } : {};
-  return { kind, ...SEAM_KINDS[kind], ...look, lift };
+  const turn = Math.floor((t - SAME_UNTIL) / ORDER.length);
+  const spec = SEAM_KINDS[kind];
+  const look = kind === 'strip'
+    ? { led: STRIP_COLORS[turn % STRIP_COLORS.length] }
+    : kind === 'panel'
+      ? { panelType: PANEL_TYPES[turn % PANEL_TYPES.length] }
+      : {};
+  return { kind, ...spec, ...look, lift };
 }
 
 /** Gangen fra nivå 100 inn i butikken (gen/end-store.js): en vanlig gang med en dør der skjøten er – den går igjen bak deg. */

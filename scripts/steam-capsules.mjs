@@ -5,12 +5,12 @@
 import { writeFileSync } from 'node:fs';
 import { waitFor } from './browser-driver.mjs';
 
-// [filnavn, bredde, høyde, format]: wide = én linje, tall = to linjer, logo = bare tittelen,
-// hero = bare bildet.
+// [filnavn, bredde, høyde, format]: wide = én linje, tall = to linjer oppe, small = to store linjer
+// midt på (Steams krav om lesbar logo på liten kapsel), logo = bare tittelen, hero = bare bildet.
 const SIZES = [
   ['library_hero', 3840, 1240, 'hero'],
   ['header_capsule', 920, 430, 'wide'],
-  ['small_capsule', 462, 174, 'wide'],
+  ['small_capsule', 462, 174, 'small'],
   ['main_capsule', 1232, 706, 'wide'],
   ['vertical_capsule', 748, 896, 'tall'],
   ['library_capsule', 600, 900, 'tall'],
@@ -24,27 +24,34 @@ const ICONS = [['shortcut_icon', 256, 'png'], ['app_icon', 184, 'jpeg']];
 
 const html = (w, h, kind, bg) => {
   const tall = kind === 'tall';
+  const small = kind === 'small';
   // VT323 er ca. 0,5 em bred per tegn: «Liminal Simulator» (17 tegn) ≈ 8,7 em på én linje.
-  const size = kind === 'logo' ? Math.min(h * 0.62, w / 9) : tall ? w * 0.22 : Math.min(h * 0.3, w * 0.105);
-  const title = tall ? 'Liminal<br>Simulator' : 'Liminal Simulator';
+  const size = kind === 'logo' ? Math.min(h * 0.62, w / 9)
+    : small ? Math.min(h * 0.48, w * 0.185)
+    : tall ? w * 0.22
+    : Math.min(h * 0.3, w * 0.105);
+  const title = tall || small ? 'Liminal<br>Simulator' : 'Liminal Simulator';
   return `
   <style>
     html, body { margin: 0; background: transparent !important; }
     body::before, body::after { display: none !important; }
     .cap { position: fixed; left: 0; top: 0; width: ${w}px; height: ${h}px; overflow: hidden;
       ${bg ? `background: url(${bg}) center / cover;` : ''}
-      display: flex; flex-direction: column; justify-content: ${tall ? 'flex-start' : 'flex-end'};
-      padding: ${kind === 'logo' ? 0 : `${h * (tall ? 0.07 : 0.1)}px ${w * 0.06}px`}; box-sizing: border-box; }
-    .shade { position: absolute; inset: 0; background: ${tall
+      display: flex; flex-direction: column; justify-content: ${small ? 'center' : tall ? 'flex-start' : 'flex-end'};
+      ${small ? 'align-items: center; text-align: center;' : ''}
+      padding: ${kind === 'logo' || small ? 0 : `${h * (tall ? 0.07 : 0.1)}px ${w * 0.06}px`}; box-sizing: border-box; }
+    .shade { position: absolute; inset: 0; background: ${small
+      ? 'radial-gradient(ellipse at center, rgba(16,13,8,.58) 0%, rgba(16,13,8,.32) 75%, rgba(16,13,8,.45) 100%)'
+      : tall
       ? 'linear-gradient(180deg, rgba(20,16,8,.62) 0%, rgba(20,16,8,.15) 45%, transparent 70%)'
       : 'linear-gradient(0deg, rgba(20,16,8,.62) 0%, rgba(20,16,8,.15) 50%, transparent 75%)'}; }
-    .title { position: relative; white-space: nowrap; font: ${size}px/0.86 'VT323', monospace; color: #fff6d8; letter-spacing: .01em;
-      text-shadow: ${size * 0.035}px 0 rgba(255,40,80,.55), ${-size * 0.035}px 0 rgba(40,170,255,.5), 0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,.55);
+    .title { position: relative; white-space: nowrap; font: ${size}px/${small ? '0.82' : '0.86'} 'VT323', monospace; color: #fff6d8; letter-spacing: .01em;
+      text-shadow: ${size * 0.035}px 0 rgba(255,40,80,.55), ${-size * 0.035}px 0 rgba(40,170,255,.5), 0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,.65);
       ${kind === 'logo' ? 'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;' : ''} }
     .kicker { position: relative; order: ${tall ? 1 : -1}; margin: ${tall ? `${size * 0.25}px 0 0` : `0 0 ${size * 0.12}px`};
       font: ${Math.max(14, size * 0.24)}px/1 'VT323', monospace; letter-spacing: .12em; color: #ffd2c4; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
   </style>
-  <div class="cap">${bg ? '<div class="shade"></div>' : ''}<div class="title">${title}</div>${kind === 'logo' || h < 200 ? '' : '<div class="kicker">REC ● 03:14 AM</div>'}</div>`;
+  <div class="cap">${bg ? '<div class="shade"></div>' : ''}<div class="title">${title}</div>${kind === 'logo' || small || h < 200 ? '' : '<div class="kicker">REC ● 03:14 AM</div>'}</div>`;
 };
 
 /**

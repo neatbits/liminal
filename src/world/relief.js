@@ -41,7 +41,49 @@ float reliefShade(vec3 nb, vec3 n, vec3 world) {
  *  flaten i snitt er like lys som før. */
 float reliefCavity(sampler2D h, vec2 t, float k) {
   return 1.0 + ${CAVITY.toFixed(3)} * k * (texture2D(h, t).r - 0.55);
+}
+/** 3D-profil på gulv- og brystningslister: lys overkant som fanger taklyset og mørkere underkant. t = 0 nede, 1 oppe. */
+float trimProfile(float t) {
+  float topBevel = smoothstep(0.68, 0.96, t) * 0.14;
+  float botShadow = (1.0 - smoothstep(0.0, 0.22, t)) * 0.14;
+  float groove = exp(-pow((t - 0.55) / 0.1, 2.0)) * 0.05;
+  return 1.0 + topBevel - botShadow - groove;
+}
+/** Svak storskala variasjon i verdenskoordinater (bryter opp teksturgjentakelse på store gulv, vegger og tak). */
+vec3 macroTone(vec3 p, vec3 n) {
+  vec2 q = abs(n.y) > 0.5 ? p.xz : vec2(p.x + p.z, p.y);
+  float w1 = sin(q.x * 0.55 + sin(q.y * 0.41)) * cos(q.y * 0.49 - cos(q.x * 0.37));
+  float w2 = sin(q.x * 1.37 - q.y * 1.13 + 2.1) * cos(q.y * 1.29 + q.x * 0.91);
+  float v = w1 * 0.024 + w2 * 0.014;
+  return vec3(1.0 + v, 1.0 + v * 0.95, 1.0 + v * 0.85);
 }`;
+
+/** Brystning, brystningslist og gulvlist med 3D-profil og kasteskygge (world/materials.js). */
+export const TRIM_GLSL = /* glsl */ `
+  float trimShade = 1.0;
+  bool onTrim = false;
+  #ifdef USE_MAP2
+  if (vUv.y < uSplit) albedo = texture2D(map2, vUv / uTex2Size).rgb;
+  #ifdef USE_TRIM
+  float trimLo = uSplit - uTrimH * 0.5;
+  if (abs(vUv.y - uSplit) < uTrimH * 0.5) {
+    albedo = uTrimColor;
+    trimShade = mix(1.0, trimProfile((vUv.y - trimLo) / max(uTrimH, 0.001)), uDetail);
+    onTrim = true;
+  } else if (uDetail > 0.5 && vUv.y < trimLo && vUv.y > trimLo - 0.045) {
+    trimShade *= mix(0.84, 1.0, (trimLo - vUv.y) / 0.045);
+  }
+  #endif
+  #endif
+  #ifdef USE_BASE
+  if (vUv.y > -0.01 && vUv.y < uBaseH) {
+    albedo = uBaseColor;
+    trimShade = mix(1.0, trimProfile(clamp(vUv.y / max(uBaseH, 0.001), 0.0, 1.0)), uDetail);
+    onTrim = true;
+  } else if (uDetail > 0.5 && vUv.y >= uBaseH && vUv.y < uBaseH + 0.025) {
+    trimShade *= mix(0.92, 1.0, (vUv.y - uBaseH) / 0.025);
+  }
+  #endif`;
 
 /** Uniformene for strukturen i et materiale, eller null når teksturen ikke har høydekart. */
 export function reliefUniforms(map, strength) {
