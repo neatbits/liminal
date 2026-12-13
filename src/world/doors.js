@@ -87,7 +87,7 @@ export function buildDoors(level, style, field) {
       if (!info) continue;
       const fy = floorAt(level, x, z);
       if (style.frame && !info.arch) trims(out.trim, info, fy); // buen har ingen karm (world/arches.js)
-      if (info.state === DOOR.NONE) continue;
+      if (info.state === DOOR.NONE || level.ownLeaves?.has(z * level.w + x)) continue; // ownLeaves: bladet tegnes for seg (gen/descent-stairs.js)
       if (info.oneSided) {
         leaf(info.closet && style.closet ? out.closet : out.leaf, out.knob, info, fy, style);
       } else {

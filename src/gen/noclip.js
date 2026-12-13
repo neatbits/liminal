@@ -11,6 +11,7 @@ import { objectsAt, objectFits } from '../core/objects.js';
 import { fillRect } from './util.js';
 import { mulberry32 } from '../core/rng.js';
 import { LAST_LEVEL } from './noclip-levels.js';
+import { SHOWROOM, CARPETS } from './store-showroom.js';
 
 export const NOCLIP = {
   PUSH: 0.6, // s man må lene seg mot veggen før man glir gjennom
@@ -22,19 +23,6 @@ const [W, H] = [34, 26];
 const BACK = 16; // veggen mellom butikken og lageret
 const STAFF = 7; // veggen mellom lageret og personaltoalettet
 
-/** Utstillingene: [id, x, z, rot]. Stuer, et soverom, en spisestue, et hjemmekontor og planter. */
-const SHOWROOM = [
-  ['sofa', 5, 13, 2], ['table', 5, 11, 0], ['tvbench', 5, 9, 0], ['tubchair', 8, 11, 1], ['pottedplant', 2, 14, 1],
-  ['double_bed', 13, 14, 2], ['nightstand', 11, 15, 2], ['nightstand', 15, 15, 2], ['desklamp', 11, 15, 2],
-  ['table', 20, 12, 1], ['woodenchair', 19, 12, 3], ['woodenchair', 21, 12, 1], ['pottedplant', 23, 14, 3],
-  ['desk2', 4, 4, 0], ['officechair', 4, 5, 2], ['bookshelf', 1, 7, 3], ['bookshelf', 1, 10, 3],
-  ['pottedplant', 10, 2, 0], ['yucca', 16, 7, 0], ['tubchair', 23, 8, 0], ['tubchair', 27, 8, 0], ['pottedplant', 25, 8, 0],
-  ['counter', 28, 5, 0], ['counter', 30, 5, 0], ['register', 28, 5, 2], ['cashier', 28, 4, 0], ['clock', 16, 15, 2],
-  // Det klassiske settet ved vinduene: sofa, salongbord og to lenestoler som vender mot bordet.
-  ['classicsofa', 20, 3, 0], ['classictable', 20, 5, 0], ['classicarmchair', 18, 5, 3], ['classicarmchair', 22, 5, 1],
-];
-/** Teppe under utstillingene (temaets `tiles`): stua, soverommet og det klassiske settet ved vinduene. Gangene har butikkgulv. */
-const CARPETS = [{ x0: 2, z0: 9, x1: 9, z1: 14 }, { x0: 11, z0: 12, x1: 15, z1: 15 }, { x0: 18, z0: 2, x1: 22, z1: 6 }];
 const STAFFROOM = [['toilet', 2, 24, 2], ['sink', 4, 24, 2], ['mirror', 4, 24, 2]];
 /**
  * Lageret (x 8–32, z 17–24): møbler som venter på å komme ut i butikken, langs veggene og i en rekke på midten. Ganger
@@ -135,17 +123,31 @@ export const NOCLIP_MOODS = [[5, 'normal'], [12, 'liminal'], [20, 'abandoned'], 
 
 /**
  * Stemningene man kan velge før turen (ui/run-dialogs.js), i den rekkefølgen Noclip går gjennom dem: valget er den verste
- * turen blir. Ikke Nightmare – i Noclip tar skikkelsen deg aldri.
+ * turen blir. Nightmare er Uncanny der skikkelsen jakter fra nivå NOCLIP_NIGHTMARE.FROM (noclipLook).
  */
-export const NOCLIP_MOOD_CHOICES = NOCLIP_MOODS.map(([, id]) => id);
+export const NOCLIP_MOOD_CHOICES = [...NOCLIP_MOODS.map(([, id]) => id), 'nightmare'];
 export const NOCLIP_DEFAULT_MOOD = 'uncanny';
 
-/** Stemningen på nivå depth: etter dybden, men aldri verre enn det man valgte (cap). */
+/**
+ * Nightmare i Noclip: de samme nivåene som Uncanny (noclipMood: de faste nivåene, brevene og hendelsene er like), men fra FROM –
+ * der skikkelsen viser seg i brevene (brev 22) og strømmen begynner å gå – gjelder Nightmare mens man går (noclipLook): skikkelsen
+ * jakter i strømbruddene og de mørke delene, og tar den deg, våkner man ved inngangen til nivået (view3d/nightmare.js wakeAtWayIn).
+ * Strømbruddene kommer sjeldnere enn i Nightmare ellers (MOODS.nightmare: hvert 25.–50. sekund), for nivåene er lange.
+ */
+export const NOCLIP_NIGHTMARE = { FROM: 21, blackout: { first: [25, 50], every: [55, 110], dark: [12, 18] } };
+
+/** Stemningen nivå depth bygges med: etter dybden, men aldri verre enn det man valgte (cap). Nightmare bygges som Uncanny. */
 export function noclipMood(depth, cap = NOCLIP_DEFAULT_MOOD) {
   const id = NOCLIP_MOODS.find(([last]) => depth <= last)[1];
-  const top = NOCLIP_MOOD_CHOICES.indexOf(cap);
-  return top < 0 ? id : NOCLIP_MOOD_CHOICES[Math.min(top, NOCLIP_MOOD_CHOICES.indexOf(id))];
+  const top = NOCLIP_MOODS.findIndex(([, m]) => m === (cap === 'nightmare' ? 'uncanny' : cap));
+  return top < 0 ? id : NOCLIP_MOODS[Math.min(top, NOCLIP_MOODS.findIndex(([, m]) => m === id))][1];
 }
+
+/** Stemningen mens man går på nivå depth (view3d/zones.js quietMood): som noclipMood, men Nightmare fra NOCLIP_NIGHTMARE.FROM. */
+export const noclipLook = (depth, cap = NOCLIP_DEFAULT_MOOD) => (cap === 'nightmare' && depth >= NOCLIP_NIGHTMARE.FROM ? 'nightmare' : noclipMood(depth, cap));
+
+/** Strømbruddene med stemningen mood i Noclip (view3d/explore.js), eller null: Nightmare har sine egne. */
+export const noclipBlackoutTimes = (mood, own) => (mood === 'nightmare' ? NOCLIP_NIGHTMARE.blackout : own ?? null);
 
 /**
  * Mørket kommer gradvis, uansett stemning: ingen strømbrudd før brev 21 forteller om det første («The lights went out today»),

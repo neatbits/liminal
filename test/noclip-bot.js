@@ -105,7 +105,7 @@ export function runLevel(index) {
   const stop = new Set([...blocked(level)].filter((i) => level.tiles[i] !== TILE.CRAWL));
   for (const i of locks) stop.add(i);
   const walker = new Walker();
-  const [inMid, outMid] = [zone.seams?.inn, zone.seams?.out].map((k) => Math.floor(((SEAM_KINDS[k]?.rows ?? SEAM.ROWS) - 1) / 2));
+  const inMid = Math.floor(((SEAM_KINDS[zone.seams?.inn]?.rows ?? SEAM.ROWS) - 1) / 2);
   const from = index ? [SEAM.S / 2 + 1.5, zone.entry + inMid + 0.5] : [level.spawn.x, level.spawn.z];
   walker.reset(level, { x: from[0], z: from[1], a: 0 });
   const cell = () => [Math.floor(walker.x), Math.floor(walker.z)];
@@ -160,7 +160,9 @@ export function runLevel(index) {
     }
   }
   // Ut: gjennom døren (nå åpen) og gangen videre.
-  const goal = (zone.exit + outMid) * level.w + level.w - SEAM.S;
-  if (!fails.length) go('to the way out', (i) => i === goal);
+  // Hvilken som helst rad i gangens vestre kolonne: i den smale gangen står sperredøren i den nederste raden (gen/noclip-gates.js).
+  const rows = SEAM_KINDS[zone.seams?.out]?.rows ?? SEAM.ROWS;
+  const atWayOut = (i) => i % level.w === level.w - SEAM.S && Math.floor(i / level.w) - zone.exit >= 0 && Math.floor(i / level.w) - zone.exit < rows;
+  if (!fails.length) go('to the way out', atWayOut);
   return { depth, ok: !fails.length, fails };
 }

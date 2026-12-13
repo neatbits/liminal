@@ -40,28 +40,36 @@ export function halfWallContains(level, x, z, radius = 0) {
   });
 }
 
+// The light bake asks this for every sight line, against every wall (48 in a Noclip office): no allocations in here.
+let enter = 0, leave = 1;
+/** Clips [enter, leave] to where the segment a → b is inside lo..hi on one axis; false when nothing is left. */
+function clip(a, b, lo, hi) {
+  const d = b - a;
+  if (Math.abs(d) < 1e-9) return a > lo + 1e-4 && a < hi - 1e-4;
+  const t0 = (lo + 1e-4 - a) / d, t1 = (hi - 1e-4 - a) / d;
+  enter = Math.max(enter, Math.min(t0, t1));
+  leave = Math.min(leave, Math.max(t0, t1));
+  return enter < leave;
+}
+
 /** Segment against the actual low volume: light and sight can pass above it. */
 function volumeOccludes(box, bottom, top, x0, y0, z0, x1, y1, z1) {
-  const [ax, az, bx, bz] = box;
-  let enter = 0, leave = 1;
-  for (const [a, b, lo, hi] of [[x0, x1, ax, bx], [y0, y1, bottom, top], [z0, z1, az, bz]]) {
-    const d = b - a;
-    if (Math.abs(d) < 1e-9) {
-      if (a <= lo + 1e-4 || a >= hi - 1e-4) return false;
-    } else {
-      const t0 = (lo + 1e-4 - a) / d, t1 = (hi - 1e-4 - a) / d;
-      enter = Math.max(enter, Math.min(t0, t1));
-      leave = Math.min(leave, Math.max(t0, t1));
-      if (enter >= leave) return false;
-    }
-  }
+  enter = 0;
+  leave = 1;
+  if (!clip(x0, x1, box[0], box[2]) || !clip(y0, y1, bottom, top) || !clip(z0, z1, box[1], box[3])) return false;
   return leave > 1e-6 && enter < 1 - 1e-6;
 }
 
 export function halfWallOccludes(walls, x0, y0, z0, x1, y1, z1) {
-  return walls.some(({ box, bodyBox, bottom, top }) => {
+  const lx = Math.min(x0, x1), hx = Math.max(x0, x1);
+  const ly = Math.min(y0, y1), hy = Math.max(y0, y1);
+  const lz = Math.min(z0, z1), hz = Math.max(z0, z1);
+  for (const { box, bodyBox, bottom, top } of walls) {
+    // The outer box holds the body and the cap: a segment that misses it misses both.
+    if (hx < box[0] || lx > box[2] || hz < box[1] || lz > box[3] || hy < bottom || ly > top) continue;
     // The projecting cap must not make the thinner wallpaper faces shadow themselves.
-    return volumeOccludes(bodyBox, bottom, top - HALF_WALL.cap, x0, y0, z0, x1, y1, z1) ||
-      volumeOccludes(box, top - HALF_WALL.cap, top, x0, y0, z0, x1, y1, z1);
-  });
+    if (volumeOccludes(bodyBox, bottom, top - HALF_WALL.cap, x0, y0, z0, x1, y1, z1) ||
+      volumeOccludes(box, top - HALF_WALL.cap, top, x0, y0, z0, x1, y1, z1)) return true;
+  }
+  return false;
 }

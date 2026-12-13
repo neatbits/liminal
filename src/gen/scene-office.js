@@ -35,7 +35,8 @@ export function warmChairLevel(rand, name, { margin = 8 } = {}) {
     for (const x of desks) {
       if (x === cross) continue;
       put(level, 'desk', x, z, 0); // forsiden mot +z, der stolen står
-      chairs.push(put(level, 'officechair', x, z + 1, 2, { off: [0, -TUCK] })); // vendt mot pulten, skjøvet inn
+      // Vendt mot pulten, skjøvet inn, og står fast: orden er poenget, og 98 løse stoler ble 98 egne nett og legemer.
+      chairs.push(put(level, 'officechair', x, z + 1, 2, { off: [0, -TUCK], fixed: true }));
     }
   }
   // Den varme stolen: i en rad nær midten, ikke ved endene – dratt ut i gangen bak og snudd en kvart omgang.

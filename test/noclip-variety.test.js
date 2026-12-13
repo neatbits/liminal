@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NOCLIP_LEVELS, CALM, levelSeed, noclipLayouts } from '../src/gen/noclip-levels.js';
 import { SPECIAL_PLAN } from '../src/gen/noclip-specials.js';
 import { SCENE_LAYOUTS } from '../src/gen/noclip-scenes.js';
+import { LANDMARK_LEVELS } from '../src/gen/noclip-landmarks.js';
 import { SPECIALS } from '../src/gen/special-rooms.js';
 import { LAYOUTS } from '../src/gen/layouts.js';
 import { zoneLevel } from '../src/gen/zones.js';
@@ -18,8 +19,8 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
     // Stemningen man valgte før turen, er taket: aldri verre enn den, og like rolig ved butikken.
     expect([1, 6, 13, 21, 100].map((d) => noclipMood(d, 'liminal'))).toEqual(['normal', 'liminal', 'liminal', 'liminal', 'liminal']);
     expect([1, 50, 100].map((d) => noclipMood(d, 'normal'))).toEqual(['normal', 'normal', 'normal']);
-    expect(noclipMood(30, 'nightmare')).toBe('uncanny'); // ikke et valg i Noclip
-    expect(NOCLIP_MOOD_CHOICES).toEqual(['normal', 'liminal', 'abandoned', 'uncanny']);
+    expect(noclipMood(30, 'nightmare')).toBe('uncanny'); // bygges som Uncanny (gen/noclip.js noclipLook: jakten)
+    expect(NOCLIP_MOOD_CHOICES).toEqual(['normal', 'liminal', 'abandoned', 'uncanny', 'nightmare']);
     for (const l of NOCLIP_LEVELS.slice(0, CALM.SPECIALS - 1)) {
       expect(l.special, `nivå ${l.depth}`).toBeNull();
       expect(l.maxMotifs, `nivå ${l.depth}`).toBe(l.depth <= CALM.NONE ? 0 : 1);
@@ -53,11 +54,13 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
       if (!LAYOUTS[theme]) continue; // betongsalene har ingen planløsninger
       // Faste nivåer (bakken, mezzaninen, scenene fra brevene), utenom rundgangen – men de står mellom de andre.
       const fixed = ['slope', 'mezzanine', ...Object.values(SCENE_LAYOUTS)];
-      const list = byTheme(theme).map((l) => l.layout);
+      // Landemerkene (gen/noclip-landmarks.js) bygges for hånd: planløsningen de fikk i rundgangen, brukes ikke.
+      const list = byTheme(theme).filter((l) => !LANDMARK_LEVELS[l.depth]).map((l) => l.layout);
       const all = [...new Set(noclipLayouts(theme))]; // alle i temaet (Level 0: ikke salen med bakke ned)
       if (all.length > 2) for (let k = 1; k < list.length; k++) if (!fixed.includes(list[k])) expect(list[k], `${theme} nr. ${k + 1}`).not.toBe(list[k - 1]);
       const used = new Set(list.filter((id) => !fixed.includes(id)));
-      expect(used.size, theme).toBe(Math.min(all.length, list.length)); // alle, når temaet har nivåer nok
+      // Alle, når temaet har nivåer nok utenom de faste (scenene på 9 og 99 tok supermarkedets og spillehallens).
+      expect(used.size, theme).toBe(Math.min(all.length, list.filter((id) => !fixed.includes(id)).length));
     }
   });
 

@@ -6,7 +6,7 @@ import { walkKey } from './viewer-keys.js';
 import { AudioEngine } from '../audio/engine.js';
 import { createPostFX } from './postfx.js';
 import { OverviewCamera } from './cameras.js';
-import { roomSwell, roomScale } from '../world/swell.js';
+import { roomSwell, roomScale, roomWild } from '../world/swell.js';
 import { FlickerController } from './flicker.js';
 import { Hud } from './hud.js';
 import { WalkMode } from './walkmode.js';
@@ -95,7 +95,7 @@ export class Viewer {
     this.storeys = new Storeys(this); // etasjene og trapperommene mellom dem
     this.walk.onExit = (door) => this.explorer.goDeeper({ door });
     this.walk.exitLock = () => this.explorer.hunt.lockText();
-    this.walk.exitsOff = () => this.explorer.homeWalk; // et eget rom: ingen dører ut (view3d/explore.js)
+    this.walk.exitsOff = () => this.explorer.homeWalk || this.explorer.descent.active; // et eget rom: ingen dører ut (view3d/explore.js); The Descent: trappene ned (view3d/descent-stairs.js)
     syncControls(this);
     this.hud.setToggles(this.settings);
 
@@ -283,7 +283,7 @@ export class Viewer {
     const tint = tintFactor(activeTint(this.settings.light, this.level), this.time, this.world.field.color).map((v, i) => v * (sky?.[i] ?? 1));
     this.world.setTint(tint);
     this.world.update(this.time, this.flicker.values, this.camera);
-    this.world.water?.setSwell(roomSwell(this.level), roomScale(this.level)); // bølgene i rommet (Waves, havet); Pool Day overstyrer dem etterpå (view3d/pool-controls.js)
+    this.world.water?.setSwell(roomSwell(this.level), roomScale(this.level), roomWild(this.level)); // bølgene i rommet (Waves, havet); Pool Day overstyrer dem etterpå (view3d/pool-controls.js)
     this.storeys.update(this.time, this.flicker.values, this.camera, tint);
     if (this.mode === 'walk') {
       this.walk.update(dt, this.camera, this.flicker.values, changed);

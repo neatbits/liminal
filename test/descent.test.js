@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { DESCENT, descentMood, descentTapes, descentBatteries, descentLethal, drained, charged, recordDescent } from '../src/gen/descent.js';
+import { DESCENT, GAUGE, batteryGauge, descentMood, descentTapes, descentBatteries, descentLethal, drained, charged, recordDescent } from '../src/gen/descent.js';
 import { MOODS } from '../src/gen/moods.js';
 import { Flashlight } from '../src/view3d/flashlight.js';
 import { FLASH } from '../src/world/flashlight.js';
@@ -23,6 +23,19 @@ describe('The Descent', () => {
     expect(descentLethal(DESCENT.LETHAL - 1)).toBe(false);
     expect(descentLethal(DESCENT.LETHAL)).toBe(true);
     expect(MOODS[descentMood(DESCENT.LETHAL)].monster).toBeTruthy();
+  });
+
+  it('the battery gauge: bars, percent and a warning colour before it is empty', () => {
+    expect(batteryGauge(1)).toEqual({ bars: GAUGE.BARS, percent: 100, state: 'ok' });
+    expect(batteryGauge(0.5)).toMatchObject({ bars: 3, percent: 50, state: 'ok' });
+    expect(batteryGauge(0.25).state).toBe('low');
+    expect(batteryGauge(0.1).state).toBe('critical');
+    // Så lenge det er noe igjen: minst én strek og 1 %, ikke «0 %» mens lykten fortsatt lyser.
+    expect(batteryGauge(0.001)).toEqual({ bars: 1, percent: 1, state: 'critical' });
+    expect(batteryGauge(0)).toEqual({ bars: 0, percent: 0, state: 'empty' });
+    expect(batteryGauge(-0.2).state).toBe('empty');
+    expect(batteryGauge(1.4).percent).toBe(100);
+    for (let b = 0.01; b <= 1; b += 0.01) expect(batteryGauge(b).bars).toBeGreaterThanOrEqual(batteryGauge(b - 0.01).bars);
   });
 
   it('more tapes further down, but never an impossible number', () => {

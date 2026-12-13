@@ -223,6 +223,7 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
             continue;
           }
           if (level.seams?.hole.has(nz * level.w + nx)) continue; // hullet til en stige (core/ladders.js)
+          if (level.openBacks?.has(`${cx},${cz},${s.dx},${s.dz}`)) continue; // trappen ned bak døren (gen/descent-stairs.js)
           // Siden ligger i veggkilen, eller naboveggen er åpnet mot oss: ingen vegg her.
           if (sideOpened(shape, s.dx, s.dz) || sideOpened(cornerShape(level, nx, nz), -s.dx, -s.dz)) continue;
           const left = isWall(cx - s.ux, cz - s.uz) ? 1 - EDGE.CORNER : 1; // innvendig hjørne

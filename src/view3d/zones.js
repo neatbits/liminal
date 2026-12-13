@@ -9,7 +9,7 @@ import { warmTextures } from '../world/texture-warm.js';
 import { showZone, hurry } from './zone-show.js';
 import { SEAM, makeZone, zoneOffset, seamWest, seamEast } from '../gen/zones.js';
 import { clipZone, zonePlanes, showNeighbours } from './zone-clip.js';
-import { markWall, noclipMood, noclipGrime } from '../gen/noclip.js';
+import { markWall, noclipMood, noclipLook, noclipGrime } from '../gen/noclip.js';
 import { NOCLIP_SEED, LAST_LEVEL } from '../gen/noclip-levels.js';
 import { activeTint, tintFactor } from '../core/tints.js';
 import { quietMood } from './mood.js';
@@ -78,7 +78,7 @@ export class Zones {
     this.c = i;
     this.base = i ? resume.distance : 0;
     this.origin = first.level.spawn.x;
-    quietMood(v, noclipMood(i + 1, this.cap));
+    quietMood(v, noclipLook(i + 1, this.cap)); // Nightmare fra nivå 21 (gen/noclip.js)
     explorer.depth = i + 1;
     v.walk.noLoops = true;
     explorer.arrive(first.level);
@@ -272,7 +272,7 @@ export class Zones {
     for (const zone of this.list) if (zone?.world) this._clip(zone); // etter byttet: klippingen avhenger av hvor man står
     // Det nye temaets eksponering og fargebehandling glir over, ellers blinket hele bildet (view3d/look-ease.js).
     v.lookEase.easing = true;
-    quietMood(v, noclipMood(i + 1, this.cap));
+    quietMood(v, noclipLook(i + 1, this.cap)); // Nightmare fra nivå 21 (gen/noclip.js)
     w.size = playerSize(i + 1); // krymper eller vokser i gangen (view3d/walker.js glir over)
     v.storeys.adopt(to.level, to.world);
     v.lookEase.easing = false;

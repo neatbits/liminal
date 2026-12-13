@@ -24,14 +24,15 @@ export const GATE = {
 };
 
 /**
- * Nivåene i Noclip som har låst utgangsdør (31 utvalgte nøkkel- og historienivåer av 99):
- * de åtte håndbygde brev-scenene (14, 54, 58, 59, 62, 63, 72, 81), nivåer med egne brev-ting
- * (1, 12, 16, 26, 30, 35, 41, 48, 50, 78, 93, 97) og jevne høydepunkter underveis.
+ * Nivåene i Noclip som har låst utgangsdør (40 utvalgte nøkkel- og historienivåer av 99):
+ * alle de håndbygde brev-scenene (SCENE_LAYOUTS: 2, 9, 14, 29, 30, 45, 48, 54, 58, 59, 62, 63, 64,
+ * 72, 74, 76, 81, 89, 99), nivåer med egne brev-ting (1, 12, 16, 26, 35, 41, 50, 78, 93, 97) og
+ * jevne høydepunkter underveis.
  * Alle andre nivåer har åpen utgang så man kan vandre rett videre.
  */
 export const GATE_LEVELS = new Set([
-  1, 6, 10, 12, 14, 16, 20, 24, 26, 28, 30, 35, 38, 41, 45, 48,
-  50, 54, 58, 59, 62, 63, 67, 72, 78, 81, 86, 90, 92, 93, 96, 97,
+  1, 2, 6, 9, 10, 12, 14, 16, 20, 24, 26, 28, 29, 30, 35, 38, 41, 45, 48,
+  50, 54, 58, 59, 62, 63, 64, 67, 72, 74, 76, 78, 81, 86, 89, 90, 92, 93, 96, 97, 99,
 ]);
 
 /** Har nivå `depth` en låst utgangsdør som åpnes av nivåets ting? */

@@ -1,7 +1,7 @@
 // Navnene på de hundre nivåene i Noclip (tittelkortet når man kommer dit, view3d/noclip.js): unike, og hentet fra brevet som henger
 // ved inngangen (gen/letters.js) – det Ellis så eller tenkte der. De hinter uten å forklare, og bygger bare på det som er fast i planen
 // (tema, variant, spesialrom, tingene fra brevet), så de passer også om rommene selv endrer seg litt. Navn nr. n hører til nivå n.
-// Andre steder (editoren, de uendelige nivåene, Daily) brukes variantens navn (gen/variants.js levelName). Ren data.
+// Andre steder (editoren, de uendelige nivåene) brukes variantens navn (gen/variants.js levelName). Ren data.
 
 export const NOCLIP_NAMES = [
   'The Yellow Rooms', // 1: «It's yellow here, and it hums»

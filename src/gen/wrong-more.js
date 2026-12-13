@@ -21,11 +21,14 @@ const MAX_FINISH = 60; // ruter: bare små flislagte rom (bad), ikke korridorer
 
 const label = (o) => OBJECTS[o.id].label.toLowerCase();
 
-/** Gjenstander som kan flyttes på: frittstående, små, ikke fysikk eller flater andre står på. */
-function movable(level) {
+/**
+ * Gjenstander som kan flyttes på: frittstående, små, ikke fysikk eller flater andre står på. loose: også de løse (fysikken
+ * tar over fra stillingen de har, core/object-tip.js tipFrame) – stolene er løse, og bare de velter (objectTipped).
+ */
+function movable(level, { loose = false } = {}) {
   return (level.objects ?? []).filter((o) => {
     const d = OBJECTS[o.id];
-    return !d.structural && !d.mount && !d.walk && !d.floats && !d.soft && !d.loose && !d.surface && !o.tip && !o.lift
+    return !d.structural && !d.mount && !d.walk && !d.floats && !d.soft && (loose || !d.loose) && !d.surface && !o.tip && !o.lift
       && Math.max(d.size[0], d.size[2]) <= MAX_SIZE && !kept(level, o.x, o.z);
   });
 }
@@ -65,7 +68,7 @@ export const MORE_CHANGES = {
   },
   /** En stol ligger veltet. */
   objectTipped(level, rand) {
-    const list = movable(level).filter((o) => CHAIRS.includes(o.id));
+    const list = movable(level, { loose: true }).filter((o) => CHAIRS.includes(o.id));
     for (let k = 0; k < 6 && list.length; k++) {
       const o = pick(rand, list);
       if (swap(level, o, { ...o, tip: rand() < 0.5 ? TIP.BACK : TIP.SIDE })) return { what: `A ${label(o)} has fallen over`, cells: [[o.x, o.z]] };

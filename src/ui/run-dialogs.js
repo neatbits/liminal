@@ -1,7 +1,7 @@
 // Sidene før og etter Spot the wrong og The Descent, i samme stil som de andre spillsidene (ui/game-dialog.js).
 import { h } from './dom.js';
 import { startPage, moodCards } from './game-dialog.js';
-import { formatTime } from '../gen/daily.js';
+import { formatTime } from '../core/format-time.js';
 import { SPOT } from '../gen/spot.js';
 import { noclipResume, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../gen/noclip.js';
 import { LAST_LEVEL } from '../gen/noclip-levels.js';
@@ -26,6 +26,7 @@ const NOCLIP_HINTS = {
   liminal: 'From level 6 the rooms are subtly wrong, and further in some corners go dark – but the power never fails.',
   abandoned: 'As Liminal, and from level 13 many lights are dead. From level 21 the power goes out now and then.',
   uncanny: 'As Abandoned, and from level 21 the rooms go properly wrong, the power fails often, and something dark shows itself far away. It never comes for you.',
+  nightmare: 'As Uncanny – but from level 21 it comes for you. When the lights go out or the rooms go dark, run, or hide in a crawlway. If it catches you, you wake at the way into the level.',
 };
 
 /** @param o { records ({ wins, bestTime, bestStreak }), onStart, onBack } */

@@ -171,7 +171,7 @@ export const THEMES = {
 
 // Skjulte temaer (hidden) finnes bare i den uendelige utforskingen: ikke i lister eller vanlige nivåer.
 export const THEME_IDS = Object.keys(THEMES).filter((id) => !THEMES[id].hidden);
-// Temaene nivåene i utforskingen, Daily og etasjene trekkes fra: ikke de utendørs (core/terrain.js) – de er store, har ingen
+// Temaene nivåene i utforskingen og etasjene trekkes fra: ikke de utendørs (core/terrain.js) – de er store, har ingen
 // tak å stable etasjer under, og en strømbrudd i solskinn gir ingen mening.
 export const ROAM_THEMES = THEME_IDS.filter((id) => !THEMES[id].outdoor);
 export const DEFAULT_THEME = 'backrooms';

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { OBJECTS, poser } from '../core/objects.js';
 import { isLooseInstance } from '../core/loose-props.js';
+import { addHands, setHands } from './live-clocks.js';
 import { VERT, FRAG } from './object-shader.js';
 import { buildProp, propKey } from './props.js';
 import { bakeLightSliced } from './object-light.js';
@@ -17,6 +18,7 @@ import { glowingParts } from './object-glow.js';
 import { tipOrigin, tipQuaternion } from '../core/object-tip.js';
 import { objectSize } from '../core/object-scale.js';
 import { animatedItem } from './animated-objects.js';
+import { updateVistaItem } from './vista-motion.js';
 
 // Konverterte modeller (npm run models) – Vite gir hver fil en URL med hash.
 const URLS = Object.fromEntries(
@@ -149,7 +151,9 @@ export function createObjects(level, field, shared) {
   const poseOf = poser(level); // del plasseringene mellom modellene, også for stablede klosser
   const makeShadow = contactShadows(level, poseOf, owned);
   const spinners = []; // gjenstander som snurrer (takvifter)
+  const clocks = []; // viserne på klokkene som går etter den virkelige tiden (world/live-clocks.js)
   const mixers = []; // animerte gjenstander (world/animated-objects.js)
+  const vistas = []; // utsikts-objekter som seiler, patruljerer eller sirkler nede i salen (world/vista-motion.js)
   const fixed = []; // gjenstander som aldri flyttes: tegnes samlet (object-batches.js)
   const jobs = (level.objects ?? []).map(async (o, index) => {
     const def = OBJECTS[o.id];
@@ -182,9 +186,11 @@ export function createObjects(level, field, shared) {
     items[index] = item;
     item.userData.object = o; // gjenstanden i nivået (view3d/tall-one.js finner den høye igjen)
     if (def.spin) spinners.push([item, def.spin]);
+    if (def.live) clocks.push(addHands(item));
+    if (o.vista) vistas.push([item, o]);
     group.add(item);
-    // pickup: brevene (view3d/letters.js); vanish: den høye (view3d/tall-one.js); gate/surveyor/shiftHidden: skjules eller vises underveis
-    if (!def.floats && !isLooseInstance(o, OBJECTS) && !def.spin && !def.pickup && !o.vanish && !o.gate && !o.shiftHidden && !o.surveyor) fixed.push(item);
+    // pickup: brevene (view3d/letters.js); vanish: den høye (view3d/tall-one.js); gate/surveyor/shiftHidden/vista: skjules eller flyttes
+    if (!def.floats && !isLooseInstance(o, OBJECTS) && !def.spin && !def.live && !def.pickup && !o.vanish && !o.gate && !o.shiftHidden && !o.surveyor && !o.vista) fixed.push(item);
     if (o.shiftHidden && !o.shiftShown) item.visible = false;
     const shadow = makeShadow(o);
     if (!shadow) return;
@@ -243,7 +249,12 @@ export function createObjects(level, field, shared) {
     /** Takvifter snurrer, og animerte gjenstander beveger seg. */
     update(dt) {
       for (const [item, spin] of spinners) item.rotation.y += spin * dt;
+      if (clocks.length) setHands(clocks);
       for (const mixer of mixers) mixer.update(dt);
+      if (vistas.length) {
+        const t = shared?.uTime?.value ?? 0;
+        for (const [item, o] of vistas) updateVistaItem(item, o, level, t);
+      }
     },
     dispose() {
       disposed = true;

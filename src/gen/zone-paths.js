@@ -27,7 +27,8 @@ export function blocked(level) {
 
 /** Gjenstandene man ikke går gjennom (se blocked). */
 export function solidObjects(level) {
-  return level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && !d.loose && !d.soft && !d.floats && !d.mount && !stepOver(d); });
+  // En løs ting som står fast (o.fixed, uten en hendelse som skal røre den: core/loose-props.js) stenger som et møbel.
+  return level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && (!(d.loose || d.soft) || (o.fixed && !o.kinetic)) && !d.floats && !d.mount && !stepOver(d); });
 }
 
 const edge = (level, x, z, dx, dz) => (getTile(level, x, z) === TILE.WATER ? 0 : edgeHeight(level, x, z, dx, dz)); // man svømmer i overflaten

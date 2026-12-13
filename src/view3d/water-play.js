@@ -6,7 +6,7 @@ import { waterCell } from '../core/pillar-water.js';
 import { Floaters } from '../world/floaters.js';
 import { Ripples } from '../world/ripples.js';
 import { SoftPlay } from './softplay.js';
-import { roomSwell, roomScale, swellAt, swellSlope, waterFade } from '../world/swell.js';
+import { roomSwell, roomScale, roomWild, swellAt, swellSlope, waterFade } from '../world/swell.js';
 import { seaCalm } from '../world/sea.js';
 
 const BODY_RADIUS = 0.28;
@@ -91,9 +91,10 @@ export class WaterPlay {
     const isWater = (cx, cz) => waterCell(level, cx, cz);
     const fade = level.sea ? seaCalm(level) : (x, z) => waterFade(isWater, x, z); // havet: roligere inn mot land (world/sea.js)
     const s = roomScale(level);
-    const lift = (x, z) => amp * fade(x, z) * swellAt(x, z, t, s);
+    const wild = roomWild(level);
+    const lift = (x, z) => amp * fade(x, z) * swellAt(x, z, t, s, wild);
     const slope = (x, z) => {
-      const k = amp * fade(x, z), [gx, gz] = swellSlope(x, z, t, s);
+      const k = amp * fade(x, z), [gx, gz] = swellSlope(x, z, t, s, wild);
       return [gx * k, gz * k];
     };
     this.floaters.wave = { lift, slope };

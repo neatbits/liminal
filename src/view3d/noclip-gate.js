@@ -16,6 +16,7 @@ export const GATE_VIEW = {
   EVERY: [5.5, 8.5], // s mellom lydene fra tingen
   HEAR: [20, 48], // m: så langt unna høres den (små … store nivåer)
   UNLOCK: 1.8, // s fra man bruker tingen til låsen går
+  HUSH: 1.7, // s: sangen bak veggene stopper en takt etter spilleren (event hush, nivå 9)
   LOCKED: 'Locked. Something on this level opens it – listen for it.',
   NIGHT: 5, // s: så lenge det tar før det er natt (event night)
   FIRST: 'Something on this level is ringing. The way on stays locked until you find it.', // første gang på nivå 1
@@ -125,9 +126,18 @@ export class NoclipGate {
     if (item.strike) this._play(item.strike, p.x, p.z, { gain: 0.6, hear: 14 }); // tingen selv, der den står (en klokke man ringer på)
     if (item.does === 'sound') this._play(item.sound, p.x, p.z, { gain: 0.6, hear: 14 });
     if (item.does === 'event') this._event(item, o, p);
+    if (o.id === 'radio') this._each(o, (q) => { q.off = false; }); // radioen man skrur på (nivå 45), spiller (audio/placed-sources.js)
     if (item.text) this.v.hud.flash(item.text, 6500);
     this._after(GATE_VIEW.UNLOCK, () => this._unlock(level, !item.text));
     return true;
+  }
+
+  /** fn for gjenstanden o i området og for kopien gåmodusen bruker (samme rute). */
+  _each(o, fn) {
+    for (const l of new Set([this._level(), this.v.walk.level])) {
+      const q = l?.objects.find((c) => c.id === o.id && c.x === o.x && c.z === o.z);
+      if (q) fn(q);
+    }
   }
 
   _after(t, fn) {
@@ -148,6 +158,11 @@ export class NoclipGate {
     if (LIGHT[item.event]) {
       this.light = { steps: LIGHT[item.event], k: 0, t: 0 };
       if (this.v.walk.sound) this.v.audio.power(true);
+    }
+    if (item.event === 'hush') { // sangen bak veggene stopper også (gen/scene-early.js: lydpunktene med hush)
+      this._after(GATE_VIEW.HUSH, () => {
+        for (const l of new Set([this._level(), this.v.walk.level])) for (const s of l?.soundSpots ?? []) if (s.hush) s.off = true;
+      });
     }
     const item3d = this._item3d(o);
     if (item.event === 'turn' && item3d) item3d.rotateY(Math.PI);

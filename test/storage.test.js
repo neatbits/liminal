@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLevel } from '../src/core/level.js';
-import { saveRoom, loadRoom, listRooms, deleteRoom, saveDraft, loadDraft, saveSettings, loadSettings, setQuietMood, setChosenMood, loadDaily, saveDaily, loadNoclipPhotos, saveNoclipPhotos, migrateLegacyStorage } from '../src/core/storage.js';
+import { saveRoom, loadRoom, listRooms, deleteRoom, saveDraft, loadDraft, saveSettings, loadSettings, setQuietMood, setChosenMood, loadNoclipPhotos, saveNoclipPhotos, migrateLegacyStorage } from '../src/core/storage.js';
 
 const ROOMS = 'liminal.rooms.v1';
 let data;
@@ -104,16 +104,6 @@ describe('lokal lagring', () => {
     setChosenMood(settings, 'nightmare'); // valgt selv underveis: det lagres
     saveSettings(settings);
     expect(loadSettings().mood).toBe('nightmare');
-  });
-
-  it('Daily level: rekordene lagres, og ødelagte oppføringer leses ikke', () => {
-    expect(loadDaily()).toEqual({});
-    expect(saveDaily({ '2026-10-29': { best: 250, plays: 2 } })).toBe(true);
-    expect(loadDaily()).toEqual({ '2026-10-29': { best: 250, plays: 2 } });
-    data.set('liminal.daily.v1', JSON.stringify({ '2026-10-28': { best: 'x' }, bad: { best: 1 }, '2026-10-27': { best: 90 } }));
-    expect(loadDaily()).toEqual({ '2026-10-27': { best: 90, plays: 1 } });
-    data.set('liminal.daily.v1', '{not json');
-    expect(loadDaily()).toEqual({});
   });
 
   it('bruker fil-lagringen i programmet (liminalDesktop.store), migrerer fra localStorage og melder skrivefeil', () => {

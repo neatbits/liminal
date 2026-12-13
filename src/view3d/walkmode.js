@@ -93,6 +93,7 @@ export class WalkMode {
   /** Starter gåing fra rommets startpunkt. Returnerer false hvis rommet ikke har gulv (unntatt anywhere: et spill som bytter rommet). */
   enter({ anywhere = false } = {}) {
     this.climb?.stop();
+    this.stairsDown?.stop();
     this.beforeEnter?.(); // etasje 0 (view3d/storeys.js)
     // anywhere: et spill starter (view3d/game-mode.js) og bytter rommet straks – da trenger ikke rommet i editoren gulv.
     const spawn = resolveSpawn(this.level) ?? (anywhere ? { ...this.level.spawn } : null);
@@ -116,6 +117,7 @@ export class WalkMode {
     this.chalk.end();
     this.hud.setChalk?.(false);
     this.climb?.stop();
+    this.stairsDown?.stop();
     this.hud.setPrompt(null);
     this.rider.path = null;
     this.hud.setRiding(false);
@@ -238,6 +240,8 @@ export class WalkMode {
     const input = held ? STILL : this.input;
     if (this.climb?.active) {
       this.climb.update(dt, input, camera);
+    } else if (this.stairsDown?.active) {
+      this.stairsDown.update(dt, input, camera); // ned trappen i The Descent (view3d/descent-stairs.js)
     } else if (this.sea?.active) {
       this.sea.update(dt, input, camera); // ved roret på havet: båten i stedet for gåeren
     } else if (this.rider.active) {

@@ -84,13 +84,34 @@ export function poser(level) {
   };
   const boxOf = (o) => objectBox(baseOf(o));
 
+  // Flatene etter rute (kanten medregnet), i listens rekkefølge: ellers så hver positur gjennom alle gjenstandene, og
+  // objectsAt/objectFits (en ny poser per kall) ble kvadratiske – sekunder per nivå i biblioteket med flere hundre.
+  let grid = null;
+  const cellKey = (cx, cz) => (cz + 2) * 65536 + cx + 2;
+  function surfacesAt(x, z) {
+    if (!grid) {
+      grid = new Map();
+      for (const q of list(level)) {
+        if (!OBJECTS[q.id]?.surface) continue;
+        const b = boxOf(q);
+        for (let cz = Math.floor(b[1] - 0.01); cz <= Math.floor(b[3] + 0.01); cz++) {
+          for (let cx = Math.floor(b[0] - 0.01); cx <= Math.floor(b[2] + 0.01); cx++) {
+            const k = cellKey(cx, cz);
+            const cell = grid.get(k);
+            if (cell) cell.push(q);
+            else grid.set(k, [q]);
+          }
+        }
+      }
+    }
+    return grid.get(cellKey(Math.floor(x), Math.floor(z))) ?? [];
+  }
+
   // Flaten under punktet (x, z), kanten medregnet: { top, box } for den høyeste `surface`-gjenstanden
   // som dekker det, eller null.
   function supportAt(x, z) {
     let best = null;
-    for (const q of list(level)) {
-      const def = OBJECTS[q.id];
-      if (!def?.surface) continue;
+    for (const q of surfacesAt(x, z)) {
       const box = boxOf(q);
       const top = baseOf(q).y + surfaceOf(q);
       if (x >= box[0] - 0.01 && x <= box[2] + 0.01 && z >= box[1] - 0.01 && z <= box[3] + 0.01 && (!best || top > best.top)) best = { top, box };

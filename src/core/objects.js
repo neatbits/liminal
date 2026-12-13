@@ -184,6 +184,7 @@ export function objectColliders(level, cx, cz) {
   for (const o of list(level)) {
     const def = OBJECTS[o.id];
     if (!def || def.floats || def.walk || isLooseInstance(o, OBJECTS)) continue;
+    if (o.shiftHidden && !o.shiftShown) continue; // usynlig til den dukker opp bak en (view3d/noclip-props.js): ingen usynlig hindring
     const reach = Math.max(3, Math.ceil((Math.max(def.size[0], def.size[2]) * scaleOf(o)) / 2) + 1); // store gjenstander (holmen med fyret)
     if (Math.abs(o.x - cx) > reach || Math.abs(o.z - cz) > reach) continue;
     const p = pose(o);

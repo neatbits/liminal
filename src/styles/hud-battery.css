@@ -1,0 +1,119 @@
+/* Batterimåleren i The Descent (view3d/battery-gauge.js): nede til venstre, i samme VHS-skrift som resten av HUD-en. */
+.hud-battery {
+  position: absolute;
+  left: 26px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  font: 30px/1 'VT323', var(--mono);
+  color: rgba(232, 238, 226, 0.88);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
+  transition: opacity 0.3s;
+}
+
+.hud-battery[hidden] {
+  display: none;
+}
+
+.hud-battery-cell {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  width: 78px;
+  height: 30px;
+  padding: 3px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+
+/* Polen på enden av batteriet. */
+.hud-battery-cell::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  top: 8px;
+  width: 5px;
+  height: 10px;
+  border-radius: 0 2px 2px 0;
+  background: currentColor;
+}
+
+.hud-battery-cell i {
+  flex: 1;
+  background: currentColor;
+}
+
+.hud-battery-cell i.gone {
+  opacity: 0.13;
+}
+
+.hud-battery-text {
+  min-width: 3.2ch;
+  margin-left: 4px;
+}
+
+/* Lykten: en ring som fylles når den er på. */
+.hud-battery-beam {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+.hud-battery.on .hud-battery-beam {
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  opacity: 1;
+}
+
+.hud-battery:not(.on) .hud-battery-cell,
+.hud-battery:not(.on) .hud-battery-text {
+  opacity: 0.6;
+}
+
+.hud-battery.low {
+  color: #ffc35a;
+}
+
+.hud-battery.critical,
+.hud-battery.empty {
+  color: #ff5b4b;
+}
+
+.hud-battery.critical .hud-battery-cell,
+.hud-battery.critical .hud-battery-text {
+  animation: hud-battery-blink 1s steps(2, jump-none) infinite;
+}
+
+.hud-battery.charged .hud-battery-cell {
+  animation: hud-battery-charged 0.9s ease-out;
+}
+
+@keyframes hud-battery-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes hud-battery-charged {
+  0% {
+    box-shadow: 0 0 18px 4px rgba(170, 255, 170, 0.9);
+    color: #b9ffb0;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(170, 255, 170, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-battery.critical .hud-battery-cell,
+  .hud-battery.critical .hud-battery-text,
+  .hud-battery.charged .hud-battery-cell {
+    animation: none;
+  }
+}

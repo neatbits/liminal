@@ -7,8 +7,9 @@ import { reachableCells } from '../src/gen/tapes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { nextLevel } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
-import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK } from '../src/gen/noclip.js';
+import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK, NOCLIP_NIGHTMARE, noclipLook, noclipBlackoutTimes } from '../src/gen/noclip.js';
 import { MOODS, moodLevel } from '../src/gen/moods.js';
+import { LAST_LEVEL } from '../src/gen/noclip-levels.js';
 import { makeZone } from '../src/gen/zones.js';
 
 describe('butikken i Noclip', () => {
@@ -102,6 +103,21 @@ describe('innover', () => {
     expect(moods[0]).toBe('normal'); // helt vanlig ved butikken
     expect(new Set(moods).size).toBeGreaterThan(2);
     for (const m of moods) expect(MOODS[m].monster).not.toBe('hunt');
+  });
+
+  it('Nightmare: de samme nivåene som Uncanny, men fra nivå 21 jakter skikkelsen, med sjeldnere strømbrudd enn ellers', () => {
+    const { FROM, blackout } = NOCLIP_NIGHTMARE;
+    expect(FROM).toBe(NOCLIP_DARK.BLACKOUTS); // når brevene forteller om strømbruddene og skikkelsen
+    expect([1, 6, 13, FROM - 1].map((d) => noclipLook(d, 'nightmare'))).toEqual([1, 6, 13, FROM - 1].map((d) => noclipMood(d)));
+    expect([FROM, 50, LAST_LEVEL].map((d) => noclipLook(d, 'nightmare'))).toEqual(['nightmare', 'nightmare', 'nightmare']);
+    expect(MOODS[noclipLook(FROM, 'nightmare')].monster).toBe('hunt');
+    expect(MOODS[noclipLook(FROM, 'nightmare')].chase).toBeTruthy();
+    // Uten Nightmare: som før, og skikkelsen tar deg aldri.
+    for (const cap of ['normal', 'liminal', 'abandoned', 'uncanny']) for (const d of [1, 21, 60]) expect(noclipLook(d, cap)).toBe(noclipMood(d, cap));
+    expect(noclipBlackouts(FROM, 'nightmare')).toBe(true);
+    expect(noclipBlackoutTimes('nightmare', MOODS.nightmare.blackout)).toBe(blackout);
+    expect(blackout.every[0]).toBeGreaterThan(MOODS.nightmare.blackout.every[0]);
+    expect(noclipBlackoutTimes('uncanny', MOODS.uncanny.blackout)).toBe(MOODS.uncanny.blackout);
   });
 
   it('mørket kommer gradvis: ingen strømbrudd før brev 21, ingen mørke deler de første nivåene, færre døde lys først', () => {

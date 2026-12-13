@@ -202,7 +202,9 @@ export async function checkNoclip(browser, origin) {
   const earned = await evaluate(`Object.keys(JSON.parse(localStorage.getItem('liminal.runs.v1')).achievements ?? {})`);
   assert.ok(['NOCLIPPED', 'FIRST_LETTER'].every((id) => earned.includes(id)), `achievements: ${earned}`);
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('liminal.runs.v1')).noclip.intro`), true, 'the hints are done once you go through the wall');
-  await waitFor(() => evaluate('Boolean(liminal.viewer.explorer.noclip.run && liminal.viewer.explorer.depth === 2 && !liminal.viewer.explorer.busy)').catch(() => false), 'continued run');
+  const t0 = Date.now(); // nivå 2 og naboene (nivå 3 er supermarkedet) bygges: i SwiftShader nærmere et minutt
+  await waitFor(() => evaluate('Boolean(liminal.viewer.explorer.noclip.run && liminal.viewer.explorer.depth === 2 && !liminal.viewer.explorer.busy)').catch(() => false), 'continued run', 120000);
+  console.log(`  continued run ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const continued = await evaluate(`(() => { const v = liminal.viewer, ex = v.explorer, w = v.walk.walker;
     return { theme: v.walk.level.theme, x: w.x, far: Math.round(ex.noclip.zones.distance), extra: ex.noclip.extra() }; })()`);
   assert.equal(continued.theme, over.theme, 'the same area as before (same seed)');

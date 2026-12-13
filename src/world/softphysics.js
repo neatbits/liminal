@@ -19,6 +19,7 @@ import { addSoftShape } from './soft-shapes.js';
 import { halfWalls } from '../core/half-walls.js';
 import { MoverBroadphase } from './mover-broadphase.js';
 import { tipOrigin, tipQuaternion } from '../core/object-tip.js';
+import { Pushes } from './soft-glide.js';
 
 const DENSITY = 40; // kg/m³ – skumgummi
 const PLAYER_R = 0.3;
@@ -39,6 +40,7 @@ export class SoftPhysics {
     world.defaultContactMaterial.friction = 0.6;
     world.defaultContactMaterial.restitution = 0.08;
     this.world = world;
+    this.pushes = new Pushes(this); // støt og glid fra hendelsene i Noclip (world/soft-glide.js)
     this.blocks = [];
     const poseOf = poser(level);
     const roundMaterial = ballMaterial(world);
@@ -222,6 +224,23 @@ export class SoftPhysics {
   /** Har noe blitt flyttet (mer enn noen centimeter) fra der det stod? */
   moved() {
     return this.blocks.some(({ body, start }) => body.position.distanceTo(start) > 0.15);
+  }
+
+  /** Nåværende posisjon for en løs kropp etter objektindeks, eller null. */
+  bodyPose(index) {
+    const b = this.blocks.find((e) => e.i === index);
+    if (!b) return null;
+    const { x, y, z } = b.body.position;
+    return { x, y, z, mass: b.body.mass, sleeping: b.body.sleepState === CANNON.Body.SLEEPING };
+  }
+
+  /** Støt og glid (world/soft-glide.js Pushes). */
+  kick(index, vx, vy, vz, ax, ay, az) {
+    return this.pushes.kick(index, vx, vy, vz, ax, ay, az);
+  }
+
+  glide(index, vx, vz, spin, time) {
+    return this.pushes.glide(index, vx, vz, spin, time);
   }
 
   /**

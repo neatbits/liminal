@@ -1,4 +1,4 @@
-// Håndkomponerte miniscener («set-pieces») langs hovedruten på 42 Noclip-nivåer: 26 helt ulike blikkfang
+// Håndkomponerte miniscener («set-pieces») langs hovedruten på 53 Noclip-nivåer: 26 helt ulike blikkfang
 // (TV-sirkel, telefonrad, forlatt sikkerhetsbord, sykehusseng i kjøpesenter, lampe-sirkel, stue i feil bygg,
 // popkornhjørne, koffert-TV, piknik-øy, lesekrok, musikk-krok, arkadealter m.m.) — alltid under et tent taklys
 // og uten å sperre gangveien. Ren logikk.
@@ -8,27 +8,26 @@ import { footprintCells } from '../core/object-pose.js';
 import { walkReach } from './zone-paths.js';
 import { SEAM } from './zone-corridor.js';
 
-/** Nivå → miniscene (42 nivåer spredt gjennom hele reisen, unngår utendørs og de tre nye landemerkene 68/69/87). */
+/** Nivå → miniscene (53 nivåer spredt gjennom hele reisen, unngår utendørs, landemerkene 68/69/87 og de håndbygde scenene i gen/noclip-scenes.js). */
 export const VIGNETTE_PLAN = Object.freeze({
-  2: 'meeting',
   3: 'checkout',
   4: 'luggage',
   5: 'duckring',
   6: 'lampcircle',
   7: 'tvcircle',
   8: 'queue',
-  9: 'popcornstand',
   10: 'waitingisland',
   13: 'livingroom',
   15: 'overgrown',
+  16: 'meeting',
   17: 'phonebank',
   19: 'cafeisland',
   20: 'musiccorner',
+  21: 'livingroom',
   22: 'classroom',
   23: 'readingcorner',
   25: 'luggagetv',
   27: 'softmonolith',
-  29: 'clockshrine',
   31: 'wardbed',
   32: 'securitydesk',
   33: 'laundry',
@@ -39,11 +38,11 @@ export const VIGNETTE_PLAN = Object.freeze({
   40: 'overgrown',
   43: 'phonebank',
   44: 'lampcircle',
-  45: 'livingroom',
   46: 'arcadeshrine',
-  48: 'reception',
+  47: 'clockshrine',
   51: 'checkout',
   53: 'zenbench',
+  55: 'popcornstand',
   56: 'clockshrine',
   57: 'securitydesk',
   60: 'popcornstand',
@@ -56,10 +55,11 @@ export const VIGNETTE_PLAN = Object.freeze({
   80: 'briefing',
   84: 'overgrown',
   85: 'picnic',
+  86: 'lampcircle',
   88: 'laundry',
-  89: 'lampcircle',
   91: 'waitingisland',
   92: 'vendingnook',
+  93: 'reception',
   94: 'duckring',
   95: 'securitydesk',
   98: 'zenbench',
@@ -97,10 +97,16 @@ const VIGNETTES = {
   zenbench: [[0, 0, 'gardenbench', 0], [-1, 0, 'pottedpalm', 0], [1, 0, 'leafyplant', 0], [0, -1, 'pothos', 0]],
 };
 
-/** Finner en fri 5×5-flate (eller 3×3 i trangere rom) nær midten av hovedveien mellom inngang og utgang. */
-function findPatch(level, reach, midX, midZ, minX, maxX) {
+const square = (r) => Array.from({ length: (2 * r + 1) ** 2 }, (_, k) => [(k % (2 * r + 1)) - r, Math.floor(k / (2 * r + 1)) - r]);
+
+/**
+ * Finner en fri 5×5-flate (eller 3×3 i trangere rom) nær midten av hovedveien mellom inngang og utgang. Finnes ingen (søylene
+ * i parkeringshuset står hver tredje rute), holder det at scenens egne ruter (own: [dx, dz]) er frie.
+ */
+function findPatch(level, reach, midX, midZ, minX, maxX, own) {
   const taken = footprintCells(level);
-  for (const r of [2, 1]) {
+  for (const cells of [square(2), square(1), own]) {
+    const r = Math.max(...cells.map(([dx, dz]) => Math.max(Math.abs(dx), Math.abs(dz))));
     let best = null;
     let bestD = Infinity;
     for (let z = r + 1; z < level.h - r - 1; z++) {
@@ -110,13 +116,10 @@ function findPatch(level, reach, midX, midZ, minX, maxX) {
         const d = Math.hypot(x - midX, z - midZ);
         if (d >= bestD) continue;
         const fy = level.floors[i];
-        let clear = true;
-        for (let dz = -r; dz <= r && clear; dz++) {
-          for (let dx = -r; dx <= r && clear; dx++) {
-            const j = (z + dz) * level.w + x + dx;
-            if (level.tiles[j] !== TILE.FLOOR || level.floors[j] !== fy || taken.has(j)) clear = false;
-          }
-        }
+        const clear = cells.every(([dx, dz]) => {
+          const j = (z + dz) * level.w + x + dx;
+          return level.tiles[j] === TILE.FLOOR && level.floors[j] === fy && !taken.has(j);
+        });
         if (clear) [best, bestD] = [[x, z], d];
       }
     }
@@ -126,7 +129,7 @@ function findPatch(level, reach, midX, midZ, minX, maxX) {
 }
 
 /**
- * Plasserer en håndkomponert miniscene på nivået hvis det står i `VIGNETTE_PLAN` og har en fri 5×5-flate langs ruten.
+ * Plasserer en håndkomponert miniscene på nivået hvis det står i `VIGNETTE_PLAN` og har en fri flate langs ruten (findPatch).
  * Returnerer listen av plasserte gjenstander (eller `[]`).
  */
 export function placeVignette(level, depth, start, exitRow) {
@@ -137,17 +140,30 @@ export function placeVignette(level, depth, start, exitRow) {
   const [minX, maxX] = [SEAM.S + 1, level.w - SEAM.S - 2];
   const midX = (start[0] + maxX) / 2;
   const midZ = (start[1] + (exitRow ?? level.h / 2)) / 2;
-  const center = findPatch(level, reach, midX, midZ, minX, maxX);
+  const own = [...new Map(parts.map(([dx, dz]) => [`${dx},${dz}`, [dx, dz]])).values()];
+  const center = findPatch(level, reach, midX, midZ, minX, maxX, own);
   if (!center) return [];
   const [cx, cz] = center;
   const placed = [];
+  // En stor ting i midten (palmen er 2,4 m) tar rutene rundt seg: da står delen én rute lenger ut i samme retning.
+  // Deler på samme rute som en før står oppå den (kruset på bordet): der den står, eller ingen steder – ikke på gulvet.
+  const under = new Map(); // dx,dz → der den første delen der endte opp, eller null
   for (const [dx, dz, id, rot] of parts) {
-    const o = { id, x: cx + dx, z: cz + dz, rot, vignette: kind };
-    const next = [...level.objects, o];
-    if (objectFits({ ...level, objects: next }, o, next)) {
+    const key = `${dx},${dz}`;
+    const base = under.get(key);
+    if (base === null) continue;
+    const spots = base ? [base] : dx || dz ? [[dx, dz], [dx + Math.sign(dx), dz + Math.sign(dz)]] : [[dx, dz]];
+    let spot = null;
+    for (const [ox, oz] of spots) {
+      const o = { id, x: cx + ox, z: cz + oz, rot, vignette: kind };
+      const next = [...level.objects, o];
+      if (!reach[o.z * level.w + o.x] || !objectFits({ ...level, objects: next }, o, next)) continue;
       level.objects = next;
       placed.push(o);
+      spot = [ox, oz];
+      break;
     }
+    if (!under.has(key)) under.set(key, spot);
   }
   if (placed.length) {
     const ci = cz * level.w + cx;

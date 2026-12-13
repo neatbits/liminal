@@ -103,7 +103,7 @@ export function raiseSeams(level, base) {
       if (x >= SEAM.S && x < level.w - SEAM.S) continue;
       const i = z * level.w + x;
       if (level.tiles[i] === TILE.WALL || level.floors[i] >= dm) continue;
-      level.floors[i] = dm;
+      level.floors[i] += dm;
       if (level.ceilings[i]) level.ceilings[i] += dm;
     }
   }

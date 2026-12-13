@@ -79,12 +79,20 @@ export function applyLooseSpecs(objects) {
 }
 
 /**
- * Skal akkurat denne gjenstands-instansen ha fysikk?
+ * Kan akkurat denne gjenstands-instansen ha fysikk?
  * Beskytter nøkkel-, sperre-, kassett-, TV-, telefon-, skift- og Ellis-spor slik at gåter og E-bruk alltid står fast.
  */
-export function isLooseInstance(o, objects) {
+export function canBeLoose(o, objects) {
   const def = objects?.[o?.id];
   if (!def?.soft && !def?.loose) return false;
-  if (o.gate || o.surveyor || o.ring || o.broadcast || o.wrongDuck || o.vanish || o.shiftHidden || o.ellisCamp) return false;
+  if (o.gate || o.surveyor || o.ring || o.broadcast || o.wrongDuck || o.vanish || o.shiftHidden || o.ellisCamp || o.vista) return false;
   return true;
+}
+
+/**
+ * Har instansen fysikk? Som `canBeLoose`, men `o.fixed` holder den fast (en scene der orden er poenget, som de 98 stolene
+ * skjøvet inn på nivå 14: hver løs stol er et eget nett og et eget legeme) – unntatt når en hendelse skal røre den (`o.kinetic`).
+ */
+export function isLooseInstance(o, objects) {
+  return canBeLoose(o, objects) && (!o.fixed || !!o.kinetic);
 }

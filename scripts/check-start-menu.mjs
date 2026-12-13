@@ -30,7 +30,7 @@ export async function checkStartMenu(browser, origin) {
       newRoom: Boolean(document.querySelector('.modal[aria-label="New room"]')),
       fileMenu: [...document.querySelectorAll('.menu-list')].map((l) => l.textContent).join('|'),
     }))()`);
-    assert.deepEqual(menu.items, ['Play', 'Daily level', 'Pool Day', 'More ways to play', 'Create', 'Achievements', 'Settings', 'About & credits', 'Quit']);
+    assert.deepEqual(menu.items, ['Play', 'Pool Day', 'More ways to play', 'Create', 'Achievements', 'Settings', 'About & credits', 'Quit']);
     assert.match(menu.focus, /Play/, 'Play has focus');
     assert.equal(menu.newRoom, false);
     assert.match(menu.fileMenu, /Main menu.*Quit/, 'File menu: Main menu and Quit');
@@ -59,9 +59,6 @@ export async function checkStartMenu(browser, origin) {
       esc();
       const esced = menu();
       pick('Back'); // fra de andre modusene til hovedsiden
-      pick('Daily level');
-      const daily = document.querySelector('.modal[aria-label="Daily level"]').classList.contains('start-page') && !menu();
-      [...document.querySelectorAll('.modal-foot button')].find((b) => b.textContent === 'Back').click();
       await new Promise((r) => setTimeout(r)); // knappene i dialogene lukker etter en await
       const back = menu();
       pick('Settings'); // også innstillingene: en side i hele vinduet, og tilbake til menyen
@@ -76,9 +73,9 @@ export async function checkStartMenu(browser, origin) {
       await new Promise((r) => setTimeout(r));
       const settingsDone = menu();
       [...document.querySelectorAll('.start-item')].find((b) => b.textContent === 'Quit').click();
-      return { closed, reopened, game, esced, daily, back, settings, fits, stayed, settingsEsc, settingsDone, quit: window.__quit ?? 0, left: !document.querySelector('.modal') };
+      return { closed, reopened, game, esced, back, settings, fits, stayed, settingsEsc, settingsDone, quit: window.__quit ?? 0, left: !document.querySelector('.modal') };
     })()`);
-    assert.deepEqual(flow, { closed: true, reopened: true, game: { title: 'Lights out', cards: 5, modes: false, page: true, menu: false }, esced: true, daily: true, back: true, settings: true, fits: true, stayed: true, settingsEsc: true, settingsDone: true, quit: 1, left: true });
+    assert.deepEqual(flow, { closed: true, reopened: true, game: { title: 'Lights out', cards: 5, modes: false, page: true, menu: false }, esced: true, back: true, settings: true, fits: true, stayed: true, settingsEsc: true, settingsDone: true, quit: 1, left: true });
     await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     // Musikken kan slås av og på fra innstillingene, og alt som viser den, følger med.
     const music = await evaluate(`(() => {
@@ -148,7 +145,7 @@ export async function checkStartMenu(browser, origin) {
     });
     await open('/app/', 'Boolean(window.liminal?.level) && Boolean(document.querySelector(".start-screen"))');
     await waitFor(() => evaluate('!document.body.classList.contains("menu-3d")'), 'yellow menu without WebGL');
-    assert.deepEqual(await evaluate('[Boolean(document.querySelector(".menu-canvas")), document.querySelectorAll(".start-item").length]'), [false, 9]);
+    assert.deepEqual(await evaluate('[Boolean(document.querySelector(".menu-canvas")), document.querySelectorAll(".start-item").length]'), [false, 8]);
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noGl.identifier });
   } finally {
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });

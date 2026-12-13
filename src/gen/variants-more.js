@@ -44,7 +44,7 @@ export const MORE_VARIANTS = {
   ward: [
     { id: 'classic', weight: 3, looks: ['Mint', 'Cream'], density: 1.25 },
     { id: 'sterile', name: 'The Bright Ward', weight: 2, looks: ['Blue', 'Cream'], bright: [1.15, 1.3], fog: [0.55, 0.75], tint: ['cold', null] },
-    { id: 'old', name: 'The Old Wing', weight: 2, looks: ['Rose', 'Mint'], bright: [0.68, 0.82], fog: [1.25, 1.55], tint: ['warm', 'green'],
+    { id: 'old', name: 'The Closed Wing', weight: 2, looks: ['Rose', 'Mint'], bright: [0.68, 0.82], fog: [1.25, 1.55], tint: ['warm', 'green'],
       lights: { broken: 0.12, flicker: 0.1 } },
     { id: 'night', name: 'Night Rounds', weight: 1, looks: ['Blue', 'Mint'], sky: 'night', bright: [0.48, 0.62], fog: [1.2, 1.5], tint: ['cold'],
       lights: { thin: 0.32, broken: 0.18, flicker: 0.12 }, density: 0.75 },
@@ -57,7 +57,7 @@ export const MORE_VARIANTS = {
   ],
   arcade: [
     { id: 'classic', weight: 3 },
-    { id: 'afterhours', name: 'After Hours', weight: 2, bright: [0.62, 0.78], fog: [1.2, 1.5], tint: ['lilac', 'cold'],
+    { id: 'afterhours', name: 'Last Credit', weight: 2, bright: [0.62, 0.78], fog: [1.2, 1.5], tint: ['lilac', 'cold'],
       lights: { thin: 0.3, flicker: 0.1 } },
     { id: 'retro', name: 'High Score', weight: 2, bright: [0.95, 1.12], fog: [0.8, 1.05], tint: ['warm', 'lilac'] },
   ],

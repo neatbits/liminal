@@ -3,7 +3,9 @@
 // bygger den likt. De første er alltid den vanlige (brev 7: «a corridor that is always exactly the same. Three wide, eight long, two
 // lights»); deretter varierer overgangene rikt etter både rundgang og hvilket biom som venter på neste nivå. Ren data og logikk.
 import { FINISH } from '../core/finishes.js';
+import { getTheme } from '../core/themes.js';
 import { NOCLIP_LEVELS } from './noclip-levels.js';
+import { isOverlook } from './noclip-overlooks.js';
 
 /** rows: bredde (2–3, så lappen nås fra midt i gangen), ceil: takhøyde i dm, lamps: kolonnene med lys (0–7 fra vest). */
 export const SEAM_KINDS = {
@@ -105,6 +107,26 @@ const BIOME_SEAMS = {
   library: ['cathedral', 'colonnade'],
 };
 
+/**
+ * Om type k passer mellom nivå t og t + 1. Ved landskapet (utendørs, også havet) er gangen et skur med dør (gen/zones.js
+ * shedFront): der står ikke vann, krypegang, LED-striper eller lyspanel, og taket er lavt nok til at skuret ikke stikker opp,
+ * men ikke så lavt at man ikke kommer gjennom
+ * (outdoor-seams.test.js). Inn og ut av mezzaninen ligger gangen oppe ved galleriet (zoneBase): flat og tørr, ingen krypegang
+ * (mezzanine.test.js).
+ */
+const SHED_CEIL = 36; // dm: det høyeste taket i en gang ved landskapet
+const SHED_LOW = 24; // dm: og det laveste – bakken i landskapet løfter gulvet, og under 2,3 m kom man ikke ut (roboten, nivå 48 og 96)
+function fitsNeighbours(k, t) {
+  const spec = SEAM_KINDS[k];
+  const [a, b] = [NOCLIP_LEVELS[t - 1], NOCLIP_LEVELS[t]];
+  const outdoor = [a, b].some((l) => l && getTheme(l.theme)?.outdoor);
+  const ceils = [spec.ceil, ...(spec.ceilProfile ?? [])];
+  const odd = Math.max(...ceils) > SHED_CEIL || Math.min(...ceils) < SHED_LOW;
+  if (outdoor && (spec.wade || spec.canal || spec.crawl || spec.strip || spec.panel || odd)) return false;
+  const mezzanine = [a, b].some((l) => l && (l.layout === 'mezzanine' || isOverlook(l.depth)));
+  return !(mezzanine && (spec.wade || spec.canal || spec.crawl));
+}
+
 /** Bygger den faste 100-nivås overgangsplanen én gang: dekker alle 38 typene og tilpasser overskuddsspor til neste biom. */
 function buildSeamPlan(last = 100) {
   const plan = {};
@@ -117,7 +139,7 @@ function buildSeamPlan(last = 100) {
     const lift = seamLift(t);
     const prev = plan[t - 1] ?? 'classic';
     const nextTheme = NOCLIP_LEVELS[t]?.theme; // nivå t + 1 (0-indeksert t)
-    const ok = (k) => k !== prev && (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21));
+    const ok = (k) => k !== prev && (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21)) && fitsNeighbours(k, t);
 
     // På ikke-trappespor: prioriter en ubrukt type som passer biomet, ellers neste ubrukte type, ellers biom-match.
     let pick = null;
@@ -153,7 +175,9 @@ export function seamKind(t, last = 100) {
 export function seamSpec(t, last) {
   const lift = t < last - 1 ? seamLift(t) : 0;
   const kind = lift ? 'stairs' : seamKind(t, last);
-  const turn = Math.floor((t - SAME_UNTIL) / ORDER.length);
+  // Fargen går på omgang etter hvor mange ganger av samme type man har gått gjennom før, så to etter hverandre aldri er like.
+  const seen = (k) => Array.from({ length: t - 1 }, (_, s) => s + 1).filter((s) => !(s < last - 1 && seamLift(s)) && seamKind(s, last) === k).length;
+  const turn = kind === 'strip' || kind === 'panel' ? seen(kind) : 0;
   const spec = SEAM_KINDS[kind];
   const look = kind === 'strip'
     ? { led: STRIP_COLORS[turn % STRIP_COLORS.length] }

@@ -62,12 +62,12 @@ describe('flater', () => {
     expect(lintel(buildSurfaces(level, null, { subdivide: 1 }).wall)).toBe(false);
   });
 
-  it('søyle legger til fire sider', () => {
+  it('søyle legger til sine sider (fire hjørner med tre steg hver)', () => {
     const level = createLevel({ w: 8, h: 8 });
     setTile(level, 3, 3, TILE.PILLAR);
     const s = buildSurfaces(level, null, { subdivide: 1 });
     const strip = heightLevels(0, level.height).length - 1;
-    expect(s.wall.quadCount).toBe((4 + 4 * 3) * strip); // søylens fire sider + rommets fire vegger i 3 kolonner (hjørnene)
+    expect(s.wall.quadCount).toBe((16 + 4 * 3) * strip); // søylens 16 sider (avrundede hjørner, world/pillars.js) + rommets fire vegger i 3 kolonner (hjørnene)
   });
 });
 

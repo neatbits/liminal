@@ -14,10 +14,7 @@ import { closeExits } from '../gen/exits.js';
 import { storeyCount } from '../core/storeys.js';
 import { newRoomDialog, examplesDialog, myRoomsDialog, shareDialog, nameDialog } from '../ui/dialogs.js';
 import { gameModeDialog } from '../ui/game-dialog.js';
-import { startGame, startDaily } from '../view3d/game-mode.js';
-import { dailyDialog, dailyResultDialog } from '../ui/daily-dialog.js';
-import { dailyKey, dailyLabel, streak } from '../gen/daily.js';
-import { loadDaily } from '../core/storage.js';
+import { startGame } from '../view3d/game-mode.js';
 import { confirmDialog } from '../ui/modal.js';
 import { SHARE_PARAM, WEB_APP, shareUrl } from '../core/share-link.js';
 import { openSharedLinkDialog } from './shared-link.js';
@@ -124,20 +121,6 @@ function startShift(app, night, back) {
 /** Pool Day (hovedmenyen, app/#poolday): rett inn i svømmehallen i fjellet (view3d/pool-day.js). back: som playGame. */
 export function playPoolDay(app, { back } = {}) {
   startedGame(app, startRun(app.viewer, 'poolday', () => (app.walk({ game: true }), app.viewer.mode === 'walk')), back);
-}
-
-/** Daily level (forsiden → app/#daily og menyene): dagens nivå på tid, likt for alle. back: som playGame. */
-export function playDaily(app, { back } = {}) {
-  const key = dailyKey();
-  const records = loadDaily();
-  app.viewer.options.onDaily = (result) => dailyResultDialog(result, { again: () => playDaily(app, { back }), onBack: back });
-  dailyDialog({
-    date: dailyLabel(key),
-    best: records[key]?.best ?? null,
-    days: streak(records, key),
-    onBack: back,
-    onStart: () => startedGame(app, startDaily(app.viewer, () => (app.walk({ game: true }), app.viewer.mode === 'walk')), back),
-  });
 }
 
 export function openExamples(app) {

@@ -53,7 +53,7 @@ describe('variantene i katalogen (gen/variants.js)', () => {
     }
     expect(counts.classic).toBeGreaterThan(counts.harsh * 2.5); // vekt 4 mot 1
     expect(Object.keys(counts)).toHaveLength(VARIANTS.backrooms.length);
-    expect(pickVariant('airport', rand).id).toBe('classic'); // flyplassen har ingen varianter
+    expect(pickVariant('meadow', rand).id).toBe('classic'); // engen har ingen varianter (flyplassen har fått dem)
   });
 });
 

@@ -11,7 +11,6 @@ const ROOMS_KEY = STORAGE_KEYS.ROOMS;
 const DRAFT_KEY = STORAGE_KEYS.DRAFT;
 const SETTINGS_KEY = STORAGE_KEYS.SETTINGS;
 const PROGRESS_KEY = STORAGE_KEYS.PROGRESS;
-const DAILY_KEY = STORAGE_KEYS.DAILY;
 const RUNS_KEY = STORAGE_KEYS.RUNS;
 const CHALK_KEY = STORAGE_KEYS.CHALK;
 const PHOTOS_KEY = STORAGE_KEYS.PHOTOS;
@@ -186,21 +185,6 @@ export function loadProgress() {
 /** Returnerer false når den ikke ble lagret (fremgangen er ikke kritisk; spillet går videre). */
 export function saveProgress({ deepest, tapes }) {
   return writeJSON(PROGRESS_KEY, { deepest, tapes });
-}
-
-/** Daily level (gen/daily.js): beste tid og antall runder per dato, { '2026-10-29': { best, plays } }. */
-export function loadDaily() {
-  const d = readJSON(DAILY_KEY, {});
-  const out = {};
-  for (const [key, v] of Object.entries(d && typeof d === 'object' ? d : {})) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(key) && Number.isFinite(v?.best) && v.best >= 0) out[key] = { best: v.best, plays: Math.max(1, Math.floor(v.plays) || 1) };
-  }
-  return out;
-}
-
-/** Returnerer false når de ikke ble lagret (ikke kritisk). */
-export function saveDaily(records) {
-  return writeJSON(DAILY_KEY, records);
 }
 
 /** Rekordene i Spot the wrong og The Descent: { spot, descent }. */

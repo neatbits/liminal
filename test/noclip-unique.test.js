@@ -42,17 +42,15 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
     const groups19 = new Set(collectLights(z19.level).filter((l) => l.state === LIGHT.FLICKER && !l.object).map((l) => l.group));
     expect(groups19.size).toBeGreaterThanOrEqual(3);
 
-    // Dødsstille gjengrodd bibliotek (nivå 30): FINISH.LAWN + silentRoom + ingen lydpunkter.
-    const z30 = makeZone({ index: 29 });
-    expect(z30.level.silentRoom).toBe(true);
-    expect([...z30.level.finish].some((f) => f === FINISH.LAWN)).toBe(true);
-    expect(z30.level.soundSpots ?? []).toHaveLength(0);
+    // Gjengrodd retrokontor (nivå 85): FINISH.LAWN; dødsstille skole (nivå 80): silentRoom og ingen lydpunkter. (Det gjengrodde
+    // biblioteket på 30 er isen nå, gen/scene-early.js: scenene får ingen mutasjoner.)
+    const z85 = makeZone({ index: 84 });
+    expect([...z85.level.finish].some((f) => f === FINISH.LAWN)).toBe(true);
+    const z80 = makeZone({ index: 79 });
+    expect(z80.level.silentRoom).toBe(true);
+    expect(z80.level.soundSpots ?? []).toHaveLength(0);
 
-    // Høyde- og biom-lapp-mutasjon (nivå 17) + LED-natt (nivå 20) + proporsjonsdrøm (nivå 27).
-    const z17 = makeZone({ index: 16 });
-    expect([...z17.level.finish].some((f) => f === FINISH.TILES)).toBe(true);
-    expect([...z17.level.ceilings].some((c) => c === 65)).toBe(true);
-
+    // LED-natt (nivå 20) + proporsjonsdrøm (nivå 27) + lavt tak-mutasjon på et ikke-utsiktsnivå (nivå 74).
     const z20 = makeZone({ index: 19 });
     expect([...z20.level.leds].some((c) => c === 1)).toBe(true);
 
@@ -63,7 +61,7 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
   it('dekker over 75 nivåer med egne atmosfæresignaturer og over 40 nivåer med midtpunkt-scener', () => {
     expect(Object.keys(AMBIENCE.SIGNATURES).length).toBeGreaterThanOrEqual(75);
     expect(Object.keys(VIGNETTE_PLAN).length).toBeGreaterThanOrEqual(40);
-    for (const depth of [6, 17, 22, 31, 51]) {
+    for (const depth of [6, 7, 8, 19, 25]) {
       const { level } = makeZone({ index: depth - 1 });
       expect(level.vignette, `vignette nivå ${depth}`).toBe(VIGNETTE_PLAN[depth]);
     }

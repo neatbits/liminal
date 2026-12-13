@@ -1,5 +1,6 @@
 // The Descent: ett forsøk, stadig dypere. Lykten har et batteri som tømmes, og det blir verre for hvert nivå: mørkere,
 // flere kassetter å finne, og fra et visst dyp tar skikkelsen deg, og da er forsøket over. Ren logikk.
+import { TILE } from '../core/level.js';
 export const DESCENT = {
   BATTERY: 200, // s med lykten på, på fullt batteri
   CHARGE: 0.45, // et nytt batteri fyller så mye
@@ -8,6 +9,21 @@ export const DESCENT = {
 };
 
 const MOODS = [[1, 'abandoned'], [2, 'liminal'], [4, 'uncanny'], [7, 'nightmare']];
+
+/** Batterimåleren (view3d/battery-gauge.js): BARS streker, gult under LOW, rødt og blinkende under CRITICAL. */
+export const GAUGE = { BARS: 5, LOW: 0.3, CRITICAL: 0.15 };
+
+/**
+ * Hva måleren viser for et batteri (0–1): streker igjen (en strek så lenge det er noe igjen), prosent og tilstand
+ * ('ok' | 'low' | 'critical' | 'empty').
+ */
+export function batteryGauge(battery) {
+  const b = Math.max(0, Math.min(1, battery));
+  const percent = b > 0 ? Math.max(1, Math.round(b * 100)) : 0;
+  const bars = b > 0 ? Math.max(1, Math.ceil(b * GAUGE.BARS - 1e-9)) : 0;
+  const state = b <= 0 ? 'empty' : b < GAUGE.CRITICAL ? 'critical' : b < GAUGE.LOW ? 'low' : 'ok';
+  return { bars, percent, state };
+}
 
 /** Stemningen på nivået. */
 export function descentMood(depth) {
@@ -39,4 +55,20 @@ export function recordDescent(records = {}, { depth, time, tapes }) {
     bestTime: deeper ? time : same ? Math.min(records.bestTime ?? Infinity, time) : records.bestTime ?? null,
     tapes: Math.max(records.tapes ?? 0, tapes),
   };
+}
+
+/**
+ * Man er under jorden: ingen vinduer (meta-bit 0 på veggruter, core/windows.js) og ingen glasskuppel over atriet (level.covered,
+ * core/mall-roof.js). Returnerer antallet vinduer som ble vegg.
+ */
+export function underground(level) {
+  let n = 0;
+  for (let i = 0; i < level.tiles.length; i++) {
+    if (level.tiles[i] === TILE.WALL && level.meta[i] & 1) {
+      level.meta[i] &= ~1;
+      n++;
+    }
+  }
+  level.covered = true;
+  return n;
 }

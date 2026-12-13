@@ -52,8 +52,9 @@ const OWN_ONLY = ['trampolines'];
 // varianten ønsker seg) i stedet for den vanlige, som også står på 11. Nivå 41 er sengeposten med rader av senger (brev 41:
 // «every bed made perfectly and a clipboard on each one», gen/story-more.js); den byttet plass med den vanlige på 53. Nivå 35 er
 // bodene i kjelleren (brev 35: «Storage cages, every one locked, each with a cardboard box inside and a name on the box»); de
-// byttet plass med den vanlige kjelleren på 50 (der bokgangen står nå: STACKS_WAS).
-const FIXED_LAYOUTS = { 1: 'slope', 26: 'lagoon', 35: 'storage', 41: 'nightingale', 53: 'classic', [MEZZANINE.DEPTH]: 'mezzanine', ...SCENE_LAYOUTS };
+// byttet plass med den vanlige kjelleren på 50 (der bokgangen står nå: STACKS_WAS). Det åpne kontorlandskapet, som rundgangen ga
+// nivå 2 (nå scenen med de like rommene), står på 85 i stedet for cellekontoret, som også står på 7.
+const FIXED_LAYOUTS = { 1: 'slope', 26: 'lagoon', 35: 'storage', 41: 'nightingale', 53: 'classic', 85: 'open', [MEZZANINE.DEPTH]: 'mezzanine', ...SCENE_LAYOUTS };
 
 /**
  * Biblioteket (gen/library.js) står på tre nivåer der planen hadde noe annet (gen/noclip-plan.js): uten spesialrom, ting fra

@@ -69,11 +69,11 @@ const VERT = `
     p.y = aMeta.x + yRel;
     p.x += sin(t * 0.45 + ph) * uSway;
     p.z += cos(t * 0.38 + ph * 1.3) * uSway;
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    float dist = max(1.0, -mv.z);
+    vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); // navnet: klippingen i Noclip (world/clip.js) trenger det
+    float dist = max(1.0, -mvPosition.z);
     vFade = smoothstep(26.0, 5.0, dist) * smoothstep(0.4, 1.6, dist) * sin(3.14159 * (yRel / max(0.5, aMeta.y)));
     gl_PointSize = clamp((uSize * aMeta.w) / dist, 1.5, 26.0);
-    gl_Position = projectionMatrix * mv;
+    gl_Position = projectionMatrix * mvPosition;
   }
 `;
 

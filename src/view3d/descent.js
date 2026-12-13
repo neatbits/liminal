@@ -1,12 +1,15 @@
 // The Descent i gåmodus (gen/descent.js): ett forsøk gjennom stadig verre nivåer. Lykten tømmes, batterier ligger
 // på gulvet, og tar skikkelsen deg, er det over. Stemningen følger dybden uten å røre spillerens valg.
-import { DESCENT, descentMood, descentTapes, descentBatteries, descentLethal, charged, recordDescent } from '../gen/descent.js';
+import { DESCENT, descentMood, descentTapes, descentBatteries, descentLethal, charged, recordDescent, underground } from '../gen/descent.js';
 import { placeTapes } from '../gen/tapes.js';
-import { formatTime } from '../gen/daily.js';
+import { formatTime } from '../core/format-time.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { waitWhileWalking } from './walk-session.js';
 import { quietMood } from './mood.js';
 import { Batteries } from './batteries.js';
+import { DescentStairs } from './descent-stairs.js';
+import { BatteryGauge } from './battery-gauge.js';
+import { arrivalStair, stairExits } from '../gen/descent-stairs.js';
 
 export class DescentRun {
   /** @param explorer view3d/explore.js */
@@ -15,6 +18,8 @@ export class DescentRun {
     this.run = null; // { time, tapes, warned }
     this.batteries = new Batteries();
     explorer.v.scene.add(this.batteries.group);
+    this.stairs = new DescentStairs(explorer); // trappene ned: utgangene og starten på hvert nivå
+    this.gauge = new BatteryGauge(explorer.v.hud); // batteriet i lykten, alltid synlig mens man går
   }
 
   get active() {
@@ -49,9 +54,21 @@ export class DescentRun {
     quietMood(this.ex.v, descentMood(depth));
   }
 
-  /** Nivået er klart: batterier på gulvet. */
+  /**
+   * Nivået før det vises (view3d/explore.js goDeeper): man kommer ned en trapp fra taket, og utgangene er trapper ned
+   * (gen/descent-stairs.js). Det første nivået også: man har gått ned fra butikken over.
+   */
+  prepare(level) {
+    underground(level); // ingen vinduer: man er under jorden
+    arrivalStair(level);
+    stairExits(level);
+  }
+
+  /** Nivået er klart: trappene ned og batterier på gulvet. */
   arrive() {
     const v = this.ex.v;
+    this.stairs.place(v.walk.level, v.world.field, this.ex.depth);
+    if (v.walk.level.arrivalStair) v.walk.walker.pitch = -0.32; // øverst i trappen: blikket ned den, dit man skal
     const count = descentBatteries(this.ex.depth);
     const spots = placeTapes(v.walk.level, v.walk.walker, Math.random, count);
     this.batteries.place(spots, v.world.field, v.storeys.at[v.storeys.current]);
@@ -59,14 +76,17 @@ export class DescentRun {
   }
 
   update(dt) {
+    if (this.run) this.gauge.show(this.lamp.battery, this.lamp.on);
     if (!this.run || this.ex.busy) return;
     this.run.time += dt;
     const v = this.ex.v, w = v.walk.walker, lamp = this.lamp;
     this.batteries.setPower(v.walk.power);
+    this.stairs.setPower(v.walk.power);
     if (this.batteries.pickUp(w.x, w.floorY, w.z)) {
       lamp.battery = charged(lamp.battery);
       if (v.walk.sound) v.audio.pickup();
       v.hud.flash(`🔋 ${Math.round(lamp.battery * 100)} %`);
+      this.gauge.charged();
       this.run.warned = false;
     }
     if (lamp.battery < 0.15 && !this.run.warned) {
@@ -125,6 +145,8 @@ export class DescentRun {
     this.run = null;
     ex.tapeCount = null;
     this.batteries.clear();
+    this.stairs.clear();
+    this.gauge.hide();
     this.lamp.fit(false);
     clearTimeout(this._hint);
   }

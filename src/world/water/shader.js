@@ -21,6 +21,7 @@ uniform mat4 uReflectMatrix;
 uniform mat4 uRefractMatrix;
 uniform float uSwell; // dønningene (world/swell.js): amplitude i meter, 0 = flatt
 uniform float uSwellScale; // hvor mange ganger lengre bølgene er (havet: SWELL.SEA.SCALE)
+uniform float uWild; // kryssbølger (Wildness, 0..1)
 uniform float uTime;
 varying vec4 vRefl;
 varying vec4 vRefr;
@@ -32,7 +33,7 @@ ${SWELL_GLSL}
 void main() {
   // Lokalt XY-plan med normal +Z (= opp i verden): dønningene løfter flaten langs z, dempet ved kanten (aEdge).
   vec3 p = position;
-  if (uSwell > 0.0) p.z += uSwell * aEdge * swellHeight((modelMatrix * vec4(position, 1.0)).xz / uSwellScale, uTime / sqrt(uSwellScale));
+  if (uSwell > 0.0) p.z += uSwell * aEdge * swellHeight((modelMatrix * vec4(position, 1.0)).xz / uSwellScale, uTime / sqrt(uSwellScale), uWild);
   vec4 world = modelMatrix * vec4(p, 1.0);
   vWorld = world.xyz;
   vRefl = uReflectMatrix * vec4(p, 1.0);
@@ -62,6 +63,7 @@ uniform vec3 uAbsorb;
 uniform vec4 uRipples[${RIPPLES}];
 uniform float uSwell;
 uniform float uSwellScale;
+uniform float uWild;
 uniform vec3 uGlow; // lys under vann (Pool Day: kontrollbordet), 0 = av
 uniform vec4 uHull; // båten på havet (world/sea-world.js): midten (x, z) og fram (sin, cos yaw) – vannet inne i skroget tegnes ikke
 uniform float uHullLen; // halve lengden (0 = ingen båt)
@@ -136,11 +138,12 @@ void main() {
   }
   // Plask og bevegelse lager alltid ringer, også når bakgrunnsbølgene er satt til 0 %.
   vec2 ripple = rippleSlope(vWorld.xz);
-  vec2 slope = ripple + (uSwell > 0.0 ? swellGrad(vWorld.xz / uSwellScale, uTime / sqrt(uSwellScale)) * uSwell * vEdge / uSwellScale : vec2(0.0)); // dønningene (world/swell.js)
+  vec2 slope = ripple + (uSwell > 0.0 ? swellGrad(vWorld.xz / uSwellScale, uTime / sqrt(uSwellScale), uWild) * uSwell * vEdge / uSwellScale : vec2(0.0)); // dønningene (world/swell.js)
   if (uWaveStrength > 0.0) {
-    vec2 sines = waveSlope(vWorld.xz, uTime) * uWave * uWaveStrength;
+    float chop = 1.0 + uWild * 0.75;
+    vec2 sines = waveSlope(vWorld.xz, uTime) * uWave * uWaveStrength * chop;
     // Realistisk: mest støy (world/water/realism.js), litt av sinusbølgene igjen for de rolige dønningene.
-    slope += uRealWater > 0.5 ? sines * 0.35 + realSlope(vWorld.xz, uTime) * uWave * uWaveStrength * 4.0 : sines;
+    slope += uRealWater > 0.5 ? sines * 0.35 + realSlope(vWorld.xz, uTime) * uWave * uWaveStrength * 4.0 * chop : sines;
   }
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(cameraPosition - vWorld);

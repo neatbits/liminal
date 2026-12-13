@@ -7,7 +7,7 @@ export const STORAGE_KEYS = Object.freeze({
   DRAFT: 'liminal.draft.v1',
   SETTINGS: 'liminal.settings.v1',
   PROGRESS: 'liminal.progress.v1',
-  DAILY: 'liminal.daily.v1',
+  DAILY: 'liminal.daily.v1', // Daily level er tatt ut, men rekordene får ligge (og flyttes med) om den kommer tilbake
   RUNS: 'liminal.runs.v1',
   CHALK: 'liminal.chalk.v1',
   PHOTOS: 'liminal.noclip.photos.v1',

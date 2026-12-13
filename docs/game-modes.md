@@ -1,6 +1,6 @@
 # Spot the wrong og The Descent
 
-To spillmoduser ved siden av Tape hunt, Lights out og Daily level. Begge starter fra hovedmenyen, Play-menyen eller `app/#spot` og `app/#descent`
+To spillmoduser ved siden av Tape hunt og Lights out (Daily level er tatt ut for nå). Begge starter fra hovedmenyen, Play-menyen eller `app/#spot` og `app/#descent`
 (`playRun` i `app/actions.js`, sidene i `ui/run-dialogs.js`), og begge rydder etter seg i `stop()` når man går ut. Stemningen settes med
 `quietMood`, som verken viser melding eller lagres, og den spilleren hadde, settes tilbake. Drømmegangen er av (`walk.noDrift`). Rekordene ligger i
 `liminal.runs.v1` (`loadRuns`/`saveRuns`), med tall som kan bli Steam-topplister.
@@ -24,10 +24,19 @@ Alt som før: gå videre. Noe feil: snu. Åtte riktige på rad, så er du ute (`
 - Stemningen følger dybden (`descentMood`): Abandoned, Liminal fra nivå 2, Uncanny fra 4 og Nightmare fra 7.
 - Skikkelsen kan ta deg fra nivå 4 (`DESCENT.LETHAL`). Da er forsøket over, og den er ikke lenger snill i Uncanny. Krypeganger er eneste skjul.
 - Lykten har batteri (`Flashlight.fit`): 200 sekunder med lyset på, svakere og blafrende under 15 %. Et batteri på gulvet fyller 45 %.
+  Batterimåleren nede til venstre (`view3d/battery-gauge.js`, hva den viser: `batteryGauge`/`GAUGE` i `gen/descent.js`) står der hele tiden mens man går.
 - Kassettene som åpner døren, bestemmes av `descentTapes` (`explorer.tapeCount`, `view3d/tape-placing.js`), og alle ligger i etasjen man kommer inn i.
 - Går man ut midt i et forsøk, teller dybden i rekorden.
+- Trappene (`gen/descent-stairs.js`, ren; `view3d/descent-stairs.js`): `prepare` legger en trapp ned fra en mørk sjakt i taket nær
+  startpunktet (`arrivalStair`), og man begynner øverst i den. Utgangene (dørene til ingensteds) blir trappeoppganger ned
+  (`stairExits`: `level.downStairs`): døren står i rutenettet som før og stenger, men bladet tegnes av `view3d/descent-stairs.js`
+  (`level.ownLeaves`), veggen bak døråpningen er borte (`level.openBacks`, `world/surfaces.js`), og trappen bak er en egen mesh inne
+  i veggen. Den må ha massiv vegg bak seg (`wellFits`, `DESCENT_STAIRS.WELL` ruter); ellers flyttes utgangen. E ved døren
+  (`explorer.interact`) åpner den når kassettene er funnet, og `walk.stairsDown` fører gåeren ned til `goDeeper`. Vanlige dører til
+  ingensteds er av (`walk.exitsOff`). Nivåene har én etasje (`floors: false`). Selve døren, karmen og skiltet med nivået:
+  `view3d/descent-door.js`. Nivåene er under jorden: `underground` (`gen/descent.js`) tar bort vinduene og glasskuppelen.
 
-Tester: `spot.test.js`, `descent.test.js` og nettlesersjekken `check-modes.mjs`.
+Tester: `spot.test.js`, `descent.test.js`, `descent-stairs.test.js` og nettlesersjekkene `check-modes.mjs` og `check-descent-stairs.mjs`.
 
 ## Noclip
 
@@ -84,6 +93,18 @@ ut og snudd), 54 skrivemaskinen (`scene-checkin.js`: innsjekkingshall med en gam
 (`scene-surveyor.js`: lavt parkeringshus, S-3 og S-2 på pilarene, døren i en betongkasse med krittet – CHALK 11, 16, 17 i
 `gen/story.js`), 59 rommet bak døren (samme fil: et jorde med ett bitte lite hus, 2 × 1 ruter inne, og lampen) og 63 rommene av
 biter (`scene-collage.js`: hotellgang med en parkert bil, bassenghall med en altfor stor skoleklokke og ting fra andre nivåer).
+Elleve til, hver i sitt tema: 2 det samme rommet (`scene-coats.js`: seks rom på rad, dør i dør, med samme plassering av bord,
+lampe, stol, klokke og plante, men i nytt «drakt» hver gang – kontor, klasserom, stue, bibliotek, legekontor, butikk med kassen),
+9 sangen (`scene-early.js`: arkade med `mallmuzak` som lydsted med `hush`; boomboksen bak døren til personalrommet slår musikken
+av, hendelsen `hush` i `view3d/noclip-gate.js`), 29 klokkene (samme fil: skolegang med klasserom; `schoolclock` har `live` og
+viser PC-tiden, `world/live-clocks.js`), 30 isen (samme fil: lesesal under vann med en gangbro ut til et bord med lampen),
+45 vakten (`scene-middle.js`: hotellgang der den høye står mellom to dører, radioen i lobbyen), 48 utstillingen (samme fil: den
+møblerte butikken fra nivå 100 bak en glassvegg, `gen/store-showroom.js`), 64 skuffen (samme fil: kjelleren med en knirkende
+veggskuff), 74 lakenene (`scene-deep.js`: varmt, mørkt basseng med møbler under laken, `sheet*` i `world/props-scenes.js`),
+76 klokka (samme fil: T-banestasjon med billettluke og ringeklokke som svares langt borte), 89 ikke ennå (`scene-end.js`: nattlig
+sykehusgang som ender i den grå døren med skyvestang, som ikke åpner seg) og 99 lampene (samme fil: lager om natten med tente
+lamper langs midtgangen). Miniscener og ting som snur seg bak ryggen som sto på disse nivåene, er flyttet; kontorets `open`
+står nå på 85. Alle scenenivåene har sperre.
 Scenegjenstanden er nivåets sperreting: den har `gateSpot`, og `placeGate` bruker den i stedet for å lete. Scenene står rene (ingen
 «Make it wrong», intet galleri, ingen spesialrom). Lagunen, som rundgangen ga 63, står på 26 (grotten). Tester:
 `noclip-scenes.test.js`; nettlesersjekk med bilder: `check-noclip-scenes.mjs`. Det som venter fra brevene: `docs/arbeidslogg-noclip-scener.md`.
@@ -104,7 +125,10 @@ to ganger på rad. Den sendes som `{ prefer }` (`gen/layouts.js`: brukes bare n�
 ganger hver og aldri innen åtte nivåer; `generateLevel({ special })`. De første nivåene er rolige (`CALM`): ingen motiver til og med nivå 5,
 høyst ett til og med 10, ingen spesialrom før 11, og stemningen `noclipMood` (`NOCLIP_MOODS`): Normal 1–5, Liminal 6–12, Abandoned 13–20,
 Uncanny fra 21 – men aldri verre enn stemningen man valgte på Noclip-siden (`noclipMood(depth, cap)`, `NOCLIP_MOOD_CHOICES`, lagret i
-`settings.noclipMood`, standard Uncanny; ikke Nightmare). Stemningen kan ikke endres underveis (`lockMood` i `view3d/mood.js`: X og velgeren på pause er av).
+`settings.noclipMood`, standard Uncanny). Nightmare (`NOCLIP_NIGHTMARE`) bygger de samme nivåene som Uncanny (`noclipMood` gir Uncanny), men
+fra nivå 21 er stemningen Nightmare mens man går (`noclipLook`, brukt av `view3d/zones.js`): skikkelsen jakter i strømbruddene og de mørke
+delene (ikke sky), strømbruddene har egne, sjeldnere tider (`noclipBlackoutTimes`), og tatt betyr tilbake ved inngangen til nivået
+(`view3d/nightmare.js wakeAtWayIn`, områdene bygges på nytt som ved Continue). Nettlesersjekk: `scripts/check-noclip-nightmare.mjs`. Stemningen kan ikke endres underveis (`lockMood` i `view3d/mood.js`: X og velgeren på pause er av).
 Hvert trinn legger noe til, og tekstene på siden (`NOCLIP_HINTS`, `ui/run-dialogs.js`) sier hva: Abandoned beholder Liminals «Make it wrong»
 (`noclipChanges`), og Liminal har ingen strømbrudd – det er rommene som er feil, lyset står på. Mørket kommer gradvis (`NOCLIP_DARK`, `noclipChanges`,
 `noclipBlackouts`; Explorer setter strømbruddene på nytt når man krysser til et nivå der de begynner eller slutter, så det er likt om man gikk dit eller fortsatte der): strømbrudd først fra nivå 21
@@ -118,8 +142,11 @@ og har `noReturn`: man krysser ikke tilbake, og døren er vegg i butikkens kopi 
 Innenfor er det én sammenhengende verden uten dører (`gen/zones.js`, `view3d/zones.js`): hvert område har en gang inn i vest og ut i øst
 (`SEAM`: 8 ruter lang ved kanten), og neste område legges slik at gangene ligger oppå hverandre (`zoneOffset`). Gangen har overgangens type
 (`gen/seam-kinds.js`, `seamKind(t)` for overgangen fra nivå t til t + 1, som begge sider bygger likt): de første sju og de ved døren er den
-vanlige (3 brede, tak 2,6 m, to lys – brev 7), deretter på rundgang lys ved endene, bue, lukket dør, smal og lav (2 brede), høy (4,2 m),
-lavt tak, vann, lyspanel, og fra nivå 13 blinkende, helt mørk og LED-stripe. Selve gangen bygges i `gen/zone-corridor.js`. Alle unntatt krypegangen har en døråpning (eller buen/døren) rett vest for skjøten
+vanlige (3 brede, tak 2,6 m, to lys – brev 7), deretter en fast plan (`buildSeamPlan`) som bruker alle de 39 typene (`SEAM_KINDS`:
+bue, dør, smal, høy, vann, kanal, sluse, krypekanal, LED, lyspanel, søylegang, hvelv …) minst én gang, helst en som varsler temaet i neste
+nivå (`BIOME_SEAMS`); de mørke og blinkende fra nivå 13. Ved utendørsnivåene, der gangen er et skur med dør, og inn og ut av mezzaninen
+står bare de typene som passer (`fitsNeighbours`: ved skuret ikke vann, kanal, krypegang, LED, panel eller tak over 3,6 m eller under 2,4 m; ved
+mezzaninen ikke vann eller krypegang). Selve gangen bygges i `gen/zone-corridor.js`. Alle unntatt krypegangen har en døråpning (eller buen/døren) rett vest for skjøten
 (`SEAM.DOOR`, `seamDoorX`, i midtre rad, på toppen av en trapp): østsiden av karmen er grensen der temaet skifter, så man ser det nye
 nivået gjennom en dør i stedet for et brått skille midt i gangen.
 Noen overganger er trapper (`LIFT_RUNS`, `seamLift`: 1,8 m opp eller ned, tre trinn, i rekker over flere nivåer): trappen står i
@@ -143,8 +170,8 @@ koblingene sine (hallene i Level 0, lageret i kjelleren): det man nådde i råni
 (`reconnect`, før dørene ryddes). Møbler som stenger en del man ellers når til fots (minst `MIN_POCKET` ruter), tas bort langs
 korteste vei inn (`gen/passage.js` `openPassages`, også i `generateLevel`): etter gangene, og igjen etter brevet, telefonen og
 sperren, som da står fast (`keep`; `passage.test.js`). `noclip-levels.test.js` og `noclip-moods.test.js` (alle stemningene) krever at minst 85 % av gulvet
-nås (`openShare`; resten er mellom pultene i kontorlandskapene). Ingenting står i gangene, heller ikke møbler ved siden av som rekker inn i dem. `world/clip.js` setter klippebitene inn på egne linjer. Ingen kassetter (`tapeCount` 0). Ingen skitt fra stemningen; områdene er rene til og med nivå 25, deretter er omtrent hvert tredje skittent (`noclipGrime`, per verden med `world.setGrime`). Stemningen følger dybden (`noclipMood`: Normal, Liminal, Abandoned, Uncanny – aldri
-Nightmare, så skikkelsen viser seg, men tar deg ikke). Rekorden er dypeste nivå og lengste avstand i meter (`loadRuns().noclip`).
+nås (`openShare`; resten er mellom pultene i kontorlandskapene). Ingenting står i gangene, heller ikke møbler ved siden av som rekker inn i dem. `world/clip.js` setter klippebitene inn på egne linjer. Ingen kassetter (`tapeCount` 0). Ingen skitt fra stemningen; områdene er rene til og med nivå 25, deretter er omtrent hvert tredje skittent (`noclipGrime`, per verden med `world.setGrime`). Stemningen følger dybden (`noclipMood`: Normal, Liminal, Abandoned, Uncanny – skikkelsen viser seg, men tar deg ikke,
+unntatt med Nightmare valgt, se over). Rekorden er dypeste nivå og lengste avstand i meter (`loadRuns().noclip`).
 
 Continue: turen lagres ved hver skjøt, når man går inn gjennom firkanten og når man går ut (`noclip.resume`: området og meter inn ved
 inngangen; `noclipResume`/`withResume` i `gen/noclip.js`; eldre lagringer med frø og temaer fortsetter på samme nivå). Noclip-siden har da
@@ -158,7 +185,7 @@ med nivået i et tallfelt og «Test – level 57» (`noclipTestPage` i `ui/run-d
 (`NoclipRun.jump`, også fra konsollen: `liminal.viewer.explorer.noclip.jump(57)`, i alle Noclip-turer). Alle brevene henger der, også de man
 har tatt før (`Letters.forZone` med `noSave`). Sjekk: slutten av `check-noclip.mjs`.
 
-Explorer har modusene i `runs` (spot, descent, daily, noclip): den aktive gir HUD-linjen og kan gripe inn med `beforeLevel(depth)`,
+Explorer har modusene i `runs` (spot, descent, noclip, shift, poolday): den aktive gir HUD-linjen og kan gripe inn med `beforeLevel(depth)`,
 `theme(depth)`, `prepare(level, depth)` og `arrive()` (Noclip bruker ingen av dem: områdene erstatter dørene).
 
 Kartet nede til høyre (`view3d/minimap.js`, øverst til høyre på berøringsskjerm) viser det man har sett: åpne ruter innen `SIGHT` (9 m) med fri sikt

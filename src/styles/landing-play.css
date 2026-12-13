@@ -83,20 +83,6 @@
   color: var(--l-yellow);
 }
 
-/* Dagens dato på Daily-kortet, som teksten på en kassett. */
-.l-mode-date {
-  padding: 1px 8px;
-  border-radius: 4px;
-  background: rgba(217, 194, 122, 0.16);
-  color: var(--l-yellow);
-  font: 18px/1.2 'VT323', monospace;
-  letter-spacing: 0.04em;
-}
-
-.l-mode-date:empty {
-  display: none;
-}
-
 .l-note a {
   color: inherit;
 }

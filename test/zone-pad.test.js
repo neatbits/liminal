@@ -25,12 +25,10 @@ describe('kant rundt områdene i Noclip (gen/zone-pad.js)', () => {
   });
 
   it('rulletrappene i kjøpesenteret når galleriet – gangen kutter dem ikke', { timeout: 60000 }, () => {
-    let all = 0;
     for (const { depth } of NOCLIP_LEVELS.filter((l) => l.theme === 'mall')) {
       const index = depth - 1;
       const { level } = makeZone({ index });
       const runs = escalatorRuns(level);
-      all += runs.length;
       for (const r of runs) {
         const [ox, oz] = [r.origin[0] - (r.dir[0] < 0 ? 1 : 0), r.origin[1] - (r.dir[1] < 0 ? 1 : 0)];
         const [tx, tz] = [ox + r.dir[0] * r.length, oz + r.dir[1] * r.length];
@@ -38,6 +36,7 @@ describe('kant rundt områdene i Noclip (gen/zone-pad.js)', () => {
         expect(upperAt(level, tx, tz), `nivå ${index + 1}`).toBeCloseTo(r.low + r.rise);
       }
     }
-    expect(all).toBeGreaterThan(0); // noen av kjøpesentrene har rulletrapp opp til galleriet
+    // Ingen av kjøpesentrene i Noclip har rulletrapp nå (den på 48 ble møbelbutikken, gen/scene-middle.js): sjekken over gjelder
+    // de som får en, og test/escalators*.test.js sjekker rulletrappene selv.
   });
 });

@@ -47,7 +47,6 @@ Everything is built for that strange, quiet feeling of a space after everyone ha
 - Save your rooms locally, export them as files, or share a whole room as a link
 
 **More ways to play**
-- **Daily level:** the same generated level and VHS tapes for everyone each day, on the clock
 - **Tape hunt:** endless multi-floor levels – listen for the hum of the VHS tapes to unlock the doors
 - **The Descent:** one life, one dying flashlight, ever deeper
 - **Spot the wrong:** the same corridor again and again – turn back if something changed
@@ -60,7 +59,7 @@ Everything is built for that strange, quiet feeling of a space after everyone ha
 - 100-level Noclip journey with letters, secrets and shifting moods
 - Pool Day: a cozy mountain pool hall with 96 collectible ducks and interactive controls
 - Live 2D-to-3D multi-storey room editor with 13 themes and 200+ objects
-- Six extra modes: Daily level, Tape hunt, The Descent, Spot the wrong, Lights out and Night Shift
+- Five extra modes: Tape hunt, The Descent, Spot the wrong, Lights out and Night Shift
 - Procedural textures, baked lighting, realistic water, physics and sound
 - Controller support (Xbox / PlayStation / Steam Deck) for walking, exploring and menus (editor uses mouse and keyboard)
 - Languages: English, German, French, Spanish and Brazilian Portuguese (menus, HUD, achievements, all 100 Noclip letters and ending)
@@ -99,7 +98,7 @@ Around 6 to 12 months, depending on community feedback and how much new content 
 The core of the game is already in place. Towards 1.0, the focus is on expanding and polishing: more handcrafted scenes and small details in Noclip and Pool Day, additional themes, objects and editor tools, Steam Achievements integration, performance and Steam Deck polish, and quality-of-life improvements driven by player feedback.
 
 ### What is the current state of the Early Access version?
-The game is fully playable from start to finish and includes: all 100 fixed Noclip levels with 100 letters and a complete ending; the handcrafted Pool Day mountain pool hall with 96 collectible ducks and interactive controls; the live 2D-to-3D multi-storey editor (13 themes, 200+ objects); six extra modes (Daily level, Tape hunt, The Descent, Spot the wrong, Lights out and Night Shift); five moods from Normal to Nightmare; partial controller support; and English, German, French, Spanish and Brazilian Portuguese language support.
+The game is fully playable from start to finish and includes: all 100 fixed Noclip levels with 100 letters and a complete ending; the handcrafted Pool Day mountain pool hall with 96 collectible ducks and interactive controls; the live 2D-to-3D multi-storey editor (13 themes, 200+ objects); five extra modes (Tape hunt, The Descent, Spot the wrong, Lights out and Night Shift); five moods from Normal to Nightmare; partial controller support; and English, German, French, Spanish and Brazilian Portuguese language support.
 
 ### Will the game be priced differently during and after Early Access?
 The price may increase slightly when leaving Early Access to reflect the additional content and polish added during development.

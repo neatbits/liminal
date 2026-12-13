@@ -10,6 +10,17 @@ import { gateItem } from '../src/gen/gate-items.js';
 // Hvor man står for bildene, regnet fra sperretingen t (gåmodus har sine egne koordinater, så bare relativt til den):
 // [x, z, dx, dz] – dit man ser.
 const VIEWS = {
+  2: (t) => [[t.x - 37.5, t.z + 3.5, 1, 0], [t.x + 0.5, t.z + 3.5, 0, -1]],
+  9: (t) => [[t.x - 22, t.z + 9.5, 1, 0], [t.x - 3, t.z + 0.5, 1, 0]],
+  29: (t) => [[t.x + 1.5, t.z - 1.5, 1, 0], [t.x - 28, t.z + 6.5, 1, 0]],
+  30: (t) => [[t.x - 16, t.z + 2.5, 1, 0], [t.x - 3, t.z + 4.5, 0.6, -1]],
+  45: (t) => [[t.x + 0.5, t.z + 3.5, -1, 0], [t.x - 25, t.z - 20.5, 1, 0]],
+  48: (t) => [[t.x - 14, t.z - 9, 0.4, 1], [t.x - 10, t.z + 2, 1, -0.2]],
+  64: (t) => [[t.x - 6, t.z - 2, 1, 0.3], [t.x + 0.5, t.z - 2.5, 0, 1]],
+  74: (t) => [[t.x - 14, t.z + 5, 1, -0.2], [t.x - 4, t.z + 1, 1, -0.3]],
+  76: (t) => [[t.x + 0.5, t.z - 3.5, 0, 1], [t.x - 20, t.z - 14, 1, -0.3]],
+  89: (t) => [[t.x + 0.5, t.z + 12, 0, -1], [t.x - 10, t.z + 20, 1, 0]],
+  99: (t) => [[t.x - 40, t.z + 3.5, 1, 0], [t.x - 6, t.z + 3, 1, -0.2]],
   14: (t) => [[t.x - 12, t.z + 1.5, 1, 0], [t.x - 2.5, t.z + 2.2, 1, -0.6]],
   54: (t) => [[t.x + 0.5, t.z + 6.5, 0, -1], [t.x - 12, t.z + 9, 1, -0.5]],
   58: (t) => [[t.x - 12, t.z + 0.5, 1, 0], [t.x - 3, t.z - 1.5, 1, 0.25]],
@@ -28,6 +39,8 @@ export async function checkNoclipScenes(browser, origin) {
     await waitFor(() => evaluate(`/Test – level ${depth}/.test(document.querySelector('.modal[aria-label="Noclip"]')?.textContent ?? '')`).catch(() => false), `test page ${depth}`);
     await evaluate(`(() => { liminal.layout.set('3d'); document.querySelector('.modal[aria-label="Noclip"] .btn-accent').click(); })()`);
     await waitFor(() => evaluate(`liminal.viewer.explorer.depth === ${depth} && !liminal.viewer.explorer.busy`).catch(() => false), `level ${depth}`, 120000);
+    // Første bilde av et stort nivå kan stå i over 30 s i SwiftShader (98 stoler og 99 pulter på 14): vent til siden svarer.
+    await waitFor(() => evaluate('true').catch(() => false), `level ${depth} responds`, 120000);
     await evaluate('liminal.viewer.walk.session.resume()');
   };
   const place = (x, z, dx, dz) => evaluate(`(() => { const v = liminal.viewer, w = v.walk.walker;
@@ -40,7 +53,10 @@ export async function checkNoclipScenes(browser, origin) {
     writeFileSync(`node_modules/.cache/${file}`, Buffer.from(jpg, 'base64'));
   };
 
-  for (const depth of Object.keys(SCENE_LAYOUTS).map(Number)) {
+  // SCENES=29,45 kjører bare de nivåene.
+  const only = process.env.SCENES?.split(',').map(Number);
+  for (const depth of Object.keys(SCENE_LAYOUTS).map(Number).filter((d) => !only || only.includes(d))) {
+    console.log(`  scene ${depth}`);
     await go(depth);
     const info = await evaluate(`(() => { const l = liminal.viewer.walk.level, o = l.objects.find((q) => q.gate === ${depth});
       return o ? { id: o.id, x: o.x, z: o.z, w: l.w, h: l.h, scene: liminal.viewer.explorer.noclip.zones.zone.level.scene } : null; })()`);
@@ -48,6 +64,7 @@ export async function checkNoclipScenes(browser, origin) {
     assert.equal(info.scene, SCENE_LAYOUTS[depth], `level ${depth}: the scene was built`);
     const views = VIEWS[depth](info);
     for (const [k, [x, z, dx, dz]] of views.entries()) {
+      console.log(`    view ${k + 1}`);
       await place(x, z, dx, dz);
       await shoot(`noclip-scene-${depth}-${k + 1}.jpg`);
     }

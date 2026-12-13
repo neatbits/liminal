@@ -76,7 +76,7 @@ describe('endringer når man ikke ser', () => {
   it('en gjenstand bak en snur seg mot en', () => {
     const level = rooms({ doors: [] });
     level.lights.fill(0);
-    level.objects = [{ id: 'dinerchair', x: 2, z: 3, rot: 2 }];
+    level.objects = [{ id: 'plaidarmchair', x: 2, z: 3, rot: 2 }]; // ikke en løs stol: de styres av fysikken (core/objects.js loose), og snus ikke
     const shifts = new Shifts(() => 0, [0, 0]);
     const s = shifts.pick(level, { x: 7.5, z: 3.5, yaw: -Math.PI / 2 });
     expect(s.kind).toBe('objectTurn');

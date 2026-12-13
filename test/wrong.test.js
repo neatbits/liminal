@@ -37,10 +37,11 @@ describe('Make it wrong', () => {
 
   it('tåke og lysstyrke endres bare litt, og høyst én gang', () => {
     const level = generateLevel({ theme: 'hotel', w: 40, h: 32, seed: 2 });
+    const [fog, bright] = [level.fog ?? 1, level.bright ?? 1]; // varianten (gen/variants.js) har sin egen tåke og lysstyrke
     const changes = makeWrong(level, 'very', mulberry32(3));
     expect(changes.filter((c) => c.name === 'fog').length).toBeLessThanOrEqual(1);
-    expect(level.fog).toBeLessThan(1.35);
-    expect(level.bright).toBeGreaterThan(0.8);
+    expect((level.fog ?? 1) / fog).toBeLessThan(1.35);
+    expect((level.bright ?? 1) / bright).toBeGreaterThan(0.8);
   });
 
   it('én markering per endring som har et sted, stor nok til å dekke den', () => {

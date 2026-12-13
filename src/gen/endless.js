@@ -53,6 +53,6 @@ export function nextLevel(depth, prevTheme, rand, odds = { corridor: 0.2 }, scal
   const [w, h] = variedDims(theme, scale * traits.scale, rand);
   const level = generateLevel({ theme, w, h, seed, name: `Level ${depth}`, traits });
   if (rand() < TINT_CHANCE && !level.tint) level.tint = pickTint(rand); // varianten kan ha valgt en selv
-  addFloors(level, rand); // opptil tre etasjer, oftest med hvert sitt tema (gen/mixed-floors.js)
+  if (odds.floors !== false) addFloors(level, rand); // floors: false (The Descent: én etasje, trappene går ned mellom nivåene) – ellers opptil tre etasjer, oftest med hvert sitt tema (gen/mixed-floors.js)
   return { level, label: levelName(level), kind: 'room' }; // variantens navn («The Grotto»), ellers temaets
 }

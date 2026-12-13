@@ -14,6 +14,7 @@ import { NoclipPhotos } from './noclip-photos.js'; // bildene: tatt på noen niv
 import { NoclipNotes } from './noclip-notes.js'; // lappene fra andre (E) og høyttaleren over bassenget
 import { NoclipProps } from './noclip-props.js'; // interaktive hverdagsgjenstander, Surveyor-kassetter og bak-ryggen-skift
 import { NoclipSense } from './noclip-sense.js'; // følgelys på utvalgte nivåer (gen/noclip-mutations.js)
+import { NoclipKinetic } from './noclip-kinetic.js'; // fysiske hendelser (flyvende stol, veltet lampe, rullende baller)
 
 const RING_NEAR = 16; // m: nærmere enn dette ringer telefonen
 const RING_EVERY = 3.4; // s mellom ringene
@@ -45,6 +46,7 @@ export class NoclipThings {
     this.notes = new NoclipNotes(noclip);
     this.props = new NoclipProps(noclip);
     this.sense = new NoclipSense(noclip);
+    this.kinetic = new NoclipKinetic(noclip);
     noclip.ex.v.walk.onStep = (surface, volume) => this.events.step(surface, volume);
   }
 
@@ -61,11 +63,12 @@ export class NoclipThings {
     this.cctv.reset();
     this.notes.reset();
     this.sense.reset();
+    this.kinetic.reset();
   }
 
   /** Strømmen fra hendelsene og sperren (lyset som dupper), ganget inn i view3d/explore.js. */
   get power() {
-    return this.events.power * this.gate.power;
+    return this.events.power * this.gate.power * this.kinetic.power;
   }
 
   _level() {
@@ -95,6 +98,7 @@ export class NoclipThings {
     this.notes.update(dt);
     this.props.update();
     this.sense.update();
+    this.kinetic.update(dt);
     const level = this._level();
     if (!level || this.v.walk.paused) return;
     const phone = level.objects.find((o) => o.ring && !o.answered);

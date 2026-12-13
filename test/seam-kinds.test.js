@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEAM_KINDS, SAME_UNTIL, seamKind, seamSpec, seamLift, LIFT, LIFT_RUNS } from '../src/gen/seam-kinds.js';
-import { makeZone, zoneOffset, SEAM, seamDoorX } from '../src/gen/zones.js';
+import { makeZone, zoneOffset, zoneBase, SEAM, seamDoorX } from '../src/gen/zones.js';
 import { TILE, DOOR_ARCH, LIGHT } from '../src/core/level.js';
 import { groundAt } from '../src/core/heights.js';
 import { walkReach } from '../src/gen/zone-paths.js';
@@ -33,7 +33,8 @@ describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
   });
 
   it('begge sider bygger den samme gangen: bredde, tak, lys og døråpningen på samme sted', () => {
-    const t = built.findIndex((k, i) => k === 'doorway' && i > 10) + 1; // overgang nr. t: fra nivå t til t + 1
+    const t = built.findIndex((k, i) => k === 'doorway' && i + 1 >= SAME_UNTIL) + 1; // overgang nr. t: fra nivå t til t + 1
+    expect(t).toBeGreaterThan(0);
     const a = makeZone({ index: t - 1 });
     const b = makeZone({ index: t });
     expect([a.seams.out, b.seams.inn]).toEqual(['doorway', 'doorway']);
@@ -66,7 +67,7 @@ describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
     for (const t of [up, down]) {
       const a = makeZone({ index: t - 1 });
       const b = makeZone({ index: t });
-      expect(a.lift).toBe(seamLift(t) * LIFT); // neste område ligger så mye høyere (view3d/zones.js)
+      expect(a.lift).toBeCloseTo(seamLift(t) * LIFT + zoneBase(t) - zoneBase(t + 1), 4); // neste område ligger så mye høyere (view3d/zones.js)
       // Gulvet ved skjøten: høyden i a (rett vest for skjøten) er lik høyden i b (rett øst for den) pluss løftet.
       const ya = groundAt(a.level, a.level.w - SEAM.S / 2 - 0.05, a.exit + 1.5);
       const yb = groundAt(b.level, SEAM.S / 2 + 0.05, b.entry + 1.5);

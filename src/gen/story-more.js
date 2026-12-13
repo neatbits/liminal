@@ -17,6 +17,7 @@ export const NOTES = [
   { text: "Don't trust number 41.", hand: 'ellis' }, // 43: samme håndskrift, de samme overstrekte sjuerne
   // 40: fjellene utenfor vinduene (gen/noclip-ambience.js) – den runde håndskriften har vært her også.
   { text: "There are mountains outside these windows. Snow, and a few cabins. I've never seen this view from anywhere else in here.", hand: 'round' },
+  { text: 'I rang the bell too.', hand: 'round' }, // 76: på disken ved billettluka, ved klokka (gen/scene-deep.js)
 ];
 
 export const LETTER_THINGS = {

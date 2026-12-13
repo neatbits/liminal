@@ -14,7 +14,7 @@ import { NOCLIP_LEVELS } from '../src/gen/noclip-levels.js';
 import { isOutdoor } from '../src/core/terrain.js';
 
 const SOUNDS = new Set([...EERIE_SOUNDS, ...GATE_SOUNDS]);
-const EVENTS = ['dim', 'dark', 'flicker', 'surge', 'pulse', 'fog', 'turn', 'vanish', 'far', 'behind', 'echo', 'everywhere', 'night', 'page', 'feed'];
+const EVENTS = ['dim', 'dark', 'flicker', 'surge', 'pulse', 'fog', 'turn', 'vanish', 'far', 'behind', 'echo', 'everywhere', 'hush', 'night', 'page', 'feed'];
 
 describe('tingene som åpner veien videre (gen/gate-items.js)', () => {
   it('en for hvert nivå 1–99, med en ting fra katalogen, noe å gjøre og noe som skjer', () => {
@@ -52,7 +52,7 @@ describe('tingene som åpner veien videre (gen/gate-items.js)', () => {
 describe('sperren i områdene (gen/noclip-gates.js)', () => {
   it('utvalgte nøkkelnivåer har låst dør ut med tingen nær hovedveien; de øvrige nivåene er åpne å gå rett gjennom', { timeout: 120000 }, () => {
     expect(GATE_LEVELS.size).toBeGreaterThanOrEqual(25);
-    expect(GATE_LEVELS.size).toBeLessThanOrEqual(35);
+    expect(GATE_LEVELS.size).toBeLessThanOrEqual(42); // med de håndbygde scenene (gen/noclip-scenes.js), som alle har en ting
     for (const depth of [1, 6, 10, 14, 16, 26, 28, 30, 35, 48]) {
       expect(hasGate(depth), `nivå ${depth}`).toBe(true);
       const zone = makeZone({ index: depth - 1 });
@@ -75,7 +75,7 @@ describe('sperren i områdene (gen/noclip-gates.js)', () => {
       expect(Math.hypot(o.x - from[0], o.z - from[1]), `${label}: et stykke inn`).toBeGreaterThan(5);
     }
     // Åpne vandrenivåer: ingen låst sperre, man kan gå rett videre til neste nivå.
-    for (const depth of [2, 3, 5, 9, 13, 17, 19, 36, 99]) {
+    for (const depth of [3, 5, 13, 17, 19, 31, 36, 98]) {
       expect(hasGate(depth), `åpent nivå ${depth}`).toBe(false);
       expect(makeZone({ index: depth - 1 }).level.gate, `åpent nivå ${depth}`).toBeUndefined();
     }

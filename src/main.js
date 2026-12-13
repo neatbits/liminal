@@ -12,6 +12,7 @@ import './styles/panes.css';
 import './styles/hud.css';
 import './styles/hud-fx.css';
 import './styles/hud-letter.css';
+import './styles/hud-battery.css';
 import './styles/shift.css';
 import './styles/letters-reader.css';
 import './styles/hud-pause.css';
@@ -31,7 +32,7 @@ import { App } from './app/app.js';
 import { MobilePlayer } from './app/mobile-player.js';
 import { phoneLayout } from './core/phone.js';
 import { toast } from './ui/toast.js';
-import { newRoom, playGame, playDaily, playRun, playPoolDay } from './app/actions.js';
+import { newRoom, playGame, playRun, playPoolDay } from './app/actions.js';
 import { desktop, startMenu, bindStartMenu } from './app/start-menu.js';
 import { bindFeedback } from './ui/feedback.js';
 import { photosensitivityWarning } from './ui/photosensitivity.js';
@@ -61,9 +62,9 @@ function presetFromHash() {
   return presetById(m[1])?.make() ?? null;
 }
 
-/** Spillkortene på forsiden: #play (Game mode), #lights (Lights out), #daily (Daily level). Ellers false. */
+/** Spillkortene på forsiden: #play (Game mode), #lights (Lights out) og de andre modusene. Ellers false (#daily, Daily level, er tatt ut: vanlig oppstart). */
 function gameFromHash() {
-  const game = { '#play': 'play', '#lights': 'lights', '#daily': 'daily', '#spot': 'spot', '#descent': 'descent', '#noclip': 'noclip', '#shift': 'shift', '#poolday': 'poolday' }[location.hash] ?? false;
+  const game = { '#play': 'play', '#lights': 'lights', '#spot': 'spot', '#descent': 'descent', '#noclip': 'noclip', '#shift': 'shift', '#poolday': 'poolday' }[location.hash] ?? false;
   if (game) history.replaceState(null, '', location.pathname + location.search);
   return game;
 }
@@ -95,8 +96,7 @@ async function start() {
   app.setLevel(shared ?? preset ?? draft ?? presetById('level0').make());
   if (shared) toast(`Shared room: “${shared.name}”. Press “Walk the room” to explore.`, { ms: 5000 });
   if (desktop()) bindStartMenu(app); // programmet: logoen åpner startmenyen
-  if (game === 'daily') playDaily(app);
-  else if (game === 'poolday') playPoolDay(app);
+  if (game === 'poolday') playPoolDay(app);
   else if (game === 'spot' || game === 'descent' || game === 'noclip' || game === 'shift') playRun(app, game, { jump });
   else if (game) playGame(app, game === 'lights' ? 'lights' : 'tapes');
   // Programmet: advarselen om blinkende lys ved hver oppstart (ui/photosensitivity.js), så hovedmenyen.

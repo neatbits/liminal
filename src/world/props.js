@@ -16,6 +16,7 @@ import { boiler } from './props-cellar.js';
 import { picketfence, picketfence3, housewindow } from './props-meadow.js';
 import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport.js';
 import { chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, doorkey, radio } from './props-story.js';
+import { schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp } from './props-scenes.js';
 import { shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker } from './props-letters.js';
 import { lanerope, startblock, shower } from './props-pool.js';
 import { trampoline, TRAMPOLINE_LOOK } from './props-play.js';
@@ -123,7 +124,8 @@ const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror
   fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, peachtin, blanket, bellstand, walldrawer, drawing, receipt, letterrows, doorkey, radio,
   picketfence, picketfence3, housewindow, lanerope, startblock, shower, trampoline, courtlines,
   lotlamp, stallrow, busshelter, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf,
-  subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign };
+  subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign,
+  schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

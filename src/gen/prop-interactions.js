@@ -66,9 +66,9 @@ export const PROP_INTERACTIONS = Object.freeze({
 export const SHIFT_LEVELS = Object.freeze({
   23: 'woodenchair',
   40: 'woodenchair',
-  48: 'dryduck',
+  51: 'dryduck', // 48 og 64 er håndbygde scener nå (gen/noclip-scenes.js), der den ikke legges
   56: 'woodenchair',
-  64: 'tv',
+  66: 'tv',
   73: 'dryduck',
   85: 'woodenchair',
   92: 'dryduck',
@@ -82,20 +82,22 @@ export function placeShiftProp(level, depth, start) {
   const lo = SEAM.S + 3;
   const hi = Math.max(lo + 4, Math.floor(level.w * 0.42));
   const target = [Math.floor((lo + hi) / 2), start[1]];
-  let best = null;
-  let bestD = Infinity;
+  // De nærmeste rutene først; den første der den får plass (den nærmeste kunne stå inntil en søyle eller et møbel).
+  const cells = [];
   for (let z = 2; z < level.h - 2; z++) {
     for (let x = lo; x <= Math.min(level.w - SEAM.S - 3, hi); x++) {
       const i = z * level.w + x;
       if (!reach[i] || level.tiles[i] !== TILE.FLOOR || objectsAt(level, x, z).length) continue;
-      const d = Math.hypot(x - target[0], z - target[1]);
-      if (d < bestD) [best, bestD] = [[x, z], d];
+      cells.push([x, z, Math.hypot(x - target[0], z - target[1])]);
     }
   }
-  if (!best) return null;
-  const o = { id, x: best[0], z: best[1], rot: 3, shiftHidden: true };
-  const next = [...level.objects, o];
-  if (!objectFits({ ...level, objects: next }, o, next)) return null;
-  level.objects = next;
-  return o;
+  cells.sort((p, q) => p[2] - q[2]);
+  for (const [x, z] of cells) {
+    const o = { id, x, z, rot: 3, shiftHidden: true };
+    const next = [...level.objects, o];
+    if (!objectFits({ ...level, objects: next }, o, next)) continue;
+    level.objects = next;
+    return o;
+  }
+  return null;
 }

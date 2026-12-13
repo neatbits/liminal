@@ -1,7 +1,8 @@
 // Felles hjelp for scenene i Noclip (gen/noclip-scenes.js): en sal med gulv, lys i et rutenett, vinduer i ytterveggen og
-// gjenstander. Ren logikk.
+// gjenstander, dører og belegg. Ren logikk.
 import { createLevel, TILE, LIGHT } from '../core/level.js';
 import { yawFromDir } from '../core/spawn.js';
+import { DOOR, setDoor } from '../core/doors.js';
 import { fillRect } from './util.js';
 
 /**
@@ -37,3 +38,17 @@ export function put(level, id, x, z, rot = 0, more = {}) {
   level.objects = [...level.objects, o];
   return o;
 }
+
+/** En dør i (x, z): åpen som standard (gjennomgang mellom rommene i en scene). */
+export function door(level, x, z, state = DOOR.OPEN) {
+  level.tiles[z * level.w + x] = TILE.DOOR;
+  setDoor(level, x, z, state);
+}
+
+/** Belegg (`finish`, core/finishes.js) på gulvrutene i rektangelet. */
+export function finishRect(level, x0, z0, x1, z1, finish) {
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (level.tiles[z * level.w + x] === TILE.FLOOR) level.finish[z * level.w + x] = finish;
+}
+
+/** Lys i (x, z). */
+export const lamp = (level, x, z, kind = LIGHT.ON) => { level.lights[z * level.w + x] = kind; };

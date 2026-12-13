@@ -19,25 +19,20 @@ export const LEVEL_MUTATIONS = Object.freeze({
   19: { followLights: true }, // «The Lights That Follow»: taklysene tenner foran deg og slukker bak
   20: { neonWalls: 1 }, // rosa LED-natt i Candy Playroom
   27: { propScale: 1.32 }, // overdimensjonerte lekeroms-møbler
-  30: { overgrownFloor: true, silentRoom: true }, // gjengrodd, dødsstille bibliotek («The Frozen Lake»)
   32: { biomePatch: FINISH.ARCADE }, // mørk arkade-øy sydd inn i sent hotell
   33: { ceilShift: 22 }, // klaustrofobisk 2,2 m tak i fuktig Level 0
   40: { overgrownFloor: true }, // gress og trær som bryter gjennom ribbet kontor
   44: { biomePatch: FINISH.COURT }, // blank gymsal-flekk midt i mørkt Level 0
-  45: { silentRoom: true }, // dødsstille hotellgang («The Idea of a Face»)
   46: { neonWalls: 5 }, // lilla UV-natt i Glowpark
   55: { propScale: 0.72 }, // dukkehus-små møbler
   56: { followLights: true }, // følgelys i mørk eksamensskole («Twice, Gently»)
   57: { ceilShift: 58 }, // 5,8 m monumentalt, tomt hotell
-  64: { neonWalls: 3 }, // ravfarget maskinrom i kjeller
   66: { biomePatch: FINISH.LAWN }, // mose-/gresslapp midt i gammelt sykehus
   73: { neonWalls: 5 }, // lilla natt-arkade etter stengetid
-  74: { ceilShift: 23 }, // lavt, dampende tak i dampbadet
   75: { followLights: true }, // følgelys i kald kjeller
   79: { biomePatch: FINISH.CAFE }, // lun kafé-øy midt i betong-kjellerparkering
   80: { propScale: 1.26, silentRoom: true }, // overdimensjonerte skolepulter i total stillhet
   85: { overgrownFloor: true }, // gjengrodd retrokontor
-  89: { neonWalls: 8, silentRoom: true }, // nød-rød, dødsstille nattsykehusfløy
   92: { biomePatch: FINISH.TILES }, // hvit flissone midt i sommerskole
 });
 
@@ -138,11 +133,13 @@ function applyPropScale(level, factor) {
 export function applyMutations(level, depth) {
   const m = LEVEL_MUTATIONS[depth];
   if (!m) return null;
-  if (m.overgrownFloor) applyOvergrown(level);
-  if (m.biomePatch) applyBiomePatch(level, m.biomePatch);
-  if (m.neonWalls) applyNeonWalls(level, m.neonWalls);
-  if (m.ceilShift) applyCeilShift(level, m.ceilShift);
-  if (m.propScale) applyPropScale(level, m.propScale);
+  if (!level.mezzanine) {
+    if (m.overgrownFloor) applyOvergrown(level);
+    if (m.biomePatch) applyBiomePatch(level, m.biomePatch);
+    if (m.neonWalls) applyNeonWalls(level, m.neonWalls);
+    if (m.ceilShift) applyCeilShift(level, m.ceilShift);
+    if (m.propScale) applyPropScale(level, m.propScale);
+  }
   if (m.followLights) level.followLights = true;
   if (m.silentRoom) level.silentRoom = true;
   return m;

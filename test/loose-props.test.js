@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createLevel, TILE } from '../src/core/level.js';
 import { fillTiles, rectIndices } from '../src/core/ops.js';
 import { OBJECTS } from '../src/core/objects.js';
-import { LOOSE_SPECS, isLooseInstance } from '../src/core/loose-props.js';
+import { LOOSE_SPECS, canBeLoose, isLooseInstance } from '../src/core/loose-props.js';
 import { SoftPhysics } from '../src/world/softphysics.js';
 
 function room(objects) {
@@ -30,6 +30,13 @@ describe('fysikk på lette gulv- og bordobjekter (core/loose-props.js + world/so
     expect(isLooseInstance({ id: 'dryduck', wrongDuck: true }, OBJECTS)).toBe(false);
     expect(isLooseInstance({ id: 'desk' }, OBJECTS)).toBe(false);
     expect(isLooseInstance({ id: 'cinemaseat' }, OBJECTS)).toBe(false);
+  });
+
+  it('en fast stol (o.fixed) står fast, men kan fortsatt velges til en hendelse, og da er den løs', () => {
+    expect(isLooseInstance({ id: 'officechair', fixed: true }, OBJECTS)).toBe(false);
+    expect(canBeLoose({ id: 'officechair', fixed: true }, OBJECTS)).toBe(true);
+    expect(isLooseInstance({ id: 'officechair', fixed: true, kinetic: 1 }, OBJECTS)).toBe(true);
+    expect(canBeLoose({ id: 'officechair', fixed: true, gate: 14 }, OBJECTS)).toBe(false);
   });
 
   it('en kaffekopp og en perm står støtt oppå et skrivebord uten å falle gjennom, og faller av når man dytter borti dem', () => {

@@ -1,9 +1,9 @@
 // Startmenyen i programmet (Electron, desktop/): vises ved oppstart i stedet for «New room», og når
-// man trykker på logoen. På nettsiden er forsiden startmenyen. Play er Noclip (hovedspillet), så Daily level, de andre
+// man trykker på logoen. På nettsiden er forsiden startmenyen. Play er Noclip (hovedspillet), så Pool Day, de andre
 // modusene og det å lage rom på egne sider, foran et Level 0 i 3D (app/menu-backdrop.js). Esc går en side tilbake og lukker til slutt.
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
-import { newRoom, openExamples, openMine, playGame, playDaily, playRun, playPoolDay } from './actions.js';
+import { newRoom, openExamples, openMine, playGame, playRun, playPoolDay } from './actions.js';
 import { openSettings } from './view-settings.js';
 import { bindMenuBackdrop } from './menu-backdrop.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
@@ -17,7 +17,7 @@ const BACK = '← Back';
 export const desktop = () => typeof window !== 'undefined' && !!window.liminalDesktop;
 
 /**
- * Sidene: { label, sub, to (en annen side) | run }. Play er hovedspillet (Noclip: butikken, brevene og slutten); Daily level står
+ * Sidene: { label, sub, to (en annen side) | run }. Play er hovedspillet (Noclip: butikken, brevene og slutten); Pool Day står
  * ved siden av, og de andre modusene er samlet under More ways to play.
  */
 function pages(app) {
@@ -28,7 +28,6 @@ function pages(app) {
   return {
     main: [
       { label: t('Play'), sub: t('An ordinary store. A wall in the back that isn’t'), run: () => playRun(app, 'noclip', home) },
-      { label: t('Daily level'), sub: t('A new level every day, on the clock'), run: () => playDaily(app, home) },
       { label: t('Pool Day'), sub: t('A warm pool hall in the mountains. Snow outside. Nobody else'), run: () => playPoolDay(app, home) },
       { label: t('More ways to play'), sub: t('Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift'), to: 'more' },
       { label: t('Create'), sub: t('Build your own – continue “{name}”, or draw something new', { name: app.level.name }), to: 'create' },

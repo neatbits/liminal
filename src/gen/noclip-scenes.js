@@ -8,20 +8,47 @@ import { checkinLevel } from './scene-checkin.js';
 import { surveyorLevel, lampRoomLevel } from './scene-surveyor.js';
 import { collageLevel } from './scene-collage.js';
 import { gateZeroLevel, nurseryLevel, hundredLettersLevel } from './scene-more.js';
+import { coatsLevel } from './scene-coats.js';
+import { songLevel, clocksLevel, iceLevel } from './scene-early.js';
+import { tallHallLevel, showroomLevel, drawerLevel } from './scene-middle.js';
+import { sheetsLevel, bellLevel } from './scene-deep.js';
+import { notYetLevel, lampsLevel } from './scene-end.js';
 
 /** Nivå → scenen (planløsningen i gen/noclip-levels.js FIXED_LAYOUTS; prefikset skiller dem fra temaenes planløsninger, som checkin). */
 export const SCENE_LAYOUTS = {
+  2: 'scene-coats',
+  9: 'scene-song',
   14: 'scene-warmchair',
+  29: 'scene-clocks',
+  30: 'scene-ice',
+  45: 'scene-tallhall',
+  48: 'scene-showroom',
   54: 'scene-checkin',
   58: 'scene-surveyor',
   59: 'scene-lamproom',
   62: 'scene-gate0',
   63: 'scene-collage',
+  64: 'scene-drawer',
   72: 'scene-nursery',
+  74: 'scene-sheets',
+  76: 'scene-bell',
   81: 'scene-letters',
+  89: 'scene-notyet',
+  99: 'scene-lamps',
 };
 
 const BUILD = {
+  'scene-coats': coatsLevel,
+  'scene-song': songLevel,
+  'scene-clocks': clocksLevel,
+  'scene-ice': iceLevel,
+  'scene-tallhall': tallHallLevel,
+  'scene-showroom': showroomLevel,
+  'scene-drawer': drawerLevel,
+  'scene-sheets': sheetsLevel,
+  'scene-bell': bellLevel,
+  'scene-notyet': notYetLevel,
+  'scene-lamps': lampsLevel,
   'scene-warmchair': warmChairLevel,
   'scene-checkin': checkinLevel,
   'scene-surveyor': surveyorLevel,

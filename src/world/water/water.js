@@ -49,6 +49,7 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     uRipples: { value: new Float32Array(RIPPLES * 4) },
     uSwell: { value: 0 }, // dønningene (world/swell.js), meter
     uSwellScale: { value: 1 }, // og hvor lange (havet: SWELL.SEA.SCALE)
+    uWild: { value: 0 }, // kryssbølger (Wildness, 0..1)
     uHull: { value: new THREE.Vector4(0, 0, 0, 1) }, // båten på havet: vannet i skroget klippes (setHull)
     uHullLen: { value: 0 },
     uHullY: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -162,9 +163,10 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
       uniforms.uWaveStrength.value = waveStrength(value);
     },
     /** Dønningene: amplituden i meter (world/swell.js; 0 = flatt) og hvor mange ganger lengre de er. Pool Day: kontrollbordet ved bassenget. */
-    setSwell(amp, scale = 1) {
+    setSwell(amp, scale = 1, wild = 0) {
       uniforms.uSwell.value = amp;
       uniforms.uSwellScale.value = scale;
+      uniforms.uWild.value = wild;
     },
     /**
      * Båten på havet (world/sea-world.js): midten (x, z i verden), retningen, formen rundt vannlinjen (world/sea-boat.js hullShape), kjølen

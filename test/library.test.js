@@ -80,7 +80,7 @@ describe('biblioteket', () => {
   });
 
   it('i Noclip: nivå 21, 30 og 93, med salene, lesesalene og magasinet, og en ting som hører hjemme der', () => {
-    expect(NOCLIP_LEVELS.filter((l) => l.theme === 'library').map((l) => [l.depth, l.layout])).toEqual([[21, 'halls'], [30, 'reading'], [93, 'closed']]);
+    expect(NOCLIP_LEVELS.filter((l) => l.theme === 'library').map((l) => [l.depth, l.layout])).toEqual([[21, 'halls'], [30, 'scene-ice'], [93, 'closed']]); // 30: isen (gen/scene-early.js)
     expect(Object.keys(LIBRARY_LEVELS).map(Number)).toEqual([21, 30, 93]);
     expect(gateItem(30)).toMatchObject({ id: 'bankerslamp', verb: 'pull the chain' });
     expect(gateItem(93)).toMatchObject({ id: 'librarychair' });

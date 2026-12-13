@@ -20,7 +20,7 @@ import { onTerrain, terrainAt, terrainSpan } from '../src/core/terrain.js';
 const meadow = (seed, w = 88, h = 72) => generateLevel({ theme: 'meadow', w, h, seed });
 
 describe('landskapet (gen/meadow.js)', () => {
-  it('er et vanlig tema i editoren, men ikke blant nivåene i utforskingen, Daily eller etasjene', () => {
+  it('er et vanlig tema i editoren, men ikke blant nivåene i utforskingen eller etasjene', () => {
     expect(THEME_IDS).toContain('meadow');
     expect(ROAM_THEMES).not.toContain('meadow');
     expect(MIX_THEMES).not.toContain('meadow');

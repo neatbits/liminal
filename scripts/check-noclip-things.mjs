@@ -6,6 +6,8 @@ import { writeFileSync } from 'node:fs';
 import { waitFor } from './browser-driver.mjs';
 import { PHONE_LEVELS, LOCK_LEVELS } from '../src/gen/noclip-things.js';
 import { seamSpec } from '../src/gen/seam-kinds.js';
+import { hasGate } from '../src/gen/noclip-gates.js';
+import { gateItem } from '../src/gen/gate-items.js';
 
 export async function checkNoclipThings(browser, origin) {
   const { call, evaluate } = browser;
@@ -93,7 +95,10 @@ export async function checkNoclipThings(browser, origin) {
   assert.deepEqual(tall, { seen: true, goneWhileLooking: false, gone: true, hidden: true }, 'the tall one stays while watched, and is gone once you look away');
 
   // Sperren (gen/noclip-gates.js, view3d/noclip-gate.js): døren ut er låst til man har brukt nivåets ting; så går den opp av seg selv.
-  await go(3);
+  // Bare noen nivåer har sperre (GATE_LEVELS): det første etter nivå 1.
+  const gated = Array.from({ length: 98 }, (_, k) => k + 2).find(hasGate);
+  const thing = gateItem(gated);
+  await go(gated);
   const gate = await evaluate(`(async () => { const v = liminal.viewer, l = v.explorer.noclip.zones.zone.level, w = v.walk.walker, door = l.gate.door;
     const [dx, dz] = [door % l.w, Math.floor(door / l.w)];
     [w.x, w.z] = [dx - 0.6, dz + 0.5]; w.floorY = 0; w.yaw = -Math.PI / 2; w.applyToCamera(v.camera); // vest for døren, mot øst
@@ -105,8 +110,8 @@ export async function checkNoclipThings(browser, origin) {
     v.walk.interact.use();
     for (let i = 0; i < 30; i++) { v.explorer.update(0.1); await new Promise((r) => setTimeout(r, 20)); } // låsen går opp etter 1,8 s
     return { before, text: document.querySelector('.hud-message')?.textContent ?? '', after: v.walk.level.meta[l.gate.door], lock: v.walk.doorLock(l.gate.door) }; })()`);
-  assert.match(used.before ?? '', /touch the kettle/, 'E – the thing on this level');
-  assert.match(used.text, /warm/i, 'its own line');
+  assert.ok((used.before ?? '').includes(thing.verb), `E – the thing on this level (${thing.verb})`);
+  if (thing.text) assert.ok(used.text.includes(thing.text.split(/[.–]/)[0]), 'its own line');
   assert.notEqual(used.after, gate.shut, 'and the door out opens by itself');
   assert.equal(used.lock, null, 'no longer locked');
 

@@ -123,10 +123,11 @@ export function noclipAmbience(level, depth) {
       level.sky = sig.sky;
       delete level.skyBlend;
     }
-    if (sig.dimLights) dimCeiling(level, sig.dimLights);
-    if (sig.flooded) floodFloor(level);
+    // De håndbygde scenene (gen/noclip-scenes.js) har lyset og gulvet slik de er bygget: bare fargen, tåken og himmelen.
+    if (sig.dimLights && !level.scene) dimCeiling(level, sig.dimLights);
+    if (sig.flooded && !level.scene) floodFloor(level);
   }
-  applyMutations(level, depth);
+  if (!level.scene) applyMutations(level, depth);
   return level;
 }
 

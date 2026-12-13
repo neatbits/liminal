@@ -16,10 +16,13 @@ describe('de nye overgangene: vann, LED-stripe og lyspanel (gen/seam-kinds.js, g
   it('kommer flere ganger, aldri på en trapp eller ved landskapet, og fargen skifter fra gang til gang', () => {
     for (const kind of NEW) {
       const ts = where(kind);
-      expect(ts.length, kind).toBeGreaterThanOrEqual(3); // trappene overstyrer noen (seamSpec), men aldri mer enn to
+      expect(ts.length, kind).toBeGreaterThanOrEqual(1); // planen bruker alle typene (se under); trappene overstyrer noen, men aldri mer enn to
       expect(Array.from({ length: 98 }, (_, k) => k + 1).filter((t) => seamKind(t) === kind).length - ts.length, kind).toBeLessThanOrEqual(2);
       for (const t of ts) expect([outdoor(t), outdoor(t + 1)], `${kind} ${t}`).toEqual([false, false]);
     }
+    // Planen (buildSeamPlan) bruker hver type minst én gang, også etter at landskapet og mezzaninen har sagt nei til noen.
+    const used = new Set(Array.from({ length: 98 }, (_, k) => seamSpec(k + 1, 100).kind));
+    expect(Object.keys(SEAM_KINDS).filter((k) => !used.has(k))).toEqual([]);
     expect(new Set(where('strip').map((t) => seamSpec(t, 100).led)).size).toBe(Math.min(STRIP_COLORS.length, where('strip').length));
     expect(new Set(where('panel').map((t) => seamSpec(t, 100).panelType)).size).toBe(Math.min(PANEL_TYPES.length, where('panel').length));
   });

@@ -3,7 +3,7 @@
 // Ren logikk.
 import { TILE, getTile } from '../core/level.js';
 import { ceilingAt } from '../core/heights.js';
-import { objectFits } from '../core/objects.js';
+import { OBJECTS, objectFits } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
 import { getTheme } from '../core/themes.js';
 import { reachableCells } from './tapes.js';
@@ -15,12 +15,15 @@ export const WAYFINDING_THEMES = new Set([
   'hospital', 'airport', 'library', 'subway', 'arcade', 'supermarket', 'cinema',
 ]);
 
+// Skiltet henger med overkanten her (lift + høyde); taket må være litt over. Lave ganger (2,3 m, tech/narrow) holder.
+const SIGN_TOP = OBJECTS.exitsign.lift + OBJECTS.exitsign.size[1] + 0.03;
+
 /** Prøver å henge et `exitsign` på en ledig vegg ved (x, z) med retning `rot` (0=S, 1=W, 2=N, 3=E). */
 function trySign(level, reach, taken, x, z, rot) {
   if (x <= 1 || x >= level.w - 1 || z <= 1 || z >= level.h - 1) return null;
   const idx = z * level.w + x;
   if (!reach[idx] || getTile(level, x, z) !== TILE.FLOOR) return null;
-  if (ceilingAt(level, x, z) < 2.35 || taken.has(idx)) return null;
+  if (ceilingAt(level, x, z) < SIGN_TOP || taken.has(idx)) return null;
   const sign = { id: 'exitsign', x, z, rot, wayfinding: true };
   if (!objectFits(level, sign, [...level.objects, sign])) return null;
   level.objects = [...level.objects, sign];
@@ -46,7 +49,7 @@ export function placeWayfinding(level, startCell, exitRow, rows = 3) {
     if (s) { placed.push(s); break; }
   }
   if (!placed.length) {
-    for (let dx = 0; dx <= 4 && !placed.length; dx++) {
+    for (let dx = 0; dx <= 8 && !placed.length; dx++) { // inn i rommet fra munningen
       const x = mouthX - dx;
       for (const [z, wz, rot] of [[exitRow, exitRow - 1, 0], [exitRow + rows - 1, exitRow + rows, 2]]) {
         if (getTile(level, x, wz) !== TILE.WALL) continue;

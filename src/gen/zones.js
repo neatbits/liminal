@@ -37,12 +37,14 @@ import { noclipMood, noclipChanges } from './noclip.js';
 import { SEAM_KINDS, seamSpec, LIFT, END_SEAM } from './seam-kinds.js';
 import { SEAM, seamWest, seamDoorX, clearCell, corridor, crawlSeam, tunnel, raiseSeams } from './zone-corridor.js';
 import { mezzanineLevel, MEZZANINE } from './mezzanine.js';
+import { overlookLevel, overlookBase } from './noclip-overlooks.js';
 import { isScene, sceneLevel } from './noclip-scenes.js';
 import { landmarkLevel } from './noclip-landmarks.js';
 import { endStoreZone, END_STORE } from './end-store.js';
 import { needsPad, padLevel } from './zone-pad.js';
 import { ownZone, OWN_SKIES } from './zone-own.js';
 import { applyNoclipSky } from './noclip-sky.js';
+import { placeKinetic } from './noclip-kinetic-place.js';
 import { getTheme } from '../core/themes.js';
 import { isOutdoor } from '../core/terrain.js';
 
@@ -62,6 +64,8 @@ export function zoneLevel(depth, rand) {
   const { theme, variant, layout, special, maxMotifs, size = 'medium', density = 'normal' } = noclipLevel(depth);
   // Døgnet i vinduene (gen/noclip-sky.js): ikke de sjeldne nivåene, som har sin egen himmel – men landskapet.
   if (layout === 'mezzanine') return applyNoclipSky(mezzanineLevel(rand, `Level ${depth}`, { margin: SEAM.S }), depth); // gen/mezzanine.js
+  const overlook = overlookLevel(depth, rand, `Level ${depth}`, { margin: SEAM.S });
+  if (overlook) return applyNoclipSky(overlook, depth); // 30 skreddersydde utsiktsnivåer (gen/noclip-overlooks.js)
   if (isScene(layout)) { // scenene fra brevene (gen/noclip-scenes.js), med nivåets variant i tittelkortet
     const scene = sceneLevel(layout, rand, `Level ${depth}`, { margin: SEAM.S });
     if (variant) scene.variant = variant;
@@ -160,9 +164,10 @@ export function addSeams(level, rand, { entry = true, inn = SEAM_KINDS.classic, 
   return out;
 }
 
-/** Hvor høyt gangene i nivå nr. depth ligger over gulvet der (m): mezzaninen (gen/mezzanine.js), ellers 0. */
+/** Hvor høyt gangene i nivå nr. depth ligger over gulvet der (m): mezzaninen og utsiktsnivåene, ellers 0. */
 export function zoneBase(depth) {
-  return noclipLevel(depth)?.layout === 'mezzanine' ? MEZZANINE.FLOOR : 0;
+  if (noclipLevel(depth)?.layout === 'mezzanine') return MEZZANINE.FLOOR;
+  return overlookBase(depth);
 }
 
 /** Hvor område b ligger sett fra område a (b kommer etter a): [dx, dz]. Gangene ligger da oppå hverandre. */
@@ -202,7 +207,7 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   if (best) ({ level, seams } = best);
   noclipAmbience(level, depth); // nattbassenget (52), fjellutsikt, nivåsignaturer og grunt speilvann (76)
   const startCell = seams.entry !== null ? [SEAM.S, seams.entry + inMid] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
-  placeVignette(level, depth, startCell, seams.exit); // håndkomponerte miniscener langs hovedruten på utvalgte nivåer
+  if (!level.mezzanine) placeVignette(level, depth, startCell, seams.exit); // håndkomponerte miniscener langs hovedruten på utvalgte nivåer
   placeShiftProp(level, depth, startCell); // ikke-evklidsk «bak ryggen din»-ting på 8 utvalgte nivåer
   placeSurveyorTape(level, depth, startCell, seams.exit); // tolv skjulte Surveyor-kassetter i sideganger/hjørner
   placeEllisTrace(level, depth, startCell, seams.exit); // tolv hvilehjørner + krittmerker etter Ellis langs reisen
@@ -216,7 +221,7 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   // Den låste døren i gangen ut på nøkkelnivåene (gen/noclip-gates.js hasGate); de andre nivåene har åpen gjennomgang.
   const gate = hasGate(depth) ? gateDoor(level, seams.exit, out) : null;
   if (zoneBase(depth)) raiseSeams(level, zoneBase(depth)); // døren ble satt på gulvhøyde 0
-  if (!level.scene) addGallery(level, depth, [SEAM.S, level.w - SEAM.S - 1]); // en etasje til i et rom, i noen nivåer (gen/galleries.js)
+  if (!level.scene && !level.mezzanine) addGallery(level, depth, [SEAM.S, level.w - SEAM.S - 1]); // en etasje til i et rom, i noen nivåer (gen/galleries.js)
   if (letter !== null) {
     // Lappen ved inngangen: i gangen inn, like etter skjøten (midt i gangen) og før åpningen inn i området (gen/letters.js).
     // Med trapp ned i gangen inn henger lappen på den flate ruten rett øst for skjøten.
@@ -250,6 +255,9 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   // Tingen må nås til fots innen rekkevidde, ikke bak en plante og en pult (fant roboten, test/noclip-bot.js).
   const token = level.gate ? level.objects.find((o) => o.gate === level.gate.depth) : null;
   if (token) reachThing(level, mouth, token, { keep: (o) => !furnished.has(o) });
+  placeKinetic(level, depth, inside, [level.w - SEAM.S - 1, seams.exit + outMid]); // tingene de fysiske hendelsene rører, langs veien
+  // Surveyor-kassetten kan ha stått på et bord som måtte bort (nivå 35): den legges ut på nytt, ellers mangler en av de tolv.
+  if (!level.objects.some((o) => o.surveyor)) placeSurveyorTape(level, depth, startCell, seams.exit);
   // lift: hvor mye høyere neste område ligger (m; view3d/zones.js legger det der og flytter alt når man krysser skjøten).
   // Et område med gangene høyere enn 0 (mezzaninen) ligger så mye lavere, og det neste så mye høyere igjen (zoneBase).
   return { level, ...seams, last: false, seams: { inn: inn.kind, out: out.kind }, lift: out.lift * LIFT + zoneBase(depth) - zoneBase(depth + 1) };

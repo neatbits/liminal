@@ -6,7 +6,76 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+### Fjernet
+- **Daily level er tatt ut for nå.** Uten en felles poengliste ble «samme nivå for alle» ikke synlig, og modusen lå tett opp
+  til kassettjakten. Borte fra hovedmenyen, editorens Play-meny og den gamle forsiden; `gen/daily.js`, `view3d/daily.js`,
+  `ui/daily-dialog.js`, `scripts/check-daily.mjs` og testene er slettet, og oversettelsene som bare Daily brukte. `app/#daily`
+  gir vanlig oppstart. Rekordene i `liminal.daily.v1` (`daily.json` i programmet) får ligge og flyttes fortsatt med, om den kommer
+  tilbake. `formatTime` er flyttet til `core/format-time.js`.
+
 ### Lagt til
+- **Elleve nye nivåer bygget for hånd i Noclip** rundt brevet på nivået, hvert i sitt tema (`gen/scene-coats.js`,
+  `scene-early.js`, `scene-middle.js`, `scene-deep.js`, `scene-end.js`; `SCENE_LAYOUTS` i `gen/noclip-scenes.js`):
+  - **2 – det samme rommet:** seks rom på rad, dør i dør, med bord, lampe, stol, klokke og plante på samme plass, men som kontor,
+    klasserom, stue, bibliotek, legekontor og til slutt en butikk der kassen er sperretingen.
+  - **9 – sangen:** arkadehall der en sang går og går; boomboksen bak døren til personalrommet slår den av, og takt etter stopper
+    den bak veggene også (hendelsen `hush` i `view3d/noclip-gate.js`, lydsted med `hush`).
+  - **29 – klokkene:** skolegang med klasserom der klokkene viser PC-ens tid (`schoolclock`, `live` i katalogen,
+    `world/live-clocks.js`; levende klokker holdes utenfor samlet tegning).
+  - **30 – isen:** lesesal under vann med en gangbro ut til et bord og en lampe. **45 – vakten:** hotellgang der den høye står mellom
+    to dører; radioen i lobbyen. **48 – utstillingen:** butikken fra nivå 100 bak en glassvegg i et stengt kjøpesenter
+    (dataene flyttet til `gen/store-showroom.js`). **64 – skuffen:** kjeller med en veggskuff som knirker akkurat riktig.
+  - **74 – lakenene:** varmt, mørkt basseng fullt av møbler under laken (`sheet*`, `world/props-scenes.js`). **76 – klokka:**
+    T-banestasjon med billettluke, ringeklokke og en fersken-boks; ringer man, svarer en klokke langt borte. **89 – ikke ennå:**
+    sykehusgang om natten som ender i den grå døren med skyvestang, som ikke åpner seg. **99 – lampene:** lager om natten med
+    tente lamper langs midtgangen.
+  - Alle scenenivåene har sperre (40 nivåer nå, `GATE_LEVELS`); nye sperreting for 2, 9, 64, 74, 76 og 89. Scenene får ikke
+    mørke, oversvømmelse eller forandringer fra `noclip-ambience.js`. Miniscener og ting bak ryggen som sto der, er flyttet
+    (`noclip-vignettes.js`, `prop-interactions.js`, som nå prøver flere ruter), spesialrommene er planlagt på nytt, og
+    kontorets `open` står på 85. `placeStory` legger ikke en brev-ting som scenen alt har. Tester: `noclip-scenes-more.test.js`;
+    bilder i `check-noclip-scenes.mjs` (`SCENES=29,45` kjører bare de).
+- **Batterimåler i The Descent** (`view3d/battery-gauge.js`, `batteryGauge` i `gen/descent.js`, `styles/hud-battery.css`):
+  batteriet i lykten står nå alltid nede til venstre mens man går – fem streker, prosent og en ring som lyser når lykten er på.
+  Den blir gul under 30 %, rød og blinkende under 15 %, og blinker opp når man finner et batteri. Før sto prosenten bare i
+  gålinjen, som bare vises på pause.
+- **Trapper ned i The Descent** (`gen/descent-stairs.js`, `view3d/descent-stairs.js`): forsøket kjennes nå som én lang vei nedover.
+  - Hvert nivå begynner øverst i en trapp man nettopp har gått ned: den kommer ned fra en mørk sjakt i taket, og blikket er ned
+    trappen (`arrivalStair`, nær startpunktet, minst 6 m fra utgangene; får den ikke plass, er starten som før).
+  - Utgangene er trappeoppganger ned: en ståldør med en smal betongtrapp bak som forsvinner ned i mørket. Døren
+    (`view3d/descent-door.js`) er en malt branndør med smalt vindu med trådglass, skyvestang og sparkeplate, i en stålkarm, og på
+    veggen ved siden av henger et skilt med nivået trappen fører til («B2») – på den siden av døren der det er åpent foran veggen. Den er låst til kassettene
+    er funnet; med E svinger døren opp, man føres gjennom og et stykke ned trappen mens bildet blir svart, og neste nivå begynner
+    øverst i trappen ned fra taket. De vanlige dørene til ingensteds er av i The Descent (`walk.exitsOff`).
+  - Trappen bak døren ligger inne i veggen (`level.openBacks` fjerner veggen bak døråpningen i `world/surfaces.js`, `level.ownLeaves`
+    lar `world/doors.js` hoppe over bladet). En utgang i en tynn innervegg, der trappen ville stukket inn i rommet bak, flyttes dit
+    den får plass (`wellFits`).
+  - Nivåene i The Descent har én etasje (`nextLevel` med `floors: false`): sjakten over trappen ville ellers løftet etasjene over.
+  - Man er under jorden: ingen vinduer og ingen glasskuppel over atriet (`underground` i `gen/descent.js`).
+  - Tester: `descent-stairs.test.js`; nettlesersjekk `scripts/check-descent-stairs.mjs` (starten i trappen, låst dør, E tar deg ned,
+    nivå 2 begynner i en ny trapp).
+- **Nightmare i Noclip** (`gen/noclip.js` `NOCLIP_NIGHTMARE`, `noclipLook`; `view3d/nightmare.js` `wakeAtWayIn`): et femte valg på
+  Noclip-siden. Nivåene er de samme som i Uncanny, men fra nivå 21 – der brevene forteller om strømbruddene og skikkelsen – jakter
+  skikkelsen deg når lyset går og i de mørke delene, i stedet for å holde seg unna. Tar den deg, våkner du ved inngangen til nivået
+  («YOU WOKE UP»); turen og rekorden er som før. Strømbruddene kommer sjeldnere enn i Nightmare ellers (hvert ett–to minutter, 12–18 s),
+  for nivåene er lange. Teksten på siden er oversatt. Nettlesersjekk: `scripts/check-noclip-nightmare.mjs` (nivå 73: skikkelsen tar
+  deg i mørket, og du våkner ved inngangen til samme nivå).
+- **Fysiske hendelser i Noclip** (`gen/noclip-kinetic.js`, `view3d/noclip-kinetic.js`): på nivå 2–10 og spredt videre (14–94)
+  rører løse ting seg av seg selv når man går forbi – en stol som triller bort, en kopp som velter, baller som triller ut mot deg,
+  et brak rundt hjørnet, et rykk med et kort strømdypp – og på nivå 2–4 en lyd langt borte tidlig i nivået. Av i stemningen Normal.
+  - Tingene legges ut langs veien man går (`gen/noclip-kinetic-place.js`, `o.kinetic`): en passende løs ting står 4–12 ruter foran
+    stedet hendelsen utløses, litt til siden for veien (ellers merkes en som alt står der), så alle opplever det samme. Uten dette
+    sto tingene for langt unna (10–13 m) eller ikke i nærheten, og på nivå 3, 9, 21 og 23 skjedde ingenting. En ting legges
+    bare der den faktisk ses fra veien (`kineticView`, med fri sikt): før havnet de bak en vegg i rommet ved siden av eller der
+    veien svingte, så man gikk rett forbi (nivå 55). Braket rundt hjørnet får tingene sine utenfor synet, og det man ser, brukes
+    ikke til braket før man har gått forbi. Nivå 23 (en åpen hall uten noe å gjemme et brak bak) får en ting som velter i stedet,
+    og nivå 27 er tatt ut (hovedveien går gjennom ballbingen). Lampene på nivå 2 og 21 har en papirkurv og en lesesalsstol i reserve.
+  - Det man skal se, velges 3–9 m unna og midt i synsfeltet; først bare de utlagte tingene, og en hvilken som helst passende ting
+    om man har gått en annen vei.
+  - En stol som kastes i en smal gang, skytes bortover gangen: på tvers smalt den i veggen og ble liggende en halv meter unna.
+  - En stol på hjul eller en tralle glir oppreist 1–1,5 m (`world/soft-glide.js`, `SoftPhysics.glide`): med et støt sto den nesten
+    stille eller veltet. Støt og glid er flyttet ut av `world/softphysics.js` (`Pushes`).
+  - Hendelsene spurte etter fysikken på `walk.soft`, som ikke finnes (den er `walk.play.soft`): ingen ting rørte seg, bare lydene
+    spilte. Nettlesersjekken `scripts/check-noclip-kinetic.mjs` går nå gjennom nivå 8 og ser at stolene ruller av seg selv.
 - Klargjøring for Steam-utgivelse:
   - **Filbasert lagring for Steam Auto-Cloud** (`desktop/save-store.mjs`, `desktop/preload.cjs`, `desktop/main.mjs`, `src/core/storage.js`):
     rom, utkast, innstillinger, fremgang, Daily, rekorder/prestasjoner/Pool Day, krittspor og Noclip-fotografier lagres nå som egne
@@ -79,6 +148,46 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 ### Endret
 - Programmet (Electron): `src/main.js` slår ikke lenger over til mobilspilleren på berøringsskjermer/håndholdte PC-er (`!desktop()`), og `view3d/hud.js`, `view3d/walk-session.js` og `view3d/photo.js` behandler heller ikke berøringsskjermer i programmet som mobil/nettbrett (beholder muselås, skjult gålinje og lagring til Pictures).
 - Ryddet gjenværende nettlesertekster i dialoger og About (`src/ui/dialogs.js`, `src/app/menu-config.js`, `src/app/actions.js`, `src/ui/daily-dialog.js`, `about/index.html`), la til manglende kreditering for `Lago d'Isola` (Pool Day-utsikten) på About-siden, og la inn veiledning for delte romlenker på `web/index.html`.
+
+### Ytelse
+- Lysbakingen med halvvegger (`core/half-walls.js` `halfWallOccludes`): siktlinjen sjekkes først mot veggens omsluttende boks, og
+  klippingen lager ingen arrayer. Samme svar (sammenlignet på en million siktlinjer), men flatene i et kontor med 48 halvvegger
+  (Noclip nivå 2) bygges på 0,4 s i stedet for 5,1 s – også det første nivået ved start og Continue, som bygges på hovedtråden.
+- Posituren (`core/object-pose.js` `poser`): flatene gjenstander står på, slås opp i et rutenett i stedet for å lete gjennom alle
+  gjenstandene for hver positur. `objectsAt`/`objectFits` lager en ny `poser` per kall, så det var kvadratisk: et bibliotek med 467
+  gjenstander tok 14 s å generere (nå 1,6 s). Posituren er de samme (sammenlignet for alle temaer).
+- Løse gjenstander kan stå fast (`o.fixed`, `core/loose-props.js`: `canBeLoose` = kan ha fysikk, `isLooseInstance` = har det nå,
+  unntatt når en hendelse skal røre den, `o.kinetic`; `solidObjects` i `gen/zone-paths.js` regner dem som hindringer). De 98
+  kontorstolene skjøvet inn på Noclip nivå 14 står nå fast og tegnes samlet: som løse ble de 98 egne nett (7 000 trekanter hver)
+  og 98 legemer, og siden sto i over 30 s ved første bilde i nettlesersjekken. De tre stolene hendelsen rører, er fortsatt løse.
+
+### Rettet
+- Noclip:
+  - Surveyor-kassetten på nivå 35 ble ryddet bort sammen med bordet den sto på (`openPassages`), så prestasjonen Every frequency
+    (alle tolv) var umulig. Den legges ut på nytt etter ryddingen (`gen/zones.js`). På nivåer med uendelige ganger (world/anomalies.js)
+    legges kassetten og lyset over den utenfor løkken, ellers ble gangen vanlig (`gen/surveyor-tapes.js`).
+  - Hvilehjørnet «DAY 19» sto på nivå 82, som er utendørs (der legges ingen spor): flyttet til nivå 79 (`gen/ellis-traces.js`).
+  - Overgangsplanen (`gen/seam-kinds.js` `fitsNeighbours`): ved utendørsnivåene (skuret med dør) ingen vann-, kanal-, kryp-, LED- eller
+    panelganger og ingen tak over 3,6 m (skuret stakk opp) eller under 2,4 m (man kom ikke ut av skuret på 48 og 96), og inn og ut av mezzaninen ingen krypegang eller vann – gangen ut av
+    mezzaninen var blitt en krypekanal. Lyspanel- og LED-gangene skifter farge etter hvor mange slike man har gått gjennom (to etter hverandre kunne bli like).
+  - Miniscenene (`gen/noclip-vignettes.js`): med palmen (2,4 m) i midten fikk ingen av delene rundt plass, så fem nivåer fikk bare en
+    palme; delene prøves nå én rute lenger ut. Ting som skal stå oppå et bord, droppes når bordet ikke får plass (kruset og
+    vekkerklokka sto på gulvet), og der det ikke finnes en fri 3 × 3-flate (søylene i parkeringshuset), holder det at scenens egne
+    ruter er frie (piknik-scenen på nivå 39 manglet).
+  - EXIT-skiltene (`gen/noclip-wayfinding.js`): takkravet regnes fra skiltet (overkant 2,26 m) i stedet for 2,35 m, så de lave gangene
+    på 2,3 m får skilt, og reserveplassen letes lenger inn i rommet.
+  - Tingen som dukker opp bak ryggen (stolen eller anda, `view3d/noclip-props.js`) sto som en usynlig hindring i ganglinjen ved
+    inngangen til den dukket opp; `objectColliders` (`core/objects.js`) hopper over den så lenge den er skjult.
+  - Svevepartiklene (`world/air-particles.js`) ble ikke klippet ved skjøtene (manglet `mvPosition`), så støvet fra nabonivået ble tegnet
+    inn i området man sto i.
+- «Make it wrong»: en stol som har veltet (`objectTipped`) kom aldri, siden alle stolene nå er løse (fysikk); veltingen tar også løse
+  stoler (`movable(level, { loose: true })`, fysikken starter fra den veltede stillingen).
+- To varianter hadde samme navn på tittelkortet som en annen: arkadens «After Hours» heter nå «Last Credit», og avdelingens
+  «The Old Wing» heter «The Closed Wing» (`gen/variants-more.js`).
+- Objektvelgeren: den tørre gummianda (`dryduck`) har gruppe (Home) og ikon (`ui/object-info.js`).
+- Tester og nettlesersjekker oppdatert til det som er endret med vilje: ti sjeldne nivåer, søyler med 16 sider, flyplassen har
+  varianter, færre sperrer i Noclip (`check-noclip-things.mjs` går til det første nivået med sperre), alle overgangstypene i planen.
+  Ny test: alle samleobjektene i Noclip står der de skal (`test/noclip-collectibles.test.js`).
 
 ## [0.8.0] – 2026-11-23
 

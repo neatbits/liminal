@@ -1,6 +1,6 @@
 // Spillsidene: før man starter et spill vises en side i hele vinduet, i samme stil som startmenyen, så
 // editoren ikke er innom. Tape hunt og Lights out velger stemning (modusen er valgt allerede), så rett
-// inn på Level 1 (view3d/game-mode.js). Daily level bruker samme side (ui/daily-dialog.js).
+// inn på Level 1 (view3d/game-mode.js).
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { MOODS } from '../gen/moods.js';

@@ -227,6 +227,8 @@ export function placeStory(level, n, rand, { start, minX = 0, floorX = 0, letter
   const floorCells = cells.filter(([x]) => x >= floorX);
   const out = [];
   for (const item of items) {
+    // Det en håndbygd scene har satt selv (story: den høye på 45, skuffen på 64, gen/scene-middle.js), legges ikke en gang til.
+    if (level.objects.some((o) => o.story && o.id === item.id)) continue;
     const floor = item.far ? around(level, start, FAR).filter(([x]) => x >= floorX) : floorCells;
     if (item.distant || item.behind) {
       const tall = placeTall(level, item, start, floorX);

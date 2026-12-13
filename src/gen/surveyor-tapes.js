@@ -4,8 +4,11 @@
 import { TILE, LIGHT, canHaveLight } from '../core/level.js';
 import { OBJECTS, objectFits } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
+import { findLoops } from '../world/anomalies.js';
 import { walkReach } from './zone-paths.js';
 import { SEAM } from './zone-corridor.js';
+
+const LOOP_MARGIN = 1; // ruter rundt en uendelig gang (lyset over kassetten når ut i nabo-ruten)
 
 export const SURVEYOR_TAPES = Object.freeze([
   {
@@ -95,12 +98,19 @@ export function placeSurveyorTape(level, depth, start, exitRow) {
     const k = o.z * level.w + o.x;
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
+  // På et uendelig nivå (glassbroen, nivå 71) gjentar gangen seg bare så lenge alt i den er likt: kassetten og lyset over den
+  // må ligge utenfor løkkene (world/anomalies.js), ellers krymper løkken eller blir borte, og broen blir en vanlig gang.
+  const loops = level.endless ? findLoops(level) : [];
+  const inLoop = (x, z) => loops.some((l) => {
+    const [u, v] = l.axis === 'x' ? [x, z] : [z, x];
+    return u >= l.u0 - LOOP_MARGIN && u <= l.u1 + LOOP_MARGIN && v >= l.v0 - LOOP_MARGIN && v <= l.v1 + LOOP_MARGIN;
+  });
   const minX = SEAM.S + 3;
   const maxX = level.w - SEAM.S - 4;
   const midZ = exitRow !== undefined ? (start[1] + exitRow + 1) / 2 : level.h / 2;
   // Foretrekk bord/pult eller stille hjørner litt unna midtlinjen (utforskningsbelønning).
   const surfaces = level.objects.filter(
-    (o) => OBJECTS[o.id]?.surface && o.x >= minX && o.x <= maxX && reach[o.z * level.w + o.x] && counts.get(o.z * level.w + o.x) === 1,
+    (o) => OBJECTS[o.id]?.surface && o.x >= minX && o.x <= maxX && reach[o.z * level.w + o.x] && counts.get(o.z * level.w + o.x) === 1 && !inLoop(o.x, o.z),
   );
   const score = (x, z) => Math.abs(z - midZ) * 1.4 - Math.abs(x - (minX + maxX) * 0.5) * 0.25;
   const candidates = surfaces
@@ -110,7 +120,7 @@ export function placeSurveyorTape(level, depth, start, exitRow) {
   for (let z = 2; z < level.h - 2; z++) {
     for (let x = minX; x <= maxX; x++) {
       const i = z * level.w + x;
-      if (!reach[i] || level.tiles[i] !== TILE.FLOOR || taken.has(i)) continue;
+      if (!reach[i] || level.tiles[i] !== TILE.FLOOR || taken.has(i) || inLoop(x, z)) continue;
       floorSpots.push([x, z]);
     }
   }

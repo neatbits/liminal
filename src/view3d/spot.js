@@ -2,7 +2,7 @@
 // enden er «alt er som før», døren bak en er «noe er feil». Feil svar nullstiller rekken, og man får vite hva
 // man overså. Ferdig: resultatet går til appen (viewer.options.onRun).
 import { SPOT, SPOT_THEMES, spotBase, spotRound, spotRight, recordSpot } from '../gen/spot.js';
-import { formatTime } from '../gen/daily.js';
+import { formatTime } from '../core/format-time.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { waitWhileWalking } from './walk-session.js';
 import { quietMood } from './mood.js';

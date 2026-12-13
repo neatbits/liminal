@@ -27,6 +27,7 @@ import { skyOf } from '../core/windows.js';
 import { worldMaterials } from './world-materials.js';
 import { buildWaterData } from './water/geometry.js';
 import { createWater } from './water/water.js';
+import { roomSwell, roomScale, roomWild } from './swell.js';
 import { createSea } from './sea-world.js';
 import { createBeams } from './lighthouse.js';
 import { createSkyDome, SKY_TIMES } from './sky-dome.js';
@@ -119,6 +120,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   if (water) group.add(water.mesh);
   if (water?.far) group.add(water.far, water.bed); // havet utenfor kartet (world/sea.js): synes som bakken utenfor landskapet (groundFar)
   if (water && level.poolGlow) water.setGlow(new THREE.Color(level.poolGlow).multiplyScalar(0.3).toArray()); // lys under vann (Noclip 52, gen/noclip-ambience.js)
+  if (water && (level.waves || level.sea)) water.setSwell(roomSwell(level), roomScale(level), roomWild(level));
   const spray = createFountainSpray(level, field, shared);
   group.add(spray.group);
 

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { NOCLIP_LEVELS, LAST_LEVEL } from '../src/gen/noclip-levels.js';
 import { makeZone, SEAM } from '../src/gen/zones.js';
-import { markWall, noclipMood, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../src/gen/noclip.js';
+import { markWall, noclipMood, NOCLIP_MOODS, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../src/gen/noclip.js';
 import { walkReach, openShare } from '../src/gen/zone-paths.js';
 import { STORY } from '../src/gen/story.js';
 import { LETTER } from '../src/gen/letters.js';
@@ -55,11 +55,12 @@ function checkZone(index, mood, label) {
 }
 
 describe('de hundre nivåene med hver stemning man kan velge (gen/noclip.js noclipMood)', () => {
-  it('standardstemningen er den sterkeste, så de andre testene dekker den', () => {
-    expect(NOCLIP_DEFAULT_MOOD).toBe(NOCLIP_MOOD_CHOICES.at(-1));
+  it('standardstemningen er den sterkeste nivåene bygges med, så de andre testene dekker den; Nightmare bygges likt', () => {
+    expect(NOCLIP_DEFAULT_MOOD).toBe(NOCLIP_MOODS.at(-1)[1]);
+    for (let d = 1; d <= LAST_LEVEL; d++) expect(noclipMood(d, 'nightmare'), `nivå ${d}`).toBe(noclipMood(d));
   });
 
-  for (const cap of NOCLIP_MOOD_CHOICES.filter((id) => id !== NOCLIP_DEFAULT_MOOD)) {
+  for (const cap of NOCLIP_MOOD_CHOICES.filter((id) => id !== NOCLIP_DEFAULT_MOOD && id !== 'nightmare')) {
     it(`${cap}: alt som er planlagt, er på plass, og man kommer gjennom til fots`, () => {
       let built = 0;
       for (let index = 0; index < LAST_LEVEL; index++) {

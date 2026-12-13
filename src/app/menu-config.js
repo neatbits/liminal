@@ -1,5 +1,5 @@
 // Innholdet i toppmenyene.
-import { newRoom, openExamples, openMine, save, share, exportFile, importFile, generateInto, playGame, playDaily, playRun, playPoolDay, openShared } from './actions.js';
+import { newRoom, openExamples, openMine, save, share, exportFile, importFile, generateInto, playGame, playRun, playPoolDay, openShared } from './actions.js';
 import { helpDialog } from '../ui/dialogs.js';
 import { openSettings } from './view-settings.js';
 import { openModal } from '../ui/modal.js';
@@ -84,7 +84,6 @@ export function menuConfig(app) {
         { label: 'Noclip …', action: () => playRun(app, 'noclip') }, // hovedspillet
         { label: `${t('Tape hunt')} …`, action: () => playGame(app) },
         { label: `${t('Lights out')} …`, action: () => playGame(app, 'lights') },
-        { label: `${t('Daily level')} …`, action: () => playDaily(app) },
         { label: t('Pool Day'), action: () => playPoolDay(app) },
         { label: `${t('The Descent')} …`, action: () => playRun(app, 'descent') },
         { label: `${t('Spot the wrong')} …`, action: () => playRun(app, 'spot') },

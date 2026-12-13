@@ -24,7 +24,7 @@ export class Floaters {
     this.helm = null; // { throttle, steer }, −1..1
     this.wave = null; // bølgene i rommet: { lift(x, z), slope(x, z) } (view3d/water-play.js), eller null
     (level.objects ?? []).forEach((o, i) => {
-      if (!OBJECTS[o.id]?.floats || getTile(level, o.x, o.z) !== TILE.WATER) return;
+      if (!OBJECTS[o.id]?.floats || o.vista || getTile(level, o.x, o.z) !== TILE.WATER) return;
       const p = objectPose(level, o);
       this.bodies.push({ i, id: o.id, r: Math.max(p.w, p.d) * 0.45, x: p.x, z: p.z, vx: 0, vz: 0, yaw: (-p.rot * Math.PI) / 2, spin: 0, phase: i * 1.7 });
     });

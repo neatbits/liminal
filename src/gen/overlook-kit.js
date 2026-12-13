@@ -1,0 +1,156 @@
+// Byggesett for forhøyede utsiktsnivåer i Noclip (gen/noclip-overlooks.js):
+// man går oppe på en gangbro, balkong, mezzanin eller betongpromenade med rekkverk (core/railings.js)
+// og ser ned på en utilgjengelig verden under (level.below = 1, så ting/sperrer aldri legges nede).
+// Gangene inn (vest) og ut (øst) ligger alltid i høyden `floor` (gen/zones.js zoneBase). Ren logikk.
+import { createLevel, TILE, LIGHT } from '../core/level.js';
+import { OBJECTS, objectFits } from '../core/objects.js';
+import { FACING } from '../core/object-pose.js';
+import { yawFromDir } from '../core/spawn.js';
+import { fillRect } from './util.js';
+
+/** Retningen (rot 0–3) som peker mest mot (dx, dz). */
+export const facing = (dx, dz) => FACING.reduce((best, [fx, fz], k) => (fx * dx + fz * dz > FACING[best][0] * dx + FACING[best][1] * dz ? k : best), 0);
+
+/**
+ * Lager grunnskjelettet for et utsiktsnivå med én av seks ulike planformer:
+ *   ring   – full firkantet mezzanin langs alle fire vegger rundt salen
+ *   bridge – høy gangbro rett gjennom midten med åpent stup på både nord- og sørsiden
+ *   north  – bred promenade langs nordveggen med vid utsikt sørover
+ *   south  – bred promenade langs sørveggen med vid utsikt nordover
+ *   dual   – nord- og sørgalleri bundet sammen i endene + en utstikker-balkong i midten
+ *   zigzag – S-formet betong-/gangviadukt tvers over en dyp kløft eller hall
+ * Alle former har en 3 ruter bred forhøyet stripe i vest (x0..x0+2) og øst (x1-2..x1) så enhver skjøt treffer gulvet.
+ */
+export function buildOverlook({
+  theme, variant = null, w = 64, h = 40, floor = 4.5, height = 9.5,
+  shape = 'ring', margin = 8, fog = 0.28, bright = 1.2, hang = 3.4,
+  waves = 0, wildWaves = false, poolGlow = null, lampStep = 4, hallLamp = 5, name = 'Overlook',
+}) {
+  const level = createLevel({ theme, w, h, height, name });
+  if (variant) level.variant = variant;
+  const [x0, x1, z0, z1] = [margin, w - margin - 1, 1, h - 2];
+  const [cx, cz] = [Math.floor((x0 + x1) / 2), Math.floor((z0 + z1) / 2)];
+  fillRect(level, x0, z0, x1, z1, TILE.FLOOR);
+
+  const W = 3; // bredde på gangen i endene og langs veggene
+  const up = (x, z) => {
+    if (x < x0 + W || x > x1 - W) return true; // vest- og østkantene: tar imot alle skjøter
+    if (shape === 'ring') return z < z0 + W || z > z1 - W;
+    if (shape === 'north') return z < z0 + W + 1;
+    if (shape === 'south') return z > z1 - W - 1;
+    if (shape === 'bridge') return Math.abs(z - cz) <= 1;
+    if (shape === 'dual') {
+      if (z < z0 + W || z > z1 - W) return true;
+      return Math.abs(x - cx) <= 2 && z < z0 + W + 4; // utstikker-balkong i midten
+    }
+    if (shape === 'zigzag') {
+      const zA = z0 + 5, zB = z1 - 5;
+      if (x <= cx - 2) return Math.abs(z - zA) <= 1;
+      if (x >= cx + 2) return Math.abs(z - zB) <= 1;
+      return z >= zA - 1 && z <= zB + 1; // tverrbro i midten
+    }
+    return z < z0 + W || z > z1 - W;
+  };
+
+  level.below = new Uint8Array(w * h);
+  for (let z = z0; z <= z1; z++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = z * w + x;
+      level.ceilings[i] = Math.round(height * 10);
+      if (up(x, z)) level.floors[i] = Math.round(floor * 10);
+      else level.below[i] = 1;
+    }
+  }
+
+  // Lys langs gangbroen og høye hall-lamper over salen nede.
+  for (let z = z0; z <= z1; z++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = z * w + x;
+      if (up(x, z)) {
+        if ((x + z) % lampStep === 0 && (x === x0 + 1 || x === x1 - 1 || z === z0 + 1 || z === z1 - 1 || z === cz)) {
+          level.lights[i] = LIGHT.ON;
+        }
+      } else if (hallLamp > 0 && (x - x0) % hallLamp === 2 && (z - z0) % hallLamp === 2) {
+        level.lights[i] = LIGHT.ON;
+      }
+    }
+  }
+
+  level.spawn = { x: x0 + 1.5, z: cz + 0.5, a: yawFromDir(1, 0) };
+  level.fog = fog;
+  level.bright = bright;
+  level.hang = hang;
+  if (waves) level.waves = waves;
+  if (wildWaves) level.wildWaves = true;
+  if (poolGlow) level.poolGlow = poolGlow;
+  level.mezzanine = { floor, hall: [x0 + W, z0 + W, x1 - W, z1 - W] };
+
+  // Beregn det største åpne nedsenkede rektangelet (til møblering og utsikt nede).
+  const bx0 = x0 + W + 1;
+  const bx1 = x1 - W - 1;
+  const bz0 = shape === 'north' ? z0 + W + 2 : shape === 'ring' || shape === 'dual' ? z0 + W + 1 : z0 + 1;
+  const bz1 = shape === 'south' ? z1 - W - 2 : shape === 'ring' || shape === 'dual' ? z1 - W - 1 : z1 - 1;
+  return { level, box: { x0, x1, z0, z1, bx0, bx1, bz0, bz1, cx, cz }, up };
+}
+
+/** Legger inn et objekt hvis ID-en finnes og objectFits() godkjenner det (hindrer kollisjonsfeil). */
+export function safeAdd(level, o) {
+  if (!o || !OBJECTS[o.id]) return false;
+  if (o.x < 1 || o.z < 1 || o.x >= level.w - 1 || o.z >= level.h - 1) return false;
+  const next = [...level.objects, o];
+  if (!objectFits({ ...level, objects: next }, o, next)) return false;
+  level.objects = next;
+  return true;
+}
+
+/** Oversvømmer et rektangel nede i salen med vann (rører aldri den forhøyede gangen). */
+export function fillWater(level, x0, z0, x1, z1, depth = 16) {
+  const { w, h, below } = level;
+  for (let z = Math.max(1, z0); z <= Math.min(h - 2, z1); z++) {
+    for (let x = Math.max(1, x0); x <= Math.min(w - 2, x1); x++) {
+      const i = z * w + x;
+      if (!below[i]) continue;
+      level.tiles[i] = TILE.WATER;
+      level.depths[i] = depth;
+      level.floors[i] = 0;
+    }
+  }
+}
+
+/** Bygger en brutalistisk blokk / tårn / søyle nede i den nedsenkede salen (Babbdi-stil). */
+export function addBlock(level, x0, z0, x1, z1, floorDm = 0, wall = false) {
+  const { w, h, below } = level;
+  for (let z = Math.max(1, z0); z <= Math.min(h - 2, z1); z++) {
+    for (let x = Math.max(1, x0); x <= Math.min(w - 2, x1); x++) {
+      const i = z * w + x;
+      if (!below[i]) continue;
+      if (wall) {
+        level.tiles[i] = TILE.WALL;
+        level.lights[i] = 0;
+      } else {
+        level.tiles[i] = TILE.FLOOR;
+        level.floors[i] = floorDm;
+      }
+    }
+  }
+}
+
+/** Maler gulvbelegg (FINISH.*) nede i salen. */
+export function paintBelow(level, x0, z0, x1, z1, fin) {
+  const { w, h, below } = level;
+  for (let z = Math.max(1, z0); z <= Math.min(h - 2, z1); z++) {
+    for (let x = Math.max(1, x0); x <= Math.min(w - 2, x1); x++) {
+      const i = z * w + x;
+      if (below[i] && level.tiles[i] === TILE.FLOOR) level.finish[i] = fin;
+    }
+  }
+}
+
+/** Legger en farget LED-stripe langs ytterveggene i salen. */
+export function rimLeds(level, x0, z0, x1, z1, color) {
+  const { w } = level;
+  for (let x = x0; x <= x1; x++) {
+    level.leds[z0 * w + x] = color;
+    level.leds[z1 * w + x] = color;
+  }
+}

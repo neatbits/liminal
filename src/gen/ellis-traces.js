@@ -21,7 +21,7 @@ export const ELLIS_TRACES = Object.freeze({
   57: { text: 'STILL GOING', arrow: true, props: ['foldingchair', 'mug'] },
   66: { text: 'DON’T LOOK BACK', props: ['foldingchair', 'alarmclock'] },
   74: { text: 'CHECK THE WALLS', arrow: true, props: ['stool', 'binder'] },
-  82: { text: 'DAY 19', tally: 5, props: ['foldingchair', 'mug'] },
+  79: { text: 'DAY 19', tally: 5, props: ['foldingchair', 'mug'] }, // ikke 82: engen er utendørs, og der står ingen spor (placeEllisTrace)
   89: { text: 'ALMOST THERE', arrow: true, props: ['foldingchair', 'kettle'] },
   95: { text: 'DOOR AT 100', arrow: true, props: ['foldingchair', 'binder'] },
 });

@@ -37,6 +37,15 @@ export const STORY_OBJECTS = {
   dryduck: { label: 'Rubber duck (dry)', file: 'rubber_duck', size: [0.214, 0.286, 0.3], credit: 'Rubber Duck Toy – Poly Haven (CC0)' },
   // Den høye ved døren på nivå 100 (gen/zones.js): en skannet skulptur, malt svart i modellsteget (model.json color) – uten
   // kunstnerens maling og uten ansikt, som i brevene. Står (ingen skjelett å forme). Så høy at den nesten når taket i gangen (2,6 m).
+  // Til de håndbygde scenene (gen/noclip-scenes.js, world/props-scenes.js): skoleklokka med visere som går etter den virkelige
+  // tiden (live: world/live-clocks.js; nivå 29) og møblene under laken i dampbadet (nivå 74).
+  schoolclock: { label: 'School clock', build: 'schoolclock', size: [0.36, 0.36, 0.045], mount: 'wall', lift: 2.05, live: true },
+  sheetchair: { label: 'Chair under a sheet', build: 'sheetchair', size: [0.54, 0.97, 0.56] },
+  sheetarmchair: { label: 'Armchair under a sheet', build: 'sheetarmchair', size: [0.96, 0.98, 0.9] },
+  sheetsofa: { label: 'Sofa under a sheet', build: 'sheetsofa', size: [2.04, 0.95, 0.94] },
+  sheetwardrobe: { label: 'Wardrobe under a sheet', build: 'sheetwardrobe', size: [1.2, 1.95, 0.64] },
+  sheetpiano: { label: 'Piano under a sheet', build: 'sheetpiano', size: [1.56, 1.36, 0.66] },
+  sheetlamp: { label: 'Lamp under a sheet', build: 'sheetlamp', size: [0.5, 1.67, 0.5] },
   tallone: {
     label: 'The tall one',
     file: 'long_man_standing',

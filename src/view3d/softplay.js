@@ -31,8 +31,12 @@ export class SoftPlay {
     import('../world/softphysics.js').then(({ SoftPhysics }) => {
       if (this.level !== level) return;
       this.phys = new SoftPhysics(level);
-      this.phys.onImpact = (strength, _x, _z, material) => {
-        if (this.walk.sound) bump(this.walk.audio, strength, material);
+      this.phys.onImpact = (strength, x, z, material) => {
+        if (!this.walk.sound) return;
+        const w = this.walk.walker;
+        const d = Math.hypot(x - w.x, z - w.z);
+        const atten = d < 2 ? 1 : Math.max(0.18, 1 - (d - 2) / 18);
+        bump(this.walk.audio, strength * atten, material);
       };
       this.phys.onSplash = (x, z, strength) => this.onSplash?.(x, z, strength);
       this._apply(true);
@@ -46,6 +50,18 @@ export class SoftPlay {
   /** Har spilleren flyttet på noe? (Da bygges ikke verdenen på nytt – det ville satt alt tilbake.) */
   disturbed() {
     return !!this.phys?.moved();
+  }
+
+  bodyPose(index) {
+    return this.phys?.bodyPose(index) ?? null;
+  }
+
+  kick(index, vx, vy, vz, ax = 0, ay = 0, az = 0) {
+    return this.phys?.kick(index, vx, vy, vz, ax, ay, az) ?? null;
+  }
+
+  glide(index, vx, vz, spin, time) {
+    return this.phys?.glide(index, vx, vz, spin, time) ?? null;
   }
 
   update(dt, walker, riding) {

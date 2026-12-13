@@ -30,7 +30,7 @@ export async function checkBackdrop({ evaluate }) {
     const down = now();
     key('ArrowUp'); key('ArrowUp');
     const wrap = now();
-    key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); // Play → Daily level → Pool Day → More ways to play
+    key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); // Quit → Play → Pool Day → More ways to play
     document.activeElement.click();
     const more = labels();
     const first = [now(), document.querySelector('.start-hint').textContent];
@@ -44,7 +44,7 @@ export async function checkBackdrop({ evaluate }) {
     return { down, wrap, more, first, back, create, left };
   })()`);
   assert.deepEqual(keys, {
-    down: 'Daily level', wrap: 'Quit', more: ['Tape hunt', 'The Descent', 'Spot the wrong', 'Lights out', 'Night Shift', '← Back'],
+    down: 'Pool Day', wrap: 'Quit', more: ['Tape hunt', 'The Descent', 'Spot the wrong', 'Lights out', 'Night Shift', '← Back'],
     first: ['Tape hunt', 'Endless levels – find every tape to open the door'], back: 'More ways to play',
     create: ['Continue', 'Tutorial', 'New room …', 'Examples …', 'My rooms …', '← Back'], left: 'Create',
   });

@@ -152,9 +152,10 @@ export class PoolControls {
     this.run.race.update(dt); // andeløpet
     // Bølgene i det store bassenget: vannflaten, endene og den som svømmer.
     this.amp = easeSwell(this.amp, SWELL.LEVELS[s.waves].amp, dt);
-    const amp = this.amp, t = v.time, pool = pd.lower;
-    parts.world.water?.setSwell(amp);
-    const height = (x, z) => amp * edgeFade(x, z, pool) * swellAt(x, z, t);
+    this.wild = easeSwell(this.wild ?? 0, SWELL.LEVELS[s.waves].wild ? 1 : 0, dt * 1.8);
+    const amp = this.amp, wild = this.wild, t = v.time, pool = pd.lower;
+    parts.world.water?.setSwell(amp, 1, wild);
+    const height = (x, z) => amp * edgeFade(x, z, pool) * swellAt(x, z, t, 1, wild);
     loop.lift = amp > 0 ? height : () => 0;
     loop.drift = [SWELL.MAIN.dir[0] * amp * SWELL.DRIFT, SWELL.MAIN.dir[1] * amp * SWELL.DRIFT];
     const inside = w.x >= pool.x0 && w.x <= pool.x1 + 1 && w.z >= pool.z0 && w.z <= pool.z1 + 1;
@@ -223,7 +224,7 @@ export class PoolControls {
   slopeAt(x, z) {
     if (this.amp <= 0) return null;
     const k = this.amp * edgeFade(x, z, this.run.run.level.poolDay.lower);
-    const [gx, gz] = swellSlope(x, z, this.v.time);
+    const [gx, gz] = swellSlope(x, z, this.v.time, 1, this.wild ?? 0);
     return [gx * k, gz * k];
   }
 

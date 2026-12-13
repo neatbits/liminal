@@ -1,5 +1,5 @@
-// Scenene fra brevene i Noclip (gen/noclip-scenes.js): nivå 14, 54, 58, 59 og 63 er bygget for hånd rundt det brevet forteller,
-// og scenegjenstanden er nivåets sperreting.
+// Scenene fra brevene i Noclip (gen/noclip-scenes.js): nivåene i SCENE_LAYOUTS er bygget for hånd rundt det brevet forteller,
+// og scenegjenstanden er nivåets sperreting. De nyeste scenene hver for seg: noclip-scenes-more.test.js.
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/level.js';
 import { OBJECTS, objectFits } from '../src/core/objects.js';
@@ -16,6 +16,7 @@ import { noclipLevel } from '../src/gen/noclip-levels.js';
 import { SEAM } from '../src/gen/zone-corridor.js';
 import { walkReach, blocked } from '../src/gen/zone-paths.js';
 import { blockedPockets, MIN_POCKET } from '../src/gen/passage.js';
+import { isLooseInstance } from '../src/core/loose-props.js';
 
 const zones = new Map();
 const zone = (depth) => {
@@ -35,8 +36,9 @@ describe('scenene fra brevene (gen/noclip-scenes.js)', () => {
     expect(o.gateSpot).toBeUndefined();
     expect(level.objects.filter((q) => q.gate)).toHaveLength(1);
     for (const q of level.objects) expect(objectFits(level, q), `${q.id} ${q.x},${q.z}`).toBe(true);
-    // Fra gangen inn til gangen ut til fots, og ingen del stengt av møbler (gen/passage.js).
-    const reach = walkReach(level, 1.5, entry + 1.5, blocked(level));
+    // Fra gangen inn til gangen ut til fots, og ingen del stengt av møbler (gen/passage.js). Fra åpningen inn: gangen inn kan
+    // være en krypegang (48), og den går man ikke gjennom oppreist.
+    const reach = walkReach(level, SEAM.S + 0.5, entry + 1.5, blocked(level));
     const out = [0, 1, 2, 3].some((k) => reach[(exit + k) * level.w + level.w - SEAM.S - 1]);
     expect(out).toBe(true);
     const mouth = [0, 1, 2].map((k) => [SEAM.S + 0.5, entry + k + 0.5]);
@@ -56,6 +58,10 @@ describe('scenene fra brevene (gen/noclip-scenes.js)', () => {
     }
     expect([1, 3]).toContain(warm.rot);
     expect(warm.off[1]).toBeCloseTo(WARM_CHAIR.PULLED);
+    // Stolene står fast (hver løs stol er et eget nett og legeme), bortsett fra de få en hendelse skal røre.
+    const loose = chairs.filter((c) => isLooseInstance(c, OBJECTS));
+    expect(loose.length).toBeLessThanOrEqual(4);
+    expect(loose.every((c) => c.kinetic)).toBe(true);
     expect(level.meta.some((m, i) => level.tiles[i] === TILE.WALL && m & 1)).toBe(true); // dagslys
   });
 
