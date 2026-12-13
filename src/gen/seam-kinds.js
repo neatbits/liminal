@@ -141,11 +141,14 @@ function buildSeamPlan(last = 100) {
     const nextTheme = NOCLIP_LEVELS[t]?.theme; // nivå t + 1 (0-indeksert t)
     const ok = (k) => k !== prev && (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21)) && fitsNeighbours(k, t);
 
-    // På ikke-trappespor: prioriter en ubrukt type som passer biomet, ellers neste ubrukte type, ellers biom-match.
+    // På ikke-trappespor: prioriter først ubrukte typer som bare passer på flate, ikke-mezzanin-skjøter (vann/kryping),
+    // deretter ubrukte biom-matcher, deretter neste ubrukte type.
     let pick = null;
     const prefs = BIOME_SEAMS[nextTheme] ?? [];
+    const restricted = (k) => !!(SEAM_KINDS[k].wade || SEAM_KINDS[k].canal || SEAM_KINDS[k].crawl);
     if (!lift) {
-      pick = prefs.find((k) => !usedBuilt.has(k) && ok(k))
+      pick = queue.find((k) => restricted(k) && !usedBuilt.has(k) && ok(k))
+        ?? prefs.find((k) => !usedBuilt.has(k) && ok(k))
         ?? queue.find((k) => !usedBuilt.has(k) && ok(k))
         ?? prefs.find((k) => ok(k));
     }

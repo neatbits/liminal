@@ -21,8 +21,8 @@ describe('30 skreddersydde utsiktsnivåer og Wildness-bølger', () => {
     expect(Math.abs(gx)).toBeGreaterThan(0.05);
   });
 
-  it('alle 30 utsiktsnivåer bygger rent med høyt tak, utilgjengelig utsikt under, gyldige objekter og gangbar vei', { timeout: 60000 }, () => {
-    expect(OVERLOOK_DEPTHS).toHaveLength(30);
+  it('alle 42 utsiktsnivåer bygger rent med høyt tak, utilgjengelig utsikt under, gyldige objekter og gangbar vei', { timeout: 60000 }, () => {
+    expect(OVERLOOK_DEPTHS).toHaveLength(42);
     for (const depth of OVERLOOK_DEPTHS) {
       expect(isOverlook(depth)).toBe(true);
       expect(overlookBase(depth)).toBeGreaterThanOrEqual(4);

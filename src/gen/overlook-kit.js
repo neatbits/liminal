@@ -3,6 +3,7 @@
 // og ser ned på en utilgjengelig verden under (level.below = 1, så ting/sperrer aldri legges nede).
 // Gangene inn (vest) og ut (øst) ligger alltid i høyden `floor` (gen/zones.js zoneBase). Ren logikk.
 import { createLevel, TILE, LIGHT } from '../core/level.js';
+import { DOOR, setDoor } from '../core/doors.js';
 import { OBJECTS, objectFits } from '../core/objects.js';
 import { FACING } from '../core/object-pose.js';
 import { yawFromDir } from '../core/spawn.js';
@@ -48,6 +49,21 @@ export function buildOverlook({
       if (x <= cx - 2) return Math.abs(z - zA) <= 1;
       if (x >= cx + 2) return Math.abs(z - zB) <= 1;
       return z >= zA - 1 && z <= zB + 1; // tverrbro i midten
+    }
+    if (shape === 'island') {
+      // Smal gangbro inn til en svevende sentral øy-plattform (360° utsikt over dypet rundt).
+      if (Math.abs(x - cx) <= 5 && Math.abs(z - cz) <= 4) return true;
+      return Math.abs(z - cz) <= 1;
+    }
+    if (shape === 'twinbridge') {
+      // To parallelle høye gangbroer (nord og sør) + en midtbro som deler dypet i to separate sjakter.
+      if (z < z0 + W || z > z1 - W) return true;
+      return Math.abs(x - cx) <= 1;
+    }
+    if (shape === 'archway') {
+      // Bred nord- og sørpromenade som rammer inn en nedsenket amfisal i midten.
+      if (z < z0 + W + 1 || z > z1 - W - 1) return true;
+      return Math.abs(x - cx) <= 2 && z < z0 + W + 4;
     }
     return z < z0 + W || z > z1 - W;
   };
@@ -153,4 +169,31 @@ export function rimLeds(level, x0, z0, x1, z1, color) {
     level.leds[z0 * w + x] = color;
     level.leds[z1 * w + x] = color;
   }
+}
+
+/**
+ * Bygger et lite låsbart siderom (4×4 innvendig gulv) i ganghøyden oppe på balkongen, med én lukket dør ut mot
+ * gangveien (for LOCK_LEVELS, så lockDoor alltid finner et ekte, nåbart rom bak en dør).
+ */
+export function addLockRoom(level, rx0, rz0, doorSide = 'south', floorDm = 45) {
+  const { w } = level;
+  const rx1 = rx0 + 5;
+  const rz1 = rz0 + 5;
+  for (let z = rz0; z <= rz1; z++) {
+    for (let x = rx0; x <= rx1; x++) {
+      const i = z * w + x;
+      const border = x === rx0 || x === rx1 || z === rz0 || z === rz1;
+      level.tiles[i] = border ? TILE.WALL : TILE.FLOOR;
+      level.floors[i] = border ? 0 : floorDm;
+      level.below[i] = 0;
+      level.lights[i] = !border && x === rx0 + 2 && z === rz0 + 2 ? LIGHT.ON : 0;
+    }
+  }
+  const dx = doorSide === 'west' ? rx0 : doorSide === 'east' ? rx1 : rx0 + 2;
+  const dz = doorSide === 'north' ? rz0 : doorSide === 'south' ? rz1 : rz0 + 2;
+  const di = dz * w + dx;
+  level.tiles[di] = TILE.DOOR;
+  level.floors[di] = floorDm;
+  level.below[di] = 0;
+  setDoor(level, dx, dz, DOOR.CLOSED);
 }

@@ -61,7 +61,7 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
   it('dekker over 75 nivåer med egne atmosfæresignaturer og over 40 nivåer med midtpunkt-scener', () => {
     expect(Object.keys(AMBIENCE.SIGNATURES).length).toBeGreaterThanOrEqual(75);
     expect(Object.keys(VIGNETTE_PLAN).length).toBeGreaterThanOrEqual(40);
-    for (const depth of [6, 7, 8, 19, 25]) {
+    for (const depth of [6, 7, 8, 19, 27]) {
       const { level } = makeZone({ index: depth - 1 });
       expect(level.vignette, `vignette nivå ${depth}`).toBe(VIGNETTE_PLAN[depth]);
     }
