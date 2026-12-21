@@ -1,0 +1,1 @@
+{ "clip": { "min": [-106, -10, -50], "max": [2, 200, 50] }, "matte": true, "colors": { "Painted_Wood": "#e9e5da" }, "join": true, "reshade": true, "simplify": 0.012, "simplifyError": 0.002 }

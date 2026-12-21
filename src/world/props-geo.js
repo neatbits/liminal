@@ -17,15 +17,35 @@ export function cylinder(r, h, x, y, z, seg = 16) {
   return g;
 }
 
+/** Overflatene en del kan ha (finish): ruhet og metall, som i modellenes ARM-teksturer (world/object-shader.js). */
+export const FINISH = {
+  chrome: [0.18, 1],
+  steel: [0.32, 1],
+  brass: [0.28, 1],
+  paint: [0.42, 0],
+};
+const arms = new Map();
+/** En 1 × 1 ARM-tekstur (ao, ruhet, metall), delt for samme overflate så delene fortsatt slås sammen (world/object-parts.js). */
+function finishArm(name) {
+  if (!arms.has(name)) {
+    const [rough, metal] = FINISH[name];
+    const t = new THREE.DataTexture(new Uint8Array([255, Math.round(rough * 255), Math.round(metal * 255), 255]), 1, 1, THREE.RGBAFormat);
+    t.needsUpdate = true;
+    arms.set(name, t);
+  }
+  return arms.get(name);
+}
+
 /**
- * Slår sammen geometriene for hver del: [{ geometry, color, map, unlit, overhang, photo }]. overhang: delen
+ * Slår sammen geometriene for hver del: [{ geometry, color, map, unlit, overhang, photo, glass, finish }]. glass: gjennomsiktig (0–1 dekker). overhang: delen
  * stikker utenfor fotavtrykket (kioskens markise) og teller ikke når gjenstanden sentreres. photo: bildet i en ramme (PHOTO i
- * world/object-shader.js; setPhoto i world/objects.js).
+ * world/object-shader.js; setPhoto i world/objects.js). finish: blankt metall eller lakk (FINISH), ellers matt.
  */
 export function parts(groups) {
-  return groups.map(({ geoms, color, map = null, unlit = false, overhang = false, photo = false }) => {
+  return groups.map(({ geoms, color, map = null, unlit = false, overhang = false, photo = false, glass = 0, finish = null }) => {
     const geometry = mergeGeometries(geoms.map((g) => g.toNonIndexed()));
     for (const g of geoms) g.dispose();
-    return { geometry, map, arm: null, color: new THREE.Color(color), alphaTest: 0, side: THREE.FrontSide, unlit, overhang, photo };
+    const arm = finish && !unlit ? finishArm(finish) : null;
+    return { geometry, map, arm, color: new THREE.Color(color), alphaTest: 0, side: glass ? THREE.DoubleSide : THREE.FrontSide, unlit, overhang, photo, glass };
   });
 }

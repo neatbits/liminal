@@ -73,3 +73,12 @@ Eksempel fra utviklingsmaskinen 22. oktober 2026, Node 24: median per fysikksteg
 Store rom hadde allerede mange aktive klosser (136 i det største tilfellet). Kontaktforløp,
 sovende kropper, frø og maskin påvirker tallene; dette er ikke en garanti for bildefrekvens.
 Behold antallsgrensen og mål før den økes eller hele ballbassenget får fysikk.
+
+## Basketballen (kaste)
+
+`basketball` (core/object-catalog-props.js) er en `loose`-kule med `throwable: true` og egen `restitution` (ballmaterialet lages
+per sprett i `world/ball-physics.js`). `view3d/ball-carry.js` (eid av `WaterPlay`, `play.hands`) plukker opp med E, holder ballen
+foran øynene med `SoftPlay.hold` (kinematisk, uten kollisjon) og kaster med `SoftPlay.release`; farten regnes av `throwVelocity`.
+Kurvene (`hoop: true`, `hoopstand`) får ring av små kuler, plate og stolpe i fysikken fra `core/hoops.js` (`hoopShapes`, mål fra
+modellen); `throughRim` teller kurvene. Tester: `test/basketball.test.js` (også at et frikast kan gå i kurven) og
+`scripts/check-noclip-cablecar.mjs` (56).

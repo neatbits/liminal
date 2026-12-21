@@ -8,6 +8,7 @@ import { SEAM, seamWest, seamEast } from '../gen/zones.js';
 import { SEAM_KINDS } from '../gen/seam-kinds.js';
 import { isOutdoor } from '../core/terrain.js';
 import { shedCurtain } from './shed-curtain.js';
+import { zoneRoof } from '../world/city-around.js';
 
 export const FAR = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6); // klipper ingenting
 // m øst for skjøten: der klippes begge områdene, så østsiden av karmen i døråpningen rett vest for skjøten (gen/zones.js corridor)
@@ -48,10 +49,47 @@ function inShed(here, west, x, z) {
   return into > 0 && z >= row && z <= row + rows;
 }
 
+/** Hullet i byen går så høyt (world/city-around.js zoneRoof; kledningen rundt naboen har taket litt over). */
+function zoneTop(zone) {
+  zone.top ??= zoneRoof(zone.level);
+  return zone.top;
+}
+
+/**
+ * Byen under flyturen (Noclip 39, world/flight-city-mesh.js, og nivåene man går i byen) går hundrevis av meter ut, også dit nabonivåene står: der den synes
+ * sammen med dem, får den et hull der hvert av dem er. Den synes også fra naboene, gjennom salene (ellers var det tomt ut fra
+ * balkongen sett fra gangen).
+ */
+function cityAround(list, here) {
+  // Flere områder kan ha byen (flyturen, nivåene man går i byen, gen/city-levels.js, og alle med vinduer ut mot den,
+  // world/city-around.js): bare én av dem tegnes – den der man er, ellers den første naboen som synes. To byer oppå hverandre ville
+  // gått gjennom hverandre.
+  // Byen som en ring rundt et landskap henger sammen med bakken utenfor det (begge er 'groundFar'): den synes bare derfra, ellers
+  // ville åsene stukket opp gjennom gulvet i naboen.
+  const cities = list.filter((zone) => zone?.world?.city && (zone === here || !isOutdoor(zone.level)));
+  const flight = cities.includes(here) ? here : cities.find((zone) => zone.world.group.visible);
+  for (const zone of cities) if (zone !== flight) zone.world.setOuterGround?.(false);
+  if (!flight) return;
+  const shown = flight === here || flight.world.group.visible;
+  if (flight !== here) flight.world.setOuterGround?.(shown);
+  if (!shown) return;
+  const holes = [];
+  for (const zone of list) {
+    if (!zone?.world || zone === flight || !zone.world.group.visible || !zone.offset) continue;
+    const [dx, dy, dz] = [zone.offset[0] - flight.offset[0], (zone.y ?? 0) - (flight.y ?? 0), zone.offset[1] - flight.offset[1]];
+    // Bare den delen naboen tegner selv (mellom skjøtene), trukket 5 cm inn fra skjøten så verken skallet eller
+    // kledningen på x = cut havner akkurat på kanten av discard-hullet i shaderen (som ellers ga GPU-flimmer).
+    const HOLE_INSET = 0.05;
+    const [x0, x1] = [zone.entry !== null ? seamWest() + HOLE_INSET : 0, zone.last ? zone.level.w : seamEast(zone.level) - HOLE_INSET];
+    holes.push([dx + x0, dy - 4, dz, dx + x1, dy + zoneTop(zone), dz + zone.level.h]);
+  }
+  flight.world.city.setHoles(holes);
+}
+
 /** Hver ramme: i et landskap synes bare naboene, og bare fra skuret (se inShed); ellers alltid, hele. (x, z): der man står. */
 export function showNeighbours(list, c, x, z) {
   const here = list[c];
-  const open = isOutdoor(here.level);
+  const open = isOutdoor(here.level) || !!here.level.flight; // flyturen (Noclip 39): byen rundt, naboene ville hengt i lufta
   let inside = false;
   list.forEach((zone, i) => {
     if (!zone?.world || zone === here) return;
@@ -65,7 +103,8 @@ export function showNeighbours(list, c, x, z) {
     if (near && shown) inside = true;
   });
   // Inne i skuret synes naboen hel, og bakken utenfor landskapet ville gått under den (som en flate oppe i et basseng der).
-  if (open) here.world?.setOuterGround?.(!inside);
+  if (open && !here.level.flight) here.world?.setOuterGround?.(!inside); // byen under flyturen står der alltid
+  cityAround(list, here);
   // Ute i feltet, med naboen skjult (eller ikke laget ennå): en mørk ende i skuret, så man ikke ser gjennom det (view3d/shed-curtain.js).
   if (!open || !here.world) return;
   for (const west of [true, false]) {

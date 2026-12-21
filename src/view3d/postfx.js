@@ -1,103 +1,93 @@
-// Etterbehandling: bloom for lysrørene, og et sluttpass med fargebehandling per tema og stemning (core/grades.js),
-// vignett, filmkorn, kromatisk aberrasjon og valgfritt VHS-utseende.
+// Etterbehandling: scenen i lineær HDR (half-float, MSAA), bloom for lysrørene, og sluttpasset (view3d/film-shader.js):
+// eksponering, tonekurve (core/tone-curve.js), fargebehandling per tema og stemning (core/grades.js), vignett, filmkorn,
+// kromatisk aberrasjon, valgfritt VHS-utseende og dithering. Uten SMAA er alt etter bloomen ett pass; med SMAA ligger
+// SMAA mellom tonekurven og resten. Grafikkplanen, fase 1. Kontaktskyggen (fase 4, view3d/ao-pass.js) regnes fra
+// dybden rett etter scenen og ganges inn i sluttpasset. TAA (fase 5, view3d/taa-pass.js) kommer etter den, før bloom.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { NEUTRAL } from '../core/grades.js';
+import { FILM } from '../core/tone-curve.js';
+import { filmUniforms, filmMaterial, filmDefines } from './film-shader.js';
+import { ContactShadowPass } from './ao-pass.js';
+import { SunbeamsPass } from './sunbeams-pass.js';
+import { DofPass } from './dof-pass.js';
+import { TemporalPass } from './taa-pass.js';
+import { bloomOffscreenZero } from './bloom-edge.js';
 
 const BLOOM_RADIUS = 0.45; // gløden rundt lysene; temaer kan ha sin egen (bloomRadius)
-
-const FxShader = {
-  uniforms: {
-    tDiffuse: { value: null },
-    uTime: { value: 0 },
-    uRes: { value: new THREE.Vector2(1, 1) },
-    uGrain: { value: 0.06 },
-    uVignette: { value: 0.6 },
-    uAberration: { value: 0.0025 },
-    uVhs: { value: 0 },
-    // Fargebehandlingen (core/grades.js): løft i skyggene, forsterkning i høylysene, metning og kontrast.
-    uLift: { value: new THREE.Vector3(0, 0, 0) },
-    uGain: { value: new THREE.Vector3(1, 1, 1) },
-    uSat: { value: 1 },
-    uContrast: { value: 1 },
-  },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float uTime, uGrain, uVignette, uAberration, uVhs, uSat, uContrast;
-    uniform vec3 uLift, uGain;
-    uniform vec2 uRes;
-    varying vec2 vUv;
-    float rand(vec2 co) { return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main() {
-      vec2 uv = vUv;
-      if (uVhs > 0.5) {
-        float line = floor(uv.y * 240.0);
-        uv.x += sin(uv.y * 180.0 + uTime * 6.0) * 0.0007 + (rand(vec2(line, floor(uTime * 24.0))) - 0.5) * 0.0016;
-      }
-      vec2 dir = uv - 0.5;
-      float ab = uAberration * (1.0 + uVhs * 2.5);
-      vec3 col;
-      col.r = texture2D(tDiffuse, uv + dir * ab).r;
-      col.g = texture2D(tDiffuse, uv).g;
-      col.b = texture2D(tDiffuse, uv - dir * ab).b;
-      // Fargebehandlingen (core/grades.js, applyGrade): samme regning som der.
-      col = col * uGain + uLift * (1.0 - col);
-      float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = clamp((mix(vec3(luma), col, uSat) - 0.5) * uContrast + 0.5, 0.0, 1.0);
-      if (uVhs > 0.5) {
-        float l = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(l), col, 0.78) * vec3(1.03, 1.0, 0.94);
-        col *= 0.93 + 0.07 * sin(uv.y * uRes.y * 1.6);
-        col += (rand(vec2(uTime, uv.y)) - 0.5) * 0.03;
-      }
-      float vig = smoothstep(0.85, 0.25, length(dir * vec2(1.0, 0.9)));
-      col *= mix(1.0, vig, uVignette);
-      col += (rand(uv * uRes + fract(uTime) * 97.0) - 0.5) * uGrain;
-      gl_FragColor = vec4(col, 1.0);
-    }`,
-};
 
 export function createPostFX(renderer, scene, camera) {
   let beforeRender;
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+  target.depthTexture = new THREE.DepthTexture(size.x, size.y); // til kontaktskyggen; komponistens kopi får sin egen
   const composer = new EffectComposer(renderer, target);
   const renderPass = new RenderPass(scene, camera);
+  const contact = new ContactShadowPass(camera);
+  contact.enabled = false;
+  const beams = new SunbeamsPass(camera);
+  beams.enabled = false;
+  const taa = new TemporalPass();
+  taa.enabled = false;
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.5, BLOOM_RADIUS, 1.05);
-  const output = new OutputPass();
+  bloomOffscreenZero(bloom); // lyse ting blinker ikke i skjermkanten
+  const dof = new DofPass(camera); // dybdeskarphet bare i Fotomodus og Kikkert
+  const u = filmUniforms();
+  const film = new ShaderPass(filmMaterial(u)); // tonekurven og fargebehandlingen, og uten SMAA også resten
   const smaa = new SMAAPass(); // etter tonemappingen (som SMAA forventer), før filmkornet (som ellers ble «glattet»)
   smaa.enabled = false;
-  const fx = new ShaderPass(FxShader);
+  const finish = new ShaderPass(filmMaterial(u, { film: false })); // bare med SMAA
+  finish.enabled = false;
   composer.addPass(renderPass);
+  composer.addPass(contact);
+  composer.addPass(beams);
+  composer.addPass(taa);
   composer.addPass(bloom);
-  composer.addPass(output);
+  composer.addPass(dof);
+  composer.addPass(film);
   composer.addPass(smaa);
-  composer.addPass(fx);
+  composer.addPass(finish);
+  u.tAO.value = contact.texture;
+  u.tBeams.value = beams.texture;
+  const setPasses = (withSmaa, ao, withBeams) => {
+    if (smaa.enabled === withSmaa && contact.enabled === ao && beams.enabled === withBeams) return;
+    smaa.enabled = finish.enabled = withSmaa;
+    contact.enabled = ao;
+    beams.enabled = withBeams;
+    film.material.defines = filmDefines({ finish: !withSmaa, ao, beams: withBeams });
+    film.material.needsUpdate = true;
+  };
 
   return {
     composer,
     setBeforeRender(fn) { beforeRender = fn; },
     setCamera(cam) {
-      renderPass.camera = cam;
+      renderPass.camera = contact.camera = beams.camera = dof.camera = cam;
+      contact.invalidate();
+      taa.invalidate();
+    },
+    setDof(aperture = 0, focus = 0) {
+      dof.setDof(aperture, focus);
+    },
+    setSun(dir, strength = 0, color = null) {
+      beams.setSun(dir, strength);
+      if (color) u.uBeamColor.value.set(...color);
     },
     setSize(w, h, pixelRatio) {
       composer.setPixelRatio(pixelRatio);
       composer.setSize(w, h);
-      fx.uniforms.uRes.value.set(w * pixelRatio, h * pixelRatio);
+      u.uRes.value.set(w * pixelRatio, h * pixelRatio);
+      u.uHalf.value.copy(contact.blurMaterial.uniforms.uHalf.value);
+      u.uQuarter.value.copy(beams.material.uniforms.uQuarter.value);
     },
     /** look: { bloom, bloomRadius?, grain, vignette, aberration, vhs, grade (core/grades.js) } */
     setLook(look) {
       bloom.strength = look.bloom;
       bloom.radius = look.bloomRadius ?? BLOOM_RADIUS; // temaets (Level 0: stram glød rundt lyspanelene)
-      const u = fx.uniforms;
       u.uGrain.value = look.grain;
       u.uVignette.value = look.vignette;
       u.uAberration.value = look.aberration;
@@ -109,12 +99,20 @@ export function createPostFX(renderer, scene, camera) {
       u.uContrast.value = grade.contrast;
     },
     /**
-     * full = bloom (og MSAA ×4 med mindre aa sier noe annet); aa: { msaa, smaa } fra grafikkinnstillingene
+     * full = bloom (og MSAA ×4 med mindre aa sier noe annet); aa: { msaa, smaa, curve } fra grafikkinnstillingene
      * (core/graphics.js). SMAA tar det MSAA ikke når: flimmer i glans og tynne linjer inne i flatene.
+     * curve: tonekurven (core/tone-curve.js CURVES). ao: kontaktskyggen (view3d/ao-pass.js). taa: tidsbasert
+     * kantutjevning (view3d/taa-pass.js; da uten MSAA).
      */
-    setQuality(full, { msaa = full, smaa: withSmaa = false } = {}) {
+    setQuality(full, { msaa = full, smaa: withSmaa = false, curve = 'neutral', ao = false, sunbeams = false, taa: withTaa = false } = {}) {
       bloom.enabled = full;
-      smaa.enabled = withSmaa;
+      if (taa.enabled !== withTaa) taa.invalidate();
+      taa.enabled = withTaa;
+      setPasses(withSmaa, ao, sunbeams);
+      const isFilm = curve === 'film';
+      u.uCurve.value = isFilm ? 1 : 0;
+      u.uFilmGain.value = FILM.GAIN;
+      u.uFilmS.value = isFilm ? FILM.S : 0;
       const samples = msaa ? 4 : 0;
       for (const t of [composer.renderTarget1, composer.renderTarget2]) {
         if (t.samples === samples) continue;
@@ -124,14 +122,30 @@ export function createPostFX(renderer, scene, camera) {
     },
     render(time) {
       beforeRender?.();
-      fx.uniforms.uTime.value = time;
+      u.uTime.value = time;
+      u.uExposure.value = renderer.toneMappingExposure; // eksponeringen per tema og sone (view3d/look-ease.js)
+      if (contact.enabled || beams.enabled || dof.enabled) { // scenen tegnes i bufferet som er readBuffer nå
+        u.tDepth.value = composer.readBuffer.depthTexture;
+        dof.material.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+        u.uNear.value = renderPass.camera.near;
+        u.uFar.value = renderPass.camera.far;
+      }
+      const cam = renderPass.camera;
+      if (taa.enabled) taa.begin(cam, time);
       composer.render();
+      if (taa.enabled) taa.end(cam);
     },
     dispose() {
       composer.dispose();
       target.dispose();
       bloom.dispose();
+      dof.dispose();
+      contact.dispose();
+      beams.dispose();
+      taa.dispose();
       smaa.dispose();
+      film.dispose();
+      finish.dispose();
     },
   };
 }

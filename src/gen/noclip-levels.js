@@ -88,11 +88,17 @@ export const NEW_BIOME_LEVELS = {
 const STACKS_WAS = { 50: 'basement' };
 /** Havet (gen/sea.js, brev 78: «nothing is humming») står der et sykehusnivå var: rundgangen regnes som før. */
 const SEA_WAS = { 78: 'ward' };
+/** Flyturen over betongbyen (gen/flight.js) står der et parkeringsnivå var. */
+const FLIGHT_WAS = { 39: 'garage:wet' };
+/** Det våte parkeringshuset flyttet fra 39 til 58, der et vanlig sto: planløsningen og rundgangen regnes som før. */
+const VARIANT_WAS = { 58: 'garage:classic' };
 /** Kinosalen (28) og vinterhagen (61): nye sjeldne biomer i Noclip. */
 const RARE_NEW_WAS = { 28: 'backrooms:harsh', 61: 'office:cubicles' };
-const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS, ...RARE_NEW_WAS };
+/** Nivåene man går i betongbyen (gen/city-levels.js) står der utsiktsnivåer i en skole og to kjellere var: rundgangen regnes som før. */
+const CITY_WAS = { 43: 'school:grey', 88: 'basement:low', 98: 'basement:service' };
+const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS, ...FLIGHT_WAS, ...RARE_NEW_WAS, ...CITY_WAS };
 const FIXED_THEME = { ...LIBRARY_LEVELS, ...NEW_BIOME_LEVELS };
-const PLAN_WAS = PLAN.map((entry, i) => FIXED_THEME[i + 1]?.was ?? OWN_WAS[i + 1] ?? entry);
+const PLAN_WAS = PLAN.map((entry, i) => FIXED_THEME[i + 1]?.was ?? OWN_WAS[i + 1] ?? VARIANT_WAS[i + 1] ?? entry);
 
 /** Frø for enkeltnivåer som må lages på nytt (nivå → frø), når et nivå ble feil. */
 const SEEDS = {

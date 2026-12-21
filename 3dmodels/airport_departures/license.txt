@@ -1,0 +1,11 @@
+Model Information:
+* title:	Airport Departure Board
+* source:	https://sketchfab.com/3d-models/airport-departure-board-82849aebd85c4c3c85b455c1e9f41037
+* author:	Ellis Fossett (https://sketchfab.com/ellisfossett504)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Airport Departure Board" (https://sketchfab.com/3d-models/airport-departure-board-82849aebd85c4c3c85b455c1e9f41037) by Ellis Fossett (https://sketchfab.com/ellisfossett504) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

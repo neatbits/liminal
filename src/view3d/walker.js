@@ -93,6 +93,7 @@ export class Walker {
 
   /** C: ned på alle fire, eller opp igjen når det er plass. */
   toggleCrawl() {
+    if (this.seated) return; // sitter/ligger: øyehøyden settes av den som satte en ned (seatDrop)
     this.wantDown = !this.wantDown;
   }
 
@@ -105,6 +106,8 @@ export class Walker {
   /** Bakken under føttene: gulvet, eller en gjenstand man kan gå på (stupebrettet). */
   ground(level) {
     const g = groundAt(level, this.x, this.z, this.floorY);
+    const held = this.carry?.(this.x, this.z); // et gulv som beveger seg (kabinen i taubanen, view3d/cable-car.js)
+    if (held != null && held > g) return { y: held, spring: false, bounce: false, object: true };
     const on = objectGround(level, this.x, this.z, this.floorY + STEP_UP);
     if (!on || on.y <= g) return { y: g, spring: false, bounce: false, object: false };
     return { ...on, y: on.bounce ? on.y - TRAMPOLINE.SAG : on.y, object: true }; // duken gir etter under en
@@ -208,10 +211,12 @@ export class Walker {
     if (Math.abs(this.size - this.scale) < 0.002) this.scale = this.size;
     const slow = (isSwimming(this.floorY, this.scale) ? 0.45 : wading ? 0.6 : 1) * (0.4 + 0.6 * this.scale); // små skritt
     // Nede holder hele fotavtrykket en nede; oppreist stopper kollisjonen en ved åpningen, ikke dette.
-    this.down = this.wantDown || !canStand(level, this.x, this.z, this.floorY, this.down ? this.radius : 0, this.body(false));
+    // Sitter man, er man ikke på huk: seatDrop regnes fra stående øyehøyde (ellers havner man under gulvet).
+    if (this.seated) this.wantDown = false;
+    this.down = !this.seated && (this.wantDown || !canStand(level, this.x, this.z, this.floorY, this.down ? this.radius : 0, this.body(false)));
     this.low += ((this.down ? 1 : 0) - this.low) * Math.min(1, dt * 7);
     const body = this.body();
-    const speed = (this.down ? (input.running ? CRAWL.RUN : CRAWL.SPEED) : input.running ? RUN : WALK) * slow;
+    const speed = (this.down ? (input.running ? CRAWL.RUN : CRAWL.SPEED) : input.running ? RUN : WALK) * slow * (this.weary ?? 1); // weary: trøtt (view3d/noclip-camp.js)
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     const tx = (-sin * f + cos * s) * speed;

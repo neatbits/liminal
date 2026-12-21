@@ -109,6 +109,19 @@ describe('dører', () => {
     expect(knob.knob.quadCount).not.toBe(styled.knob.quadCount);
   });
 
+  it('karmen sløyfer siden som ville stått inne i en vegg på tvers rett ved åpningen (kanten flimret mot veggflaten)', () => {
+    const level = rooms();
+    setDoor(level, 4, 4, DOOR.CLOSED);
+    const free = buildDoors(level, { frame: '#fff' }, null).trim;
+    setTile(level, 3, 3, TILE.WALL); // en vegg på tvers inntil åpningen, på siden mot z < 4
+    const corner = buildDoors(level, { frame: '#fff' }, null).trim;
+    expect(corner.quadCount).toBe(free.quadCount - 12); // karmlisten og profilen på den ene siden: to bokser
+    // Ingenting av karmen står lenger inne i veggen (x < 4, z < 4).
+    for (let i = 0; i < corner.pos.length; i += 3) {
+      expect(corner.pos[i] < 4 - 1e-6 && corner.pos[i + 2] < 4 - 1e-6).toBe(false);
+    }
+  });
+
   it('man åpner og lukker døren man står foran, men ikke dører til ingensteds', () => {
     const level = rooms();
     setDoor(level, 4, 4, DOOR.CLOSED);

@@ -3,17 +3,27 @@
 // lyser av seg selv (uUnlit: skilt, lyskasser). Lommelykten legges på til slutt (world/flashlight.js).
 import { FLASH_PARS } from './flashlight.js';
 import { FILL_PARS } from './fill.js';
+import { FLICK_PARS, flickLight } from './fire-tint.js';
+import { ZONE_ENV_PARS } from '../view3d/zone-probe.js';
+import { WET_PARS, HEIGHT_FOG_FRAG } from './wet-fog.js';
+import * as THREE from 'three';
+
+/** Gulv-/tak-sprettfarge for 3D-gjenstander (settes etter tema i view3d/look.js). */
+export const PROP_BOUNCE = {
+  uBounceFloor: { value: new THREE.Vector3(0.55, 0.52, 0.45) },
+  uBounceCeil: { value: new THREE.Vector3(0.85, 0.85, 0.88) },
+};
 
 export const VERT = /* glsl */ `
 attribute vec3 aLight;
 attribute vec4 aFlick;
-uniform vec4 uFlick;
-uniform vec3 uFlickColor;
+${FLICK_PARS}
 uniform vec3 uTint;
 varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vWorld;
 varying vec3 vNormal;
+varying float vLocalY;
 #ifdef SOFT_VINYL
 varying vec3 vSoftNormal;
 varying vec3 vSoftView;
@@ -28,9 +38,10 @@ void main() {
   vUv = uv;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   vNormal = normalize(mat3(modelMatrix) * normal);
-  vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
+  vLocalY = position.y;
+  vLight = (aLight + ${flickLight('aFlick')}) * uTint; // lysfargen (core/tints.js)
   #ifdef DOUBLE_SIDED
-  vBackLight = (aBackLight + uFlickColor * dot(aBackFlick, uFlick)) * uTint;
+  vBackLight = (aBackLight + ${flickLight('aBackFlick')}) * uTint;
   #endif
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   #ifdef SOFT_VINYL
@@ -66,8 +77,12 @@ varying vec2 vUv;
 varying vec3 vLight;
 varying vec3 vWorld;
 varying vec3 vNormal;
+varying float vLocalY;
+uniform vec3 uBounceFloor, uBounceCeil;
 ${FLASH_PARS}
 ${FILL_PARS}
+${ZONE_ENV_PARS}
+${WET_PARS}
 #ifdef SOFT_VINYL
 varying vec3 vSoftNormal;
 varying vec3 vSoftView;
@@ -95,9 +110,13 @@ void main() {
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
-  // Retningslys fra taket og subtil ruhetsstyrt glans/kantlys (skalert av det bakte lyset, så mørke rom forblir mørke).
+  // Retningslys fra tak/gulv (hemisfærisk fargesprett fra rommet) + myk bakkekontakt nær gulvet (vLocalY = 0).
+  float up = N.y * 0.5 + 0.5;
+  vec3 bounce = mix(uBounceFloor, uBounceCeil, up);
+  float groundAo = mix(1.0, mix(0.76, 1.0, smoothstep(0.0, 0.28, vLocalY)), uDetail);
   float hemi = mix(1.0, 0.88 + 0.16 * N.y + 0.05 * max(dot(N, V), 0.0), uDetail);
-  vec3 col = mix(albedo * ao * light * hemi, albedo, uUnlit) * uBoost;
+  vec3 litObj = light * mix(vec3(1.0), bounce * 1.15, 0.24 * uDetail) * groundAo;
+  vec3 col = mix(albedo * ao * litObj * hemi, albedo, uUnlit) * uBoost;
   if (uDetail > 0.5 && uUnlit < 0.5) {
     float rough = clamp(armSample.g, 0.18, 0.96);
     float metal = clamp(armSample.b, 0.0, 1.0);
@@ -106,6 +125,11 @@ void main() {
     float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0) * (1.0 - rough * 0.65) * 0.14;
     vec3 specTint = mix(light, light * albedo * 1.4, metal);
     col += specTint * (spec + fres) * ao * uBoost;
+    if (uEnvOn > 0.5 && rough < 0.72) {
+      vec3 envR = sampleZoneEnv(vWorld, reflect(-V, N));
+      float envW = (1.0 - rough) * mix(0.16, 0.52, metal) * (0.25 + 0.75 * pow(1.0 - max(dot(N, V), 0.0), 3.0));
+      col += envR * mix(vec3(1.0), albedo * 1.35, metal) * envW * ao * uBoost;
+    }
   }
   col += albedo * ao * flashlight(vWorld) * (0.55 + 0.45 * max(dot(N, V), 0.0)) * (1.0 - uUnlit);
   #ifdef SOFT_VINYL
@@ -141,5 +165,5 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  #include <fog_fragment>
+  ${HEIGHT_FOG_FRAG}
 }`;

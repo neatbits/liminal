@@ -19,7 +19,7 @@ export const LIBRARY_THEMES = {
     bounce: { power: 1.6, color: '#94584a' }, // fra teppet (world/bounce.js)
     fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#fff0da', glow: 3, frame: '#b8ad98' },
     door: { frame: '#6b4a30', leaf: 'doorVeneer', knob: '#c9a45a', handle: 'lever' },
-    railing: { rail: '#6b4a30', bars: '#6b4a30' },
+    railing: { rail: '#6b4a30', bars: '#6b4a30', finish: 'wood' },
     fog: { color: '#a87a50', density: 0.035 }, // varm dis mellom hyllene
     exposure: 1.05,
     bloom: 0.5,

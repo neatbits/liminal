@@ -1,17 +1,25 @@
-// Kollisjonsunderlag for de få ekte lekeballene. Ballmassens volum er fortsatt tegnet.
+// Kollisjonsunderlag for de få ekte ballene (lekeballene, basketballen). Ballmassens volum er fortsatt tegnet; kurven på stolpe får
+// plate, ring og stolpe (core/hoops.js) i stedet for en boks, så ballen kan gå gjennom ringen.
 import * as CANNON from 'cannon-es';
 import { TILE, getTile } from '../core/level.js';
 import { OBJECTS } from '../core/objects.js';
 import { getTheme } from '../core/themes.js';
 import { pitBallSupport } from '../core/play-balls.js';
+import { hoopShapes } from '../core/hoops.js';
 
 export const BALL_GROUP = 2;
 
+/** Materialene for ballene, ett per sprett (loose.restitution): (restitution) → CANNON.Material. */
 export function ballMaterial(world) {
-  const material = new CANNON.Material('playball');
-  world.addContactMaterial(new CANNON.ContactMaterial(material, world.defaultMaterial, { friction: 0.3, restitution: OBJECTS.playball.loose.restitution }));
-  world.addContactMaterial(new CANNON.ContactMaterial(material, material, { friction: 0.2, restitution: 0.42 }));
-  return material;
+  const made = new Map();
+  return (restitution = OBJECTS.playball.loose.restitution) => {
+    if (made.has(restitution)) return made.get(restitution);
+    const material = new CANNON.Material(`ball${restitution}`);
+    world.addContactMaterial(new CANNON.ContactMaterial(material, world.defaultMaterial, { friction: 0.3, restitution }));
+    for (const other of [material, ...made.values()]) world.addContactMaterial(new CANNON.ContactMaterial(material, other, { friction: 0.2, restitution: 0.42 }));
+    made.set(restitution, material);
+    return material;
+  };
 }
 
 export function addBallSupport(world, level, poseOf) {
@@ -41,9 +49,21 @@ export function addBallSupport(world, level, poseOf) {
     const def = OBJECTS[o.id];
     if (!def || def.soft || def.loose || def.floats || def.mount) continue;
     const p = poseOf(o);
+    if (def.hoop) {
+      addHoop(world, hoopShapes(p));
+      continue;
+    }
     const body = new CANNON.Body({ mass: 0, collisionFilterMask: BALL_GROUP,
       shape: new CANNON.Box(new CANNON.Vec3(p.w / 2, p.h / 2, p.d / 2)) });
     body.position.set(p.x, p.y + p.h / 2, p.z);
     world.addBody(body);
   }
+}
+
+/** Platen, stolpen og ringen (perler rundt) på en kurv, bare mot baller. */
+function addHoop(world, { boxes, beads }) {
+  const body = new CANNON.Body({ mass: 0, collisionFilterMask: BALL_GROUP });
+  for (const { at, half } of boxes) body.addShape(new CANNON.Box(new CANNON.Vec3(...half)), new CANNON.Vec3(...at));
+  for (const { at, r } of beads) body.addShape(new CANNON.Sphere(r), new CANNON.Vec3(...at));
+  world.addBody(body);
 }

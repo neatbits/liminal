@@ -21,6 +21,7 @@ import { ShiftRun } from './shift-run.js';
 import { PoolDayRun } from './pool-day.js';
 import { promptWorldProp, useWorldProp } from './noclip-props.js';
 import { SeaBoat } from './sea-boat.js';
+import { Microlight } from './microlight.js';
 import { placeLevelTapes } from './tape-placing.js';
 import { DESCENT } from '../gen/descent.js';
 import { RunStats } from './run-summary.js';
@@ -49,10 +50,11 @@ export class Explorer {
     this.shift = new ShiftRun(this); // Night Shift: vaktrommet midt i navet (gen/shift.js)
     this.poolday = new PoolDayRun(this); // Pool Day: svømmehallen i fjellet (gen/pool-day.js)
     viewer.walk.sea = new SeaBoat(viewer); // båten på havet (gen/sea.js, Noclip 78)
+    viewer.walk.plane = new Microlight(viewer, this); // mikroflyet over byen (gen/flight.js, Noclip 39)
     const noclip = this.noclip;
     viewer.walk.interact = {
-      use: () => (this.descent.active && this.descent.stairs.use()) || this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.letters.use() || noclip.chalk.use() || noclip.things.use() || noclip.ending.use())) || (!noclip.active && useWorldProp(viewer)),
-      prompt: () => (this.descent.active ? this.descent.stairs.prompt() : null) ?? this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() : promptWorldProp(viewer)),
+      use: () => (this.descent.active && this.descent.stairs.use()) || this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.cable.use() || noclip.letters.use() || noclip.chalk.use() || noclip.camp.use() || noclip.things.use() || noclip.ending.use() || noclip.camp.lastUse())) || (!noclip.active && useWorldProp(viewer)),
+      prompt: () => (this.descent.active ? this.descent.stairs.prompt() : null) ?? this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.cable.prompt() ?? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.camp.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() ?? noclip.camp.lastPrompt() : promptWorldProp(viewer)),
     };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();
@@ -148,13 +150,15 @@ export class Explorer {
     const event = this.blackout.update(dt);
     // Noclip: lyset som dupper i noen nivåer (view3d/noclip-events.js) ganges inn.
     // Night Shift: lysrørene i hallen blafrer når man stirrer på skyggen gjennom glasset (view3d/shift-run.js _gaze).
-    const p = this.lightsOut.active ? this.lightsOut.update(dt) : this.blackout.power * (this.noclip.active ? this.noclip.things.power : 1) * (this.shift.active ? this.shift.power ?? 1 : 1);
+    // Flyturen (Noclip 39): dagslys over byen – strømbrudd og dupper slår det ikke ut.
+    const p = v.walk.level?.flight ? 1 : this.lightsOut.active ? this.lightsOut.update(dt) : this.blackout.power * (this.noclip.active ? this.noclip.things.power : 1) * (this.shift.active ? this.shift.power ?? 1 : 1);
     v.storeys.setPower(p); // hele bygget
     v.walk.power = p;
     this.tapes.setPower(p);
     if (v.walk.sound && (event === 'down' || event === 'up')) v.audio.power(event === 'down');
     const monster = this.mood.monster;
-    if (monster && !this.busy) {
+    if (monster && !this.busy && v.walk.level?.flight) this.scary.hide(); // flyturen: lufta er gulvruter for nettet, så skikkelsen holdes borte
+    else if (monster && !this.busy) {
       const { chase } = this.mood;
       const dark = this.blackout.phase === 'dark' || this.lightsOut.dark || (!!chase?.inDarkness && this.darkness.update());
       const caught = this.descent.active ? () => this.descent.die() : this.noclip.active ? () => wakeAtWayIn(this) : chase?.caught === 'restart' ? () => wakeAtStart(this) : () => this.noclipAway();

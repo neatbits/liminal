@@ -97,7 +97,7 @@ export class NoclipThings {
     this.photos.update(dt);
     this.notes.update(dt);
     this.props.update();
-    this.sense.update();
+    this.sense.update(dt);
     this.kinetic.update(dt);
     const level = this._level();
     if (!level || this.v.walk.paused) return;

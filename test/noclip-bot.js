@@ -8,6 +8,7 @@ import { DOOR, doorInfo, setDoor } from '../src/core/doors.js';
 import { getTheme } from '../src/core/themes.js';
 import { objectPose } from '../src/core/object-pose.js';
 import { makeZone, SEAM } from '../src/gen/zones.js';
+import { carriedLevel } from '../src/gen/city-cablecar.js'; // taubanen (91): kabinen bærer en over løpet
 import { SEAM_KINDS } from '../src/gen/seam-kinds.js';
 import { blocked, open, stepOk, footShare, FOOT_SHARE } from '../src/gen/zone-paths.js';
 import { Walker } from '../src/view3d/walker.js';
@@ -97,7 +98,7 @@ function approach(level, walker, p, theme) {
 export function runLevel(index) {
   const depth = index + 1;
   const zone = makeZone({ index, letter: index });
-  const { level } = zone;
+  const level = carriedLevel(zone.level);
   const theme = getTheme(level.theme);
   const fails = [];
   const locks = new Set(level.locks ?? []);
@@ -110,7 +111,8 @@ export function runLevel(index) {
   walker.reset(level, { x: from[0], z: from[1], a: 0 });
   const cell = () => [Math.floor(walker.x), Math.floor(walker.z)];
   // Det meste av området skal nås til fots, ikke ligge på et platå uten vei opp (gen/zone-paths.js footShare).
-  const share = footShare(level, index ? [SEAM.S + 0.5, zone.entry + inMid + 0.5] : from);
+  // Flyturen (gen/flight.js): lufta mellom salene er «gulv» uten vei ned – den regnes ikke.
+  const share = level.flight ? 1 : footShare(level, index ? [SEAM.S + 0.5, zone.entry + inMid + 0.5] : from);
   if (share < FOOT_SHARE) fails.push({ what: `only ${Math.round(share * 100)} % of the floor reachable on foot`, at: from });
   // Står den fast mot noe rutenettet ikke ser (en skliestøtte), går den rundt: ruten den ikke kom til, regnes som stengt.
   const go = (what, goal, extra = stop) => {
@@ -163,6 +165,11 @@ export function runLevel(index) {
   // Hvilken som helst rad i gangens vestre kolonne: i den smale gangen står sperredøren i den nederste raden (gen/noclip-gates.js).
   const rows = SEAM_KINDS[zone.seams?.out]?.rows ?? SEAM.ROWS;
   const atWayOut = (i) => i % level.w === level.w - SEAM.S && Math.floor(i / level.w) - zone.exit >= 0 && Math.floor(i / level.w) - zone.exit < rows;
+  // Flyturen: til flyet, og så (flyturen selv prøves i test/flight.test.js) videre fra landingsbalkongen.
+  const f = level.flight?.plane && level.flight; // bynivåene (gen/city-levels.js) har byen, men ikke fly
+  if (f && !fails.length && go('to the plane', (i) => Math.hypot((i % level.w) + 0.5 - f.plane.x, Math.floor(i / level.w) + 0.5 - f.plane.z) < 1.5)) {
+    walker.reset(level, { x: (f.landing[0] + f.landing[2] + 1) / 2, z: f.landing[1] + 2.5, a: 0 });
+  }
   if (!fails.length) go('to the way out', atWayOut);
   return { depth, ok: !fails.length, fails };
 }

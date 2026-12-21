@@ -14,6 +14,11 @@ export function gym(level, rand, r) {
   const lines = courtLines(level, r);
   if (!(lines && hoopStands(level, lines))) wallHoops(level, r);
   scoreboard(level, r);
+  // En basketball inntil veggen ved midtlinjen (view3d/ball-carry.js: E og kast), så banen er fri; ikke på eksamensdagen.
+  if (!level.traits?.exam) {
+    const spots = [[middle(r.x0, r.x1), r.z0 + 1], [middle(r.x0, r.x1), r.z1 - 1], [r.x0 + 1, middle(r.z0, r.z1)], [r.x1 - 1, middle(r.z0, r.z1)]];
+    for (const [x, z] of spots) if (put(level, 'basketball', x, z, 0)) break;
+  }
   // Eksamensdagen (gen/variants.js): pultradene settes ut rundt kurvene, som om de bare ble stående.
   if (level.traits?.exam) examRows(level, rand, r);
 }

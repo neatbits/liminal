@@ -67,20 +67,3 @@ export function gurney() {
   ]);
 }
 
-const TARPS = ['#6f7377', '#4b5c6e', '#8a7f68'];
-
-/** En bil under presenning: en glatt form med folder. key = coveredcar:variant. */
-export function coveredcar(key) {
-  const tarp = new THREE.BoxGeometry(1.84, 1.42, 4.3, 16, 8, 32);
-  const p = tarp.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i) + 0.71, p.getZ(i)];
-    const cabin = Math.max(0, 1 - ((z + 0.3) / 1.25) ** 4); // taket er høyest litt bak midten
-    const top = 0.82 + 0.6 * cabin;
-    const edge = Math.max(0, 1 - Math.abs(x / 0.92) ** 5) * Math.max(0, 1 - Math.abs(z / 2.15) ** 6);
-    const fold = 0.02 * Math.sin(z * 7 + x * 3) + 0.012 * Math.sin(x * 11 - z * 4);
-    p.setY(i, (y / 1.42) * top * (0.55 + 0.45 * edge) + fold * (y / 1.42));
-  }
-  tarp.computeVertexNormals();
-  return parts([{ color: TARPS[Number(key.split(':')[1]) % TARPS.length], geoms: [tarp] }]);
-}

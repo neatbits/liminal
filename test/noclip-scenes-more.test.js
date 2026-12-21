@@ -17,7 +17,7 @@ const zone = (depth) => {
   if (!zones.has(depth)) zones.set(depth, makeZone({ index: depth - 1, letter: depth - 1 }));
   return zones.get(depth).level;
 };
-const token = (level) => level.objects.find((o) => o.gate);
+const token = (level) => level.objects.find((o) => o.gateSpot); // scenens ting: ingen sperre lenger (gen/noclip-gates.js)
 const of = (level, id) => level.objects.filter((o) => o.id === id);
 const lightsIn = (level, [x0, z0, x1, z1]) => {
   let n = 0;

@@ -123,6 +123,18 @@ Gjenstandene tegnes uten gjennomsiktighet, så glass foran noe (klokkeglasset) b
 delene med de materialene (`wall_clock`: `wall_clock_glass`, ellers var viserne skjult). Speilet over vaskene (`mirror`, bygget) får
 en ekte speiling i gåmodus når man står nær (`world/mirrors.js`, én om gangen); se `test/mirrors.test.js`.
 
+## Flimring (z-fighting)
+
+To flater i samme plan flimrer om hverandre i dybdebufferen. `model.json.unfight: n` (modellens enheter) finner flater fra to
+deler som ligger i samme plan, vender samme vei og overlapper (finér limt rett på skroget i `tv_bench`), og skyver den minste delen
+ut langs normalen (`scripts/model-unfight.mjs`; `0.06` i en modell i tommer ≈ 1,5 mm). `model.json.sole: true` fjerner trekantene
+som ligger flatt i modellens laveste plan (bunnen av bena står ellers rett i gulvet og flimrer ovenfra med tosidig materiale;
+`indoor_bench`). Lag ned mot ~1 mm i modellene er greit på de avstandene man ser dem (kameraets `near` er 0,05).
+
+## Flere valg i model.json og dørmodellene
+
+`rotate`, `clip`, `squash`, `reshade`, `gray`, `art`, `split` med egne valg, katalogens `tints` og `hidden`, og dørbladene: se `docs/model-options.md`.
+
 ## Kroppen man går i
 
 `male_rigged` («Michael – LOD Man character», Egunoff, CC BY 4.0) har tre detaljnivåer i én fil; `model.json dropMeshes` fjerner de to

@@ -16,6 +16,7 @@ export const SHIFT = {
   NODES: 5, // punkter i hver fløy (det innerste ved døren til navet med)
   SPACING: 7, // m mellom punktene i en fløy
   CAM: [4, 10], // m fra punktet kameraet henger
+  CAM_NEAR: 1.5, // m: i et lite rom (badet på hotellet) får det henge nærmere, når ingenting lenger unna ser punktet
   APART: 70, // m mellom navet og fløyene (de ses aldri fra hverandre)
   SEED: 31337,
 };
@@ -157,6 +158,9 @@ export function wingLevel(i) {
   setDoor(level, best.x, best.z, DOOR.CLOSED);
   level.door = [best.x, best.z];
   level.inside = [best.x - dx, best.z - dz];
+  // Ingen by rundt (world/city-around.js): fløyene ligger tett rundt navet, og hver fikk ellers sin egen by på 1,2 km
+  // med tårn der de andre fløyene står – vaktrommet falt til ~2 bilder/s, og gjenstandene ble aldri ferdig bakt.
+  level.city = false;
   return level;
 }
 
@@ -224,14 +228,18 @@ function doorBetween(level, ax, az, bx, bz) {
 }
 
 /** Et kamera som ser punktet (x, z): høyt oppe, inntil en vegg, med fri sikt til midten av punktet. Lokale koordinater, eller null. */
-export function placeCamera(level, [nx, nz], heights = cellHeights(level)) {
+export function placeCamera(level, cell, heights = cellHeights(level)) {
+  return cameraFrom(level, cell, heights, SHIFT.CAM[0]) ?? cameraFrom(level, cell, heights, SHIFT.CAM_NEAR);
+}
+
+function cameraFrom(level, [nx, nz], heights, near) {
   const target = [nx + 0.5, floorAt(level, nx, nz) + 1.2, nz + 0.5];
   let best = null;
   for (let z = nz - SHIFT.CAM[1]; z <= nz + SHIFT.CAM[1]; z++) {
     for (let x = nx - SHIFT.CAM[1]; x <= nx + SHIFT.CAM[1]; x++) {
       if (getTile(level, x, z) !== TILE.FLOOR) continue;
       const d = Math.hypot(x - nx, z - nz);
-      if (d < SHIFT.CAM[0] || d > SHIFT.CAM[1]) continue;
+      if (d < near || d > SHIFT.CAM[1]) continue;
       const walls = DIRS.filter(([ex, ez]) => getTile(level, x + ex, z + ez) === TILE.WALL).length;
       if (!walls) continue;
       // Ikke nær en lampe (den blender bildet), og ingen dør i veien (den kan stå halvåpen).

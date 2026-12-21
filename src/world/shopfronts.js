@@ -61,9 +61,10 @@ export function buildShopfronts(level, field) {
           }
         }
         if (!wall) continue;
+        // Stolpene står oppå bunnlista (gikk de ned i den, lå forsidene i samme plan og flimret).
         box(out.shopFrame, x, x + 1, fz - 0.04, fz + 0.04, sp.lo, sp.lo + 0.1);
-        box(out.shopFrame, x, x + 0.035, fz - 0.04, fz + 0.04, sp.lo, head);
-        box(out.shopFrame, x + 0.965, x + 1, fz - 0.04, fz + 0.04, sp.lo, head);
+        box(out.shopFrame, x, x + 0.035, fz - 0.04, fz + 0.04, sp.lo + 0.1, head);
+        box(out.shopFrame, x + 0.965, x + 1, fz - 0.04, fz + 0.04, sp.lo + 0.1, head);
         faceQuad(out.shopGlass, [[x + 0.035, sp.lo + 0.1, fz], [x + 0.965, sp.lo + 0.1, fz], [x + 0.965, head, fz], [x + 0.035, head, fz]], [0, 0, s.n]);
       }
     }

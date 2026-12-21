@@ -77,10 +77,10 @@ describe('Noclip: nattbassenget og fjellutsikten', () => {
     expect(lights.some((l) => !l.object && l.state === LIGHT.ON)).toBe(false);
   });
 
-  it('40 og 85: fjellene i vinduene, og en lapp om dem på 40', () => {
+  it('16, 85 og 91: fjellene i vinduene; på 40 (tårnet i betongbyen) en lapp om byen', () => {
     for (const depth of AMBIENCE.MOUNTAIN_VIEWS) expect(noclipAmbience(createLevel({ theme: 'office' }), depth).view).toBe('alpine');
     expect(noclipAmbience(createLevel({ theme: 'office' }), 41).view).toBeUndefined();
     const note = STORY[39].find((s) => s.id === 'note');
-    expect(NOTES[note.v].text).toMatch(/mountains/);
+    expect(NOTES[note.v].text).toMatch(/city/);
   });
 });

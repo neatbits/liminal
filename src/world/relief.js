@@ -9,15 +9,22 @@ export const CAVITY = 0.24; // hvor mye mørkere det laveste i høydekartet er (
 /** Delt av alle materialene (createSharedUniforms): uDetail = 0 slår strukturen av (Effects: Reduced). */
 export const DETAIL = { uDetail: { value: 1 } };
 
+// Krever VARY_PARS (world/surface-vary.js) foran seg: hex = høydekartet brytes opp som fargen (hexTap, USE_HEX).
 export const RELIEF_PARS = /* glsl */ `
 uniform float uDetail;
+float reliefTap(sampler2D h, vec2 t, bool hex) {
+  #ifdef USE_HEX
+  if (hex) return hexTap(h, t).r;
+  #endif
+  return texture2D(h, t).r;
+}
 /** Flatens normal (alle flater er plane), vendt mot kameraet. */
 vec3 faceNormal(vec3 p, vec3 world) {
   vec3 n = normalize(cross(dFdx(p), dFdy(p)));
   return dot(n, cameraPosition - world) < 0.0 ? -n : n;
 }
 /** Normalen med strukturen: høydekartet h i teksturkoordinatene t (én gjentakelse = size meter), styrke k. */
-vec3 reliefNormal(sampler2D h, vec2 t, vec2 size, vec3 n, vec3 p, float k) {
+vec3 reliefNormal(sampler2D h, vec2 t, vec2 size, vec3 n, vec3 p, float k, bool hex) {
   vec2 dt1 = dFdx(t), dt2 = dFdy(t);
   vec3 dp1 = dFdx(p), dp2 = dFdy(p);
   vec3 p2 = cross(dp2, n), p1 = cross(n, dp1);
@@ -27,8 +34,8 @@ vec3 reliefNormal(sampler2D h, vec2 t, vec2 size, vec3 n, vec3 p, float k) {
   T = normalize(T);
   B = normalize(B);
   vec2 e = max(vec2(1.0 / 1024.0), fwidth(t));
-  float hx = texture2D(h, t + vec2(e.x, 0.0)).r - texture2D(h, t - vec2(e.x, 0.0)).r;
-  float hy = texture2D(h, t + vec2(0.0, e.y)).r - texture2D(h, t - vec2(0.0, e.y)).r;
+  float hx = reliefTap(h, t + vec2(e.x, 0.0), hex) - reliefTap(h, t - vec2(e.x, 0.0), hex);
+  float hy = reliefTap(h, t + vec2(0.0, e.y), hex) - reliefTap(h, t - vec2(0.0, e.y), hex);
   vec2 g = vec2(hx / (2.0 * e.x), hy / (2.0 * e.y)) / size; // per meter
   return normalize(n - k * ${RELIEF_DEPTH.toFixed(4)} * (g.x * T + g.y * B));
 }
@@ -39,8 +46,8 @@ float reliefShade(vec3 nb, vec3 n, vec3 world) {
 }
 /** Mørkere i fordypningene (fuger, luv) og lysere på toppene, styrke k: synes også i jevnt lys. Rundt middelhøyden, så
  *  flaten i snitt er like lys som før. */
-float reliefCavity(sampler2D h, vec2 t, float k) {
-  return 1.0 + ${CAVITY.toFixed(3)} * k * (texture2D(h, t).r - 0.55);
+float reliefCavity(sampler2D h, vec2 t, float k, bool hex) {
+  return 1.0 + ${CAVITY.toFixed(3)} * k * (reliefTap(h, t, hex) - 0.55);
 }
 /** 3D-profil på gulv- og brystningslister: lys overkant som fanger taklyset og mørkere underkant. t = 0 nede, 1 oppe. */
 float trimProfile(float t) {
@@ -48,14 +55,6 @@ float trimProfile(float t) {
   float botShadow = (1.0 - smoothstep(0.0, 0.22, t)) * 0.14;
   float groove = exp(-pow((t - 0.55) / 0.1, 2.0)) * 0.05;
   return 1.0 + topBevel - botShadow - groove;
-}
-/** Svak storskala variasjon i verdenskoordinater (bryter opp teksturgjentakelse på store gulv, vegger og tak). */
-vec3 macroTone(vec3 p, vec3 n) {
-  vec2 q = abs(n.y) > 0.5 ? p.xz : vec2(p.x + p.z, p.y);
-  float w1 = sin(q.x * 0.55 + sin(q.y * 0.41)) * cos(q.y * 0.49 - cos(q.x * 0.37));
-  float w2 = sin(q.x * 1.37 - q.y * 1.13 + 2.1) * cos(q.y * 1.29 + q.x * 0.91);
-  float v = w1 * 0.024 + w2 * 0.014;
-  return vec3(1.0 + v, 1.0 + v * 0.95, 1.0 + v * 0.85);
 }`;
 
 /** Brystning, brystningslist og gulvlist med 3D-profil og kasteskygge (world/materials.js). */

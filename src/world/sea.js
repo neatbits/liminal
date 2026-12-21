@@ -60,15 +60,18 @@ export function seaCalm(level) {
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) pass(z, x, back);
   for (let z = h - 1; z >= 0; z--) for (let x = w - 1; x >= 0; x--) pass(z, x, ahead);
   const at = (x, z) => d[Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x))];
+  const waterfront = Boolean(level.sea?.waterfront);
   const calm = (x, z) => {
-    // Utenfor kartet: avstanden ut til kanten pluss avstanden der.
+    // Utenfor kartet: avstanden ut til kanten pluss avstanden der (langs sørsiden med byen er z >= h - 1 alltid land).
     const [cx, cz] = [Math.min(w, Math.max(0, x)), Math.min(h, Math.max(0, z))];
     const out = Math.hypot(x - cx, z - cz);
     const [u, v] = [cx - 0.5, cz - 0.5];
     const [i, j] = [Math.floor(u), Math.floor(v)];
     const [fu, fv] = [u - i, v - j];
-    const near = (at(i, j) * (1 - fu) + at(i + 1, j) * fu) * (1 - fv) + (at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu) * fv;
-    const t = Math.min(1, Math.max(0, (near - 0.5 + out) / SWELL.SEA.CALM));
+    let near = (at(i, j) * (1 - fu) + at(i + 1, j) * fu) * (1 - fv) + (at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu) * fv;
+    if (waterfront) near = Math.min(near + out, Math.max(0, h - 1 - z));
+    else near += out;
+    const t = Math.min(1, Math.max(0, (near - 0.5) / SWELL.SEA.CALM));
     return t * t * (3 - 2 * t);
   };
   calms.set(level, calm);
@@ -94,7 +97,9 @@ export function seaRing(level, light, calm) {
     return Array.from({ length: n + 1 }, (_, k) => a + ((b - a) * k) / n);
   };
   const xs = [...SEA_RING.STEPS.slice().reverse().map((s) => x0 - s), ...along(x0, x1), ...SEA_RING.STEPS.map((s) => x1 + s)];
-  const zs = [...SEA_RING.STEPS.slice().reverse().map((s) => z0 - s), ...along(z0, z1), ...SEA_RING.STEPS.map((s) => z1 + s)];
+  // Med betongbyen langs sørsiden (waterfront) slutter havet ved kaimuren (z1) – ingen bølger inne i byen.
+  const south = level.sea?.waterfront ? [] : SEA_RING.STEPS.map((s) => z1 + s);
+  const zs = [...SEA_RING.STEPS.slice().reverse().map((s) => z0 - s), ...along(z0, z1), ...south];
   const ids = new Map();
   const vertex = (x, z) => {
     const key = `${x},${z}`;
@@ -118,6 +123,7 @@ export function seaRing(level, light, calm) {
   }
   // Bunnen under ringen (world/water/water.js bed): like dypt som havet på kartet, så vannet ser likt ut overalt.
   const deep = Math.max(...level.depths) / 10;
-  out.bed = { rect: [x0 - SEA_RING.OUT, z0 - SEA_RING.OUT, x1 + SEA_RING.OUT, z1 + SEA_RING.OUT], y: -deep - 0.02, color: SEA_RING.BED };
+  const bedZ1 = level.sea?.waterfront ? z1 : z1 + SEA_RING.OUT;
+  out.bed = { rect: [x0 - SEA_RING.OUT, z0 - SEA_RING.OUT, x1 + SEA_RING.OUT, bedZ1], y: -deep - 0.02, color: SEA_RING.BED };
   return out;
 }

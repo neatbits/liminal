@@ -10,6 +10,7 @@ import { lineOfSight, cellHeights } from '../src/world/sightline.js';
 import { reachableCells } from '../src/gen/tapes.js';
 import { objectFits } from '../src/core/objects.js';
 import { mulberry32 } from '../src/core/rng.js';
+import { cityAroundSpec } from '../src/world/city-around.js';
 
 let f;
 beforeAll(() => { f = shiftFacility(); }, 120000);
@@ -46,6 +47,8 @@ describe('bygget (gen/shift.js, shift-graph.js)', () => {
       const [p, q] = [boxes[a], boxes[b]];
       expect(p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3], `${a}/${b}`).toBe(false);
     }
+    // Ingen by rundt fløyene: hver ville fått sin egen, med tårn der naboene står (og vaktrommet fikk ~2 bilder/s).
+    for (const w of f.wings) expect(cityAroundSpec(w.level), w.theme).toBeNull();
   });
 
   it('hvert punkt er gulv man når, og har et kamera med fri sikt til det (utenom døren til vaktrommet)', () => {

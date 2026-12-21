@@ -48,10 +48,8 @@ const html = (w, h, kind, bg) => {
     .title { position: relative; white-space: nowrap; font: ${size}px/${small ? '0.82' : '0.86'} 'VT323', monospace; color: #fff6d8; letter-spacing: .01em;
       text-shadow: ${size * 0.035}px 0 rgba(255,40,80,.55), ${-size * 0.035}px 0 rgba(40,170,255,.5), 0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,.65);
       ${kind === 'logo' ? 'width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;' : ''} }
-    .kicker { position: relative; order: ${tall ? 1 : -1}; margin: ${tall ? `${size * 0.25}px 0 0` : `0 0 ${size * 0.12}px`};
-      font: ${Math.max(14, size * 0.24)}px/1 'VT323', monospace; letter-spacing: .12em; color: #ffd2c4; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
   </style>
-  <div class="cap">${bg ? '<div class="shade"></div>' : ''}<div class="title">${title}</div>${kind === 'logo' || small || h < 200 ? '' : '<div class="kicker">REC ● 03:14 AM</div>'}</div>`;
+  <div class="cap">${bg ? '<div class="shade"></div>' : ''}<div class="title">${title}</div></div>`;
 };
 
 /**

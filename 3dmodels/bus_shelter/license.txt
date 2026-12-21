@@ -1,0 +1,11 @@
+Model Information:
+* title:	Old Bus Shelter - Bigger Version
+* source:	https://sketchfab.com/3d-models/old-bus-shelter-bigger-version-ab4d53f73bb74ad6ae722ae02db7b6dc
+* author:	kruchu (https://sketchfab.com/kruchu)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Old Bus Shelter - Bigger Version" (https://sketchfab.com/3d-models/old-bus-shelter-bigger-version-ab4d53f73bb74ad6ae722ae02db7b6dc) by kruchu (https://sketchfab.com/kruchu) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

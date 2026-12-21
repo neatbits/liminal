@@ -7,6 +7,7 @@ export const ANTIALIAS = [
   ['off', 'Off (fastest)'],
   ['msaa', 'MSAA ×4 – smooth edges'],
   ['smaa', 'MSAA ×4 + SMAA – also thin lines and shine (heaviest)'],
+  ['taa', 'TAA – steadiest picture, a little softer (test)'],
 ];
 
 export const LIGHTING = [
@@ -43,22 +44,26 @@ export const CROSSHAIR = [
 export const GRAPHICS_PRESETS = Object.freeze([
   ['fast', 'Fast – laptops & Steam Deck', Object.freeze({
     renderScale: 0.75, effects: 'reduced', antialiasing: 'off', textureFilter: 4, lighting: 'standard',
-    lightShafts: false, surfaceDetail: false, colorGrading: true, wear: false,
+    lightShafts: false, lampHalos: false, surfaceDetail: false, ambientOcclusion: false, zoneReflections: false,
+    volumetricSun: false, volumetricClouds: false, autoExposure: false, colorGrading: true, wear: false,
     waterReflections: false, waterDetail: false, waterRealism: false,
   })],
   ['balanced', 'Balanced (default)', Object.freeze({
     renderScale: 1, effects: 'full', antialiasing: 'auto', textureFilter: 8, lighting: 'standard',
-    lightShafts: true, surfaceDetail: true, colorGrading: true, wear: true,
+    lightShafts: true, lampHalos: true, surfaceDetail: true, ambientOcclusion: true, zoneReflections: false,
+    volumetricSun: true, volumetricClouds: true, autoExposure: true, colorGrading: true, wear: true,
     waterReflections: true, waterDetail: false, waterRealism: false,
   })],
   ['high', 'High – detailed lighting & water', Object.freeze({
     renderScale: 1, effects: 'full', antialiasing: 'msaa', textureFilter: 8, lighting: 'detailed',
-    lightShafts: true, surfaceDetail: true, colorGrading: true, wear: true,
+    lightShafts: true, lampHalos: true, surfaceDetail: true, ambientOcclusion: true, zoneReflections: true,
+    volumetricSun: true, volumetricClouds: true, autoExposure: true, colorGrading: true, wear: true,
     waterReflections: true, waterDetail: true, waterRealism: false,
   })],
   ['ultra', 'Ultra – SMAA, detailed lighting & realistic water', Object.freeze({
     renderScale: 1, effects: 'full', antialiasing: 'smaa', textureFilter: 16, lighting: 'detailed',
-    lightShafts: true, surfaceDetail: true, colorGrading: true, wear: true,
+    lightShafts: true, lampHalos: true, surfaceDetail: true, ambientOcclusion: true, zoneReflections: true,
+    volumetricSun: true, volumetricClouds: true, autoExposure: true, colorGrading: true, wear: true,
     waterReflections: true, waterDetail: true, waterRealism: true,
   })],
 ]);
@@ -85,24 +90,32 @@ export const grassDensity = (settings) => (settings.effects === 'reduced' ? 0.45
 /**
  * @param settings innstillingene (core/storage.js)
  * @param maxAnisotropy det skjermkortet klarer
- * @returns {{ bloom, msaa, smaa, anisotropy, detail, grading, wear, shafts, lightmaps, realWater, grain }}
+ * @returns {{ bloom, msaa, smaa, taa, anisotropy, detail, ao, grading, wear, shafts, lightmaps, realWater, grain, curve }}
  */
 export function graphicsOptions(settings, maxAnisotropy = 16) {
   const full = settings.effects !== 'reduced';
   const aa = settings.antialiasing ?? 'auto';
-  const msaa = aa === 'auto' ? full : aa === 'msaa' || aa === 'smaa';
+  const msaa = aa === 'auto' ? full : aa === 'msaa' || aa === 'smaa'; // TAA (view3d/taa-pass.js) tar kantene selv
   const filter = Number(settings.textureFilter) || 8;
   return {
     bloom: full,
     msaa,
     smaa: aa === 'smaa',
+    taa: aa === 'taa',
     anisotropy: Math.max(1, Math.min(filter, maxAnisotropy)),
     detail: full && settings.surfaceDetail !== false,
+    ao: full && settings.ambientOcclusion !== false, // kontaktskyggen (view3d/ao-pass.js)
+    sunbeams: full && settings.volumetricSun !== false, // volumetriske solstråler (view3d/sunbeams-pass.js)
+    clouds: settings.volumetricClouds !== false, // bakte volumetriske skyer (world/cloud-baker.js)
+    probes: full && settings.zoneReflections === true, // boksprojisert sone-refleksjon (view3d/zone-probe.js)
+    lampHalos: full && settings.lampHalos !== false, // myke lyskjegler rundt innendørs taklamper (world/lamp-halos.js)
+    autoExposure: settings.autoExposure !== false, // kamera-/øye-tilpasning (view3d/auto-exposure.js)
     grading: settings.colorGrading !== false,
     wear: settings.wear !== false,
     shafts: settings.lightShafts !== false,
     lightmaps: settings.lighting === 'detailed', // lyskart (world/lightmapper.js)
     realWater: settings.waterRealism === true && settings.waterReflections !== false, // world/water/realism.js
     grain: grainAmount(settings.grain), // filmkornet (view3d/look.js)
+    curve: settings.toneCurve === 'film' ? 'film' : 'neutral', // tonekurven i sluttpasset (core/tone-curve.js)
   };
 }

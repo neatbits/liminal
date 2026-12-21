@@ -1,11 +1,14 @@
 // Gangene mellom områdene i Noclip (gen/zones.js): 39 ulike overganger fra ett nivå til det neste. Begge områdene har den samme
 // gangen ved kanten (de ligger oppå hverandre), så typen bestemmes av overgangen – nr. t går fra nivå t til t + 1 – og begge sider
 // bygger den likt. De første er alltid den vanlige (brev 7: «a corridor that is always exactly the same. Three wide, eight long, two
-// lights»); deretter varierer overgangene rikt etter både rundgang og hvilket biom som venter på neste nivå. Ren data og logikk.
+// lights»); deretter varierer overgangene rikt etter både rundgang og hvilket biom som venter på neste nivå. Ti overganger har en
+// scene på fast plass (PIECE_AT: heisen, toget, svingdøra …), og trappene er rulletrapper eller trapperom (gen/seam-pieces.js).
+// Ren data og logikk.
 import { FINISH } from '../core/finishes.js';
 import { getTheme } from '../core/themes.js';
 import { NOCLIP_LEVELS } from './noclip-levels.js';
 import { isOverlook } from './noclip-overlooks.js';
+import { isCityLevel } from './city-levels.js';
 
 /** rows: bredde (2–3, så lappen nås fra midt i gangen), ceil: takhøyde i dm, lamps: kolonnene med lys (0–7 fra vest). */
 export const SEAM_KINDS = {
@@ -56,7 +59,24 @@ export const SEAM_KINDS = {
   sluice: { rows: 3, ceil: 22, lamps: [], wade: 5, panel: true, panelType: 3, strip: true, led: 4, from: 13 }, // lav våt kulvert med gulnet taklys og blå stripe
   duct: { rows: 3, ceil: 22, lamps: [], crawl: true, finish: FINISH.ELECTRONICS, strip: true, led: 6, from: 15 }, // mørk ventilasjonskanal (C) med svak grønn LED
   alcove: { rows: 2, ceil: 38, lamps: [5], door: true, finish: FINISH.RETAIL, strip: true, led: 7, ledSouth: 7 }, // smal, høy varmhvit nisje med lukket dør
+
+  // --- Overgangene med en scene (gen/seam-pieces.js), hver på sin faste plass (PIECE_AT). open: ingen døråpning ved skjøten. ---
+  lift: { rows: 3, ceil: 24, lamps: [1, 7], piece: 'lift' }, // en heiskabin over skjøten: dørene går igjen, den surrer, og åpner seg
+  strips: { rows: 3, ceil: 26, lamps: [1], piece: 'strips' }, // plaststrimler i døra inn til et kjølerom
+  train: { rows: 3, ceil: 30, lamps: [], open: true, piece: 'train' }, // gjennom en parkert T-banevogn (modellen er 2,94 m høy)
+  revolving: { rows: 3, ceil: 28, lamps: [1, 6], open: true, piece: 'revolving' }, // en svingdør av glass midt på skjøten
+  checkout: { rows: 3, ceil: 28, lamps: [2, 5], open: true, piece: 'checkout' }, // forbi en kasse med rullebånd
+  security: { rows: 3, ceil: 28, lamps: [1, 6], open: true, piece: 'security' }, // gjennom en metalldetektor
+  photobooth: { rows: 3, ceil: 26, lamps: [1, 6], piece: 'photobooth' }, // inn og ut av en fotoautomat
+  stage: { rows: 3, ceil: 34, lamps: [1, 6], open: true, piece: 'stage' }, // lampen på scenen er spotlyset // bak et sceneteppe og ut på en scene
+  garage: { rows: 3, ceil: 26, lamps: [1, 6], open: true, piece: 'garage' }, // under en halvåpen rulleport (C)
+  mirrors: { rows: 3, ceil: 26, lamps: [2, 5], open: true, piece: 'mirrors' }, // speil på begge sider, og ett som ikke viser deg
 };
+
+/** Overgangene med en scene: nr. t (fra nivå t til t + 1) → typen. Utenfor trappene, ikke ved landskapet (seam-pieces.test.js). */
+export const PIECE_AT = { 9: 'train', 24: 'security', 27: 'stage', 34: 'strips', 40: 'mirrors', 44: 'revolving', 47: 'photobooth', 50: 'checkout', 56: 'lift', 63: 'garage' };
+/** Trappene som er rulletrapper (første overgang i LIFT_RUNS); de andre er trapperom med etasjeskilt som teller feil. */
+export const ESCALATOR_RUNS = [30, 86];
 
 /** Fargene på LED-stripene (core/leds.js LED_COLORS: rød, teal, lilla, amber, blå) og panelene (core/panels.js: hvit, svak), etter tur. */
 export const STRIP_COLORS = [8, 2, 5, 3, 4];
@@ -123,7 +143,7 @@ function fitsNeighbours(k, t) {
   const ceils = [spec.ceil, ...(spec.ceilProfile ?? [])];
   const odd = Math.max(...ceils) > SHED_CEIL || Math.min(...ceils) < SHED_LOW;
   if (outdoor && (spec.wade || spec.canal || spec.crawl || spec.strip || spec.panel || odd)) return false;
-  const mezzanine = [a, b].some((l) => l && (l.layout === 'mezzanine' || isOverlook(l.depth)));
+  const mezzanine = [a, b].some((l) => l && (l.layout === 'mezzanine' || isOverlook(l.depth) || isCityLevel(l.depth)));
   return !(mezzanine && (spec.wade || spec.canal || spec.crawl));
 }
 
@@ -136,6 +156,7 @@ function buildSeamPlan(last = 100) {
   // Første pass: plasser alle unike typer i rekkefølge på ledige (ikke-trapp) overganger først, og fyll trappespor med rundgang.
   const queue = [...ORDER];
   for (let t = SAME_UNTIL; t < last - 1; t++) {
+    if (PIECE_AT[t]) { plan[t] = PIECE_AT[t]; continue; }
     const lift = seamLift(t);
     const prev = plan[t - 1] ?? 'classic';
     const nextTheme = NOCLIP_LEVELS[t]?.theme; // nivå t + 1 (0-indeksert t)
@@ -187,7 +208,21 @@ export function seamSpec(t, last) {
     : kind === 'panel'
       ? { panelType: PANEL_TYPES[turn % PANEL_TYPES.length] }
       : {};
-  return { kind, ...spec, ...look, lift };
+  return { kind, ...spec, ...look, lift, ...(lift ? stairPiece(t, lift) : {}) };
+}
+
+/**
+ * Trappene: rulletrapp (ESCALATOR_RUNS) eller trapperom med et etasjeskilt nederst og øverst. Skiltene teller feil: 3, 4, 4, 4, 5
+ * gjennom en rekke trapper (signs: [det man ser først, det man ser øverst/nederst]), og tallene begynner ulikt i hver rekke.
+ */
+function stairPiece(t, lift) {
+  const r = LIFT_RUNS.findIndex(([first, n]) => t >= first && t < first + n);
+  const [first] = LIFT_RUNS[r];
+  if (ESCALATOR_RUNS.includes(first)) return { piece: 'escalator' };
+  const b = 2 + (r % 4);
+  const seq = lift > 0 ? [b, b + 1, b + 1, b + 1, b + 2] : [b + 2, b + 1, b + 1, b + 1, b];
+  const j = t - first;
+  return { piece: 'stairwell', signs: [seq[j], seq[j + 1]] };
 }
 
 /** Gangen fra nivå 100 inn i butikken (gen/end-store.js): en vanlig gang med en dør der skjøten er – den går igjen bak deg. */

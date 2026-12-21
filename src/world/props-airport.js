@@ -1,6 +1,7 @@
 // Flyplassterminalen av enkle former (core/object-catalog-airport.js), forsiden mot +z og bunnen i y = 0: avgangstavle på
 // fot, bagasjebånd, kø-sperre, innsjekkingsskranke med vekt og bagasjetralle. Tekst er bare lysende streker (ingen skrift).
 import { box, cylinder, parts } from './props-geo.js';
+import { rod } from './props-seam-kit.js';
 
 const STEEL = '#9ea5aa';
 const DARK = '#24272b';
@@ -40,9 +41,12 @@ export function carousel() {
 
 /** Kø-sperre: to stolper med fot og et blått bånd imellom. */
 export function stanchion() {
-  const posts = [-0.45, 0.45].flatMap((x) => [cylinder(0.025, 0.95, x, 0.475, 0, 10), cylinder(0.15, 0.03, x, 0.015, 0, 16)]);
+  // I en kø står avsperringene etter hverandre, så stolpen ytterst på den ene står i samme punkt som den innerst på den neste:
+  // den ene stolpen og foten er litt tykkere og høyere, ellers flimrer de om hverandre (z-fighting).
+  const posts = [-0.45, 0.45].flatMap((x, k) => [cylinder(0.025 + k * 0.002, 0.95 + k * 0.004, x, 0.475 + k * 0.002, 0, 10),
+    cylinder(0.15 + k * 0.003, 0.03 + k * 0.004, x, 0.015 + k * 0.002, 0, 16)]);
   return parts([
-    { color: STEEL, geoms: posts },
+    { color: STEEL, finish: 'chrome', geoms: posts },
     { color: '#2a4f9a', geoms: [box(0.88, 0.05, 0.012, 0, 0.9, 0)] },
   ]);
 }
@@ -61,8 +65,10 @@ export function checkin() {
 /** Bagasjetralle: rammen, en skrå bunnplate og håndtaket bak. */
 export function luggagecart() {
   return parts([
-    { color: STEEL, geoms: [box(0.03, 0.95, 0.03, -0.27, 0.48, -0.42), box(0.03, 0.95, 0.03, 0.27, 0.48, -0.42), box(0.6, 0.04, 0.04, 0, 0.94, -0.44),
-      box(0.03, 0.03, 0.9, -0.27, 0.18, 0), box(0.03, 0.03, 0.9, 0.27, 0.18, 0)] },
+    // Rammen av runde, blanke rør; håndtaket bøyd inn mellom stolpene.
+    { color: STEEL, finish: 'steel', geoms: [rod(0.016, [-0.27, 0.0, -0.42], [-0.27, 0.95, -0.42], 10), rod(0.016, [0.27, 0.0, -0.42], [0.27, 0.95, -0.42], 10),
+      rod(0.02, [-0.29, 0.94, -0.44], [0.29, 0.94, -0.44], 12), rod(0.015, [-0.27, 0.18, -0.45], [-0.27, 0.18, 0.45], 10),
+      rod(0.015, [0.27, 0.18, -0.45], [0.27, 0.18, 0.45], 10)] },
     { color: '#7e858a', geoms: [box(0.56, 0.02, 0.85, 0, 0.2, 0.02)] },
     { color: DARK, geoms: [-1, 1].flatMap((x) => [-1, 1].map((z) => cylinder(0.06, 0.04, 0, 0, 0, 10).rotateZ(Math.PI / 2).translate(x * 0.25, 0.06, z * 0.38))) },
   ]);

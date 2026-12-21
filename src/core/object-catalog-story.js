@@ -8,7 +8,7 @@ export const STORY_OBJECTS = {
   chalk: { label: 'Chalk writing', build: 'chalk', size: [1.7, 0.95, 0.01], mount: 'wall', lift: 0.8 },
   chalklow: { label: 'Chalk mark (low)', build: 'chalk', size: [0.5, 0.3, 0.01], mount: 'wall', lift: 0.06, small: true },
   chalkfloor: { label: 'Chalk on the floor', build: 'chalkfloor', size: [1.6, 0.004, 0.8], flat: true },
-  peachtin: { label: 'Tin of peaches', build: 'peachtin', size: [0.2, 0.12, 0.12] },
+  peachtin: { label: 'Tin of peaches', file: 'canned_food', scale: 0.00087, size: [0.087, 0.12, 0.087], ...ccBy('Canned+Food', 'eyes360vr', 'https://sketchfab.com/3d-models/cannedfood-d4869195458541aead974fa95b6afbb7', 'https://sketchfab.com/eyes360vr', 'label repainted (peaches, no brand), simplified and optimized for real-time rendering') },
   blanket: { label: 'Folded blanket', build: 'blanket', size: [0.55, 0.09, 0.4] },
   bellstand: { label: 'Bell on a stand', build: 'bellstand', size: [0.5, 0.86, 0.5], surface: 0.76 },
   walldrawer: { label: 'Drawer in the wall', build: 'walldrawer', size: [0.54, 0.2, 0.05], mount: 'wall', lift: 0.85 },
@@ -30,9 +30,9 @@ export const STORY_OBJECTS = {
   fidsgate0: { label: 'Departure board (gate 0)', build: 'fidsgate0', size: [1.5, 2.29, 0.3], glow: 0.12 },
   speaker: { label: 'Ceiling speaker', build: 'speaker', size: [0.32, 0.09, 0.32], mount: 'ceiling', flat: true },
   // Nøkkelen til en låst dør i Noclip (gen/noclip-things.js): pickup, så den tegnes for seg og kan tas (view3d/noclip-things.js).
-  key: { label: 'Key', build: 'doorkey', size: [0.08, 0.008, 0.032], flat: true, pickup: true },
+  key: { label: 'Key', file: 'gold_key', scale: 0.0106, size: [0.08, 0.0077, 0.0251], flat: true, pickup: true, glowFrom: -1, /* messingen glimter av seg selv, så den 8 cm lange nøkkelen kan finnes i mørket */ ...ccBy('Old Gold Key', '3Dee', 'https://sketchfab.com/3d-models/old-gold-key-f5dc85be7a5041af8664c50959c89001', 'https://sketchfab.com/mellydeeis', 'laid flat, simplified and optimized for real-time rendering') },
   // Radioen som spiller langt borte i noen nivåer (gen/noclip-events.js); E slår den av og på (view3d/noclip-events.js).
-  radio: { label: 'Old radio', build: 'radio', size: [0.34, 0.2, 0.12] },
+  radio: { label: 'Old radio', file: 'old_radio', scale: 0.011, size: [0.339, 0.23, 0.145], ...ccBy('Old Radio', 'gorzi', 'https://sketchfab.com/3d-models/old-radio-60279aff8aae432a9933b9fb6374c2f1', 'https://sketchfab.com/gorzi90') },
   // En enslig gummiand på tørt gulv (gen/noclip-events.js og gen/special-rooms-more.js): samme CC0-modell som duck, uten floats.
   dryduck: { label: 'Rubber duck (dry)', file: 'rubber_duck', size: [0.214, 0.286, 0.3], credit: 'Rubber Duck Toy – Poly Haven (CC0)' },
   // Den høye ved døren på nivå 100 (gen/zones.js): en skannet skulptur, malt svart i modellsteget (model.json color) – uten

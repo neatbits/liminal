@@ -5,8 +5,8 @@
 /** Hvor stor man er på de små nivåene (1 = vanlig): kroppen 0,79 m, øynene 0,73 m – under taket i en krypegang (0,9 m). */
 export const SMALL = 0.45;
 
-/** Nivåene der man er liten: møblerte rom med vanlig takhøyde, spredt utover etter de rolige første. */
-export const SMALL_LEVELS = [32, 53, 80, 92];
+/** Ingen nivåer gjør spilleren liten i Noclip (alltid full skala = 1). */
+export const SMALL_LEVELS = [];
 
 /** Størrelsen på nivå `depth`. */
 export const playerSize = (depth) => (SMALL_LEVELS.includes(depth) ? SMALL : 1);

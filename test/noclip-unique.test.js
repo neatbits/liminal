@@ -42,13 +42,19 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
     const groups19 = new Set(collectLights(z19.level).filter((l) => l.state === LIGHT.FLICKER && !l.object).map((l) => l.group));
     expect(groups19.size).toBeGreaterThanOrEqual(3);
 
-    // Gjengrodd retrokontor (nivå 85): FINISH.LAWN; dødsstille skole (nivå 80): silentRoom og ingen lydpunkter. (Det gjengrodde
-    // biblioteket på 30 er isen nå, gen/scene-early.js: scenene får ingen mutasjoner.)
-    const z85 = makeZone({ index: 84 });
-    expect([...z85.level.finish].some((f) => f === FINISH.LAWN)).toBe(true);
-    const z80 = makeZone({ index: 79 });
-    expect(z80.level.silentRoom).toBe(true);
-    expect(z80.level.soundSpots ?? []).toHaveLength(0);
+    // Gjengrodd kjøpesenter (nivå 87) og mose i sykehuset (41): FINISH.LAWN; dødsstille skole (nivå 69): silentRoom og ingen
+    // lydpunkter. (De håndbygde nivåene får ingen mutasjoner: gen/noclip-ambience.js.)
+    for (const index of [86, 40]) expect([...makeZone({ index }).level.finish].some((f) => f === FINISH.LAWN), `nivå ${index + 1}`).toBe(true);
+    const z69 = makeZone({ index: 68 });
+    expect(z69.level.silentRoom).toBe(true);
+    expect(z69.level.soundSpots ?? []).toHaveLength(0);
+    expect(z69.level.objects.some((o) => o.scale === LEVEL_MUTATIONS[69].propScale)).toBe(true);
+    // Ingen mutasjon står på et nivå der den ikke virker (håndbygd, eller gulvmutasjon på mezzaninen).
+    for (const depth of Object.keys(LEVEL_MUTATIONS).map(Number)) {
+      const { level } = makeZone({ index: depth - 1 });
+      const floorOnly = Object.keys(LEVEL_MUTATIONS[depth]).every((k) => k === 'followLights' || k === 'silentRoom');
+      if (depth !== 19) expect(!level.scene && (floorOnly || !level.mezzanine), `mutasjon på nivå ${depth}`).toBe(true);
+    }
 
     // LED-natt (nivå 20) + proporsjonsdrøm (nivå 27) + lavt tak-mutasjon på et ikke-utsiktsnivå (nivå 74).
     const z20 = makeZone({ index: 19 });
@@ -58,10 +64,11 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
     expect(z27.level.objects.some((o) => o.scale === LEVEL_MUTATIONS[27].propScale)).toBe(true);
   }, 60000);
 
-  it('dekker over 75 nivåer med egne atmosfæresignaturer og over 40 nivåer med midtpunkt-scener', () => {
+  // Miniscenene står bare på nivåer som kan ta dem (takesVignette): de håndbygde og mezzaninen har sitt eget.
+  it('dekker over 75 nivåer med egne atmosfæresignaturer og over 25 nivåer med midtpunkt-scener', () => {
     expect(Object.keys(AMBIENCE.SIGNATURES).length).toBeGreaterThanOrEqual(75);
-    expect(Object.keys(VIGNETTE_PLAN).length).toBeGreaterThanOrEqual(40);
-    for (const depth of [6, 7, 8, 19, 27]) {
+    expect(Object.keys(VIGNETTE_PLAN).length).toBeGreaterThanOrEqual(25);
+    for (const depth of [3, 11, 24, 27, 61]) {
       const { level } = makeZone({ index: depth - 1 });
       expect(level.vignette, `vignette nivå ${depth}`).toBe(VIGNETTE_PLAN[depth]);
     }

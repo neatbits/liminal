@@ -75,7 +75,7 @@ describe('flyplassterminalen', () => {
 
   it('gjenstandene står i katalogen og i objektvelgeren', () => {
     for (const id of Object.keys(AIRPORT_OBJECTS)) {
-      expect(OBJECTS[id].build).toBe(id);
+      if (!OBJECTS[id].file) expect(OBJECTS[id].build).toBe(id); // bygget, eller en modell (den slukkede tavla)
       expect(OBJECT_GROUPS.some(([, list]) => list.includes(id)), id).toBe(true);
     }
   });

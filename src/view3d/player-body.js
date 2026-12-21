@@ -1,7 +1,8 @@
 // Kroppen man går i (models/male_rigged: «Michael – LOD Man character» av Egunoff, CC BY 4.0, Mixamo-skjelett): den synes i speilene,
 // gulvspeilingen og kamerabildene (Night Shift), ikke fra ens egne øyne. Modellen har ingen animasjoner, så leddene beveges her: et
 // gangsteg etter farten (bein, knær, armer og albuer i motfase), rolig pust når man står, nede på huk når man kryper, og sittende i
-// stolen i Night Shift. Lyset tas fra lysfeltet der man står (som de animerte gjenstandene, world/animated-objects.js).
+// stolen i Night Shift. Lyset tas fra lysfeltet der man står (som de animerte gjenstandene, world/animated-objects.js). Bærer man
+// campingsettet i Noclip (walker.pack, view3d/noclip-camp.js), henger sekken på ryggen.
 import * as THREE from 'three';
 import { MODEL_URLS, modelLoader } from '../world/objects.js';
 import { withFlash } from '../world/flashlight.js';
@@ -17,6 +18,9 @@ export const BODY = {
   near: 1, // m: lommelyktstrålen (fra øyet) lyser ikke opp kroppen nærmere enn dette
 };
 
+/** Sekken på ryggen (modellen til campkit, forsiden mot +z): høyde og hvor midten sitter i kroppens rom (m; kroppen ser mot +z). */
+export const PACK = { file: 'backpack', height: 0.6, y: 1.17, z: -0.175 };
+
 // Leddene (navnene i Mixamo-skjelettet) og aksene de bøyes om (lokale, i hvilestillingen). Fortegnene er funnet ved å se på dem.
 const BONES = { hips: /Hips/, spine: /Spine_/, chest: /Spine2/, neck: /Neck/, lUp: /LeftUpLeg/, lLeg: /LeftLeg_/, rUp: /RightUpLeg/, rLeg: /RightLeg_/,
   lArm: /LeftArm_/, lFore: /LeftForeArm/, rArm: /RightArm_/, rFore: /RightForeArm/, rHand: /RightHand_/ };
@@ -26,7 +30,8 @@ export const AXES = {
   armSwing: new THREE.Vector3(0, 0, 1), // armene fram og tilbake (når de henger ned)
   elbow: new THREE.Vector3(0, 0, 1),
 };
-export const POSE = { armDown: 1.38, legSwing: 0.5, knee: 0.85, armSwing: 0.45, armBias: 0.3, elbow: 0.35, sitLeg: -1.45, sitKnee: 1.5, crouchLeg: -1.1, crouchKnee: 1.9,
+// Beina (AXES.leg): + løfter låret fram, − bøyer kneet (leggen bakover). Før var det omvendt, og knærne bøyde seg feil vei.
+export const POSE = { armDown: 1.38, legSwing: 0.5, knee: -0.85, armSwing: 0.45, armBias: 0.3, elbow: 0.35, sitLeg: 1.45, sitKnee: -1.5, crouchLeg: 1.1, crouchKnee: -1.9,
   flashArm: 1.5, flashPitch: 0.7, flashElbow: 0.2, grip: 1.1,
   helmArm: 1.45, helmElbow: 0.25 }; // lommelykten: høyrearmen fram (litt under vannrett), følger blikket opp og ned; rattet på havet (view3d/sea-boat.js): begge armene fram
 
@@ -79,7 +84,7 @@ export class PlayerBody {
 
   /** Henter modellen (én gang): først når den trengs, så editoren ikke laster den. */
   load() {
-    this.ready ??= modelLoader.loadAsync(MODEL_URLS[BODY.file]).then((gltf) => this._setup(gltf.scene)).catch((e) => console.warn(e));
+    this.ready ??= modelLoader.loadAsync(MODEL_URLS[BODY.file]).then((gltf) => this._setup(gltf.scene)).then(() => this._loadPack()).catch((e) => console.warn(e));
     return this.ready;
   }
 
@@ -87,12 +92,7 @@ export class PlayerBody {
     scene.traverse((m) => {
       for (const [k, re] of Object.entries(BONES)) if (m.isBone && !this.bones[k] && re.test(m.name)) [this.bones[k], this.rest[k]] = [m, m.quaternion.clone()];
       if (m.isBone && /RightHand(Index|Middle|Ring|Pinky)[123]_/.test(m.name)) this.fingers.push({ bone: m, rest: m.quaternion.clone() }); // grepet om lykten
-      if (!m.isMesh) return;
-      const material = new THREE.MeshBasicMaterial({ map: m.material.map ?? null, color: 0xffffff });
-      withFlash(material, [1, 1, 1], BODY.near);
-      m.material = material;
-      m.frustumCulled = false; // grensene gjelder grunnstillingen
-      this.materials.push(material);
+      if (m.isMesh) this._litMaterial(m);
     });
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(scene);
@@ -110,6 +110,45 @@ export class PlayerBody {
       this.bones.rHand.add(this.torch.group);
       this.materials.push(this.torch.metal);
     }
+  }
+
+  /** Gjør delen m lysbar som kroppen: fargen fra lysfeltet (update) og lommelykten. */
+  _litMaterial(m) {
+    const material = new THREE.MeshBasicMaterial({ map: m.material.map ?? null, color: 0xffffff });
+    withFlash(material, [1, 1, 1], BODY.near);
+    m.material = material;
+    m.frustumCulled = false; // grensene gjelder grunnstillingen
+    this.materials.push(material);
+  }
+
+  /** Sekken: plassert bak ryggen i grunnstillingen og festet til brystet, så den følger kroppen når den bøyer seg (og i speilet). */
+  async _loadPack() {
+    const chest = this.bones.chest;
+    if (!chest) return;
+    const { scene } = await modelLoader.loadAsync(MODEL_URLS[PACK.file]);
+    scene.traverse((m) => m.isMesh && this._litMaterial(m));
+    const box = new THREE.Box3().setFromObject(scene);
+    const s = PACK.height / (box.max.y - box.min.y), c = box.getCenter(new THREE.Vector3());
+    scene.scale.setScalar(s);
+    scene.position.set(-c.x * s, -c.y * s, -c.z * s);
+    const pack = new THREE.Group();
+    pack.name = 'pack';
+    pack.add(scene);
+    pack.position.set(0, PACK.y, PACK.z);
+    pack.rotation.y = Math.PI; // stroppene mot ryggen
+    // I kroppens eget rom med brystet i hvilestillingen: attach beholder plasseringen når sekken flyttes over til leddet.
+    const g = this.group, saved = [g.position.clone(), g.quaternion.clone(), g.scale.clone(), chest.quaternion.clone()];
+    g.position.set(0, 0, 0);
+    g.quaternion.identity();
+    g.scale.setScalar(1);
+    chest.quaternion.copy(this.rest.chest);
+    g.add(pack);
+    g.updateMatrixWorld(true);
+    chest.attach(pack);
+    [g.position, g.quaternion, g.scale].forEach((v, i) => v.copy(saved[i]));
+    chest.quaternion.copy(saved[3]);
+    pack.visible = this.wantPack ?? false;
+    this.pack = pack;
   }
 
   /** Leddet k bøyd `angle` om aksen (i tillegg til hvilestillingen). */
@@ -143,8 +182,8 @@ export class PlayerBody {
     }
     if (helm) {
       for (const s of ['l', 'r']) {
-        this._bend(`Up`, AXES.leg, 0);
-        this._bend(`Leg`, AXES.leg, 0);
+        this._bend(`${s}Up`, AXES.leg, 0);
+        this._bend(`${s}Leg`, AXES.leg, 0);
       }
       this.bones.lArm?.quaternion.multiply(q.setFromAxisAngle(AXES.armSwing, POSE.helmArm));
       this._bend('lFore', AXES.elbow, -POSE.helmElbow * ELBOW.l);
@@ -152,7 +191,8 @@ export class PlayerBody {
       return 0;
     }
     const legs = down ? [POSE.crouchLeg, POSE.crouchLeg] : [Math.sin(p) * POSE.legSwing * k, -Math.sin(p) * POSE.legSwing * k];
-    const knees = down ? [POSE.crouchKnee, POSE.crouchKnee] : [Math.max(0, -Math.cos(p)) * POSE.knee * k, Math.max(0, Math.cos(p)) * POSE.knee * k];
+    // Kneet bøyes mens beinet svinger fram (låret på vei fram: venstre når cos p > 0, høyre når cos p < 0).
+    const knees = down ? [POSE.crouchKnee, POSE.crouchKnee] : [Math.max(0, Math.cos(p)) * POSE.knee * k, Math.max(0, -Math.cos(p)) * POSE.knee * k];
     this._bend('lUp', AXES.leg, legs[0]);
     this._bend('rUp', AXES.leg, legs[1]);
     this._bend('lLeg', AXES.leg, knees[0]);
@@ -184,11 +224,13 @@ export class PlayerBody {
     this.flash += (flash - this.flash) * Math.min(1, dt * 6); // armen løftes og senkes over et par tideler (lykten slår seg på med en gang)
     const drop = this.pose(dt, { speed: walker.seated ? 0 : speed, down: walker.down, seated: walker.seated, flash: this.flash, pitch: walker.pitch ?? 0, helm: !!walker.atHelm });
     const size = walker.scale ?? 1; // liten i Noclip (gen/noclip-scale.js)
-    this.group.scale.setScalar(size);
+    this.group.scale.setScalar(walker.onGround ? 1e-4 : size); // sitter eller ligger på bakken i leiren (view3d/camp-rest.js): ingen kropp
     this.group.position.set(walker.x, walker.floorY + base - drop * size, walker.z);
     // Modellen ser mot +z, gåeren mot (−sin yaw, −cos yaw). I stolen vender kroppen mot pulten mens hodet snus (seatYaw); ved roret på
     // havet mot baugen mens kameraet går rundt (bodyYaw, view3d/sea-boat.js).
-    this.group.rotation.y = (walker.bodyYaw ?? (walker.seated ? walker.seatYaw ?? walker.yaw : walker.yaw)) + Math.PI;
+    // I mikroflyet (view3d/microlight.js) følger kroppen også flyets stigning og krengning (bodyTilt: [x, z]).
+    const [tx, tz] = walker.bodyTilt ?? [0, 0];
+    this.group.rotation.set(tx, (walker.bodyYaw ?? (walker.seated ? walker.seatYaw ?? walker.yaw : walker.yaw)) + Math.PI, tz, 'YXZ');
     if (field && (this.lightT -= dt) <= 0) {
       this.lightT = 0.25;
       const s = field.sample(walker.x, walker.floorY + 1.2, walker.z, 0, 1, 0);
@@ -199,6 +241,8 @@ export class PlayerBody {
       }
     }
     if (this.torch.group.visible) this._aimTorch(walker);
+    this.wantPack = !!walker.pack;
+    if (this.pack) this.pack.visible = this.wantPack;
   }
 
   /** Lykten peker dit man ser (strålen kommer fra øyet, world/flashlight.js), uansett hvordan hånden står. */

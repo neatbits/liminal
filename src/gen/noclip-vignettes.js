@@ -1,4 +1,4 @@
-// Håndkomponerte miniscener («set-pieces») langs hovedruten på 53 Noclip-nivåer: 26 helt ulike blikkfang
+// Håndkomponerte miniscener («set-pieces») langs hovedruten på 27 Noclip-nivåer: 26 helt ulike blikkfang
 // (TV-sirkel, telefonrad, forlatt sikkerhetsbord, sykehusseng i kjøpesenter, lampe-sirkel, stue i feil bygg,
 // popkornhjørne, koffert-TV, piknik-øy, lesekrok, musikk-krok, arkadealter m.m.) — alltid under et tent taklys
 // og uten å sperre gangveien. Ren logikk.
@@ -8,61 +8,38 @@ import { footprintCells } from '../core/object-pose.js';
 import { walkReach } from './zone-paths.js';
 import { SEAM } from './zone-corridor.js';
 
-/** Nivå → miniscene (53 nivåer spredt gjennom hele reisen, unngår utendørs, landemerkene 68/69/87 og de håndbygde scenene i gen/noclip-scenes.js). */
+/**
+ * Nivå → miniscene (27 nivåer spredt gjennom hele reisen). Bare der den kan stå (takesVignette): ikke utendørs, landemerkene
+ * 68/69/87, brev-scenene (gen/noclip-scenes.js), byen eller mezzaninen. Craft-rommene (gen/noclip-craft.js) kan ha en.
+ */
 export const VIGNETTE_PLAN = Object.freeze({
   3: 'checkout',
-  4: 'luggage',
-  5: 'duckring',
-  6: 'lampcircle',
-  7: 'tvcircle',
-  8: 'queue',
   10: 'waitingisland',
+  11: 'duckring', // flyttet hit (før 5)
   13: 'livingroom',
   15: 'overgrown',
   16: 'meeting',
   17: 'phonebank',
-  19: 'cafeisland',
   20: 'musiccorner',
-  21: 'livingroom',
-  22: 'classroom',
   23: 'readingcorner',
+  24: 'cafeisland', // flyttet hit (før 19)
   25: 'luggagetv',
   27: 'softmonolith',
+  28: 'popcornstand', // flyttet hit
   31: 'wardbed',
-  32: 'securitydesk',
-  33: 'laundry',
-  34: 'vendingnook',
   35: 'briefing',
   37: 'luggagetv',
-  39: 'picnic',
-  40: 'overgrown',
-  43: 'phonebank',
-  44: 'lampcircle',
   46: 'arcadeshrine',
-  47: 'clockshrine',
   51: 'checkout',
-  53: 'zenbench',
   55: 'popcornstand',
-  56: 'clockshrine',
   57: 'securitydesk',
   60: 'popcornstand',
-  65: 'arcadeshrine',
-  66: 'wardbed',
-  70: 'readingcorner',
+  61: 'zenbench', // flyttet hit (før 53/98)
   73: 'musiccorner',
-  77: 'softmonolith',
-  79: 'classroom',
   80: 'briefing',
   84: 'overgrown',
-  85: 'picnic',
   86: 'lampcircle',
-  88: 'laundry',
-  91: 'waitingisland',
   92: 'vendingnook',
-  93: 'reception',
-  94: 'duckring',
-  95: 'securitydesk',
-  98: 'zenbench',
 });
 
 /** Relativ plassering [dx, dz, id, rot] rundt sentrum (cx, cz). Hver del sjekkes med objectFits. */
@@ -129,13 +106,19 @@ function findPatch(level, reach, midX, midZ, minX, maxX, own) {
 }
 
 /**
+ * Kan nivået få en miniscene? Ikke de håndbygde (brev-scenene, byen: level.scene, level.flight), bortsett fra de skreddersydde
+ * rommene (gen/craft-kit.js), og ikke mezzaninen (man går på galleriet rundt salen og kommer aldri ned i den).
+ */
+export const takesVignette = (level) => !level.mezzanine && !level.flight && (!level.scene || level.scene === 'craft');
+
+/**
  * Plasserer en håndkomponert miniscene på nivået hvis det står i `VIGNETTE_PLAN` og har en fri flate langs ruten (findPatch).
  * Returnerer listen av plasserte gjenstander (eller `[]`).
  */
 export function placeVignette(level, depth, start, exitRow) {
   const kind = VIGNETTE_PLAN[depth];
   const parts = kind && VIGNETTES[kind];
-  if (!parts) return [];
+  if (!parts || !takesVignette(level)) return [];
   const reach = walkReach(level, start[0] + 0.5, start[1] + 0.5);
   const [minX, maxX] = [SEAM.S + 1, level.w - SEAM.S - 2];
   const midX = (start[0] + maxX) / 2;

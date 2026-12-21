@@ -100,7 +100,7 @@ describe('bokgangen (gen/book-stacks.js)', () => {
     expect(noclipLevel(50)).toMatchObject({ theme: STACKS_THEME, layout: null, special: null });
     expect(gateItem(50)).toMatchObject({ id: 'openbook', verb: 'read the open page' });
     const { level: zone } = makeZone({ index: 49, letter: 49 });
-    expect(zone.objects.find((o) => o.gate === 50)?.id).toBe('openbook');
+    expect(zone.objects.find((o) => o.gateSpot)?.id).toBe('openbook');
     expect(findLoops(zone)).toHaveLength(1);
   }, 60000);
 });

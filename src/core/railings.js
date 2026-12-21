@@ -1,8 +1,9 @@
 // Rekkverk: hvilke rutekanter som får rekkverk. Åpne sider av trapper og kanter der gulvet
 // faller mer enn GUARD_DROP får vern (håndlist med spiler, stopper spilleren) – unntatt der en
 // vannsklie går over kanten. Trappesider mot vegg får en håndlist på veggen. Dekker (andre
-// etasje) får vern langs kanten mot lavere gulv, i dekkets høyde (`y`). Ren logikk.
-import { TILE, getTile } from './level.js';
+// etasje) får vern langs kanten mot lavere gulv, i dekkets høyde (`y`). Terrassene får vern mot kanten av kartet. Ren logikk.
+import { TILE, getTile, inBounds } from './level.js';
+import { skyCell } from './sky-cells.js';
 import { isRamp } from './ramps.js';
 import { stairSpan, floorAt, topFloorAt, deckAt, ceilingAt, edgeHeight, HEADROOM } from './heights.js';
 import { onTerrain } from './terrain.js';
@@ -125,9 +126,14 @@ export function railSides(level, x, z) {
     return out;
   }
   const fy = floorAt(level, x, z);
-  const edges = level.slides?.length ? slideEdges(level) : null;
+  const edges = level.slides?.length || level.openEdges?.length ? slideEdges(level) : null; // openEdges: også uten sklier (takene i betongbyen)
+  const terrace = !level.flight && skyCell(level, z * level.w + x); // terrassene ut mot byen (gen/terraces.js): vern mot kanten av kartet
   for (const [dx, dz] of SIDES) {
     const n = getTile(level, x + dx, z + dz);
+    if (terrace && !inBounds(level, x + dx, z + dz)) {
+      out.push({ dx, dz, kind: 'guard' });
+      continue;
+    }
     if (n === TILE.WALL || n === TILE.STAIRS) continue;
     if (edges?.has(`${x},${z},${dx},${dz}`)) continue;
     if (onTerrain(level, x, z) && onTerrain(level, x + dx, z + dz)) continue; // landskapet: bakken går jevnt over (core/terrain.js)

@@ -9,13 +9,13 @@ import { FILL_PARS } from '../fill.js';
 import { REAL_WATER_PARS, REAL_WATER_RT } from './realism.js';
 import { SWELL_GLSL } from '../swell.js';
 import { HULL_BINS, HULL_SHAPE } from '../sea-boat.js';
+import { FLICK_PARS, flickLight } from '../fire-tint.js';
 
 export const WATER_VERT = /* glsl */ `
 attribute vec3 aLight;
 attribute vec4 aFlick;
 attribute float aEdge;
-uniform vec4 uFlick;
-uniform vec3 uFlickColor;
+${FLICK_PARS}
 uniform vec3 uTint;
 uniform mat4 uReflectMatrix;
 uniform mat4 uRefractMatrix;
@@ -38,7 +38,7 @@ void main() {
   vWorld = world.xyz;
   vRefl = uReflectMatrix * vec4(p, 1.0);
   vRefr = uRefractMatrix * vec4(p, 1.0);
-  vLight = (aLight + uFlickColor * dot(aFlick, uFlick)) * uTint; // lysfargen (core/tints.js)
+  vLight = (aLight + ${flickLight('aFlick')}) * uTint; // lysfargen (core/tints.js)
   vEdge = aEdge;
   vec4 mvPosition = viewMatrix * world;
   gl_Position = projectionMatrix * mvPosition;

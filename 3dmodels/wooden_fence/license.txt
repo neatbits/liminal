@@ -1,0 +1,11 @@
+Model Information:
+* title:	Wooden Fence
+* source:	https://sketchfab.com/3d-models/wooden-fence-52f5004c35774312bcc04209898bb5e6
+* author:	jaydensa (https://sketchfab.com/jaydensa)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Wooden Fence" (https://sketchfab.com/3d-models/wooden-fence-52f5004c35774312bcc04209898bb5e6) by jaydensa (https://sketchfab.com/jaydensa) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

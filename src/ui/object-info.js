@@ -9,22 +9,28 @@ export const OBJECT_GROUPS = [
   ['Home', ['fridge', 'stove', 'woodstove', 'fireplace', 'logbasket', 'duckshelf', 'dryduck', 'kettle', 'homelamp', 'alarmclock', 'vase', 'figurine']],
   ['Hospital', ['hospitalbed', 'waitingchairs', 'medicalscreen', 'medicalcabinet', 'medicaltrolley', 'ortable', 'surgicallamp', 'morguewall', 'gurney', 'wheelchair', 'ventilator', 'computercart', 'hospitalbench', 'receptiondesk', 'mopbucket']],
   ['Parking', ['coveredcar', 'sedan', 'smallcar']],
-  ['Outdoors', ['picketfence', 'picketfence3', 'housewindow', 'streetlamp', 'streetlampsign', 'snowlamp', 'lotlamp', 'stallrow', 'busshelter', 'snowpine', 'snowpinetall', 'snowpinewide', 'litwindow', 'clothesline', 'trashcan', 'garbagebag', 'icecream']], // landskapet (gen/meadow.js)
-  ['Airport', ['fids', 'checkin', 'carousel', 'stanchion', 'luggagecart', 'luggage', 'airportseats']],
-  ['Basement', ['boiler', 'bunkbed', 'fusebox', 'metalshelf']],
+  ['Outdoors', ['picketfence', 'picketfence3', 'housewindow', 'streetlamp', 'streetlampsign', 'snowlamp', 'lotlamp', 'stallrow', 'busshelter', 'snowpine', 'snowpinetall', 'snowpinewide', 'litwindow', 'towerface', 'rooftop', 'citymodel', 'modeltower', 'clothesline', 'trashcan', 'garbagebag', 'icecream']], // landskapet (gen/meadow.js)
+  ['Airport', ['fids', 'departureboard', 'checkin', 'carousel', 'stanchion', 'luggagecart', 'luggage', 'airportseats', 'plane']],
+  ['Basement', ['boiler', 'bunkbed', 'fusebox', 'metalshelf', 'metaldetector']],
   ['Markings', ['noclipmark', 'floorvent', 'darkwindow', 'letter', 'photo', 'walldoor', 'chalk', 'chalklow', 'chalkfloor', 'key', 'courtlines']],
   ['From the letters', ['peachtin', 'blanket', 'bellstand', 'walldrawer', 'drawing', 'receipt', 'letterrows', 'tallone', 'shoes', 'pen', 'chalkstick', 'note', 'clipboard', 'pricetag', 'boxname', 'fidsgate0', 'speaker', 'schoolclock', 'sheetchair', 'sheetarmchair', 'sheetsofa', 'sheetwardrobe', 'sheetpiano', 'sheetlamp']], // Noclip (gen/story.js, gen/story-more.js)
   ['People', ['cashier']],
   ['Electronics', ['tv', 'pc', 'retropcdesktop', 'retropctower', 'retropccompact', 'retropcterminal', 'laptop', 'console', 'gamepad', 'boombox', 'hifi', 'walkman', 'vhsplayer', 'cassette', 'arcade2', 'clawmachine', 'pinball', 'neonsign', 'register', 'soda', 'clock', 'fan']],
   ['Pool & water', ['divingboard', 'flamingo', 'donut', 'duck', 'toyboat', 'boat', 'pier', 'lighthouse', 'lanerope', 'startblock', 'shower', 'ringpink', 'ringyellow', 'ringorange', 'ringmelon']],
   ['Plants', ['pottedpalm', 'pottedplant', 'pottedtree', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos']],
-  ['Play', ['playball', 'playground', 'softcube', 'softblock', 'softpillar', 'softbeam', 'softslab', 'softramp', 'softcylinder', 'softsteps', 'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'duckbelt', 'controldesk', 'sconce', 'rug', 'fireglow']],
+  ['Play', ['playball', 'basketball', 'playground', 'softcube', 'softblock', 'softpillar', 'softbeam', 'softslab', 'softramp', 'softcylinder', 'softsteps', 'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'duckbelt', 'controldesk', 'sconce', 'rug', 'fireglow']],
   ['Library', ['librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'openbook']], // gen/furnish-library.js, gen/book-stacks.js
   ['Shop & food', ['kiosk', 'shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf', 'vhsshelf', 'minifridge', 'freezer', 'counter', 'gondola', 'displaytable', 'aislesign', 'popcorn']],
-  ['Subway, cinema & conservatory', ['subwaycar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'cinemaseat', 'cinemascreen', 'projectorbooth', 'movieposter', 'conservatoryarch', 'gazebo', 'fountain', 'gardenlamp', 'pottingbench']],
+  ['Car wash, party & water park', ['washbrush', 'washarch', 'floorarrow', 'washsign', 'boomgate', 'balloons', 'bunting', 'partyset', 'cakebox', 'partysign', 'shutter', 'stairgate', 'bedsign', 'serverrack', 'lifeguard', 'paspeaker', 'microphone', 'rock', 'rockpool', 'waterfall']], // Noclip 4–8, 19, 26
+  ['Camping', ['campkit', 'tent', 'camplight', 'campmat', 'campillow']], // leiren i Noclip (core/camp.js)
+  ['Subway, cinema & conservatory', ['subwaycar', 'oldmetrocar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'cinemaseat', 'cinemascreen', 'projectorbooth', 'movieposter', 'conservatoryarch', 'gazebo', 'fountain', 'gardenlamp', 'pottingbench']],
+  ['Transitions', ['liftportal', 'liftdoor', 'liftcab', 'liftnum', 'coldsign', 'stripbar', 'pvcstrip', 'frostunit', 'traincar', 'trainbench', 'trainstreak', 'revdrum', 'revwings', 'revcore', 'revpane', 'checkout', 'candyrack', 'basketstack', 'xraybelt', 'traytable', 'detector', 'detlamp', 'secscreen', 'boothfront', 'boothcurtain', 'boothinside', 'boothback', 'flyrail', 'ghostlight', 'stagecurtain', 'proscenium', 'stageboards', 'spotbeam', 'micstand', 'footlights', 'rollshutter', 'wallguard', 'oilstain', 'nopark', 'trafficcone', 'tallmirror', 'adframe', 'floorsign', 'stairrail', 'cablecab']], // overgangene med en scene i Noclip (gen/seam-pieces.js)
 ];
 
 export const OBJECT_ICONS = {
+  liftportal: '🛗', liftdoor: '🛗', liftcab: '🛗', liftnum: '🔢', coldsign: '❄️', stripbar: '➖', pvcstrip: '🧊', frostunit: '❄️', traincar: '🚇', trainbench: '💺', trainstreak: '✨', revdrum: '🚪', revwings: '🔄', revcore: '⏺️', revpane: '🪟', checkout: '🛒', candyrack: '🍬', basketstack: '🧺', xraybelt: '🧳', traytable: '🗃️', detector: '🚥', detlamp: '🟢', secscreen: '🪟', boothfront: '📸', boothcurtain: '🎭', boothinside: '📸', boothback: '📸', flyrail: '🪢', ghostlight: '💡', stagecurtain: '🎭', proscenium: '🎭', stageboards: '🪵', spotbeam: '🔦', micstand: '🎤', footlights: '💡', rollshutter: '🏚️', wallguard: '🚧', oilstain: '⚫', nopark: '🚫', trafficcone: '🚧', tallmirror: '🪞', adframe: '🖼️', floorsign: '🔢', stairrail: '➖', cablecab: '🚡',
+  plane: '🛩️', campkit: '🎒', tent: '⛺', camplight: '🏮', campmat: '🛏️', campillow: '💤',
+  washbrush: '🧽', washarch: '🚿', floorarrow: '⬆️', washsign: '🚦', boomgate: '🚧', balloons: '🎈', bunting: '🎏', partyset: '🎉', cakebox: '🎂', partysign: '🪧', shutter: '🏬', stairgate: '🚧', bedsign: '🏷️', serverrack: '🖥️', lifeguard: '🛟', paspeaker: '📢', microphone: '🎙️', rock: '🪨', rockpool: '🪨', waterfall: '🌊',
   halfwall: '▰', glasswall: '🪟', copier: '🖨️', archiveshelf: '🗄️', elevator: '🛗',
   bookshelf: '📚', librarystack: '📚', librarybookcase: '📚', librarycabinet: '🗄️', librarytable: '🪵', librarychair: '🪑', libraryarmchair: '🪑', bankerslamp: '💡', openbook: '📖', hoop: '🏀', hoopstand: '🏀', snowlamp: '💡', lotlamp: '💡', snowpine: '🌲', snowpinetall: '🌲', snowpinewide: '🌲', stallrow: '🅿️', busshelter: '🚏', litwindow: '🪟', scoreboard: '🔢', courtlines: '🏐', ortable: '🏥', surgicallamp: '💡', morguewall: '🗄️', gurney: '🛏️', coveredcar: '🚗', boiler: '🔥', bunkbed: '🛏️',
   chalk: '🖍️', chalklow: '🖍️', chalkfloor: '🖍️', peachtin: '🥫', blanket: '🧣', bellstand: '🛎️', walldrawer: '🗄️', drawing: '🖼️',
@@ -40,14 +46,14 @@ export const OBJECT_ICONS = {
   ventilator: '🩺', computercart: '🖥️', hospitalbench: '💺', receptiondesk: '🛎️', mopbucket: '🪣', streetlamp: '🏮', streetlampsign: '🏮', clothesline: '👕',
   trashcan: '🗑️', garbagebag: '🗑️', icecream: '🍦', airportseats: '💺', fusebox: '⚡', metalshelf: '🗄️', ringpink: '🛟', ringyellow: '🛟', ringorange: '🛟', ringmelon: '🍉',
   gondola: '🛒', displaytable: '🛍️',
-  table: '🗄️', fids: '🛫', checkin: '🛄', carousel: '🧳', stanchion: '🚧', luggagecart: '🛒',
+  table: '🗄️', fids: '🛫', departureboard: '🛫', metaldetector: '🔍', oldmetrocar: '🚃', checkin: '🛄', carousel: '🧳', stanchion: '🚧', luggagecart: '🛒',
   vhsshelf: '📼', vhsplayer: '📼', minifridge: '🧊',
   hifi: '🎶', walkman: '📼', retropcdesktop: '🖥️', retropctower: '🖥️', retropccompact: '🖥️', retropcterminal: '🖥️',
   mallbench: '🪑', indoorbench: '🪑', woodstove: '🔥', fireplace: '🔥', logbasket: '🪵', duckshelf: '🦆', dryduck: '🦆', pottedpalm: '🌴', pottedplant: '🪴', pottedtree: '🌳', yucca: '🪴', palmplant: '🌿', slimplant: '🌱', leafyplant: '🌿', pothos: '🪴',
   moderndesk: '🗄️', mug: '☕', desklamp: '💡', schoolcabinet: '🗃️', whiteboard: '📋', wallboard: '📋',
   hospitalbed: '🛏️', waitingchairs: '💺', medicalscreen: '🏥', medicalcabinet: '🗄️', medicaltrolley: '🏥',
   picketfence: '🏡', picketfence3: '🏡', housewindow: '🪟',
-  playball: '🔴', duckbelt: '🦆', controldesk: '🎛️', sconce: '💡', rug: '🟫', fireglow: '🔥',
+  playball: '🔴', basketball: '🏀', duckbelt: '🦆', controldesk: '🎛️', sconce: '💡', rug: '🟫', fireglow: '🔥',
   sofa: '🛋️', desk: '🗄️', desk2: '🗄️', officechair: '💺', dinerchair: '🪑', dinerset: '🍽️', plasticchair: '🪑', woodenchair: '🪑',
   deckchair: '🏖️', tvbench: '📺', cafe: '☕', tv: '📺', pc: '🖥️', laptop: '💻', console: '🎮', gamepad: '🕹️',
   boombox: '📻', cassette: '📼', arcade2: '👾', register: '💵', soda: '🥤', clock: '🕒', fan: '🌀',
@@ -58,6 +64,7 @@ export const OBJECT_ICONS = {
   subwaycar: '🚇', subwaytrack: '🛤️', subwayedge: '🟨', turnstile: '🚧', cardmachine: '🎫', subwaysign: '🪧',
   cinemaseat: '💺', popcorn: '🍿', cinemascreen: '🎬', projectorbooth: '📽️', movieposter: '🎞️',
   conservatoryarch: '🏛️', gazebo: '⛺', fountain: '⛲', gardenlamp: '🏮', gardenbench: '🪑', pottingbench: '🪴',
+  towerface: '🏢', rooftop: '📡', citymodel: '🏙️', modeltower: '🏢',
   aislesign: '🏷️', freezer: '🧊', clawmachine: '🕹️', neonsign: '✨',
 };
 

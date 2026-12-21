@@ -9,20 +9,17 @@ import { walkReach } from '../src/gen/zone-paths.js';
 import { createLevel, setTile, TILE } from '../src/core/level.js';
 
 describe('fysiske hendelser i Noclip (gen/noclip-kinetic.js)', () => {
-  it('dekker alle nivåene 2–10 og er sparsomt spredt videre, helt av i Normal-stemning', () => {
+  it('er sparsomt spredt (ca. 1/3 av tidligere mengde) og helt av i Normal-stemning', () => {
     const depths = Object.keys(KINETIC_PLAN).map(Number).sort((a, b) => a - b);
-    // Alle nivåene 2–10 har egne hendelser for å engasjere fra starten.
-    for (let d = 2; d <= 10; d++) {
+    expect(depths.length).toBe(9);
+    for (const d of depths) {
       expect(kineticSpec(d, 'liminal'), `nivå ${d}`).not.toBeNull();
       expect(kineticSpec(d, 'uncanny'), `nivå ${d}`).not.toBeNull();
       expect(kineticSpec(d, 'normal'), `nivå ${d} Normal`).toBeNull();
     }
-    // Aldri på nivå 1 eller 100, aldri utendørs, og spredt (ikke overalt) fra 11–99.
+    // Aldri på nivå 1 eller 100, aldri utendørs, og spredt (ikke overalt).
     expect(kineticSpec(1, 'uncanny')).toBeNull();
     expect(kineticSpec(LAST_LEVEL, 'uncanny')).toBeNull();
-    const later = depths.filter((d) => d > 10);
-    expect(later.length).toBeGreaterThanOrEqual(14);
-    expect(later.length).toBeLessThanOrEqual(28);
     for (const d of depths) {
       const spec = KINETIC_PLAN[d];
       expect(KINETIC_KINDS).toContain(spec.kind);
@@ -69,8 +66,8 @@ describe('fysiske hendelser i Noclip (gen/noclip-kinetic.js)', () => {
     expect(Math.abs(imp.vz)).toBeLessThan(imp.vx / 2);
   });
 
-  it('finner ekte mål og skaper synlig fysikkbevegelse og støtlyd på nivå 2–10 og utvalgte dype nivåer', { timeout: 60000 }, () => {
-    const sample = [2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 21, 35, 66, 85, 94];
+  it('finner ekte mål og skaper synlig fysikkbevegelse og støtlyd på alle nivåene i planen', { timeout: 60000 }, () => {
+    const sample = Object.keys(KINETIC_PLAN).map(Number);
     for (const depth of sample) {
       const { level, entry } = makeZone({ index: depth - 1, letter: depth - 1 });
       const spec = kineticSpec(depth, 'uncanny');

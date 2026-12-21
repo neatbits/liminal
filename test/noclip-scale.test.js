@@ -26,15 +26,10 @@ function walkEast(size, seconds = 10) {
 }
 
 describe('liten i Noclip', () => {
-  it('på noen faste, møblerte nivåer etter de rolige første', () => {
-    expect(SMALL_LEVELS.length).toBeGreaterThanOrEqual(3);
-    for (const d of SMALL_LEVELS) {
-      expect(playerSize(d)).toBe(SMALL);
-      expect(d).toBeGreaterThan(20);
-      expect(['backrooms', 'office', 'hotel', 'school', 'ward', 'basement']).toContain(NOCLIP_LEVELS[d - 1].theme);
-    }
-    expect(playerSize(1)).toBe(1);
-    expect(BODY * SMALL).toBeLessThan(CRAWL_HEIGHT); // liten nok til å stå i en krypegang
+  it('ingen nivåer krymper spilleren i Noclip (alltid full skala)', () => {
+    expect(SMALL_LEVELS).toEqual([]);
+    for (const d of [1, 32, 53, 80, 92, 100]) expect(playerSize(d)).toBe(1);
+    expect(BODY * SMALL).toBeLessThan(CRAWL_HEIGHT); // skala-mekanikken støtter fortsatt liten kropp i tester
   });
 
   it('liten går man oppreist gjennom en krypegang – uten hint om å krype – stor kommer man ikke gjennom uten', () => {

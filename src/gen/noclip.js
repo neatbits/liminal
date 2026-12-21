@@ -62,6 +62,8 @@ export function storeLevel() {
   level.objects.push({ id: NOCLIP.MARK, x: mark.x, z: mark.z, rot: 2 });
   // En krittbit på gulvet rett ved siden av firkanten, inntil veggen (view3d/noclip-chalk.js: E tar den).
   level.objects.push({ id: 'chalkstick', x: mark.x + 1, z: mark.z, rot: 0, off: [-0.25, 0.15] });
+  // Campingsettet lent mot veggen under firkanten: det står i veien, så man må ta det med (view3d/noclip-camp.js).
+  level.objects.push({ id: 'campkit', x: mark.x, z: mark.z, rot: 2, off: [0, 0.2], yaw: 0.2 });
   level.noclip = mark;
   level.spawn = { x: W / 2 + 0.5, z: 3.5, a: yawFromDir(0, 1) };
   return level;

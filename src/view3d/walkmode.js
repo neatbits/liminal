@@ -52,7 +52,7 @@ export class WalkMode {
     this.mood = null; // stemningen (gen/moods.js), settes av visningen
     this.play = new WaterPlay(this);
     this.boat = new RcBoat(this); // lekebåten man kan styre i alle rom (view3d/rc-boat.js)
-    this.sea = null; // båten på havet i Noclip (view3d/sea-boat.js, settes av view3d/explore.js)
+    this.sea = this.plane = null; // båten på havet og mikroflyet i Noclip (view3d/sea-boat.js, view3d/microlight.js; settes av view3d/explore.js)
     this.drift = new Drift(this); // drømmegange (G)
     this.flashlight = new Flashlight(); // F
     this.chalk = new ChalkMarks(); // R holdt nede: tegn med kritt på veggen (view3d/chalk-marks.js)
@@ -112,6 +112,7 @@ export class WalkMode {
   exit() {
     this.boat.release();
     this.sea?.release();
+    this.plane?.release();
     this.active = false;
     this.flashlight.off();
     this.chalk.end();
@@ -172,7 +173,7 @@ export class WalkMode {
 
   /** E: åpner eller lukker døren man står foran – eller går gjennom en dør til ingensteds. */
   useDoor() {
-    if (!this.active || this.paused || this.sea?.use() || this.boat.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved lekebåten, en stige, en heis eller et skap
+    if (!this.active || this.paused || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved lekebåten, en stige, en heis eller et skap
     const w = this.walker;
     const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     if (!door || this.rider.active) return;
@@ -193,7 +194,7 @@ export class WalkMode {
   }
 
   _prompt() {
-    const climb = !this.rider.active && (this.sea?.prompt() || this.boat.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
+    const climb = !this.rider.active && (this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
     if (climb) return this.hud.setPrompt(climb);
     const w = this.walker;
     const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
@@ -244,6 +245,8 @@ export class WalkMode {
       this.stairsDown.update(dt, input, camera); // ned trappen i The Descent (view3d/descent-stairs.js)
     } else if (this.sea?.active) {
       this.sea.update(dt, input, camera); // ved roret på havet: båten i stedet for gåeren
+    } else if (this.plane?.active) {
+      this.plane.update(dt, input, camera); // i mikroflyet over byen (Noclip 39)
     } else if (this.rider.active) {
       this._ride(dt, camera, input);
     } else {
@@ -258,6 +261,7 @@ export class WalkMode {
       this.walker.bounced = 0;
       this.walker.applyToCamera(camera);
       if (!held) this._maybeSlide();
+      this.plane?.watch(dt); // utfor balkongen i flyturen: nivået på nytt
     }
     this.lift?.update(dt, camera); // heisene: dører, turen og etasjebyttet (view3d/lifts.js)
     camera.position.y += this.base; // etasjen man går i (view3d/storeys.js)

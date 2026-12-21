@@ -1,0 +1,12 @@
+{
+  "split": {
+    "security_portal": { "clip": { "min": [-4.1, -0.2, 28.62], "max": [-1.55, 4.3, 30.15] } },
+    "xray_belt": {
+      "clip": { "min": [-1.15, 0.05, 20.3], "max": [1.15, 3.2, 37.2] },
+      "squash": [[2, 21.0, 26.3, 0.25], [2, 31.0, 36.5, 0.25]]
+    }
+  },
+  "matte": true,
+  "instance": false,
+  "textureSize": 512
+}

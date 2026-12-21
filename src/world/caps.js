@@ -8,6 +8,7 @@ import { cornerShape } from '../core/corners.js';
 import { cornerCap } from './corners.js';
 import { isOutdoor } from '../core/terrain.js';
 import { ghostWalls, outdoorMask } from '../core/houses.js';
+import { skyCell, skyBorder, skyTop } from '../core/sky-cells.js';
 
 // Sidene til en rute, sett innenfra. Normalen peker inn i ruten, (ux, uz) er «høyre».
 export const SIDES = [
@@ -17,6 +18,7 @@ export const SIDES = [
   { dx: 1, dz: 0, n: [-1, 0, 0], L: [1, 0], R: [1, 1], ux: 0, uz: 1 },
 ];
 const UP = [0, 1, 0];
+const SKY_MARGIN = 8; // ruter: gangene i endene av flyturen (gen/zones.js SEAM.S)
 const solid = (t) => t === TILE.WALL || t === TILE.CRAWL; // en krypegang går inne i veggen
 
 /**
@@ -28,7 +30,10 @@ export function capHeight(level, x, z) {
   let y = -1;
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
-      if ((dx || dz) && !solid(getTile(level, x + dx, z + dz))) y = Math.max(y, ceilingAt(level, x + dx, z + dz));
+      if (!(dx || dz) || solid(getTile(level, x + dx, z + dz))) continue;
+      // Lufta i flyturen og terrassene (core/sky-cells.js) har ikke noe tak: veggene ved siden av står opp til takene på salene.
+      const sky = inBounds(level, x + dx, z + dz) && skyCell(level, (z + dz) * level.w + x + dx);
+      y = Math.max(y, sky ? skyTop(level, x, z) : ceilingAt(level, x + dx, z + dz));
     }
   }
   return y < 0 ? y : Math.min(y, level.capMax ?? Infinity);
@@ -121,6 +126,7 @@ export function addCaps(level, out) {
     for (let x = 0; x < w; x++) {
       const i = z * w + x;
       if (!solid(level.tiles[i]) || ghost?.[i]) continue;
+      if (level.flight && skyBorder(level, x, z, SKY_MARGIN)) continue; // kanten av kartet i flyturen: byen går videre, gangene er kledd inn
       const y = top[i];
       const mesh = touches[i] ? out.caps : out.mass;
       const shape = cornerShape(level, x, z); // åpnet hjørne: toppen bare over den massive delen
@@ -133,7 +139,7 @@ export function addCaps(level, out) {
         const j = nz * w + nx;
         // Mot en rute under åpen himmel (eller den usynlige kanten) går kledningen opp til takfoten: en sidekant her lå i samme plan.
         if (open?.[j] || ghost?.[j]) continue;
-        const ny = solid(level.tiles[j]) ? top[j] : ceilingAt(level, nx, nz);
+        const ny = solid(level.tiles[j]) ? top[j] : skyCell(level, j) ? Infinity : ceilingAt(level, nx, nz);
         if (ny >= y - 1e-6) continue;
         // Vender ut mot naboen: motsatt omløp og normal av sidene sett innenfra.
         const Lx = x + s.L[0];

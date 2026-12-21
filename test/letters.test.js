@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LETTERS, LETTER, pinLetter, pickedLetters, withLetter, letterText } from '../src/gen/letters.js';
-import { makeZone, SEAM, seamWest } from '../src/gen/zones.js';
+import { makeZone, SEAM, seamWest, zoneBase } from '../src/gen/zones.js';
 import { recordNoclip } from '../src/gen/noclip.js';
 import { reachableCells } from '../src/gen/tapes.js';
 import { objectFits, objectPose, OBJECTS } from '../src/core/objects.js';
@@ -47,8 +47,9 @@ describe('brevene i Noclip: hvilket og hvor', () => {
       expect(o.x).toBeLessThan(SEAM.S);
       expect([entry, entry + SEAM.ROWS - 1]).toContain(o.z);
       const p = objectPose(level, o);
-      expect(p.y, 'i øyehøyde').toBeGreaterThan(1.2);
-      expect(p.y + p.h).toBeLessThan(1.75);
+      const base = zoneBase(index + 1); // gangene på mezzaninen og utsiktsnivåene ligger høyere (nivå 21: 4,5 m)
+      expect(p.y - base, 'i øyehøyde').toBeGreaterThan(1.2);
+      expect(p.y + p.h - base).toBeLessThan(1.75);
       expect(Math.hypot(p.x - (o.x + 0.5), p.z - (entry + 1.5)), 'fra midt i gangen').toBeLessThan(LETTER.REACH);
     }
   }, 120000);

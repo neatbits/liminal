@@ -1,0 +1,11 @@
+Model Information:
+* title:	Covered Car
+* source:	https://sketchfab.com/3d-models/covered-car-29f00df9e67a49a3b7e06abeaad480b7
+* author:	Amine (https://sketchfab.com/amine0)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Covered Car" (https://sketchfab.com/3d-models/covered-car-29f00df9e67a49a3b7e06abeaad480b7) by Amine (https://sketchfab.com/amine0) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

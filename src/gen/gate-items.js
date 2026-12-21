@@ -29,11 +29,11 @@ export const GATES = [
   /* 1 */ g('alarmclock', 'switch off the alarm clock', 'text', 'Click. The ringing stops – and somewhere ahead, a lock turns over.', { hint: 'bell' }), // en vekkerklokke ringer med en hammer mot en bjelle
   g('register', 'look in the till', 'text', 'Empty, except for a receipt for a reading lamp. On the back, in pen: Ask for June.'),
   g('kettle', 'touch the kettle', 'text', 'Still warm. Someone was here a minute ago.'),
-  g('typewriter', 'press a key', 'text', 'The key goes down on its own before your finger does. One letter: Y.'),
-  g('radio', 'turn the dial', 'event', 'Between two stations, a song you almost know. Then it is coming from somewhere else.', { event: 'far', sound: 'muzak' }),
+  g('cardmachine', 'press the green button', 'text', 'PROGRAM 4 – COMPLETE. Nothing in the wash moved. The receipt it prints is blank.', { hint: 'blip' }), // 4: bilvasken (gen/scene-carwash.js)
+  g('cakebox', 'lift the lid', 'text', 'A birthday cake, iced and untouched. Across the top, in careful letters: SEE YOU TOMORROW.', { hint: 'musicbox' }), // 5: selskapsrommene (gen/scene-party.js)
   g('deskphone', 'lift the receiver', 'event', 'Nobody there. Only the sound of the room you are standing in – a second late.', { event: 'behind', sound: 'footsteps' }),
   g('clock', 'set the clock', 'event', 'The hands spin back to 3:10. The lights notice.', { event: 'dim' }),
-  g('vase', 'look inside the vase', 'event', 'Water, perfectly still, and a shadow at the bottom that is not there when you look again.', { event: 'fog' }),
+  g('alarmclock', 'look at the alarm clock', 'event', 'Set for seven. It is long past seven, and nobody woke you. The sun has moved across the bed.', { event: 'dim', hint: 'tick' }), // 8: sengebutikken (gen/scene-beds.js)
   g('boombox', 'switch off the music', 'event', 'The song stops. A bar later, somewhere behind the walls, it stops too.', { event: 'hush' }),
   g('fusebox', 'flip the switch', 'event', 'Everything goes out. When it comes back, it comes back slightly yellower.', { event: 'dark' }),
   /* 11 */ g('rolodex', 'turn the card file', 'text', 'Every card has the same name on it, in different handwriting: OCCUPANT.'),
@@ -51,7 +51,7 @@ export const GATES = [
   g('walkman', 'press play', 'event', 'The headphones play it quietly. Then it is playing behind you instead.', { event: 'behind', sound: 'musicbox' }),
   g('extinguisher', 'open the cabinet', 'text', 'No extinguisher. Inside the door, in pencil, a tally of lines. You stop counting at ninety-nine.'),
   g('luggage', 'check the tags', 'text', 'Every bag is tagged for a different flight. All of them leave from gate 0.'),
-  g('boombox', 'press play', 'sound', null, { sound: 'muzak' }),
+  g('microphone', 'speak into the microphone', 'event', 'You lean in to say something. The speaker over the water clicks off before you do.', { event: 'hush', hint: 'static' }), // 26: badelandet (gen/scene-waterpark.js)
   g('cactus', 'touch the cactus', 'text', 'Plastic. Someone has watered it anyway, every day, for years.'),
   g('register', 'open the till', 'sound', 'Empty, apart from a receipt for one bag of nothing, paid in full.', { sound: 'till' }),
   g('corkboard', 'read the notes', 'text', 'LOST: one afternoon. If found, please do not return it.'),

@@ -30,9 +30,10 @@ export const WINDOW_VIEWS = Object.freeze({
     groundY: -2, width: [4, 3], height: [3, 4], depth: [5, 3],
     groundStyle: 4, windows: 1, lit: 0.25, fog: 0.009, roof: 1.8 }),
   // Flyplassen: forplass, taksebane og rullebanen med kantlys (bakketype 6 i world/landscape-surfaces.js), og bare lave
-  // hangarer langt borte i horisonten.
+  // hangarer langt borte i horisonten – og bak dem betongbyen fra flyturen (skyline: world/skyline.js, dist i meter).
   airport: view({ ground: '#4d5157', stone: '#a3a9ae', firstRow: 420, rowGap: 160, spacing: 170,
-    groundY: -7, width: [30, 22], height: [5, 4], depth: [16, 8], groundStyle: 6, windows: 0, lit: 0, fog: 0.0028 }), // gatene ligger en etasje opp
+    groundY: -7, width: [30, 22], height: [5, 4], depth: [16, 8], groundStyle: 6, windows: 0, lit: 0, fog: 0.0028, // gatene ligger en etasje opp
+    skyline: { dist: 1100, clarity: 1.2 } }),
   // Butikken i Noclip: parkeringsplass med biler rett utenfor, en vei og en boliggate med hager og trær på andre siden
   // (bakketype 7, world/landscape-store.js). Husene står i første rekke 52 m ut, med innkjørsler; to rekker til bak i disen.
   store: view({ ground: '#8e9a74', stone: '#d4cfc4', firstRow: 52, rowGap: 34, spacing: 18,

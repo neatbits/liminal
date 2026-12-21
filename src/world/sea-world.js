@@ -8,11 +8,14 @@ import { loadModel } from './objects.js';
 import { withFlash } from './flashlight.js';
 import { SEA_BOAT, seaBoat, floatSea, hullShape } from './sea-boat.js';
 import { seaHeight } from './sea.js';
+import { skyOf } from '../core/windows.js';
+import { cityLayout } from './flight-city.js';
+import { createFlightCity } from './flight-city-mesh.js';
 
 export const BEACON = { SIZE: 3.2, COLOR: '#ffc27a', PULSE: 4, LOW: 0.7 }; // m, farge, sekunder per pust, svakest
 
-/** Et rundt lys som tegnes oppå tåken (additivt, uten tåke): havnelyset. */
-function beaconSprite([x, y, z]) {
+/** Et rundt lys som tegnes oppå tåken (additivt, uten tåke): havnelyset (og lyset over landingsbalkongen, world/flight-world.js). */
+export function beaconSprite([x, y, z]) {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -57,7 +60,38 @@ async function boatModel(inner, light, materials) {
   return hullShape(hull);
 }
 
-/** { group, boat, helm, update(dt, time), clip(water), dispose() } – boat: tilstanden (world/sea-boat.js), helm: der man står (verden via getWorldPosition). */
+/** Betongbyen langs høyre side (+z) av overfarten: lang kai-mur ut i disen, sjøfront-blokker og hele byen bak. */
+function waterfrontCity(level) {
+  const ground = 0.28; // byens gateplan, godt over vannflaten og 12 cm under kaimurens topp (ingen z-fighting)
+  const blocks = [
+    // Kontinuerlig betongkai / molo langs sørsiden (+z) som fortsetter langt ut i disen vest og øst (topp på 0,40 m).
+    [-360, -6, 59.05, 480, 0.4, 65.5, 2],
+    // Brutalistiske sjøfront-blokker rett bak kaien (48–94 m høye) med to himmelbroer mellom dem.
+    [-46, ground, 68, -14, 56, 90, 0],
+    [-2, ground, 67, 24, 78, 88, 0],
+    [32, ground, 69, 54, 48, 86, 0],
+    [60, ground, 66, 86, 94, 89, 0],
+    [94, ground, 68, 122, 68, 92, 0],
+    [132, ground, 67, 166, 86, 90, 0],
+    [22, 34, 74, 34, 36.8, 78, 2], // gangbro mellom to sjøfront-tårn
+    [52, 42, 73, 62, 44.8, 77, 2],
+  ];
+  // Fortøyningspullerter langs kaikanten.
+  for (let x = -40; x <= 160; x += 12) blocks.push([x - 0.25, 0.4, 59.35, x + 0.25, 1.2, 59.85, 2]);
+  const spec = {
+    ground,
+    keep: [[-700, -700, 900, 65]], // helt åpent hav nord for kaien (z < 65)
+    blocks,
+    origin: [240, 120],
+  };
+  const city = createFlightCity(cityLayout(spec, [level.w, level.h]), skyOf(level));
+  // Klipp byens gateplan 5 cm foran kaimuren (z < 59.0) så ingenting ligger i selve klippeplanet.
+  city.setHoles([[-2000, -50, -2000, 2000, 50, 59.0]]);
+  city.group.traverse((m) => (m.userData.noClip = true));
+  return city;
+}
+
+/** { group, boat, helm, update(dt, time, camera), clip(water), dispose() } – boat: tilstanden (world/sea-boat.js), helm: der man står (verden via getWorldPosition). */
 export function createSea(level, field) {
   const group = new THREE.Group();
   group.name = 'sea';
@@ -70,6 +104,8 @@ export function createSea(level, field) {
   helm.position.set(SEA_BOAT.HELM[0], SEA_BOAT.DECK - SEA_BOAT.DRAFT, SEA_BOAT.HELM[1]);
   hull.add(helm);
   group.add(hull);
+  const city = waterfrontCity(level);
+  group.add(city.group);
   const s = field ? field.sample(boat.x, 1.5, boat.z, 0, 1, 0) : [1, 1, 1, 0, 0, 0, 0];
   const materials = [];
   let shape = null; // formen i vannlinjen, når modellen er lastet
@@ -92,9 +128,10 @@ export function createSea(level, field) {
     clip(w) {
       water = w;
     },
-    update(dt, time) {
+    update(dt, time, camera) {
       floatSea(boat, seaHeight(level, time), dt);
       place();
+      city.update(time, camera);
       if (water && shape) {
         hull.updateWorldMatrix(true, false);
         hull.getWorldPosition(v);
@@ -103,6 +140,7 @@ export function createSea(level, field) {
       if (beacon) beacon.material.opacity = BEACON.LOW + (1 - BEACON.LOW) * (0.5 + 0.5 * Math.cos((time / BEACON.PULSE) * Math.PI * 2));
     },
     dispose() {
+      city.dispose();
       for (const m of materials) m.dispose();
       inner.traverse((m) => m.isMesh && m.geometry.dispose());
       beacon?.material.map.dispose();

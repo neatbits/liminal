@@ -27,6 +27,11 @@ export const PROP_INTERACTIONS = Object.freeze({
     sound: 'click',
     lines: ['The steel bar clicks freely. Nobody is counting.', 'A soft green light blinks, as if you already paid.'],
   },
+  oldmetrocar: {
+    prompt: 'knock on the old carriage',
+    sound: 'knock',
+    lines: ['Green paint, worn through to the metal at the handles. Nothing moves inside.', 'The knock goes the whole length of the carriage and comes back.'],
+  },
   subwaycar: {
     prompt: 'knock on the train door',
     sound: 'knock',
@@ -60,8 +65,8 @@ export const PROP_INTERACTIONS = Object.freeze({
 });
 
 /**
- * Nivåene der en gjenstand stille dukker opp bak ryggen din etter at du har gått forbi og ser bort
- * (brev 40: «The rooms behind me have changed their minds»).
+ * Nivåene der en gjenstand stille dukker opp bak ryggen din etter at du har gått forbi og ser bort (på 40: en stol i
+ * en av de tomme etasjene i tårnet, gen/city-tower.js).
  */
 export const SHIFT_LEVELS = Object.freeze({
   23: 'woodenchair',
@@ -77,7 +82,9 @@ export const SHIFT_LEVELS = Object.freeze({
 /** Plasserer en opprinnelig skjult gjenstand (`shiftHidden: true`) i første tredjedel av hovedrommet. */
 export function placeShiftProp(level, depth, start) {
   const id = SHIFT_LEVELS[depth];
-  if (!id || level.scene) return null;
+  // Ikke i brev-scenene (scene-…, gen/noclip-scenes.js) eller der nivået har satt sin egen (tårnet på 40, gen/city-tower.js),
+  // men i de skreddersydde rommene (gen/craft-kit.js) og de andre byggene i byen.
+  if (!id || level.scene?.startsWith('scene-') || level.objects.some((o) => o.shiftHidden)) return null;
   const reach = walkReach(level, start[0] + 0.5, start[1] + 0.5);
   const lo = SEAM.S + 3;
   const hi = Math.max(lo + 4, Math.floor(level.w * 0.42));

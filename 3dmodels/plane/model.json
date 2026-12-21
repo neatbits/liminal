@@ -1,0 +1,6 @@
+{
+  "join": true,
+  "simplify": 0.14,
+  "simplifyError": 0.002,
+  "textureSize": 2048
+}

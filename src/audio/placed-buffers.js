@@ -25,6 +25,9 @@ export function placedBuffer(ctx,kind) {
       pop*=.988;
       value=low*(.22+.08*Math.sin(t*tau*.35))+pop*(.5+.5*rand());
     }
+    else if(kind==='lantern') { // gasslykta i leiren: et jevnt, lyst sus fra brenneren, som puster litt
+      value=(white*.1+low*.05)*(0.92+0.08*Math.sin(t*tau*.5));
+    }
     else if(kind==='projector') { // 35mm-filmfremviser: myk 24 Hz mekanisk klakking og jevn spolesurr
       const frame=(t*24)%1,tick=Math.exp(-frame*28)*(0.6+0.4*low);
       value=tick*.32+Math.sin(t*tau*96)*.035+low*.08;

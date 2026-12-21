@@ -1,7 +1,7 @@
 // Genererer alle flater i rommet som MeshData: gulv, trapper, tak, vegger, basseng, søyler,
 // dekker og veggtopper (for oversiktsvisningen). Vegger og søyler bygges per etasje der ruten
 // har dekke (se decks.js). Ren logikk – ingen three.js.
-import { TILE, getTile } from '../core/level.js';
+import { TILE, getTile, inBounds } from '../core/level.js';
 import { buildPillar } from './pillars.js';
 import { waterCell } from '../core/pillar-water.js';
 import { floorAt, topFloorAt, ceilingAt, edgeHeight, pillarBottom } from '../core/heights.js';
@@ -27,6 +27,9 @@ import { domeCeiling } from './mall-roof.js';
 import { isShopfront, shopfrontNormal, shopfronts } from '../core/shopfronts.js';
 import { SHOP_INTERIORS, shopInteriorMap } from '../core/shop-interiors.js';
 import { outdoorSurfaces } from './outdoor-surfaces.js';
+import { skyCell, skyBorder, skyTop } from '../core/sky-cells.js';
+
+const SKY_MARGIN = 8; // ruter: gangene i endene av flyturen (gen/zones.js SEAM.S)
 
 const UP = [0, 1, 0];
 const DOWN = [0, -1, 0];
@@ -194,7 +197,10 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       if (roof?.mask[cz * level.w + cx]) domeCeiling(ceilingMesh, roof, cx, cz, cy, CEILING_GAIN);
       else if (!shape && !arch && !outside && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, EDGE.CEILING, CEILING_GAIN);
       if (arch) buildArch(wallMesh, arch);
-      const cellSpans = stairWallSpans(level, cx, cz, openSpans(level, cx, cz, vBase), look);
+      // Under åpen himmel i flyturen (core/sky-cells.js): veggene herfra står bare opp til takene på salene.
+      const airy = skyCell(level, cz * level.w + cx);
+      const ownSpans = stairWallSpans(level, cx, cz, openSpans(level, cx, cz, vBase), look);
+      const cellSpans = airy ? clipSpans(ownSpans, -Infinity, skyTop(level, cx, cz)) : ownSpans;
       buildEntrance(wallMesh, level, cx, cz); // inngangen til en sjakt i etasjen over
       if (shape) buildCorner(shape, { floor: floorMesh, ceiling: ceilingMesh, wall: wallMesh }, cellSpans, wallUV, cornerShade(shape));
       if (t === TILE.PILLAR) {
@@ -213,6 +219,8 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
         const seamed = seamSpans(level, cz * level.w + cx, s, cellSpans); // trapperom mellom etasjer
         if (isWall(nx, nz)) {
           if (sky?.border(nx, nz)) continue; // landskapet fortsetter forbi kanten
+          // Lufta i flyturen går videre; ved terrassene står vernet langs kanten (core/railings.js).
+          if (airy && (level.flight ? skyBorder(level, nx, nz, SKY_MARGIN) : !inBounds(level, nx, nz))) continue;
           const spans = outside ? sky.wallSpans(seamed, nx, nz, L, R, fy) : seamed;
           if (isShopfront(level, nx, nz) && shopfrontNormal(level, nx, nz)) {
             // Fasaden går opp til taket i butikken; er taket høyere her (hallen foran, en inngang i fasaden), står veggen over den.
@@ -234,14 +242,17 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
             continue;
           }
           const win = windowInfo(level, nx, nz);
-          if (win && win.n[0] === -s.dx && win.n[1] === -s.dz) {
+          // Rommets side, eller terrassens side av et vindu ut mot den (through): åpningen går gjennom hele veggen.
+          const facing = win && ((win.n[0] === -s.dx && win.n[1] === -s.dz) || (win.through && win.n[0] === s.dx && win.n[1] === s.dz));
+          if (facing) {
             // Vindu: vegg under og over åpningen, og smale stykker på sidene av den (karmen).
             const at = (t) => [L[0] + (R[0] - L[0]) * t, L[1] + (R[1] - L[1]) * t];
             for (const sp of [...clipSpans(spans, -Infinity, win.sill), ...clipSpans(spans, win.head, Infinity)]) {
               wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [left, right], undefined, sp.base);
             }
-            // Window-basis går motsatt vei av veggstripens L→R. Ingen stolper mellom delte glassruter.
-            for (const [t0, t1] of [[0, win.right], [1 - win.left, 1]].filter(([a, b]) => b - a > 1e-6)) {
+            // Window-basis går motsatt vei av veggstripens L→R (fra terrassen samme vei). Ingen stolper mellom delte glassruter.
+            const [wl, wr] = win.n[0] === s.dx && win.n[1] === s.dz ? [win.right, win.left] : [win.left, win.right];
+            for (const [t0, t1] of [[0, wr], [1 - wl, 1]].filter(([a, b]) => b - a > 1e-6)) {
               const [A, B] = [at(t0), at(t1)];
               for (const sp of clipSpans(spans, win.sill, win.head)) wallMesh.wall(A[0], A[1], B[0], B[1], s.n, uL + t0, uL + t1, sp.lo, sp.hi, [1, 1], { bottom: false, top: false }, sp.base);
             }

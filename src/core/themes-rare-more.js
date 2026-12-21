@@ -148,7 +148,7 @@ export const MORE_RARE_THEMES = {
     light: { color: '#fff3e2', intensity: 1.05, falloff: 3.4, radius: 12, ambient: '#7a746a' }, // lyst: dagslys under glass
     fixture: { shape: 'disc', size: [0.5, 0.05, 0.5], color: '#fff8ea', glow: 3, frame: null },
     door: { frame: '#b8a98c', leaf: 'doorFlatCream', knob: '#c9ced2', kick: true },
-    railing: { rail: '#b8a078', bars: '#547773' },
+    railing: { rail: '#b8a078', bars: '#547773', finish: 'brass', barsFinish: 'paint' },
     fog: { color: '#d6d0c2', density: 0.009 },
     exposure: 1.2,
     bloom: 0.45,
@@ -178,7 +178,7 @@ export const MORE_RARE_THEMES = {
     light: { color: '#e6f0d8', intensity: 1.15, falloff: 3.4, radius: 15, ambient: '#201e19' }, // høyt oppe: må nå ned til teppet
     fixture: { shape: 'tube', size: [1.3, 0.07, 0.14], color: '#eef8e4', glow: 4.5, frame: '#3a3a34' },
     door: { frame: '#4e301b', leaf: 'doorVeneer', knob: '#c9a45a', handle: 'lever' },
-    railing: { rail: '#4e301b', bars: '#4e301b' },
+    railing: { rail: '#4e301b', bars: '#4e301b', finish: 'wood' },
     fog: { color: '#5a5a4c', density: 0.085 }, // tett dis: lysrørene forsvinner oppover og bortover
     exposure: 1.05,
     bloom: 0.6,

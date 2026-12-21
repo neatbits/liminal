@@ -29,13 +29,13 @@ export class WalkSession {
   /** C (eller knappen på mobil): ned på alle fire, eller opp igjen. */
   crawl() {
     const w = this.walk;
-    if (w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active) w.walker.toggleCrawl();
+    if (w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active && !w.plane?.active) w.walker.toggleCrawl();
   }
 
   /** R holdt nede: krittet tegner der man ser (view3d/chalk-marks.js); sluppet, eller pause: ferdig. */
   chalk(on) {
     const w = this.walk;
-    const ok = on && w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active && w.chalk.begin(); // begin: false uten kritt
+    const ok = on && w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active && !w.plane?.active && w.chalk.begin(); // begin: false uten kritt
     if (!ok) w.chalk.end();
     w.hud.setChalk?.(ok);
   }

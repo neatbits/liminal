@@ -6,6 +6,7 @@ import { TILE, getTile, inBounds } from './level.js';
 import { topFloorAt, ceilingAt } from './heights.js';
 import { getTheme } from './themes.js';
 import { outdoorMask } from './houses.js';
+import { skyCell } from './sky-cells.js';
 
 export const SILL = 0.9;
 export const HEAD = 2.2;
@@ -69,8 +70,10 @@ function openSide(level, x, z) {
   const open = SIDES.filter(([dx, dz]) => getTile(level, x + dx, z + dz) !== TILE.WALL);
   if (open.length === 1) return open[0];
   if (open.length !== 2 || open[0][0] !== -open[1][0] || open[0][1] !== -open[1][1]) return null;
+  // Gulv på begge sider: ute er hagen rundt et hus i landskapet, eller en terrasse under åpen himmel (gen/terraces.js).
   const mask = outdoorMask(level);
-  const inside = mask ? open.filter(([dx, dz]) => !mask[(z + dz) * level.w + x + dx]) : [];
+  const out = (dx, dz) => (mask ? mask[(z + dz) * level.w + x + dx] : skyCell(level, (z + dz) * level.w + x + dx));
+  const inside = open.filter(([dx, dz]) => !out(dx, dz));
   return inside.length === 1 ? inside[0] : null;
 }
 
@@ -80,8 +83,9 @@ export function canHoldWindow(level, x, z) {
 }
 
 /**
- * Vinduet i (x, z): { x, z, n: [dx, dz] inn i rommet, floor, sill, head } – sill/head er
- * høyder i meter (åpningen krymper under lave tak), eller null.
+ * Vinduet i (x, z): { x, z, n: [dx, dz] inn i rommet, floor, sill, head, through } – sill/head er
+ * høyder i meter (åpningen krymper under lave tak), eller null. through: på den andre siden er en terrasse (gen/terraces.js) man
+ * kan gå ut på – åpningen går gjennom hele veggen, og den synes fra begge sider (world/surfaces.js, world/windows.js).
  */
 function basicWindow(level, x, z) {
   if (!inBounds(level, x, z) || level.tiles[z * level.w + x] !== TILE.WALL || !(level.meta[z * level.w + x] & WINDOW)) return null;
@@ -92,7 +96,8 @@ function basicWindow(level, x, z) {
   const sill = floor + (style?.sill ?? SILL);
   const head = Math.min(floor + (style?.head ?? HEAD), ceilingAt(level, x + n[0], z + n[1]) - 0.25);
   if (head - sill < 0.4) return null;
-  return { x, z, n, floor, sill, head };
+  const through = skyCell(level, (z - n[1]) * level.w + x - n[0]) && getTile(level, x - n[0], z - n[1]) !== TILE.WALL;
+  return { x, z, n, floor, sill, head, through };
 }
 
 /** Bare vinduer med samme retning og åpning kan dele glassflate. */

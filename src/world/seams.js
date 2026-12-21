@@ -3,6 +3,7 @@
 // trappen); reposet i etasjen under har bare vegger under gulvet der oppe, unntatt mot løpet
 // (overliggeren over trappen) – resten er etasjen overs vegger.
 import { clipSpans } from './decks.js';
+import { skyCell, voidCell } from '../core/sky-cells.js';
 
 /** Veggspennene på side s av rute i, etter sømmene. */
 export function seamSpans(level, i, s, spans) {
@@ -15,6 +16,6 @@ export function seamSpans(level, i, s, spans) {
   return spans;
 }
 
-/** Skal ruten ha gulvflate / takflate? (Den andre etasjen har den.) */
-export const hasFloor = (level, i) => !level.seams?.noFloor.has(i);
-export const hasCeiling = (level, i) => !level.seams?.noCeiling.has(i);
+/** Skal ruten ha gulvflate / takflate? (Den andre etasjen har den; lufta i flyturen har ingen av delene: core/sky-cells.js.) */
+export const hasFloor = (level, i) => !level.seams?.noFloor.has(i) && !voidCell(level, i);
+export const hasCeiling = (level, i) => !level.seams?.noCeiling.has(i) && !skyCell(level, i);

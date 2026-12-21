@@ -34,7 +34,8 @@ describe('Noclip-løft: luftpartikler, Ellis-spor, skilting, skjøter og mikrohe
       const camp = level.objects.filter((o) => o.ellisCamp);
       expect(camp.length, `hvilehjørne nivå ${depth}`).toBeGreaterThanOrEqual(1);
       for (const o of camp) expect(objectFits(level, o), `passer nivå ${depth}`).toBe(true);
-      if (WAYFINDING_THEMES.has(level.theme)) {
+      // Ikke på håndbygde nivåer, bynivåer og mezzaninen (gen/noclip-wayfinding.js): der er skiltene tatt bort.
+      if (WAYFINDING_THEMES.has(level.theme) && !level.scene && !level.flight && !level.mezzanine) {
         const signs = level.objects.filter((o) => o.wayfinding);
         expect(signs.length, `EXIT-skilt nivå ${depth}`).toBeGreaterThanOrEqual(1);
         for (const s of signs) expect(objectFits(level, s), `skilt passer nivå ${depth}`).toBe(true);

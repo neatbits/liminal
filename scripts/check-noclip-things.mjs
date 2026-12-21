@@ -17,6 +17,8 @@ export async function checkNoclipThings(browser, origin) {
     await waitFor(() => evaluate(`/Test – level ${depth}/.test(document.querySelector('.modal[aria-label="Noclip"]')?.textContent ?? '')`).catch(() => false), `test page ${depth}`);
     await evaluate(`(() => { liminal.layout.set('3d'); document.querySelector('.modal[aria-label="Noclip"] .btn-accent').click(); })()`);
     await waitFor(() => evaluate(`liminal.viewer.explorer.depth === ${depth} && !liminal.viewer.explorer.busy`).catch(() => false), `level ${depth}`, 120000);
+    // Første bilde av et stort nivå kan stå i over 30 s i SwiftShader (som i check-noclip-scenes.mjs): vent til siden svarer.
+    await waitFor(() => evaluate('true').catch(() => false), `level ${depth} responds`, 120000);
     await evaluate('liminal.viewer.walk.session.resume()'); // uten muselås står gåmodus på pause, og da gjør E ingenting
   };
   // Stå foran gjenstanden (i en nabo-rute som er gulv) og se på den.
@@ -84,7 +86,8 @@ export async function checkNoclipThings(browser, origin) {
     await Promise.race([v.world.objects.ready, new Promise((r) => setTimeout(r, 20000))]);
     // Fri sikt: et sted et par meter foran ham (forsiden mot inngangen), og se på ham.
     const f = [[0, 1], [-1, 0], [0, -1], [1, 0]][o.rot];
-    [w.x, w.z] = [o.x + 0.5 + f[0] * 3, o.z + 0.5 + f[1] * 3]; w.floorY = 0; w.yaw = Math.atan2(-f[0], -f[1]) + Math.PI; w.pitch = 0;
+    // Gulvet der man står (nivå 22 er takparkeringen i byen, 2 m opp: core/zones.js floors i dm).
+    [w.x, w.z] = [o.x + 0.5 + f[0] * 3, o.z + 0.5 + f[1] * 3]; w.floorY = l.floors[Math.floor(w.z) * l.w + Math.floor(w.x)] / 10; w.yaw = Math.atan2(-f[0], -f[1]) + Math.PI; w.pitch = 0;
     w.yaw = Math.atan2(-(o.x + 0.5 - w.x), -(o.z + 0.5 - w.z)); w.applyToCamera(v.camera);
     for (let i = 0; i < 3; i++) { v.explorer.update(0.05); await new Promise((r) => setTimeout(r, 100)); }
     const seen = o.seen === true, goneWhileLooking = o.gone === true;
@@ -95,25 +98,35 @@ export async function checkNoclipThings(browser, origin) {
   assert.deepEqual(tall, { seen: true, goneWhileLooking: false, gone: true, hidden: true }, 'the tall one stays while watched, and is gone once you look away');
 
   // Sperren (gen/noclip-gates.js, view3d/noclip-gate.js): døren ut er låst til man har brukt nivåets ting; så går den opp av seg selv.
-  // Bare noen nivåer har sperre (GATE_LEVELS): det første etter nivå 1.
+  // Bare nivåene i GATE_LEVELS har sperre (det første etter nivå 1); nå ingen, og da sjekkes det at veien ut står åpen.
   const gated = Array.from({ length: 98 }, (_, k) => k + 2).find(hasGate);
-  const thing = gateItem(gated);
-  await go(gated);
-  const gate = await evaluate(`(async () => { const v = liminal.viewer, l = v.explorer.noclip.zones.zone.level, w = v.walk.walker, door = l.gate.door;
-    const [dx, dz] = [door % l.w, Math.floor(door / l.w)];
-    [w.x, w.z] = [dx - 0.6, dz + 0.5]; w.floorY = 0; w.yaw = -Math.PI / 2; w.applyToCamera(v.camera); // vest for døren, mot øst
-    v.walk._prompt(); const locked = v.hud._promptText ?? '';
-    v.walk.useDoor(); return { locked, shut: v.walk.level.meta[door], door }; })()`);
-  assert.match(gate.locked, /Locked/, 'the way on is locked');
-  assert.ok(await evaluate(standBy(`(o) => o.gate`)), 'stand by the thing that opens it');
-  const used = await evaluate(`(async () => { const v = liminal.viewer, l = v.explorer.noclip.zones.zone.level; const before = v.walk.interact.prompt();
-    v.walk.interact.use();
-    for (let i = 0; i < 30; i++) { v.explorer.update(0.1); await new Promise((r) => setTimeout(r, 20)); } // låsen går opp etter 1,8 s
-    return { before, text: document.querySelector('.hud-message')?.textContent ?? '', after: v.walk.level.meta[l.gate.door], lock: v.walk.doorLock(l.gate.door) }; })()`);
-  assert.ok((used.before ?? '').includes(thing.verb), `E – the thing on this level (${thing.verb})`);
-  if (thing.text) assert.ok(used.text.includes(thing.text.split(/[.–]/)[0]), 'its own line');
-  assert.notEqual(used.after, gate.shut, 'and the door out opens by itself');
-  assert.equal(used.lock, null, 'no longer locked');
+  if (gated === undefined) {
+    // Ingen sperrer lenger (GATE_LEVELS er tom): veien ut av nivå 2 står åpen.
+    await go(2);
+    assert.equal(await evaluate(`Boolean(liminal.viewer.explorer.noclip.zones.zone.level.gate)`), false, "no locked way on");
+  } else {
+    const thing = gateItem(gated);
+    await go(gated);
+    const gate = await evaluate(`(async () => { const v = liminal.viewer, l = v.explorer.noclip.zones.zone.level, w = v.walk.walker, door = l.gate.door;
+      const [dx, dz] = [door % l.w, Math.floor(door / l.w)];
+      [w.x, w.z] = [dx - 0.6, dz + 0.5]; w.floorY = 0; w.yaw = -Math.PI / 2; w.applyToCamera(v.camera); // vest for døren, mot øst
+      v.walk._prompt(); const locked = v.hud._promptText ?? '';
+      v.walk.useDoor(); return { locked, shut: v.walk.level.meta[door], door }; })()`);
+    assert.match(gate.locked, /Locked/, 'the way on is locked');
+    assert.ok(await evaluate(standBy(`(o) => o.gate`)), 'stand by the thing that opens it');
+    // Alle meldingene mens tingen brukes, ikke bare den siste: hintet om testturen kan komme rett etter og legge seg over linjen.
+    const used = await evaluate(`(async () => { const v = liminal.viewer, l = v.explorer.noclip.zones.zone.level; const before = v.walk.interact.prompt();
+      const said = [], flash = v.hud.flash; v.hud.flash = function (text, ...rest) { said.push(String(text)); return flash.call(this, text, ...rest); };
+      try {
+        v.walk.interact.use();
+        for (let i = 0; i < 30; i++) { v.explorer.update(0.1); await new Promise((r) => setTimeout(r, 20)); } // låsen går opp etter 1,8 s
+      } finally { v.hud.flash = flash; }
+      return { before, text: said.join(' | '), after: v.walk.level.meta[l.gate.door], lock: v.walk.doorLock(l.gate.door) }; })()`);
+    assert.ok((used.before ?? '').includes(thing.verb), `E – the thing on this level (${thing.verb})`);
+    if (thing.text) assert.ok(used.text.includes(thing.text.split(/[.–]/)[0]), `its own line (${JSON.stringify({ level: gated, text: used.text })})`);
+    assert.notEqual(used.after, gate.shut, 'and the door out opens by itself');
+    assert.equal(used.lock, null, 'no longer locked');
+  }
 
   // Krypegangen over skjøten: nedbøyd gjennom, og man kommer over i neste område.
   const t = Array.from({ length: 98 }, (_, k) => k + 1).find((k) => seamSpec(k, 100).kind === 'crawl');
@@ -128,5 +141,5 @@ export async function checkNoclipThings(browser, origin) {
   assert.deepEqual({ crossed: crawl.crossed, down: crawl.down }, { crossed: true, down: true }, 'crawling through it, into the next level, still crouched');
   await evaluate('liminal.viewer.exitWalk(false)');
   assert.deepEqual(browser.errors, []);
-  console.log('PASS noclip things: the locked way on and the thing that opens it, the phone answered, the locked door and its key, the tall one gone when you look away, the crawlway over a seam');
+  console.log('PASS noclip things: the way on (open, or locked until its thing is used), the phone answered, the locked door and its key, the tall one gone when you look away, the crawlway over a seam');
 }

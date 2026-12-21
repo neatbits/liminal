@@ -5,7 +5,9 @@ import { FINISH } from '../src/core/zones.js';
 import { terrainAt, terrainCorner } from '../src/core/terrain.js';
 import { meadowCover, COVER_RES } from '../src/world/meadow-cover.js';
 import { patchNoise, PATCH_SIZE } from '../src/world/meadow-patches.js';
-import { groundHeight, buildOutdoorGround, GROUND_Y } from '../src/world/outdoor-ground.js';
+import { groundHeight, buildOutdoorGround, GROUND_Y, BRINK } from '../src/world/outdoor-ground.js';
+import { CITY_AROUND, cityAroundSpec } from '../src/world/city-around.js';
+import { cityLayout } from '../src/world/flight-city.js';
 import { buildWorldMeshes, packMeshes, presplit } from '../src/world/world-meshes.js';
 
 const meadow = (seed) => generateLevel({ theme: 'meadow', w: 88, h: 72, seed });
@@ -94,5 +96,25 @@ describe('engen: runde åser, gress, blomster og åsene utenfor (gen/meadow.js, 
     for (const x of [-20, -90, -250]) expect(Math.abs(groundHeight(x, 10, rect, 1) - groundHeight(x - 0.5, 10, rect, 1))).toBeLessThan(0.2);
     const { groundFar } = buildOutdoorGround(meadow(5), null);
     expect(groundFar.vertexCount).toBeGreaterThan(1000);
+  });
+
+  it('med byen rundt: en ås reiser seg før byen, og husene står bak den, der bakken er under gatene', () => {
+    const level = meadow(5);
+    const rect = [1, 1, level.w - 1, level.h - 1];
+    const G = CITY_AROUND.RING_GROUND;
+    const h = (x, z) => groundHeight(x, z, rect, 1, 5, G);
+    expect(h(0.5, 30)).toBe(GROUND_Y);
+    // Kammen: høyere enn øyet langs hele åsen, på alle sider.
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      let top = -Infinity;
+      for (let d = 60; d < 130; d += 1) top = Math.max(top, h(level.w / 2 + dx * (level.w / 2 + d), level.h / 2 + dz * (level.h / 2 + d)));
+      expect(top).toBeGreaterThan(BRINK.HEIGHT * 0.75);
+    }
+    // Der husene står, er bakken under gatene (byens bakke tar over).
+    const city = cityLayout(cityAroundSpec(level), [level.w, level.h]);
+    const lots = city.boxes.filter((b) => b[6] === 0 && b[1] === G);
+    expect(lots.length).toBeGreaterThan(100);
+    for (const b of lots) for (const [x, z] of [[b[0], b[2]], [b[3], b[5]], [b[0], b[5]], [b[3], b[2]]]) expect(h(x, z), String(b)).toBeLessThan(G);
+    for (let z = -150; z < 0; z += 3) expect(Math.abs(h(30, z) - h(30, z - 0.5)), String(z)).toBeLessThan(1.1); // bratt bak kammen, men uten sprang
   });
 });

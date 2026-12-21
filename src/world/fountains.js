@@ -34,7 +34,7 @@ export function buildFountains(level, field) {
           [B[0] + n[0] * offset, y0, B[1] + n[2] * offset],
           [B[0] + n[0] * offset, y1, B[1] + n[2] * offset], [A[0] + n[0] * offset, y1, A[1] + n[2] * offset]];
         quad(out.fountainStone, wall(bottom, y), n, true);
-        quad(out.fountainTrim, wall(0.035, 0.05, 0.001), n, true);
+        quad(out.fountainTrim, wall(0.035, 0.05, 0.004), n, true); // 4 mm ut: 1 mm flimret mot steinen på avstand
       }
     }
   }

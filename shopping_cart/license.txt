@@ -1,0 +1,11 @@
+Model Information:
+* title:	Shopping Cart
+* source:	https://sketchfab.com/3d-models/shopping-cart-54c38e92bc0f404b8ceddabfb60c224d
+* author:	Zint4rOFF (https://sketchfab.com/Zint4rOFF)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Shopping Cart" (https://sketchfab.com/3d-models/shopping-cart-54c38e92bc0f404b8ceddabfb60c224d) by Zint4rOFF (https://sketchfab.com/Zint4rOFF) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -94,8 +94,9 @@ export function kiosk(key) {
   return parts([
     // Veggen kiosken er bygget inn i: sidene og fronten over åpningen, i temaets tapet, og et lokk over (synes bare under høye tak).
     { color: s.wall.color ?? '#ffffff', map: getTexture(s.wall.tex),
-      geoms: [wall(T, H, D, -W / 2 + T / 2, H / 2, 0, size), wall(T, H, D, W / 2 - T / 2, H / 2, 0, size),
-        wall(W, H - OPEN, T, 0, (H + OPEN) / 2, zf - T / 2, size), wall(W, 0.04, D, 0, H - 0.02, 0, size)] },
+      // Delene møtes kant i kant (fronten mellom sidene, alt under lokket): overlappende flater i samme plan flimret.
+      geoms: [wall(T, H - 0.04, D, -W / 2 + T / 2, (H - 0.04) / 2, 0, size), wall(T, H - 0.04, D, W / 2 - T / 2, (H - 0.04) / 2, 0, size),
+        wall(W - 2 * T, H - 0.04 - OPEN, T, 0, (H - 0.04 + OPEN) / 2, zf - T / 2, size), wall(W, 0.04, D, 0, H - 0.02, 0, size)] },
     // Gulvlist langs sidene, som på veggene ellers.
     { color: s.base?.color ?? '#827660', geoms: [box(0.02, base, D, -W / 2 - 0.01, base / 2, 0), box(0.02, base, D, W / 2 + 0.01, base / 2, 0)] },
     // Aluminiumskant rundt åpningen og hjørnebeskyttere i stål på veggens ytre hjørner.

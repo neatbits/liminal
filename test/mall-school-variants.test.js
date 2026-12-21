@@ -42,11 +42,11 @@ describe('kjøpesenteret og skolen: varianter', () => {
     expect(levelFromJSON(levelToJSON(grey)).sky).toBe('overcast');
   });
 
-  it('i Noclip har hvert kjøpesenter og hver skole sin variant, og alle variantene er med', () => {
+  it('i Noclip har hvert kjøpesenter og hver skole sin variant, og alle variantene er med (utenom dem som er holdt ute: noclip: false)', () => {
     for (const theme of ['mall', 'school']) {
       const levels = NOCLIP_LEVELS.filter((l) => l.theme === theme);
       expect(levels.every((l) => l.variant), theme).toBe(true);
-      expect(new Set(levels.map((l) => l.variant))).toEqual(new Set(VARIANTS[theme].map((v) => v.id)));
+      expect(new Set(levels.map((l) => l.variant))).toEqual(new Set(VARIANTS[theme].filter((v) => v.noclip !== false).map((v) => v.id)));
       expect(levels.filter((l) => l.depth <= 10).every((l) => l.variant === 'classic'), `${theme}: rolig start`).toBe(true);
     }
   });

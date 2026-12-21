@@ -30,6 +30,7 @@ import { applyLights, applyAtmosphere } from './apply-traits.js';
 import { addMotifs } from './motif-pools.js';
 import { generateMeadow } from './meadow.js';
 import { openPassages } from './passage.js';
+import { addTerraces } from './terraces.js';
 
 const BY_THEME = {
   backrooms: styles.backrooms,
@@ -92,6 +93,7 @@ export function generateLevel({ theme = 'backrooms', w = 48, h = 48, seed = 1, n
   clearDoorways(level); // ingen gjenstander foran døråpningene eller krypegangene
   if (vary) openPassages(level, [level.spawn.x, level.spawn.z]); // eller i en smal gang, så en del av rommet blir stengt (gen/passage.js)
   addWindows(level, mulberry32(seed ^ 0x51de));
+  if (vary) addTerraces(level, mulberry32(seed ^ 0x7e7a)); // av og til en terrasse ut i byen (gen/terraces.js, ikke i eksemplene)
   if (vary) shapeCorners(level, mulberry32(seed ^ 0xc0e2)); // skrå og avrundede hjørner (ikke i eksemplene)
   // Vinduene og hjørnene kom etter møbleringen: det som henger på veggen eller må stå mot den (backWall, kiosken), men nå er halvveis
   // foran et vindu eller en åpning, tas bort.

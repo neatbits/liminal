@@ -1,10 +1,12 @@
 // Speilene over vaskene (gjenstanden `mirror`, world/props-rooms.js) speiler rommet i gåmodus. Én speiling om gangen: det nærmeste
 // speilet man ser forsiden av, innen NEAR m, får en Reflector lagt rett foran glasset (de andre er matt glass, som før). Den
 // tegnes bare når den er i bildet, i et lite mål, uten vann og fjerne møbler – som gulvspeilet i kjøpesenteret
-// (world/floor-reflection.js). Kroppen man går i (view3d/player-body.js) vises mens speilbildet tegnes.
+// (world/floor-reflection.js). Kroppen man går i (view3d/player-body.js) vises mens speilbildet tegnes – unntatt i et speil merket
+// noSelf (speilgangen i Noclip, gen/seam-pieces.js), som viser gangen, men ikke deg. Høye speil: mirror i katalogen (glassets mål).
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { objectPose, FACING } from '../core/object-pose.js';
+import { OBJECTS } from '../core/object-catalog.js';
 
 const NEAR = 7; // m: lenger unna står speilet matt
 const FAR_OBJECTS = 14; // m fra kameraet: møbler lenger unna er ikke med i speilbildet
@@ -17,15 +19,17 @@ const frustum = new THREE.Frustum();
 const matrix = new THREE.Matrix4();
 const box = new THREE.Box3();
 const center = new THREE.Vector3();
-const SIZE = new THREE.Vector3(GLASS[0], GLASS[1], GLASS[0]);
+const size = new THREE.Vector3();
+const seen = new THREE.Vector3();
 
 /** Glassets midtpunkt og retning for hvert speil i rommet (lokale koordinater). */
 export function mirrorPanes(level) {
-  return (level.objects ?? []).filter((o) => o.id === 'mirror').map((o) => {
+  return (level.objects ?? []).filter((o) => o.id === 'mirror' || OBJECTS[o.id]?.mirror).map((o) => {
     const p = objectPose(level, o);
     const [fx, fz] = FACING[o.rot & 3];
     const front = (fx ? p.w : p.d) / 2 + 0.004; // foran glasset
-    return { x: p.x + fx * front, y: p.y + GLASS[2], z: p.z + fz * front, fx, fz };
+    const [w, h, y] = OBJECTS[o.id]?.mirror ?? GLASS;
+    return { x: p.x + fx * front, y: p.y + y, z: p.z + fz * front, fx, fz, w, h, noSelf: !!o.noSelf };
   });
 }
 
@@ -69,14 +73,16 @@ export function createMirrors(level) {
         toCamera.set(c.x - x, c.y - y, c.z - z);
         const d = toCamera.length();
         if (d >= bestD || toCamera.x * p.fx + toCamera.z * p.fz <= 0.05) continue; // bak speilet, eller langs veggen
-        box.setFromCenterAndSize(center.set(x, y, z), SIZE);
+        box.setFromCenterAndSize(center.set(x, y, z), size.set(p.w, p.h, p.w));
         if (!frustum.intersectsBox(box)) continue;
+        if (reflector.material.clippingPlanes?.some((pl) => pl.distanceToPoint(seen.set(x, y, z)) < 0)) continue; // klippet bort (Noclip: naboens side av skjøten)
         [best, bestD] = [p, d];
       }
       reflector.visible = !!best;
       if (!best) return;
       reflector.position.set(best.x, best.y, best.z); // lokalt i gruppen (som kan være flyttet: etasjer, områdene i Noclip)
       reflector.rotation.set(0, Math.atan2(best.fx, best.fz), 0);
+      reflector.scale.set(best.w / GLASS[0], best.h / GLASS[1], 1);
       scene.updateMatrixWorld(true);
       const hidden = [];
       group.traverse((o) => {
@@ -87,7 +93,7 @@ export function createMirrors(level) {
         }
       });
       if (self?.parent !== scene) self = scene.getObjectByName('playerBody') ?? null; // kroppen man går i synes i speilet (view3d/player-body.js)
-      if (self) self.visible = true;
+      if (self) self.visible = !best.noSelf;
       try { renderMirror.call(reflector, renderer, scene, camera); }
       finally {
         for (const o of hidden) o.visible = true;

@@ -2,12 +2,12 @@
 // bygges av enkle former, props.js) og sentreres (midt på i x/z, bunnen i y = 0); hver kopi får det bakte lyset fra lysfeltet per
 // vertex, så den passer inn i rommet, og en myk kontaktskygge på gulvet.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { OBJECTS, poser } from '../core/objects.js';
+import { MODEL_URLS as URLS, modelLoader as loader, loadModel, center } from './model-load.js';
+import { doorLeafParts } from './door-models.js';
+import { objectMaterial } from './object-material.js';
 import { isLooseInstance } from '../core/loose-props.js';
 import { addHands, setHands } from './live-clocks.js';
-import { VERT, FRAG } from './object-shader.js';
 import { buildProp, propKey } from './props.js';
 import { bakeLightSliced } from './object-light.js';
 import { arcadeParts } from './arcade-textures.js';
@@ -20,24 +20,21 @@ import { objectSize } from '../core/object-scale.js';
 import { animatedItem } from './animated-objects.js';
 import { updateVistaItem } from './vista-motion.js';
 
-// Konverterte modeller (npm run models) – Vite gir hver fil en URL med hash.
-const URLS = Object.fromEntries(
-  Object.entries(import.meta.glob('../../models/*.glb', { query: '?url', import: 'default', eager: true })).map(([path, url]) => [
-    path.split('/').pop().replace('.glb', ''),
-    url,
-  ]),
-);
+const cache = new Map(); // de byggede gjenstandene (props.js)
+export { URLS as MODEL_URLS, loader as modelLoader, loadModel }; // den høye i Night Shift (view3d/shift-figure.js), bilene utenfor
 
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const cache = new Map();
-export { URLS as MODEL_URLS, loader as modelLoader }; // den høye i Night Shift (view3d/shift-figure.js)
-
-/** Attributt som Float32 (modellene er kvantiserte/normaliserte etter komprimeringen). */
-function toFloat(attr, size) {
-  const out = new Float32Array(attr.count * size);
-  for (let i = 0; i < attr.count; i++) for (let k = 0; k < size; k++) out[i * size + k] = attr.getComponent(i, k);
-  return new THREE.BufferAttribute(out, size);
+// Delene bufres, så like gjenstander deler materialer (materialFor) og kan tegnes samlet.
+const variants = new WeakMap();
+function cached(parts, key, make) {
+  if (!variants.has(parts)) variants.set(parts, new Map());
+  const byKey = variants.get(parts);
+  if (!byKey.has(key)) byKey.set(key, make());
+  return byKey.get(key);
 }
+/** Fargevarianten (katalogens `tints`, valgt med o.v): delene ganget med fargen. */
+const tinted = (parts, hex) => cached(parts, hex, () => parts.map((p) => ({ ...p, color: p.color.clone().multiply(new THREE.Color(hex)) })));
+/** Karmen til veggdøra med temaets dørblad (world/door-models.js doorLeafParts, selv bufret per modell). */
+const joined = (parts, leaf) => cached(parts, leaf, () => [...parts, ...leaf]);
 
 /** Bygger en gjenstand av enkle former (props.js), sentrert som de lastede modellene. */
 function loadProp(key) {
@@ -46,61 +43,6 @@ function loadProp(key) {
     cache.set(key, Promise.resolve(center(parts)));
   }
   return cache.get(key);
-}
-
-/**
- * Midt på i x/z og bunnen i y = 0 (deler som stikker utenfor fotavtrykket, overhang, teller ikke). Er alt overhang
- * (baneoppmerkingen, props-court.js), blir gjenstanden liggende slik den er bygget.
- */
-function center(parts) {
-  const box = new THREE.Box3();
-  for (const p of parts) {
-    if (p.overhang) continue;
-    p.geometry.computeBoundingBox();
-    box.union(p.geometry.boundingBox);
-  }
-  if (box.isEmpty()) return parts;
-  const c = box.getCenter(new THREE.Vector3());
-  for (const p of parts) p.geometry.translate(-c.x, -box.min.y, -c.z);
-  return parts;
-}
-
-/** Laster og forbereder en modell: [{ geometry, map, arm, color }], sentrert. Delt med bilene utenfor (parked-cars.js). */
-export function loadModel(file, turn = 0) {
-  if (!cache.has(file)) {
-    const url = URLS[file];
-    const promise = url
-      ? loader.loadAsync(url).then((gltf) => {
-          gltf.scene.updateMatrixWorld(true);
-          const parts = [];
-          gltf.scene.traverse((m) => {
-            if (!m.isMesh) return;
-            const g = new THREE.BufferGeometry();
-            g.setAttribute('position', toFloat(m.geometry.attributes.position, 3));
-            if (m.geometry.attributes.uv) g.setAttribute('uv', toFloat(m.geometry.attributes.uv, 2));
-            if (m.geometry.index) g.setIndex(m.geometry.index);
-            // Noen modeller (med «unlit»-materialer) har ingen normaler: regn dem ut.
-            if (m.geometry.attributes.normal) g.setAttribute('normal', toFloat(m.geometry.attributes.normal, 3));
-            else g.computeVertexNormals();
-            g.applyMatrix4(m.matrixWorld);
-            if (turn) g.rotateY(turn); // forsiden mot +z
-            const mat = m.material;
-            parts.push({
-              materialName: mat.name,
-              geometry: g,
-              map: mat.map ?? null,
-              arm: mat.metalnessMap ?? mat.roughnessMap ?? null,
-              color: mat.color ?? new THREE.Color(1, 1, 1),
-              alphaTest: mat.alphaTest ?? 0,
-              side: mat.side ?? THREE.FrontSide,
-            });
-          });
-          return center(parts);
-        })
-      : Promise.reject(new Error(`Missing model file: ${file}.glb (run npm run models)`));
-    cache.set(file, promise);
-  }
-  return cache.get(file);
 }
 
 /**
@@ -119,26 +61,15 @@ export function createObjects(level, field, shared) {
   const photos = [];
   let photo = null; // bildet i rammene (Noclip, view3d/noclip-photos.js): settes også på rammer som lastes etterpå
   const materialFor = (part, def) => {
+    if (!materials.has(part) && part.glass) {
+      // Glass, plast og lysstråler (world/props-seam-*.js): gjennomsiktig, uten bakt lys; det som lyser (unlit), legges til.
+      const m = new THREE.MeshBasicMaterial({ map: part.map, color: part.color, transparent: true, opacity: part.glass, depthWrite: false, side: THREE.DoubleSide,
+        ...(part.unlit ? { blending: THREE.AdditiveBlending } : {}) });
+      materials.set(part, m);
+      owned.push(m);
+    }
     if (!materials.has(part)) {
-      const uniforms = Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), shared, {
-        map: { value: part.map },
-        arm: { value: part.arm },
-        uColor: { value: part.color },
-        uHasMap: { value: part.map ? 1 : 0 },
-        uHasArm: { value: part.arm ? 1 : 0 },
-        uAlphaTest: { value: part.alphaTest },
-        uUnlit: { value: part.unlit ? 1 : 0 },
-        uScreen: { value: new THREE.Vector4(...(def.screen ?? [0, 0, 0, 0])) },
-        uFeed: { value: null },
-        uFeedOn: { value: 0 },
-        uPhoto: { value: part.photo ? photo : null },
-        uPhotoOn: { value: part.photo && photo ? 1 : 0 },
-      });
-      const defines = { ...(part.vinyl ? { SOFT_VINYL: 1 } : {}), ...(part.photo ? { PHOTO: 1 } : {}) };
-      const m = new THREE.ShaderMaterial({ uniforms, defines,
-        vertexShader: VERT, fragmentShader: FRAG, fog: true, side: part.side,
-        // Kritt og annet som ligger flatt på en flate (props-story.js decal): foran den, ikke i samme plan.
-        ...(part.decal ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) });
+      const m = objectMaterial(part, shared, { screen: def.screen, photo });
       materials.set(part, m);
       owned.push(m);
       if (def.screen) screens.push(m); // skjermene (TV-ene): kan vise et kamerabilde (setFeed)
@@ -157,13 +88,15 @@ export function createObjects(level, field, shared) {
   const fixed = []; // gjenstander som aldri flyttes: tegnes samlet (object-batches.js)
   const jobs = (level.objects ?? []).map(async (o, index) => {
     const def = OBJECTS[o.id];
-    if (!def) return;
+    if (!def || def.hidden) return; // hidden: bare en sperre (setene i T-banevogna, core/object-catalog-seam.js)
     if (def.animate) return animate(o, def, index);
     let parts = await (def.build ? loadProp(propKey(def, level, o)) : loadModel(def.file, def.turn));
+    if (def.doorLeaf) parts = joined(parts, await doorLeafParts(level, def.doorLeaf)); // dørbladet etter temaet (world/door-models.js)
     if (o.id === 'arcade2') parts = await arcadeParts(parts, o);
     // Skjermstøy (uScreen) og arkadekassene avhenger av UV-ene og navnene på enkeltdelene.
     else if (!def.screen && !def.photo) parts = mergeParts(parts); // bildet er en egen del (photo)
     if (def.glowFrom !== undefined) parts = glowingParts(parts, def.glowFrom); // skjermen på den tente lampen (world/object-glow.js)
+    if (def.tints) parts = tinted(parts, def.tints[(o.v ?? o.x * 7 + o.z * 13) % def.tints.length]); // presenningen på bilene
     if (disposed) return;
     const pose = poseOf(o);
     const s = (def.scale ?? 1) * (o.scale ?? 1); // o.scale: en mindre utgave (den høye under et lavt tak, gen/story.js)
@@ -190,7 +123,7 @@ export function createObjects(level, field, shared) {
     if (o.vista) vistas.push([item, o]);
     group.add(item);
     // pickup: brevene (view3d/letters.js); vanish: den høye (view3d/tall-one.js); gate/surveyor/shiftHidden/vista: skjules eller flyttes
-    if (!def.floats && !isLooseInstance(o, OBJECTS) && !def.spin && !def.live && !def.pickup && !o.vanish && !o.gate && !o.shiftHidden && !o.surveyor && !o.vista) fixed.push(item);
+    if (!def.floats && !isLooseInstance(o, OBJECTS) && !def.spin && !def.live && !def.pickup && !o.vanish && !o.gate && !o.shiftHidden && !o.surveyor && !o.vista && !o.moves) fixed.push(item); // moves: view3d/seam-pieces.js
     if (o.shiftHidden && !o.shiftShown) item.visible = false;
     const shadow = makeShadow(o);
     if (!shadow) return;

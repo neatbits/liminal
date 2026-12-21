@@ -3,6 +3,7 @@ import { NOCLIP_LEVELS, LAST_LEVEL, levelSeed, noclipLevel } from '../src/gen/no
 import { makeZone, SEAM, seamDoorX } from '../src/gen/zones.js';
 import { markWall } from '../src/gen/noclip.js';
 import { walkReach, openShare } from '../src/gen/zone-paths.js';
+import { carriedLevel } from '../src/gen/city-cablecar.js'; // taubanen (91): kabinen bærer en over løpet
 import { STORY } from '../src/gen/story.js';
 import { LETTERS, LETTER } from '../src/gen/letters.js';
 import { VARIANTS } from '../src/gen/variants.js';
@@ -48,8 +49,8 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
     expect(at(62).theme).toBe('airport'); // gate 0
     expect(at(72).theme).toBe('playroom'); // barnetegningen
     expect(at(100).theme).toBe('backrooms'); // tilbake i det gule, med døren
-    // Betongsalene er med, men sjelden: to ganger, langt fra hverandre.
-    expect(NOCLIP_LEVELS.filter((l) => l.theme === HALLS_THEME).map((l) => l.depth)).toEqual([42, 83]);
+    // Betongsalene er med, men sjelden: to ganger, langt fra hverandre (og betongbyen: flyturen og gangbroen).
+    expect(NOCLIP_LEVELS.filter((l) => l.theme === HALLS_THEME).map((l) => l.depth)).toEqual([39, 42, 83, 88]); // 39: flyturen over byen (gen/flight.js), 88 gangbroen i byen (gen/city-levels.js)
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'meadow').map((l) => l.depth)).toEqual([12, 36, 59, 82]); // landskapet (gen/meadow.js)
     // De sjeldne nivåene, én gang hver (ikke trapperommet: det har etasjer), og de nyere bassengene, der brevene passer.
     const at1 = (theme) => NOCLIP_LEVELS.filter((l) => l.theme === theme).map((l) => l.depth);
@@ -77,7 +78,7 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
       // I gangene, på hver side av krypegangene (x 1–4 og w − 7 … w − 4) – ingenting står der (rett utenfor kan tingene fra brevet stå).
       const from = index ? [SEAM.S / 2 + 1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
       const goal = [level.w - SEAM.S, zone.exit + 1];
-      expect(walkReach(level, ...from)[goal[1] * level.w + goal[0]], label).toBe(1);
+      expect(walkReach(carriedLevel(level), ...from)[goal[1] * level.w + goal[0]], label).toBe(1);
       // Ingenting murt inne av gangene ved kantene (gen/zone-paths.js reconnect); resten er mellom pultene i kontorlandskapene.
       expect(openShare(level, ...from), `${label}: ikke murt inne`).toBeGreaterThan(0.85);
       expect(zone.last, label).toBe(false); // bare butikken etter nivå 100 er sist (gen/end-store.js)
@@ -132,6 +133,6 @@ describe('Level 0 med bakken ned (nivå 1)', () => {
       for (let z = 0; z < l.h; z++) if (l.tiles[z * l.w + x] === TILE.FLOOR) expect(floorAt(l, x, z), `${x},${z}`).toBe(0);
     }
     expect(l.objects.some((o) => o.id === 'letter')).toBe(true);
-    expect(l.gate?.depth).toBe(1);
+    expect(l.gate).toBeUndefined(); // åpen overgang (gen/noclip-gates.js)
   });
 });

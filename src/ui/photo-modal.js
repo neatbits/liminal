@@ -36,11 +36,21 @@ export function openPhotoBar(viewer) {
     viewer.camera.updateProjectionMatrix();
     fovOut.textContent = `${Math.round(deg)}°`;
   };
+  const setBlur = (pct) => {
+    blurOut.textContent = pct <= 0 ? t('Off') : `${Math.round(pct)} %`;
+    viewer.postfx.setDof((pct / 100) * 0.015, 0);
+  };
   const fovOut = h('span', { class: 'photo-fov-out', text: `${Math.round(baseFov)}°` });
   const fovRange = h('input', {
     type: 'range', min: '40', max: '105', step: '1', value: String(Math.round(baseFov)),
     'aria-label': t('Camera zoom (FOV)'),
     oninput: (e) => setFov(Number(e.target.value)),
+  });
+  const blurOut = h('span', { class: 'photo-fov-out', text: '35 %' });
+  const blurRange = h('input', {
+    type: 'range', min: '0', max: '100', step: '5', value: '35',
+    'aria-label': t('Depth of field'),
+    oninput: (e) => setBlur(Number(e.target.value)),
   });
   const btns = PHOTO_STYLES.map(([id, label]) =>
     h('button', {
@@ -58,6 +68,7 @@ export function openPhotoBar(viewer) {
 
   const close = () => {
     setFov(baseFov);
+    viewer.postfx.setDof(0);
     bar.remove();
     preview.remove();
     viewer._photoOpen = false;
@@ -77,6 +88,7 @@ export function openPhotoBar(viewer) {
     h('strong', { class: 'photo-title', text: t('Photo mode') }),
     h('div', { class: 'photo-styles' }, ...btns),
     h('label', { class: 'photo-fov' }, h('span', { text: t('FOV') }), fovRange, fovOut),
+    h('label', { class: 'photo-fov' }, h('span', { text: t('Focus blur') }), blurRange, blurOut),
     h('div', { class: 'photo-actions' },
       h('button', { type: 'button', class: 'photo-btn photo-shoot', text: t('Take photo'), onclick: () => shootPhoto(viewer, style) }),
       h('button', { type: 'button', class: 'photo-btn', text: t('Close'), onclick: close }),
@@ -84,6 +96,7 @@ export function openPhotoBar(viewer) {
   );
 
   viewer._photoOpen = true;
+  setBlur(35);
   viewer.closePhotoMode = close;
   viewer.hud.root.classList.add('photo-open');
   viewer.hud.root.append(preview, bar);

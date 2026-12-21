@@ -1,0 +1,11 @@
+Model Information:
+* title:	Airport scene security  (Шереметьево)
+* source:	https://sketchfab.com/3d-models/airport-scene-security-62e557032b364094b60d9491dc79ef44
+* author:	leorismals2020 (https://sketchfab.com/leorismals2020)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Airport scene security  (Шереметьево)" (https://sketchfab.com/3d-models/airport-scene-security-62e557032b364094b60d9491dc79ef44) by leorismals2020 (https://sketchfab.com/leorismals2020) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

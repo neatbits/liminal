@@ -53,7 +53,7 @@ export const PACK_OBJECTS = {
   },
   streetlamp: { label: 'Street lamp', file: 'streetlamp', scale: 1.15, size: [0.404, 3.311, 0.409], ...ccBy(...LAMPS) },
   // Samme lykt, tent (snøfeltet, gen/whiteout.js): lyset sitter i lykthodet (glowAt, core/objects.js glowSources).
-  snowlamp: { label: 'Street lamp (lit)', file: 'streetlamp', scale: 1.15, size: [0.404, 3.311, 0.409], glow: 1.1, glowAt: 3.05, ...ccBy(...LAMPS) },
+  snowlamp: { label: 'Street lamp (lit)', file: 'streetlamp', scale: 1.15, size: [0.404, 3.311, 0.409], glow: 1.1, glowAt: 3.05, glowFrom: 2.45, ...ccBy(...LAMPS) }, // lykthodet lyser (world/object-glow.js)
   streetlampsign: { label: 'Street lamp with sign', file: 'streetlamp_sign', scale: 1.15, size: [0.697, 3.387, 0.429], ...ccBy(...LAMPS) },
   // Snødekte furuer (snøfeltet, gen/whiteout.js): tre fra samme pakke (`split`), skalert ned fra 10–19 m.
   snowpine: { label: 'Snowy pine', file: 'snowy_pine_1', scale: 0.45, size: [3.056, 4.727, 3.101], ...ccBy(...PINES) },

@@ -13,12 +13,19 @@ export class MeshData {
     this.light = [];
     this.flick = [];
     this.ao = []; // skyggen i krokene for seg (allerede ganget inn i light/flick): lyskartene trenger den (world/lightmap.js)
+    this.nrm = null; // normal per hjørne, bare for runde flater som skal se glatte ut i shaderen (smooth(): rekkverkene)
     this.index = [];
     this.vertexCount = 0;
   }
 
   get quadCount() {
     return this.vertexCount / 4;
+  }
+
+  /** Lagrer normalen per hjørne (attributtet normal, materialets smooth): runde rør blir glatte, ikke kantete. */
+  smooth() {
+    this.nrm ??= [];
+    return this;
   }
 
   /**
@@ -41,6 +48,7 @@ export class MeshData {
       this.light.push(s[0] * o, s[1] * o, s[2] * o);
       this.flick.push(s[3] * o, s[4] * o, s[5] * o, s[6] * o);
       this.ao.push(o);
+      this.nrm?.push(m[0], m[1], m[2]);
     }
     this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
     this.vertexCount += 4;

@@ -77,18 +77,6 @@ export function chalkfloor(key) {
   return [decal(geometry, canvasTexture(w, d, chalkDrawing(CHALK[+key.split(':')[1]] ?? CHALK[10])))];
 }
 
-/** Ferskenboksen: åpnet og tom, med lokket bøyd opp ved siden av. */
-export function peachtin() {
-  const [r, h] = [0.042, 0.11];
-  const body = new THREE.CylinderGeometry(r, r, h, 20, 1, true).translate(-0.03, h / 2, 0);
-  const lid = cylinder(r, 0.002, 0, 0, 0, 20).rotateZ(0.5).translate(0.06, 0.02, 0.01);
-  return parts([
-    { color: '#e2852c', geoms: [body] }, // etiketten
-    { color: '#f0c14a', geoms: [new THREE.CylinderGeometry(r + 0.001, r + 0.001, 0.025, 20, 1, true).translate(-0.03, h * 0.55, 0)] },
-    { color: '#a7abad', geoms: [cylinder(r, 0.004, -0.03, 0.002, 0, 20), lid] },
-  ]);
-}
-
 /** Et sammenbrettet teppe, rutete i brunt. */
 export function blanket() {
   const stripes = [-0.15, -0.05, 0.05, 0.15].map((x) => box(0.03, 0.082, 0.39, x, 0.04, 0));
@@ -159,24 +147,4 @@ export function letterrows() {
     }
   }
   return parts([{ color: '#f1eee6', geoms: white }, { color: '#dccb9b', geoms: yellow }]);
-}
-
-/** Nøkkelen til den låste døren i Noclip (gen/noclip-things.js): messing, en ring og et skaft med tagger, flat på underlaget. */
-export function doorkey() {
-  const ring = new THREE.TorusGeometry(0.014, 0.004, 6, 14).rotateX(Math.PI / 2).translate(-0.03, 0.004, 0);
-  // unlit: messingen glimter litt av seg selv, så den kan finnes i et mørkt rom (den er bare 8 cm).
-  return parts([{ color: '#a07c30', unlit: true, geoms: [ring, box(0.05, 0.004, 0.007, 0.0, 0.002, 0), box(0.006, 0.004, 0.012, 0.021, 0.002, 0.008), box(0.006, 0.004, 0.009, 0.011, 0.002, 0.006)] }]);
-}
-
-/**
- * Radioen i Noclip (gen/noclip-events.js): en gammel bordradio i tre med høyttalerduk, en skala som lyser svakt (unlit, så den
- * synes i mørket og man finner den etter lyden) og en antenne. Lyden kommer fra audio/placed-sources.js.
- */
-export function radio() {
-  return parts([
-    { color: '#6b4a2e', geoms: [box(0.34, 0.2, 0.12, 0, 0.1, 0)] },
-    { color: '#2c2621', geoms: [box(0.15, 0.13, 0.006, -0.07, 0.105, 0.061)] }, // høyttalerduken
-    { color: '#e9c77a', unlit: true, geoms: [box(0.11, 0.035, 0.006, 0.085, 0.14, 0.061)] }, // skalaen
-    { color: '#1d1a17', geoms: [box(0.026, 0.026, 0.016, 0.06, 0.07, 0.066), box(0.026, 0.026, 0.016, 0.11, 0.07, 0.066), box(0.006, 0.32, 0.006, 0.14, 0.36, -0.04)] },
-  ]);
 }

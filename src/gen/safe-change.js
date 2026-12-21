@@ -1,5 +1,6 @@
 // Én endring i et område av et generert nivå som angres hvis den stenger noe inne eller setter noe der det ikke får plass.
 // Delt av spesialrommene (gen/specials.js) og motivene (gen/motifs.js). Ren logikk.
+import { TILE } from '../core/level.js';
 import { snapshot, applySnapshot } from '../core/history.js';
 import { objectFits, MAX_OBJECTS, OBJECTS } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
@@ -26,7 +27,8 @@ export function tryChange(level, rand, room, apply, { clear = true, before = rea
   if (clear) clearObjects(level, inside);
   const done = apply(level, rand, room) !== false;
   const after = done && reach(level);
-  const lost = done && [...before.keys()].some((i) => before[i] && !after[i] && !inside.has(i));
+  // Også inne i rommet: et gulv som fortsatt er gulv, men ikke nås lenger (en søyle i den eneste åpningen inn til resten av rommet).
+  const lost = done && [...before.keys()].some((i) => before[i] && !after[i] && (!inside.has(i) || level.tiles[i] === TILE.FLOOR));
   // Bare det som kom til: stolhaugene i Level 0 ligger oppå hverandre med vilje og ville aldri bestått.
   const added = done ? level.objects.filter((o) => !snap.objects.includes(o)) : [];
   const fits = done && level.objects.length <= MAX_OBJECTS && added.every((o) => objectFits(level, o));

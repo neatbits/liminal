@@ -149,7 +149,9 @@ export class Hud {
   }
 
   title(main, sub) {
-    this.titleCard.querySelector('b').textContent = main;
+    const head = this.titleCard.querySelector('b');
+    head.textContent = main;
+    head.hidden = !main;
     this.titleCard.querySelector('span').textContent = sub;
     this.titleCard.classList.remove('go');
     void this.titleCard.offsetWidth;

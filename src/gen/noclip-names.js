@@ -42,11 +42,11 @@ export const NOCLIP_NAMES = [
   'Cut Grass and Rain', // 36: landskapet – lukten av at stedet tilgir
   'Doors onto Walls', // 37: jo lenger inn, jo mindre prøver rommene
   'Remembered Badly', // 38: «SOMEONE IS REMEMBERING THEM BADLY»
-  'The Car Park by the Coast', // 39: som den under hotellet på turen til kysten
-  'Changed Their Minds', // 40: rommene bak har ombestemt seg
+  'The Plane Over the City', // 39: flyturen over betongbyen (gen/flight.js)
+  'Someone Left the Lamp On', // 40: inne i tårnet – skrivebordslampa nederst
   'Ellis, Waiting', // 41: skriveplaten på den siste senga
   'The One Who Wandered Off', // 42: betongsalene – Ellis skriver navnet sitt
-  "Don't Trust Forty-One", // 43: et brev i Ellis' håndskrift Ellis ikke skrev
+  "Don't Trust Forty-One", // 43: balkongen rundt tårnet – et brev i Ellis' håndskrift Ellis ikke skrev
   'Where You Put Them', // 44: ting blir der man legger dem
   'The Idea of a Face', // 45: den høye i enden av hotellgangen
   'It Goes On', // 46: «FOUND THE EDGE. … IT GOES ON.»

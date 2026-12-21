@@ -1,0 +1,66 @@
+// Nivå 19 i Noclip, passasjen i gullys (brev 19: «I think the lights are following me … When I stop, the one behind me flickers»): en
+// lang, høy handlepassasje med glasskuppel på midten og smijernsbuer under taket. Sola står lavt inn gjennom vinduene i sørveggen og
+// legger striper over gulvet. Langs nordsiden er butikkene stengt med rullegitter, noen halvveis oppe; midt i passasjen står trær i
+// krukker, benker og gamle lyktestolper, en stengt iskiosk og en fontene under kuppelen. Lampene følger etter: de tennes der man går og
+// slukker bak (followLights), og står man stille, trekker båndet bak en pusten (lightsBreathe, world/follow-breath.js).
+// Kassa på disken utenfor kaffebaren er sperretingen. Ren logikk.
+import { TILE, LIGHT } from '../core/level.js';
+import { hall, put, fit, slab, lamp, windowRow } from './scene-kit.js';
+
+export const PASSAGE = {
+  SIZE: [118, 26], HEIGHT: 7.5,
+  SHOPS: 8, // z: raden med butikkfronter (rullegitrene står i raden etter)
+  MID: 16, // z: midtlinja med trærne
+  DOME: [51, 66], // x: kuppelen (core/mall-roof.js finner den selv fra det høye taket); fontenen midt under
+};
+
+/** 19: passasjen. */
+export function passageLevel(rand, name, { margin = 8 } = {}) {
+  const { SIZE, HEIGHT, SHOPS, MID, DOME } = PASSAGE;
+  const { level, x0, x1, z0, z1 } = hall('mall', SIZE, HEIGHT, name, margin);
+  slab(level, x0, z0, x1, SHOPS, TILE.WALL);
+  windowRow(level, level.h - 1, x0, x1, 3);
+  const front = SHOPS + 1;
+  // Butikkfrontene: annenhver halvveis oppe eller med skiltet slukket, i et fast mønster.
+  for (let x = x0 + 2, k = 0; x + 1 <= x1 - 1; x += 4, k++) {
+    if (x === x1 - 7) continue; // her henger exit-skiltet
+    fit(level, 'shutter', x, front, 0, { v: (k * 3) % 8, state: k % 4 === 1 ? 1 : k % 6 === 4 ? 2 : 0 });
+  }
+  put(level, 'exitsign', x1 - 7, front, 0);
+  // Smijernsbuene tvers over passasjen, ikke under kuppelen.
+  const span = z1 - front + 1;
+  for (let x = x0 + 4; x <= x1 - 3; x += 6) if (x < DOME[0] || x > DOME[1]) put(level, 'conservatoryarch', x, MID, 1, { v: span });
+  // Midtlinja: trær i krukker med benker vendt ut mot hver side, lyktestolper mellom, og fontenen under kuppelen.
+  const dc = Math.floor((DOME[0] + DOME[1]) / 2);
+  for (let x = x0 + 6; x <= x1 - 4; x += 8) {
+    if (Math.abs(x - dc) < 7) continue;
+    fit(level, 'pottedtree', x, MID, 0);
+    fit(level, 'mallbench', x, MID - 2, 2);
+    fit(level, 'mallbench', x, MID + 2, 0);
+    fit(level, 'gardenlamp', x + 4, MID, 0);
+  }
+  fit(level, 'fountain', dc, MID, 0);
+  for (const [dx, dz, rot] of [[0, -4, 0], [0, 4, 2], [-4, 0, 3], [4, 0, 1]]) fit(level, 'mallbench', dc + dx, MID + dz, rot);
+  // En stengt iskiosk i vestenden, kafébord utenfor en av butikkene, og en og annen søppelkasse.
+  fit(level, 'icecream', x0 + 10, z1 - 3, 0);
+  // Kaffebaren med gitteret halvveis oppe: disken er trukket fram, og kassa står på den (sperretingen).
+  put(level, 'counter', x0 + 22, front + 1, 0);
+  put(level, 'register', x0 + 22, front + 1, 0, { gateSpot: true });
+  for (const x of [x0 + 26, x0 + 29]) {
+    fit(level, 'cafetable', x, front + 2, 0);
+    fit(level, 'cafechair', x - 1, front + 2, 1);
+    fit(level, 'cafechair', x + 1, front + 2, 3);
+  }
+  for (const x of [x0 + 20, x0 + 70, x0 + 92]) fit(level, 'trashcan', x, z1, 0);
+  // Lampene langs passasjen i to rader; noen blafrer (brevet). Sola gjør resten.
+  for (let x = x0 + 3; x <= x1; x += 6) {
+    for (const z of [front + 3, z1 - 3]) if (level.tiles[z * level.w + x] === TILE.FLOOR) lamp(level, x, z, (x * 7 + z) % 9 === 2 ? LIGHT.FLICKER : LIGHT.ON);
+  }
+  level.soundSpots = [{ kind: 'mallmuzak', x: dc, y: 5, z: front + 1, level: 0.4 }];
+  level.seamBand = [front + 2, z1];
+  level.spawn = { ...level.spawn, z: MID + 0.5 };
+  // Scenene får ingen mutasjoner (gen/noclip-ambience.js), så følgelyset fra gen/noclip-mutations.js settes her.
+  level.followLights = true;
+  level.lightsBreathe = true;
+  return level;
+}

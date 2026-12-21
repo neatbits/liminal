@@ -139,6 +139,89 @@ utsikten viser seg ved manuelt malte vinduer, også i eldre lagrede rom.
 `basementCityProbe` leser faktiske GPU-treffhøyder og kontrollerer gate langt under
 spilleren og bygninger både over og under øyehøyde. Fire veggretninger testes.
 
+## Byen utenfor vinduene
+
+Ser man ut, er man i byen fra flyturen (Noclip 39, `world/flight-city.js`): et rom med vinduer i ytterveggen er én etasje i
+et tårn der, i alle temaer og moduser. Vinduene er ekte glass, så det er den samme byen man ser fra vinduene og (senere)
+fra terrassene.
+
+- **Når** (`world/city-around.js cityAroundSpec`, ren): et vindu i ytterveggen (`outerWindow`: vegg ut til kanten bak
+  glasset) eller ruter under åpen himmel (en terrasse: vinduene der vender inn mot den) i en av etasjene (`looksOut`). Ikke under åpen himmel, i nivåene i byen (`level.flight`), med `level.city = false` (fløyene i Night Shift: de ligger tett rundt navet, og hver ville fått sin egen by), eller der
+  utsikten er noe annet med vilje (`CITY_AROUND.OTHER`: flyplassen, butikken, fjellene, kjelleren, betongsalene, glassbroen).
+  `level.city = { seed }` flytter rommet `SEED_STEP` m bortover i byen per steg.
+- **Byen** (`world/city-around-world.js`): `cityLayout` med tårnet under rommet (kind 1, fra gatene i −62 m til like under
+  gulvet, uten tak: det ville dekket bunnen av bassengene), `createFlightCity` med egen dis (`haze`: `CITY_OWN_HAZE`, exp²
+  fra kameraet; rommets tåke ville slukt byen) og en himmelkuppel (`createSkyDome(level, theme, { haze, gain })`) inne i
+  gruppen `groundFar`. Lyset ganges med `1.15 / theme.exposure`, så byen ser lik ut fra et mørkt og et lyst tema. Glasset:
+  `cityGlassMaterial` (svakt speilende, mer om natta). Etasjene over: bare etasje 0 bygger byen (`view3d/storeys.js`).
+- **Landskapet** (`meadow`, `lot`: `CITY_AROUND.OUTSIDE`; de sjeldne landskapene er egne verdener): byen står som en ring
+  `RING` (130) m utenfor kanten, uten tårn, med bunnen nede i åsene (`RING_GROUND`), ruvende over dem. Disen er tynnere
+  (`RING_HAZE`) og følger fargen til scenens tåke (`haze.follow`), så åsene og byen forsvinner i den samme disen. Ingen egen
+  himmel (landskapet har sin), og husene beholder den tegnede utsikten i vinduene. Åsene utenfor går over i en ås foran byen
+  (`BRINK` i `world/outdoor-ground.js`: kammen rundt 100 m ut, bratt ned under gatene bak), så man ser tårnene over kammen og
+  aldri foten av dem i gresset.
+- **Terrassene** (`gen/terraces.js`, `TERRACE`): i `generateLevel` med `vary`, etter vinduene. En strekning av ytterveggen i
+  nord eller sør (aldri øst/vest: gangene i Noclip) med `DEPTH` rader vanlig gulv innenfor blir terrasse: rutene får `ceilings =
+  OPEN` (under åpen himmel, `core/sky-cells.js skyCell`), fliser og ingen lys; raden innenfor blir vegg med vinduer og en åpning
+  (`terraceDoor`), og sidene vegg der det var gulv. `tryChange` angrer om noe man nådde blir borte. Ute ved kanten:
+  `railSides` gir vern mot kanten av kartet, veggene står opp til `openRoof` (det høyeste taket under tak), og dagslyset er
+  byens (`flightDaylight`). Tårnet under rommet har ikke tak, så terrassen står rett på det.
+- **Gatene** (`world/city-streets.js`, ren; brutalistisk og tom: ingen biler, ingen folk, lyktene slukket, bare et vindu her
+  og der tent – `CITY_DUSK.lit`): kjørebane (`STREET.ROAD`) og fortau (`WALK`) i rutenettet av tomter, og `cityLayout`
+  krymper tomtene så byggene alltid står bak fortauet (`CORRIDOR`). Kjørebanen, kantsteinen, midtlinjen, overgangene og
+  hellene (fortau og plasser, med litt slitt gress) males i `cityGround` (`world/basement-city-surfaces.js`) med de samme
+  målene; bakkeflaten forskyves med `streetShift` (origin modulo `shiftPeriod`, så flyttallene holder). `streetProps` gir
+  firkantede lyktestolper av betong med et flatt hode ut over kjørebanen og trær i betongkasser, nær nivået (`POST_REACH`,
+  `TREE_REACH`), aldri i et bygg eller der nivået står (`clear`), og likt i to Noclip-områder (mønsteret ligger i den store
+  byen). Geometrien er en del av byens flate (`world/city-street-mesh.js`, nøkkel `PROP.KIND`), så den får byens sol, skygger
+  og dis; utseendet `world/city-street-glsl.js`. Første etasje er trukket inn bak søyler under en tung bjelke, med mørkt glass
+  (`cityRecess`; `cityStreet` er høyden over gatene, bare satt i byen).
+- **Noclip** (`view3d/zone-city.js`): områdene står i den samme byen, på rad slik de henger sammen (`placeInCity`:
+  `zoneOffset` fra naboen; det første området i origo), med `origin` til `cityLayout`, så kvartalene ligger fast i byen og er
+  de samme på begge sider av skjøten. Naboene får hvert sitt tårn og ingen hus (`near`), og kles inn som et bygg opp til
+  `zoneRoof` (`clad`: fra kanten til skjøten, siden mot rommet åpen, `box.open`) – veggene i et nivå tegnes bare innenfra, så
+  ellers så man inn i naboen fra vinduene. Nivåene hentes to områder fram (`view3d/zones.js`), og kommer en nabo likevel etter
+  at byen er bygget, bygges den på nytt (`refreshCities`, `world.setCityAround`, `cityAroundPart` i
+  `world/city-around-world.js`). Bare én by tegnes om gangen, med hull for naboene (`view3d/zone-clip.js`) under taket på
+  kledningen, bare mellom skjøtene de tegner selv. `zoneRoof` tar med bakkene, saltakene og tingene i et landskap, og den åpne
+  siden av kledningen lukkes over taket på rommet (`box.above` → `addBox` i `world/flight-city-mesh.js`).
+- **Rommets egen utside** (`world/city-shell.js`, ren, `spec.shell`): fasade langs kanten av kartet og tak over nivået i høyden
+  `roofOf + 0,5`. Flatene vender ut og synes aldri innenfra (heller ikke gjennom vinduene); ingen tak over terrassene og ingen
+  fasade foran dem eller der gangen går ut av kartet. Uten den så man fra et vindu langs fasaden inn i rommene bak ytterveggen.
+  Vinduene mot en terrasse (`through`) får lysningen gjennom hele veggen og glasset sett utenfra (`world/windows.js`).
+- **Kontroll**: `test/city-around.test.js`, `test/city-streets.test.js`; `node scripts/check-city-around.mjs [--hardware]` (et generert nivå per tema og
+  engen, med og uten byen, tid per bilde; bilder `node_modules/.cache/city-around-*.png`); `node scripts/check-noclip-city.mjs
+  [--hardware] [nivå]` (testturen, plassen i byen for naboene, over skjøten; bilder `noclip-city-*.png`).
+
+## Betongbyen i horisonten
+
+På flyplassen står byen bak rullebanen i stedet for rundt rommet: et omriss i den tegnede utsikten, ikke for langt borte.
+Rom uten den ekte byen rundt (`level.city = false`) kan få det samme med `level.skyline`.
+
+- **Når**: utsiktens `skyline` (bare `airport`: `{ dist: 1100, clarity: 1.2 }`) eller rommets `level.skyline`
+  (`{ dist, clarity, side, seed, dir, turn }`; `false` slår den av). `world/skyline.js skylineFor` slår sammen de to.
+  Ikke i byutsiktene (`basement`, `concrete`, `skybridge`), som allerede er byen. Mot byen står bare den første raden av
+  temaets bygg (radene bak dekker ellers hele horisonten): hele bygg i rad 2–3 med midten i byens retninger tas bort, så
+  det blir et åpent landskap mellom vinduet og byen, og ingen kant. Byggene i første rad står fortsatt i veien fra noen
+  vinduer – fra andre ser man byen i glipene og over takene.
+- **Hvor**: i en fast retning i verden (`dir`), ikke i hvert vindu: uten `dir` ut fra veggen med flest vinduer
+  (`windowSide`), dreid høyst `SKYLINE.TURN` til siden. Vinduene den andre veien viser den ikke.
+- **Omrisset** (`skylineProfile`, ren): fra `cityLayout` for flyturen, sett `dist` m unna fra siden `side`. Per retning
+  (1024 binner) en stabel av synlige skiver (topp i vinkel, avstand, et tall til fasaden), nærmeste først; tynne ting
+  smalere enn en bin (mastene) faller bort, men de røde varsellysene på dem står (32, de høyeste som ses).
+  Under ~1,1 km fyller byen hele utsikten.
+- **Variasjon** (`seed`, fra rommet om ikke gitt): hver tomt kan bli inntil 14 % høyere/lavere eller mangle (6 %),
+  og man ser byen fra en annen side. Muren står alltid likt, så den er kjennemerket: på langs fra øst/vest, én høy
+  spiss fra sør/nord.
+- **Shaderen** (`world/skyline-glsl.js`, uniformene i `world/skyline-material.js`, koblet i `landscape-shader.js` som
+  `surface == 9` og `#if SKYLINE`): retningen fra kameraet i verden slås opp i omrissteksturen (flyttall, nærmeste);
+  byen tegnes bare der ingenting i utsikten er nærmere. Egen dis (tettest nede i gatene), tente vinduer etter døgnet
+  (`cityDaylight`, som nivåene i byen), og røde lys som blinker (`onBeforeRender` setter tiden). Pikselstørrelsen i
+  vinkel regnes fra retningsvektoren, ikke `fwidth(atan(…))`, som eksploderer rett bak byen.
+- **Kontroll**: `test/skyline.test.js`; `node scripts/check-skyline.mjs` (flyplassen gjennom døgnet, fra øst, nær, og
+  bassenget, sykehuset og lekerommet med `level.city = false`; at byen tegnes og ikke ses fra vinduene som vender bort).
+  Bilder: `node_modules/.cache/skyline-*.png`.
+
 ## Direct3D-kompatibilitet
 
 Bruk eksplisitte flyttall i GLSL-vektorer: `vec3(0.0, sign(p.y), 0.0)`, ikke

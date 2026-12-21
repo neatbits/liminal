@@ -12,7 +12,7 @@ import { SEAM } from './zone-corridor.js';
 export const THINGS = {
   PHONE_THEMES: ['office', 'hotel', 'school', 'ward', 'airport', 'basement'],
   LOCK_THEMES: ['hotel', 'school', 'ward', 'basement'], // ekte rom bak dørene (kontorene er mest åpne landskap)
-  OPEN: ['nightingale'], // planløsninger uten rom bak dører (sengeposten på 41): ingen låst dør der
+  OPEN: ['nightingale', 'scene-tallhall'], // planløsninger uten rom bak dører (sengeposten på 41, den høye salen på 45): ingen låst dør der
   FROM: 8, // de første nivåene er rolige
   GAP: 10, // minst så mange nivåer mellom to av samme slag
   KEY_NEAR: [6, 30], // m fra døren nøkkelen ligger

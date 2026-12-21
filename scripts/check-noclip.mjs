@@ -64,7 +64,19 @@ export async function checkNoclip(browser, origin) {
   await view(26.5, 17.6, 2.04); // lageret fra døren: møblene
   await shot('storeroom');
 
-  const inside = await lean(`({ depth: ex.depth, theme: v.walk.level.theme, mood: v.settings.mood, back: Boolean(v.walk.level.noclip), tapes: ex.tapes.items.length })`);
+  // Campingsettet står foran firkanten (view3d/noclip-camp.js): uten det kommer man ikke gjennom, og E tar det med.
+  const blocked = await lean(`({ depth: ex.depth, has: ex.noclip.camp.has })`);
+  assert.deepEqual(blocked, { depth: 0, has: false }, 'the camping kit blocks the way through until it is taken');
+  const kit = await evaluate(`(() => { const v = liminal.viewer, w = v.walk.walker, m = v.walk.level.noclip;
+    [w.x, w.z] = [m.x + 0.5 + m.dx * 0.6, m.z + 0.5 + m.dz * 0.6]; w.yaw = Math.atan2(-m.dx, -m.dz);
+    let prompt = v.walk.interact.prompt(), used = false;
+    for (let i = 0; i < 3 && !/camping kit/.test(prompt ?? ''); i++) { v.walk.interact.use(); prompt = v.walk.interact.prompt(); } // krittbiten først
+    used = v.walk.interact.use();
+    return { prompt, used, has: v.explorer.noclip.camp.has, left: v.walk.level.objects.some((o) => o.id === 'campkit') }; })()`);
+  assert.match(kit.prompt ?? '', /take the camping kit/);
+  assert.deepEqual({ used: kit.used, has: kit.has, left: kit.left }, { used: true, has: true, left: false }, 'E takes the camping kit');
+
+  const inside =await lean(`({ depth: ex.depth, theme: v.walk.level.theme, mood: v.settings.mood, back: Boolean(v.walk.level.noclip), tapes: ex.tapes.items.length })`);
   assert.deepEqual(inside, { depth: 1, theme: 'backrooms', mood: 'normal', back: true, tapes: 0 }, 'through the wall into Level 0, with a way back');
   await evaluate(`(() => { const v = liminal.viewer, w = v.walk.walker; v.renderer.setAnimationLoop(null); w.yaw += Math.PI; w.pitch = -0.1; w.applyToCamera(v.camera); })()`);
   await shot('level0');
@@ -274,7 +286,7 @@ export async function checkNoclip(browser, origin) {
     ex.stats.time = 30; v.exitWalk(false); await new Promise((r) => setTimeout(r, 300));
     document.querySelector('.modal[aria-label$="how far you got"] .btn-accent')?.click();
     return { ...out, saved: localStorage.getItem('liminal.runs.v1') }; })()`);
-  assert.deepEqual({ depth: jumped.depth, theme: jumped.theme, test: jumped.test }, { depth: 43, theme: 'school', test: true }, 'PageDown: the next of the hundred levels');
+  assert.deepEqual({ depth: jumped.depth, theme: jumped.theme, test: jumped.test }, { depth: 43, theme: 'garage', test: true }, 'PageDown: the next of the hundred levels');
   assert.equal(jumped.saved, saved, 'a test run saves nothing');
   assert.deepEqual(browser.errors, []);
   console.log('PASS noclip: the store, through the square into Level 0, map zoom, a letter picked up and read, over a seam with no doors and back, back to the store, record, letters page, Continue, summary, test run to a level');

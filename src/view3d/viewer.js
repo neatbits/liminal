@@ -10,6 +10,7 @@ import { roomSwell, roomScale, roomWild } from '../world/swell.js';
 import { FlickerController } from './flicker.js';
 import { Hud } from './hud.js';
 import { WalkMode } from './walkmode.js';
+import { Binoculars } from './binoculars.js';
 import { shootPhoto } from './photo.js';
 import { openPhotoBar } from '../ui/photo-modal.js';
 import { Explorer } from './explore.js';
@@ -26,6 +27,8 @@ import { LookEase } from './look-ease.js';
 import { graphicsOptions, grassDensity } from '../core/graphics.js';
 import { setAnisotropy } from '../textures/index.js';
 import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
+import { ZoneProbe } from './zone-probe.js';
+import { CLOUDS } from '../world/cloud-baker.js';
 
 export class Viewer {
   /** @param options { settings, onModeChange(mode, summary – oppsummeringen av turen eller null), onSettingsChange(settings) } */
@@ -54,9 +57,9 @@ export class Viewer {
     this.body = new PlayerBody(); // kroppen man går i: i speilene og kamerabildene (view3d/player-body.js)
     this.scene.add(this.body.group); // tåken følger lyset der man står
     this.postfx = createPostFX(renderer, this.scene, this.camera);
-    this.lookEase = new LookEase(this); // eksponering og sluttpass, glir over ved skjøtene i Noclip
-    // Lyskartene (world/lightmapper.js) kompileres mot etterbehandlingens buffer: der tegnes verdenen, uten tonemapping
-    // (den kommer i sluttpasset) – mot skjermen ble det en annen variant, og et hakk ved byttet.
+    this.zoneProbe = new ZoneProbe();
+    this.lookEase = new LookEase(this);
+    // Lyskartene kompileres mot etterbehandlingens buffer (uten tonemapping, som kommer i sluttpasset).
     setLightmapGpu({
       compile: (object) => {
         const before = renderer.getRenderTarget();
@@ -92,6 +95,7 @@ export class Viewer {
     this.walk.mood = getMood(this.settings.mood);
     // Kassetter, strømbrudd og uendelige nivåer (dører til ingensteds) i gåmodus.
     this.explorer = new Explorer(this);
+    this.binoculars = new Binoculars(this); // kikkert som standard i Noclip (høyreklikk + scroll)
     this.storeys = new Storeys(this); // etasjene og trapperommene mellom dem
     this.walk.onExit = (door) => this.explorer.goDeeper({ door });
     this.walk.exitLock = () => this.explorer.hunt.lockText();
@@ -99,8 +103,7 @@ export class Viewer {
     syncControls(this);
     this.hud.setToggles(this.settings);
 
-    // Pause: Esc slipper musa (og i Firefox/Safari også fullskjermen) – menyen står da midt på
-    // skjermen (hud.js). Et klikk, «Resume» eller Esc fortsetter; bare Exit går ut.
+    // Pause: Esc slipper musa; klikk, Resume eller Esc fortsetter.
     this._pausedAt = 0;
     renderer.domElement.addEventListener('click', () => {
       if (this.mode === 'walk' && !this.walk.locked && !this._photoOpen) this.walkFullscreen();
@@ -139,6 +142,7 @@ export class Viewer {
     const options = { anisotropy: this.anisotropy, waterQuality: this.settings.waterReflections, waterDetail: this.settings.waterDetail, waterWaves: this.settings.waterWaves, grass: this.grassDensity };
     const storeys = this.storeys.build(level, options); // alle etasjene (view3d/storeys.js)
     this.world = storeys.world;
+    this.zoneProbe.invalidate();
     this.world.water?.setSize(this._rtW, this._rtH);
     this.world.floorReflection?.setSize(this._rtW, this._rtH);
     const built = builtBounds(level);
@@ -187,6 +191,7 @@ export class Viewer {
   exitWalk(tween = true) {
     if (this.mode !== 'walk') return;
     this.closePhotoMode?.();
+    this.binoculars.reset();
     this.storeys.leave();
     if (document.fullscreenElement) document.exitFullscreen?.();
     const { x, z } = this.walk.walker;
@@ -202,10 +207,7 @@ export class Viewer {
     this.options.onModeChange?.(this.mode, summary);
   }
 
-  /**
-   * Gåmodus i fullskjerm; der fullskjerm ikke går (iframe, iPhone), i panelet. Keyboard Lock
-   * (Chrome/Edge) gjør at et kort trykk på Esc bare pauser – hold Esc for å gå ut av fullskjermen. anywhere: et spill (uten gulv i rommet).
-   */
+  /** Gåmodus i fullskjerm (Keyboard Lock lar kort Esc pause; anywhere: spill uten gulv). */
   walkFullscreen({ anywhere = false } = {}) {
     if (!this.enterWalk(anywhere)) return false;
     if (!document.fullscreenElement) {
@@ -214,14 +216,10 @@ export class Viewer {
     return true;
   }
 
-  /**
-   * Esc: med musa låst pauser den (bare med Keyboard Lock); på pause lukker den menyen og fortsetter – når nettleseren
-   * gir musa tilbake (Esc gir ikke alltid lov til det; da står pausen, og et klikk fortsetter). Esc går aldri ut av
-   * spillet: det gjør bare Exit, så to trykk på Esc ikke avslutter ved et uhell.
-   */
+  /** Esc pauser med musa låst, ellers fortsetter den (avslutter aldri spillet ved uhell). */
   _escape() {
     if (this.walk.locked) document.exitPointerLock();
-    else if (performance.now() - this._pausedAt > 300) this.walk.relock(); // ikke det samme trykket som pauset
+    else if (performance.now() - this._pausedAt > 300) this.walk.relock();
   }
 
   // Fotomodus (P, photo.js) og stemningen i gåmodus (Normal … Nightmare, mood.js).
@@ -256,7 +254,6 @@ export class Viewer {
     applyLook(this);
   }
 
-  /** Grafikkvalgene (core/graphics.js): glød og kantutjevning i etterbehandlingen, teksturskarphet. */
   _applyGraphics() {
     const g = graphicsOptions(this.settings, this.renderer.capabilities.getMaxAnisotropy());
     this.postfx.setQuality(g.bloom, g);
@@ -276,6 +273,7 @@ export class Viewer {
     this._timer.update(timestamp);
     const dt = this.mode === 'walk' && this.walk.paused ? 0 : Math.min(0.05, this._timer.getDelta());
     this.time += dt;
+    CLOUDS.uCloudTime.value = this.time;
     if (!this.world) return;
     const changed = this.flicker.update(dt);
     // Lysfargen: visningsinnstillingen eller rommets (core/tints.js).
@@ -287,6 +285,7 @@ export class Viewer {
     this.storeys.update(this.time, this.flicker.values, this.camera, tint);
     if (this.mode === 'walk') {
       this.walk.update(dt, this.camera, this.flicker.values, changed);
+      this.binoculars.update(dt);
       this.body.update(dt, this.walk.walker, this.walk.base ?? 0, this.world.field, this.walk.flashlight?.level ?? 0); // med lykten løftes armen
       this.fogLight.update(dt);
       this.storeys.follow(); // trapperom: bytt etasje midt på reposet

@@ -24,7 +24,7 @@ const zone = (depth) => {
   return zones.get(depth);
 };
 const DEPTHS = Object.keys(SCENE_LAYOUTS).map(Number);
-const token = (level) => level.objects.find((o) => o.gate);
+const token = (level) => level.objects.find((o) => o.gateSpot); // scenens ting: ingen sperre lenger (gen/noclip-gates.js)
 
 describe('scenene fra brevene (gen/noclip-scenes.js)', () => {
   it.each(DEPTHS)('nivå %i: scenen, med sperretingen der scenen satte den, og en vei gjennom', (depth) => {
@@ -33,8 +33,9 @@ describe('scenene fra brevene (gen/noclip-scenes.js)', () => {
     expect(level.scene).toBe(SCENE_LAYOUTS[depth]);
     const o = token(level);
     expect(o?.id).toBe(GATES[depth - 1].id);
-    expect(o.gateSpot).toBeUndefined();
-    expect(level.objects.filter((q) => q.gate)).toHaveLength(1);
+    expect(o.gate).toBeUndefined();
+    expect(level.gate).toBeUndefined();
+    expect(level.objects.filter((q) => q.gateSpot)).toHaveLength(1);
     for (const q of level.objects) expect(objectFits(level, q), `${q.id} ${q.x},${q.z}`).toBe(true);
     // Fra gangen inn til gangen ut til fots, og ingen del stengt av møbler (gen/passage.js). Fra åpningen inn: gangen inn kan
     // være en krypegang (48), og den går man ikke gjennom oppreist.

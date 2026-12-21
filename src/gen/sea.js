@@ -18,6 +18,7 @@ export const SEA = {
   LAMP_GAP: 6, // m mellom lyktene langs kaikanten (ikke ved bryggen, der båten ligger)
   MOOR: 2.15, // m fra bryggekanten til midt i båten (halve bredden og fendrene)
   LIGHTHOUSE: [0.42, 13], // fyret: andel av bredden (x) og rad (z), nord for overfarten
+  SOUTH_QUAY: 54, // rad (z): lang betongkai langs hele høyre side (+z) av overfarten, med byen rett bak
 };
 
 /**
@@ -34,7 +35,8 @@ export function seaLevel(rand, name, { edge = 0 } = {}) {
   const [west, east] = [edge + QUAY, W - edge - QUAY]; // første havrute fra vest, første kairute i øst
   for (let z = 1; z < H - 1; z++) {
     for (let x = 1; x < W - 1; x++) {
-      if ((x < west || x >= east) && z >= z0 && z <= z1) continue; // kai
+      if ((x < west || x >= east) && z >= z0 && z <= z1) continue; // vestre og østre kai
+      if (z >= SEA.SOUTH_QUAY && x >= edge && x < W - edge) continue; // lang betongkai langs høyre siden (+z)
       level.tiles[z * W + x] = TILE.WATER;
       level.depths[z * W + x] = DEPTH;
     }
@@ -51,7 +53,13 @@ export function seaLevel(rand, name, { edge = 0 } = {}) {
   put(level, { id: 'lotlamp', x: east + 1, z: mid - 3, rot: 1 });
   // Fyret på en holme nord for overfarten: man ser lyset gå rundt i disen underveis (world/lighthouse.js).
   put(level, { id: 'lighthouse', x: Math.round(W * SEA.LIGHTHOUSE[0]), z: SEA.LIGHTHOUSE[1], rot: 0 });
-  level.sea = { boat, beacon: [east + 1.5, 6.4, mid - 2.5] };
+  // Detaljer langs høyre kai (sørsiden, mot byen): tomt busskur, benker og søppelkasser (slukkede gatelys i byen bak).
+  const sq = SEA.SOUTH_QUAY;
+  put(level, { id: 'busshelter', x: 44, z: sq + 2, rot: 2 });
+  put(level, { id: 'busshelter', x: 84, z: sq + 2, rot: 2 });
+  for (const x of [24, 56, 70, 96]) put(level, { id: 'gardenbench', x, z: sq + 1, rot: 2 });
+  for (const x of [36, 62, 88]) put(level, { id: 'trashcan', x, z: sq + 1, rot: 0 });
+  level.sea = { boat, beacon: [east + 1.5, 6.4, mid - 2.5], waterfront: true };
   level.spawn = { x: west - 3.5, z: mid + 3.5, a: yawFromDir(1, 0) };
   return level;
 }

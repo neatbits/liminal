@@ -5,6 +5,9 @@ import { TILE } from '../core/level.js';
 import { getTheme } from '../core/themes.js';
 import { outdoorMask, houses, houseMap, roofTop, ghostWalls } from '../core/houses.js';
 import { ceilingAt, groundAt } from '../core/heights.js';
+import { skyCell, openRoof } from '../core/sky-cells.js';
+import { skyOf } from '../core/windows.js';
+import { cityDaylight } from './flight-city.js';
 
 /**
  * Himmelbildet (src/assets/sky/meadow-sky.webp, øvre del av et ekvirektangulært panorama): solens plass i bildet (u, v), hvor mye
@@ -88,6 +91,42 @@ export function createDaylight(level) {
     const open = 0.6 + 0.4 * ny; // himmelen er over: flater som vender opp får mest
     const cos = nx * dir[0] + ny * dir[1] + nz * dir[2];
     const s = cos > 0 && lit(x, y, z) ? cos : 0;
+    return [sky[0] * open + sun[0] * s, sky[1] * open + sun[1] * s, sky[2] * open + sun[2] * s];
+  };
+}
+
+// Flyturen (gen/flight.js): disig dagslys over byen – samme sol som byen (world/flight-city-mesh.js), ingen skygger (alt ute er luft).
+const FLIGHT_DAY = { sky: '#d8c6bc', skyPower: 1.3, sun: '#fff0e2', sunPower: 0.55, side: 0.35, elev: 0.6 };
+
+/** Nivåene man går i byen (gen/city-levels.js): dagslyset følger døgnet i Noclip, som byen (world/flight-city.js cityDaylight). */
+function cityDay(sky) {
+  const d = cityDaylight(sky);
+  const sun = sky.sun;
+  return {
+    sky: sky.light, skyPower: FLIGHT_DAY.skyPower * d.light, sun: sun?.color ?? '#000000', sunPower: FLIGHT_DAY.sunPower * d.sunW * d.light,
+    side: sun?.side ?? 0, elev: sun?.elev ?? 1,
+  };
+}
+
+/**
+ * Dagslyset i flyturen: på alt som vender ut i lufta eller står på en balkong (rutene under åpen himmel, core/sky-cells.js), og på
+ * takene; inne i salene bare lampene. Null utenfor flyturen.
+ */
+export function flightDaylight(level) {
+  const roof = openRoof(level); // også terrassene ut mot byen (gen/terraces.js)
+  if (roof === null) return null;
+  const f = level.flight ?? { roof };
+  const D = f.plane ? FLIGHT_DAY : cityDay(skyOf(level));
+  const sky = hex(D.sky).map((c) => c * D.skyPower);
+  const sun = hex(D.sun).map((c) => c * D.sunPower);
+  const dir = [Math.sin(D.side) * Math.cos(D.elev), Math.sin(D.elev), -Math.cos(D.side) * Math.cos(D.elev)];
+  const { w, h } = level;
+  return (x, y, z, nx, ny, nz) => {
+    const [cx, cz] = [Math.floor(x), Math.floor(z)];
+    const out = cx < 0 || cz < 0 || cx >= w || cz >= h || y > f.roof || skyCell(level, cz * w + cx);
+    if (!out) return null;
+    const open = 0.6 + 0.4 * ny;
+    const s = Math.max(0, nx * dir[0] + ny * dir[1] + nz * dir[2]);
     return [sky[0] * open + sun[0] * s, sky[1] * open + sun[1] * s, sky[2] * open + sun[2] * s];
   };
 }

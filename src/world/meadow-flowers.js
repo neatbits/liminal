@@ -85,14 +85,15 @@ void main() {
   vec3 albedo = vColor;
   if (vHead > 0.5) {
     float r = length(vDisc), a = atan(vDisc.y, vDisc.x);
+    float kind = floor(vKind + 0.5); // interpolert: kan komme som 0,9999, og da passet ingen av sammenligningene
     // Kronbladene: prestekrage (mange smale), engkarse (fire), smørblomst (fem runde), kløver (en rund dott), blåklokke (fem).
-    float edge = vKind == 0.0 ? 0.62 + 0.38 * pow(abs(cos(a * 6.5)), 0.6)
-      : vKind == 1.0 ? 0.4 + 0.6 * pow(abs(cos(a * 2.0)), 0.8)
-      : vKind == 2.0 ? 0.62 + 0.38 * abs(cos(a * 2.5))
-      : vKind == 3.0 ? 0.82 + 0.1 * sin(a * 9.0)
+    float edge = kind == 0.0 ? 0.62 + 0.38 * pow(abs(cos(a * 6.5)), 0.6)
+      : kind == 1.0 ? 0.4 + 0.6 * pow(abs(cos(a * 2.0)), 0.8)
+      : kind == 2.0 ? 0.62 + 0.38 * abs(cos(a * 2.5))
+      : kind == 3.0 ? 0.82 + 0.1 * sin(a * 9.0)
       : 0.55 + 0.45 * pow(abs(cos(a * 2.5)), 1.5);
     if (r > edge) discard;
-    if (vKind == 0.0 && r < 0.3) albedo = vec3(0.85, 0.55, 0.03); // den gule midten
+    if (kind == 0.0 && r < 0.3) albedo = vec3(0.85, 0.55, 0.03); // den gule midten
     albedo *= 0.85 + 0.15 * r;
   }
   vec3 col = albedo * vLight * uBoost + albedo * flashBeam(vWorld);

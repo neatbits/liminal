@@ -2,6 +2,7 @@ import { LANDSCAPE_SHAPES } from './landscape-shapes.js';
 import { LANDSCAPE_SURFACES } from './landscape-surfaces.js';
 import { WINDOW_GHOST } from './window-ghost-view.js';
 import { LANDSCAPE_STORE } from './landscape-store.js';
+import { SKYLINE_GLSL } from './skyline-glsl.js';
 
 export const LANDSCAPE_FRAGMENT = /* glsl */ `
 uniform vec3 uSkyTop, uSkyBottom, uGround, uStone, uLeaf, uLight;
@@ -17,6 +18,7 @@ ${LANDSCAPE_SHAPES}
 ${LANDSCAPE_STORE}
 ${LANDSCAPE_SURFACES}
 ${WINDOW_GHOST}
+${SKYLINE_GLSL}
 void main() {
   // Nabovinduer deler verdenskoordinater. Utsikten følger ikke med kameraet.
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
@@ -49,6 +51,15 @@ void main() {
       float h = hash(vec2(id, float(row) + 7.0));
       vec3 size = uBuildSize + h * uBuildVary;
       vec3 centre = vec3((id + 0.375 + h * (10.0 / 48.0)) * uLayout.z, uLayout.w + size.y, z);
+      #if SKYLINE == 1
+      // Mot byen i horisonten står bare den første raden: et åpent landskap mellom den og byen (radene bak dekker ellers
+      // hele horisonten). Hele bygg tas bort, etter retningen til midten, så det blir ingen kant.
+      if (row > 0) {
+        vec3 to = centre - ro, w = along * to.x + outside * to.z;
+        float u = (cityAzimuth(vec3(w.x, 0.0, w.z)) - uCityView.z) / (uCityView.w - uCityView.z);
+        if (u > -0.08 && u < 1.08) continue;
+      }
+      #endif
       if (surface == 1) {
         // Myk kontakt-/slagskygge gir feste mot bakken, uten et ekstra skyggepass.
         vec2 extent = size.xz + vec2(1.5);
@@ -122,6 +133,16 @@ void main() {
       #endif
     }
   }
+  #if SKYLINE == 1
+  // Betongbyen i horisonten (world/skyline-glsl.js), i verdens retning: bak alt nærmere.
+  vec3 wd = normalize(delta);
+  float cityAz = cityAzimuth(wd), cityEl = asin(clamp(wd.y, -1.0, 1.0));
+  // Pikselen i vinkel fra retningsvektoren (fwidth(cityAz) eksploderer der vinkelen går fra +π til −π, rett bak byen).
+  float cityPx = length(fwidth(wd)), cityFwA = cityPx / max(length(wd.xz), 0.001), cityFwE = cityPx, cityEdge;
+  float cityU = (cityAz - uCityView.z) / (uCityView.w - uCityView.z);
+  vec4 citySpot = citySlice(cityU, cityEl, cityFwE, cityEdge);
+  if (citySpot.y > 0.0 && citySpot.y < hitDistance) { hitDistance = citySpot.y; surface = 9; }
+  #endif
   // Materialdetaljer beregnes én gang, bare for nærmeste treff.
   if (surface == 0) col = skyColor(rd);
   else if (surface == 1) col = groundColor(groundPoint, rd) * (1.0 - shadow * (1.0 - uNight * 0.6));
@@ -134,6 +155,10 @@ void main() {
     vec3 tiles = uLight * vec3(0.2, 0.19, 0.19) * (0.94 + lineAt(abs(fract(surfacePoint.z * 2.5) - 0.5), 0.12) * 0.12);
     col = gableEnd > 0.5 ? housePaint(surfaceId, surfaceRow) * shade * 0.85 : tiles * shade;
     #endif
+  #if SKYLINE == 1
+  } else if (surface == 9) {
+    col = mix(cityEl > 0.0 ? skyColor(rd) : haze, cityFacade(citySpot, cityAz, cityEl, cityFwA, cityFwE), cityEdge);
+  #endif
   #if GROUND_STYLE == 7
   } else if (surface == 8) {
     col = poleColor(surfaceNormal, surfaceId);
@@ -143,8 +168,11 @@ void main() {
     float leaves = grainAt(foliage) * 0.6 + grainAt(foliage * 3.7) * 0.4;
     col = uLeaf * (0.45 + 0.32 * max(0.0, dot(surfaceNormal, uSun)) + leaves * 0.35);
   } else col = uStone * vec3(0.3, 0.27, 0.21);
+  #if SKYLINE == 1
+  if (cityU > -0.05 && cityU < 1.05) col += cityLights(cityAz, cityEl, hitDistance, cityFwA);
+  #endif
   ghostHit(ro, rd, n.xz, hitDistance, col, hitDistance);
-  if (hitDistance < 99999.0) col = mix(col, haze, 1.0 - exp(-hitDistance * uAtmosphere.x));
+  if (hitDistance < 99999.0 && surface != 9) col = mix(col, haze, 1.0 - exp(-hitDistance * uAtmosphere.x));
   gl_FragColor = vec4(col * uGain, 1.0);
   #if GROUND_STYLE == 7
   // Dybden til treffet i stedet for glasset: bilmodellene utenfor (world/parked-cars.js) dekkes da av utsikten der den er

@@ -5,12 +5,13 @@ import { isWalkableCell } from '../src/core/spawn.js';
 import { generateLevel, levelFromTemplate, PRESETS, TEMPLATES } from '../src/gen/index.js';
 import { labelRegions } from '../src/gen/util.js';
 import { DOOR, doorInfo } from '../src/core/doors.js';
+import { skyCell } from '../src/core/sky-cells.js';
 
-/** Kanten er vegg – eller en lukket utgang (dør til ingensteds). */
+/** Kanten er vegg – eller en lukket utgang (dør til ingensteds), eller en terrasse med vern mot kanten (gen/terraces.js). */
 function borderIsWall(level) {
   const closed = (x, z) => {
     const t = level.tiles[z * level.w + x];
-    if (t === TILE.WALL) return true;
+    if (t === TILE.WALL || skyCell(level, z * level.w + x)) return true;
     const d = doorInfo(level, x, z);
     return t === TILE.DOOR && d?.oneSided && d.state === DOOR.CLOSED;
   };

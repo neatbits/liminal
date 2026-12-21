@@ -13,6 +13,17 @@ export const BIOME_OBJECTS = {
     glowAt: 1.8,
     ...ccBy('Subway Car (R62A)', 'Subin', 'https://sketchfab.com/3d-models/subway-car-r62a-eeccd33aab144e76937c1ebdbc1faa74', 'https://sketchfab.com/subink', 'glass removed, scaled and optimized for real-time rendering'),
   },
+  // Gammel, grønn T-banevogn: annenhver vogn langs perrongene (gen/furnish-biomes.js).
+  oldmetrocar: {
+    label: 'Old metro carriage',
+    file: 'old_metro_wagon',
+    scale: 0.52,
+    turn: Math.PI / 2, // lengden langs x, som den andre vogna
+    size: [12.85, 2.749, 2.016],
+    glow: 0.55,
+    glowAt: 1.8,
+    ...ccBy('Old Metrowagon', 'Yni Viar', 'https://sketchfab.com/3d-models/old-metrowagon-036900893db94ac2b37395c561602031', 'https://sketchfab.com/yni-viar'),
+  },
   // Sporseksjon (4 m lang × 2,2 m bred, flat/gåbar): stålskinner, tresviller, pukk og strømskinne.
   subwaytrack: { label: 'Subway tracks', build: 'subwaytrack', size: [4.0, 0.08, 2.2], flat: true },
   // Gul taktil sikkerhetsstripe langs perrongkanten (4 m lang, flat/gåbar).

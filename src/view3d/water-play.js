@@ -6,6 +6,7 @@ import { waterCell } from '../core/pillar-water.js';
 import { Floaters } from '../world/floaters.js';
 import { Ripples } from '../world/ripples.js';
 import { SoftPlay } from './softplay.js';
+import { BallCarry } from './ball-carry.js';
 import { roomSwell, roomScale, roomWild, swellAt, swellSlope, waterFade } from '../world/swell.js';
 import { seaCalm } from '../world/sea.js';
 
@@ -22,6 +23,7 @@ export class WaterPlay {
       const gain = Math.min(0.8, strength * 0.4) / (1 + distance * distance * 0.08);
       if (walk.sound) walk.audio.splash(strength * 2, gain);
     };
+    this.hands = new BallCarry(walk, this.soft); // basketballen: E og kast (view3d/ball-carry.js)
     this.level = null;
     this.objects = null;
     this.balls = null;
@@ -45,6 +47,7 @@ export class WaterPlay {
   reset() {
     if (!this.level) return;
     this.soft.reset();
+    this.hands.reset(this.level);
     this.ripples = new Ripples();
     this.water?.setRipples(this.ripples.values());
     this.floaters = new Floaters(this.level);
@@ -60,6 +63,7 @@ export class WaterPlay {
 
   update(dt, walker, riding) {
     if (!this.floaters) return;
+    this.hands.update(dt);
     this.soft.update(dt, walker, riding);
     const player = riding ? null : { x: walker.x, z: walker.z, vx: walker.vx, vz: walker.vz, r: BODY_RADIUS };
     this._waves(walker);

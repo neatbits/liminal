@@ -8,6 +8,7 @@ import { NOCLIP_LEVELS, LAST_LEVEL } from '../src/gen/noclip-levels.js';
 import { makeZone, SEAM } from '../src/gen/zones.js';
 import { markWall, noclipMood, NOCLIP_MOODS, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../src/gen/noclip.js';
 import { walkReach, openShare } from '../src/gen/zone-paths.js';
+import { carriedLevel } from '../src/gen/city-cablecar.js'; // taubanen (91): kabinen bærer en over løpet
 import { STORY } from '../src/gen/story.js';
 import { LETTER } from '../src/gen/letters.js';
 import { PHONE_LEVELS, LOCK_LEVELS } from '../src/gen/noclip-things.js';
@@ -42,7 +43,7 @@ function checkZone(index, mood, label) {
   if (!index) markWall(level);
   const from = index ? [SEAM.S / 2 + 1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
   const goal = [level.w - SEAM.S, zone.exit + 1];
-  expect(walkReach(level, ...from)[goal[1] * level.w + goal[0]], `${label}: veien gjennom`).toBe(1);
+  expect(walkReach(carriedLevel(level), ...from)[goal[1] * level.w + goal[0]], `${label}: veien gjennom`).toBe(1);
   expect(openShare(level, ...from), `${label}: ikke murt inne`).toBeGreaterThan(OPEN_SHARE);
   if (!LOCK_LEVELS.includes(depth)) return;
   // Den låste døren: aldri på veien videre, og nøkkelen ligger der man når uten den.

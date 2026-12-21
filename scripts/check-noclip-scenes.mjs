@@ -58,17 +58,19 @@ export async function checkNoclipScenes(browser, origin) {
   for (const depth of Object.keys(SCENE_LAYOUTS).map(Number).filter((d) => !only || only.includes(d))) {
     console.log(`  scene ${depth}`);
     await go(depth);
-    const info = await evaluate(`(() => { const l = liminal.viewer.walk.level, o = l.objects.find((q) => q.gate === ${depth});
-      return o ? { id: o.id, x: o.x, z: o.z, w: l.w, h: l.h, scene: liminal.viewer.explorer.noclip.zones.zone.level.scene } : null; })()`);
-    assert.ok(info, `level ${depth}: the scene's thing is the gate`);
+    const info = await evaluate(`(() => { const l = liminal.viewer.walk.level, o = l.objects.find((q) => q.gate === ${depth} || q.gateSpot);
+      return o ? { id: o.id, x: o.x, z: o.z, gate: o.gate === ${depth}, w: l.w, h: l.h, scene: liminal.viewer.explorer.noclip.zones.zone.level.scene } : null; })()`);
+    assert.ok(info, `level ${depth}: the scene's thing stands there`);
     assert.equal(info.scene, SCENE_LAYOUTS[depth], `level ${depth}: the scene was built`);
-    const views = VIEWS[depth](info);
+    const views = (VIEWS[depth] ?? ((t) => [[t.x + 0.5, t.z + 3.5, 0, -1]]))(info); // uten egne: mot tingen
     for (const [k, [x, z, dx, dz]] of views.entries()) {
       console.log(`    view ${k + 1}`);
       await place(x, z, dx, dz);
       await shoot(`noclip-scene-${depth}-${k + 1}.jpg`);
     }
-    // Bort til tingen: E gir verbet, og når den er brukt, er den ikke å bruke igjen.
+    // Bort til tingen: E gir verbet, og når den er brukt, er den ikke å bruke igjen. Bare når den er en sperre (gen/noclip-gates.js:
+    // ingen nå – da er den en del av scenen).
+    if (!info.gate) continue;
     const used = await evaluate(`(() => { const v = liminal.viewer, l = v.walk.level, w = v.walk.walker, o = l.objects.find((q) => q.gate === ${depth});
       for (const r of [0.9, 1.3]) for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
         const [x, z] = [o.x + 0.5 + dx * r, o.z + 0.5 + dz * r];

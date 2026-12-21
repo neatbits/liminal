@@ -85,7 +85,7 @@ export function applyLooseSpecs(objects) {
 export function canBeLoose(o, objects) {
   const def = objects?.[o?.id];
   if (!def?.soft && !def?.loose) return false;
-  if (o.gate || o.surveyor || o.ring || o.broadcast || o.wrongDuck || o.vanish || o.shiftHidden || o.ellisCamp || o.vista) return false;
+  if (o.gate || o.gateSpot || o.surveyor || o.ring || o.broadcast || o.wrongDuck || o.vanish || o.shiftHidden || o.ellisCamp || o.vista) return false;
   return true;
 }
 

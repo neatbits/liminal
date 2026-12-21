@@ -37,6 +37,11 @@ export const CHALK = [
   { lines: ['E-95   →   5'], pen: true, small: true }, // 21: nivå 95
   { lines: ['E-98   →   2'], pen: true }, // 22: nivå 98
   { lines: ['E-99   →   1', 'THE GREY DOOR.'], pen: true }, // 23: nivå 99
+  // Rommene som teller ned på nivå 6 (gen/scene-countdown.js), med S-38 og S-35 over: ett tall per rom, og rommene krymper.
+  { lines: ['S-40'] }, // 24
+  { lines: ['S-39'] }, // 25
+  { lines: ['S-37'] }, // 26
+  { lines: ['S-36'] }, // 27
 ];
 
 /**
@@ -46,8 +51,8 @@ export const CHALK = [
  */
 export const STORY = {
   3: [{ id: 'chalk', v: 0 }],
-  5: [{ id: 'chalk', v: 1 }, { id: 'chalk', v: 2 }],
-  7: [{ id: 'shoes', under: true }], // 8: «Someone had straightened my shoes.» – pent under brevet
+  // 6: S-40 til S-35 står i scenen, ett tall per rom (gen/scene-countdown.js).
+  // 8: skoene står pent ved sengen som er sovet i (gen/scene-beds.js).
   9: [{ id: 'note', v: 0 }], // 10: en lapp fra en annen (gen/story-more.js NOTES), lest med E
   12: [{ id: 'chalk', v: 3 }],
   15: [{ id: 'bellstand' }], // bjella på resepsjonen
@@ -59,7 +64,7 @@ export const STORY = {
   30: [{ set: 'nest' }, { id: 'blanket', beside: true }, { id: 'peachtin', beside: true }], // 31: stolreiret med teppet og den tomme boksen
   31: [{ id: 'peachtin' }], // 32: samme bulk
   37: [{ id: 'chalk', v: 8 }],
-  39: [{ id: 'note', v: 3 }], // 40: en lapp om fjellene utenfor vinduene (gen/noclip-ambience.js)
+  39: [{ id: 'note', v: 3 }], // 40: en lapp om byen utenfor vinduene i tårnet (gen/city-tower.js)
   42: [{ id: 'note', v: 2 }], // 43: i Ellis' egen håndskrift: «Don't trust number 41.»
   44: [{ id: 'tallone', distant: true }], // 45: ytterst i en hotellgang, og lar seg se på
   45: [{ id: 'chalk', v: 9 }],

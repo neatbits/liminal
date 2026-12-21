@@ -44,6 +44,9 @@ export function objectsAt(level, x, z) {
 /** Får gjenstanden plass i rommet med listen `objects` (der den selv er med)? */
 export function objectFits(level, o, objects = list(level)) {
   const def = OBJECTS[o.id];
+  // Scenene i overgangene i Noclip (o.seam) er lagt for hånd i karmer, inntil og inn i vegger: de har egne regler og tester
+  // (gen/seam-pieces.js, test/seam-pieces.test.js). Andre gjenstander må fortsatt ikke stå i dem (lista under).
+  if (o.seam !== undefined && def) return true;
   const tile = getTile(level, o.x, o.z);
   if (!def || !(tile === TILE.FLOOR || ((def.floats || def.inWater || (def.pit && getTheme(level.theme).pit === 'balls')) && tile === TILE.WATER))) return false;
   // På veggen: det må være vegg bak.
@@ -78,6 +81,7 @@ export function objectFits(level, o, objects = list(level)) {
   }
   for (const q of objects) {
     if (q === o || !OBJECTS[q.id] || o.inBed === q.id || q.inBed === o.id) continue; // inBed: ligger i senga (gen/mezzanine.js)
+    if (def.edge && OBJECTS[q.id].edge) continue; // gjerdene møtes i hjørnene (stolpene)
     const qp = pose(q);
     if (!overlaps(box, objectBox(qp))) continue;
     // Den ene oppå den andre (på en flate eller en stabel) er greit; ellers står de i hverandre.
@@ -183,7 +187,7 @@ export function objectColliders(level, cx, cz) {
   const pose = poser(level);
   for (const o of list(level)) {
     const def = OBJECTS[o.id];
-    if (!def || def.floats || def.walk || isLooseInstance(o, OBJECTS)) continue;
+    if (!def || def.floats || def.walk || def.shell || isLooseInstance(o, OBJECTS)) continue; // shell: kledning (object-catalog-seam.js)
     if (o.shiftHidden && !o.shiftShown) continue; // usynlig til den dukker opp bak en (view3d/noclip-props.js): ingen usynlig hindring
     const reach = Math.max(3, Math.ceil((Math.max(def.size[0], def.size[2]) * scaleOf(o)) / 2) + 1); // store gjenstander (holmen med fyret)
     if (Math.abs(o.x - cx) > reach || Math.abs(o.z - cz) > reach) continue;
@@ -226,7 +230,7 @@ export function glowSources(level) {
  * Gjenstander som er tatt ut av katalogen, og hva lagrede rom og lenker får i stedet (ellers ville de forsvunnet uten å si fra):
  * den rutete lenestolen (arm_chair) ble tatt ut 2026-11-21.
  */
-export const RETIRED = { armchair: 'tubchair' };
+export const RETIRED = { armchair: 'tubchair', campfire: 'camplight', campash: 'camplight', woodpile: 'campkit' }; // bålet ble campinglykta
 
 /** Gjenstander fra en fil/lenke: kjente id-er innenfor rommet, hele ruter, rot 0–3 (tip/lift/off: object-tip.js; scale/legs: object-scale.js). */
 export function objectsFromJSON(level, data) {

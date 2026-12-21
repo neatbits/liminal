@@ -23,8 +23,9 @@ describe('labyrintene', () => {
     const at = (d) => NOCLIP_LEVELS[d - 1].layout;
     // 26 og 63: scenen på 63 (gen/noclip-scenes.js) tok lagunen, som grotten på 26 fikk i stedet (FIXED_LAYOUTS).
     // 93 er biblioteket (magasinet) nå: gen/noclip-levels.js LIBRARY_LEVELS. 45 er hotellgangen med den høye (gen/scene-middle.js).
-    expect([15, 26, 33, 45, 55, 93].map(at)).toEqual(['blacklight', 'lagoon', 'pillars', 'scene-tallhall', 'classic', 'closed']);
-    expect([6, 13, 20, 27, 44, 57, 63, 81].map(at)).toEqual(['pillars', 'halls', 'ballsea', 'tower', 'lowrooms', 'wing', 'scene-collage', 'scene-letters']);
+    // 6 og 26 er håndbygde steder nå (nedtellingen og badelandet, gen/scene-countdown.js og scene-waterpark.js).
+    expect([15, 26, 33, 45, 55, 93].map(at)).toEqual(['blacklight', 'scene-waterpark', 'pillars', 'scene-tallhall', 'classic', 'closed']);
+    expect([6, 13, 20, 27, 44, 57, 63, 81].map(at)).toEqual(['scene-countdown', 'halls', 'ballsea', 'tower', 'lowrooms', 'wing', 'scene-collage', 'scene-letters']);
   });
 
   it('trekkes sjelden i genererte nivåer, også side om side med noe annet', () => {

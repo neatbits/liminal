@@ -34,13 +34,17 @@ export function createSwingDoors(list, leafMaterial, knobMaterial) {
       pivot.add(new THREE.Mesh(g, material));
     }
     group.add(pivot);
-    doors.set(d.i, { pivot, info: d.info, base: angleOf(d.info), target: 0 });
+    doors.set(d.i, { pivot, info: d.info, hinge: d.hinge, floor: d.floor ?? 0, fixed: !!d.fixed, base: angleOf(d.info), target: 0 });
   }
   return {
     group,
-    /** Dreier dør nr. i (rute-indeks) mot en ny tilstand (DOOR). */
+    count: doors.size,
+    /** Alle dørene: { pivot, info, hinge, floor, fixed } – dørmodellene henges i pivot (world/door-models.js). */
+    list: () => [...doors.values()],
+    /** Dreier dør nr. i (rute-indeks) mot en ny tilstand (DOOR). Enveis dører (fixed) står. */
     set(i, state) {
       const d = doors.get(i);
+      if (d?.fixed) return;
       // rotation.y = θ dreier retningen φ til φ − θ: fra bygget stilling til den nye.
       if (d) d.target = wrap(d.base - angleOf({ ...d.info, state }));
     },

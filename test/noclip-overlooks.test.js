@@ -21,8 +21,8 @@ describe('30 skreddersydde utsiktsnivåer og Wildness-bølger', () => {
     expect(Math.abs(gx)).toBeGreaterThan(0.05);
   });
 
-  it('alle 42 utsiktsnivåer bygger rent med høyt tak, utilgjengelig utsikt under, gyldige objekter og gangbar vei', { timeout: 60000 }, () => {
-    expect(OVERLOOK_DEPTHS).toHaveLength(42);
+  it('alle ni utsiktsnivåer bygger rent med høyt tak, utilgjengelig utsikt under, gyldige objekter og gangbar vei', { timeout: 60000 }, () => {
+    expect(OVERLOOK_DEPTHS).toEqual([21, 32, 47, 52, 53, 65, 66, 70, 94]); // 39 er flyturen, 17 nivåer er i byen (gen/city-levels.js), 15 er skreddersydde bakkenivå-rom (gen/noclip-craft.js)
     for (const depth of OVERLOOK_DEPTHS) {
       expect(isOverlook(depth)).toBe(true);
       expect(overlookBase(depth)).toBeGreaterThanOrEqual(4);
@@ -32,8 +32,16 @@ describe('30 skreddersydde utsiktsnivåer og Wildness-bølger', () => {
       expect(level.height, `nivå ${depth} lavt tak`).toBeGreaterThanOrEqual(9);
       const belowCount = level.below.reduce((a, v) => a + v, 0);
       expect(belowCount, `nivå ${depth} mangler utsikt nede`).toBeGreaterThan(200);
+      const tallOnes = level.objects.filter((o) => o.id === 'tallone');
+      expect(tallOnes.length, `nivå ${depth}: maks én tallone`).toBeLessThanOrEqual(1);
       for (const o of level.objects) {
         if (!o.shiftHidden) expect(objectFits(level, o), `nivå ${depth}: ${o.id} passer ikke`).toBe(true);
+        if (o.id === 'tallone') expect(o.vista, `nivå ${depth}: tallone skal ikke vandre`).toBeUndefined();
+        if (o.vista) {
+          expect(o.vista.kind, `nivå ${depth}: ${o.id} skal bare bruke trygg bob`).toBe('bob');
+          const tile = level.tiles[Math.floor(o.z) * level.w + Math.floor(o.x)];
+          expect(tile === TILE.WATER || tile === TILE.FLOOR, `nivå ${depth}: ${o.id} står i vegg`).toBe(true);
+        }
       }
       const inMid = Math.floor(((SEAM_KINDS[zone.seams?.inn]?.rows ?? 3) - 1) / 2);
       const outMid = Math.floor(((SEAM_KINDS[zone.seams?.out]?.rows ?? 3) - 1) / 2);
@@ -42,13 +50,13 @@ describe('30 skreddersydde utsiktsnivåer og Wildness-bølger', () => {
     }
   });
 
-  it('nivå 47 (Stormbassenget) har Wildness-kryssbølger, dypt basseng og seilende fiskebåt', () => {
+  it('nivå 47 (Stormbassenget) har Wildness-kryssbølger, dypt basseng og fiskebåt som stamper i bølgene', () => {
     const { level } = makeZone({ index: 46, letter: 46 });
     expect(level.theme).toBe('pool');
     expect(roomWild(level)).toBe(1);
     expect(roomSwell(level)).toBeGreaterThan(0.4);
     expect([...level.tiles].filter((t) => t === TILE.WATER).length).toBeGreaterThan(400);
     const boat = level.objects.find((o) => o.id === 'boat');
-    expect(boat?.vista?.kind).toBe('sail');
+    expect(boat?.vista?.kind).toBe('bob');
   });
 });

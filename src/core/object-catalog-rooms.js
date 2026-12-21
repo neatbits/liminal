@@ -51,7 +51,8 @@ export const ROOM_OBJECTS = {
   // Bildene i Noclip (gen/noclip-photos.js): et innrammet fotografi i øyehøyde. photo: bildet settes inn i gåmodus (view3d/noclip-photos.js).
   photo: { label: 'Photograph', build: 'photo', photo: true, size: [0.62, 0.48, 0.035], mount: 'wall', lift: 1.15 },
   // En dør i veggen som ikke går opp (Noclip: bitte liten nede ved gulvet eller altfor høy, gen/noclip-doors.js).
-  walldoor: { label: 'Door (wall)', build: 'walldoor', size: [1, 2.15, 0.08], mount: 'wall', lift: 0 },
+  // Bladet er temaets dørmodell (core/door-models.js, world/door-models.js doorLeafParts): samme dør som i døråpningene.
+  walldoor: { label: 'Door (wall)', build: 'walldoor', doorLeaf: [0.86, 2.07, -0.006], size: [1, 2.15, 0.08], mount: 'wall', lift: 0 },
   // Brevene i Noclip (gen/letters.js): et brettet ark på gulvet. pickup: kan plukkes opp i gåmodus (tegnes ikke samlet).
   letter: { label: 'Letter', build: 'letter', size: [0.22, 0.29, 0.02], mount: 'wall', lift: 1.3, pickup: true }, // stiftet på veggen i øyehøyde
   washer: {
@@ -80,7 +81,10 @@ export const ROOM_OBJECTS = {
   surgicallamp: { label: 'Surgical lamp', build: 'surgicallamp', size: [0.84, 0.65, 0.84], mount: 'ceiling' },
   morguewall: { label: 'Morgue drawers', build: 'morguewall', size: [1.9, 2.1, 0.76] },
   gurney: { label: 'Covered gurney', build: 'gurney', size: [0.66, 1.2, 2] },
-  coveredcar: { label: 'Covered car', build: 'coveredcar', size: [1.84, 1.42, 4.3] },
+  // tints: presenningen i tre farger (o.v, gen/furnish-institutions.js), ganget med modellens blågrå.
+  coveredcar: { label: 'Covered car', file: 'covered_car', scale: 0.7, size: [2.522, 1.185, 4.187], tints: ['#ffffff', '#d9cbb0', '#aeb6bb'], ...ccBy('Covered Car', 'Amine', 'https://sketchfab.com/3d-models/covered-car-29f00df9e67a49a3b7e06abeaad480b7', 'https://sketchfab.com/amine0') },
+  // En metalldetektor som ligger på siden, blant det som er lagt bort i kjelleren (gen/furnish.js basement).
+  metaldetector: { label: 'Metal detector', file: 'metal_detector', scale: 0.3, size: [1.169, 0.352, 0.474], ...ccBy('Metal Detector', 'lewis_drummerr', 'https://sketchfab.com/3d-models/metal-detector-6d888df5885541dbafc0733ac7280ecd', 'https://sketchfab.com/lewis_spalato', 'laid on its side, simplified and optimized for real-time rendering') },
   boiler: { label: 'Boiler', build: 'boiler', size: [1.12, 2.35, 1.12] },
   bunkbed: {
     label: 'Bunk bed',

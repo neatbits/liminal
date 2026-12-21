@@ -6,7 +6,8 @@ import { waitFor } from './browser-driver.mjs';
 
 export async function checkNoclipNightmare(browser, origin) {
   const { call, evaluate } = browser;
-  const depth = 73; // en liten spillehall (37 × 30): nivå 21 er biblioteket, og det tok over et halvt minutt å bygge i hodeløs Chrome
+  // Et generert nivå med vanlig gulv: 73 er nå et utsiktsnivå (broen høyt over skikkelsen), og nivå 21 tok over et halvt minutt å bygge i hodeløs Chrome.
+  const depth = 46;
   await call('Page.navigate', { url: 'about:blank' });
   await call('Page.navigate', { url: `${origin}/app/#noclip=${depth}` });
   await waitFor(() => evaluate(`/Test – level ${depth}/.test(document.querySelector('.modal[aria-label="Noclip"]')?.textContent ?? '')`).catch(() => false), `test page ${depth}`);

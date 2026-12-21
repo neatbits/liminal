@@ -25,7 +25,8 @@ describe('galleriene i Noclip (gen/galleries.js)', () => {
       const { level } = makeZone({ index: d - 1 });
       const decks = [];
       for (let i = 0; i < level.tiles.length; i++) if (deckAt(level, i % level.w, Math.floor(i / level.w))) decks.push(i);
-      if (!decks.length) continue;
+      // De håndbygde nivåene og mezzaninen får ikke galleri; dekkene der er gangbroer og plattformer.
+      if (!decks.length || level.mezzanine || level.scene || level.flight) continue;
       built.push(level.theme);
       for (const i of decks) {
         const [x, z] = [i % level.w, Math.floor(i / level.w)];
@@ -51,7 +52,8 @@ describe('galleriene i Noclip (gen/galleries.js)', () => {
       // Og kanten ut mot rommet har vern.
       expect(decks.some((i) => railSides(level, i % level.w, Math.floor(i / level.w)).length), `nivå ${d}`).toBe(true);
     }
-    expect(built.length).toBeGreaterThanOrEqual(10);
-    expect(new Set(built).size).toBeGreaterThanOrEqual(4);
+    // De fleste nivåene er håndbygde (scenene, craft-rommene, byen, mezzaninen) og får ikke galleri: av de genererte får fem det.
+    expect(built.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(built).size).toBeGreaterThanOrEqual(2);
   }, 180000);
 });

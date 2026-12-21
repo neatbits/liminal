@@ -1,0 +1,11 @@
+Model Information:
+* title:	Ribbed Inflatable matress
+* source:	https://sketchfab.com/3d-models/ribbed-inflatable-matress-c5d2b99990e34252b7c6645ff82a5542
+* author:	paulina.liskova (https://sketchfab.com/paulina.liskova)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Ribbed Inflatable matress" (https://sketchfab.com/3d-models/ribbed-inflatable-matress-c5d2b99990e34252b7c6645ff82a5542) by paulina.liskova (https://sketchfab.com/paulina.liskova) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -27,14 +27,14 @@ describe('flere ting fra brevene', () => {
     expect(boards).toHaveLength(beds.length);
     expect(boards.filter((o) => o.v === 1)).toHaveLength(1);
     const token = boards.find((o) => o.v === 1);
-    expect(token.gate).toBe(41);
+    expect(token.gateSpot).toBe(true); // scenens ting (ingen sperre lenger: gen/noclip-gates.js)
     expect(GATES[40]).toMatchObject({ id: 'clipboard', text: 'ELLIS – waiting.' });
     expect(objectPose(level, token).y).toBeGreaterThan(0.5); // oppå madrassen
   }, 60000);
 
   it('48: prislappen henger ved lampen som er nivåets ting', () => {
     const level = zone(48);
-    const lamp = level.objects.find((o) => o.gate === 48);
+    const lamp = level.objects.find((o) => o.gateSpot);
     const tag = ids(level, 'pricetag')[0];
     expect(lamp?.id).toBe('tablelamp');
     expect(tag && Math.hypot(tag.x - lamp.x, tag.z - lamp.z)).toBe(0);
@@ -76,7 +76,7 @@ describe('flere ting fra brevene', () => {
     expect(ids(zone(66), 'pen')).toHaveLength(1);
     // Lappene sier det brevene siterer, ord for ord.
     for (const [n, v] of [[10, 0], [23, 1], [43, 2]]) expect(String(LETTERS[n - 1].text ?? LETTERS[n - 1])).toContain(NOTES[v].text.split('.')[0]);
-    expect(STORY[7]).toEqual([{ id: 'shoes', under: true }]);
+    expect(STORY[7]).toBeUndefined(); // skoene står ved sengen i sengebutikken nå (gen/scene-beds.js)
   }, 120000);
 
   it('blyantsvarene står på de eldre brevene først når brevet som forteller om dem er funnet', () => {

@@ -13,13 +13,16 @@ import { fillRect } from './util.js';
 export const facing = (dx, dz) => FACING.reduce((best, [fx, fz], k) => (fx * dx + fz * dz > FACING[best][0] * dx + FACING[best][1] * dz ? k : best), 0);
 
 /**
- * Lager grunnskjelettet for et utsiktsnivå med én av seks ulike planformer:
- *   ring   – full firkantet mezzanin langs alle fire vegger rundt salen
- *   bridge – høy gangbro rett gjennom midten med åpent stup på både nord- og sørsiden
- *   north  – bred promenade langs nordveggen med vid utsikt sørover
- *   south  – bred promenade langs sørveggen med vid utsikt nordover
- *   dual   – nord- og sørgalleri bundet sammen i endene + en utstikker-balkong i midten
- *   zigzag – S-formet betong-/gangviadukt tvers over en dyp kløft eller hall
+ * Lager grunnskjelettet for et utsiktsnivå med én av ti svært ulike arkitekturformer:
+ *   ring      – firkantet mezzanin langs alle fire vegger (brukes sparsomt)
+ *   bridge    – høy gangbro rett gjennom midten med åpent stup på begge sider
+ *   catwalk   – syltynn 2-ruters hengebro tvers over en gigantisk sal (ren svimmelhet!)
+ *   diagbridge– diagonal, trappet viadukt som skjærer på skrå fra nordvest til sørøst over en enorm hall
+ *   colonnade – høy himmelgang med monumentale søylevinduer langs sidene som rammer inn utsikten under
+ *   pier      – gangbro med en bred utsikts-piren/T-balkong som stikker langt ut i en enorm hall
+ *   canyon    – smal høy fjellhylle langs én side av en 14–15 m høy, dypt nedsenket kløft
+ *   north/south – bred promenade langs nord- eller sørveggen
+ *   dual/twinbridge/island/zigzag/archway – utstikkere, svevende øyer, doble sjakter og S-viadukter
  * Alle former har en 3 ruter bred forhøyet stripe i vest (x0..x0+2) og øst (x1-2..x1) så enhver skjøt treffer gulvet.
  */
 export function buildOverlook({
@@ -65,6 +68,30 @@ export function buildOverlook({
       if (z < z0 + W + 1 || z > z1 - W - 1) return true;
       return Math.abs(x - cx) <= 2 && z < z0 + W + 4;
     }
+    if (shape === 'catwalk') {
+      // Syltynn 2-ruters hengebro tvers gjennom midten av en gigantisk hall.
+      return z === cz || z === cz - 1;
+    }
+    if (shape === 'diagbridge') {
+      // Diagonal viadukt fra nordvest til sørøst tvers over hele den enorme salen.
+      const span = Math.max(1, x1 - x0 - W * 2);
+      const t = Math.max(0, Math.min(1, (x - (x0 + W)) / span));
+      const targetZ = Math.round((z0 + 5) + t * ((z1 - 5) - (z0 + 5)));
+      return Math.abs(z - targetZ) <= 1;
+    }
+    if (shape === 'colonnade') {
+      // Høy midtbro med monumentale bue-/søyleåpninger langs begge kanter.
+      return Math.abs(z - cz) <= 2;
+    }
+    if (shape === 'pier') {
+      // Lang bro i nord + en bred T-pir som stikker helt ut i midten av den gigantiske hallen.
+      if (z < z0 + W) return true;
+      return Math.abs(x - cx) <= 2 && z <= cz + 4;
+    }
+    if (shape === 'canyon') {
+      // Smal, dramatisk 2-ruters betong-/galleri-hylle helt langs kanten av en enorm kløft.
+      return z < z0 + 2;
+    }
     return z < z0 + W || z > z1 - W;
   };
 
@@ -75,6 +102,14 @@ export function buildOverlook({
       level.ceilings[i] = Math.round(height * 10);
       if (up(x, z)) level.floors[i] = Math.round(floor * 10);
       else level.below[i] = 1;
+    }
+  }
+
+  // For 'colonnade': plasser monumentale søyler langs begge kanter av himmelgangen så utsikten rammes inn som vinduer.
+  if (shape === 'colonnade') {
+    for (let x = x0 + W + 3; x <= x1 - W - 3; x += 5) {
+      level.tiles[(cz - 2) * w + x] = TILE.PILLAR;
+      level.tiles[(cz + 2) * w + x] = TILE.PILLAR;
     }
   }
 
@@ -133,7 +168,7 @@ export function fillWater(level, x0, z0, x1, z1, depth = 16) {
   }
 }
 
-/** Bygger en brutalistisk blokk / tårn / søyle nede i den nedsenkede salen (Babbdi-stil). */
+/** Bygger en betongblokk / et tårn / en søyle nede i den nedsenkede salen (hevet gulv, eller vegg helt opp med wall). */
 export function addBlock(level, x0, z0, x1, z1, floorDm = 0, wall = false) {
   const { w, h, below } = level;
   for (let z = Math.max(1, z0); z <= Math.min(h - 2, z1); z++) {
@@ -197,3 +232,4 @@ export function addLockRoom(level, rx0, rz0, doorSide = 'south', floorDm = 45) {
   level.below[di] = 0;
   setDoor(level, dx, dz, DOOR.CLOSED);
 }
+

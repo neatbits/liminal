@@ -64,6 +64,36 @@ export class SoftPlay {
     return this.phys?.glide(index, vx, vz, spin, time) ?? null;
   }
 
+  /** Holdt i hånda (view3d/ball-carry.js): kinematisk der (x, y, z) er midten, uten å dytte noe eller sovne. */
+  hold(index, x, y, z) {
+    const body = this._body(index);
+    if (!body) return;
+    body.type = body.constructor.KINEMATIC;
+    body.allowSleep = false;
+    body.collisionResponse = false;
+    body.position.set(x, y, z);
+    body.velocity.set(0, 0, 0);
+    body.angularVelocity.set(0, 0, 0);
+    body.wakeUp();
+  }
+
+  /** Sluppet eller kastet med farten (vx, vy, vz); spinn bakover langs kastet, som en basketball. */
+  release(index, vx, vy, vz) {
+    const body = this._body(index);
+    if (!body) return;
+    body.type = body.constructor.DYNAMIC;
+    body.allowSleep = true;
+    body.collisionResponse = true;
+    body.velocity.set(vx, vy, vz);
+    const h = Math.hypot(vx, vz) || 1;
+    body.angularVelocity.set((-vz / h) * 6, 0, (vx / h) * 6);
+    body.wakeUp();
+  }
+
+  _body(index) {
+    return this.phys?.blocks.find((b) => b.i === index)?.body ?? null;
+  }
+
   update(dt, walker, riding) {
     if (!this.phys) return;
     this.phys.step(dt, riding ? null : { x: walker.x, y: walker.floorY, z: walker.z, vx: walker.vx, vz: walker.vz });

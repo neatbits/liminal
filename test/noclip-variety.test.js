@@ -1,3 +1,7 @@
+import { FLIGHT } from '../src/gen/flight.js';
+import { isCityLevel } from '../src/gen/city-levels.js';
+import { isOverlook } from '../src/gen/noclip-overlooks.js';
+import { isCraftLevel } from '../src/gen/noclip-craft.js';
 import { describe, expect, it } from 'vitest';
 import { NOCLIP_LEVELS, CALM, levelSeed, noclipLayouts } from '../src/gen/noclip-levels.js';
 import { SPECIAL_PLAN } from '../src/gen/noclip-specials.js';
@@ -44,6 +48,7 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
     // Minst fem nivåer mellom to av samme tema (tre for Level 0, som det er mest av).
     const last = {};
     for (const { depth, theme } of NOCLIP_LEVELS) {
+      if (depth === FLIGHT.DEPTH) continue; // flyturen (gen/flight.js): betongbyen utenfra, ikke en betongsal
       if (last[theme]) expect(depth - last[theme], `${theme} på ${last[theme]} og ${depth}`).toBeGreaterThanOrEqual(theme === 'backrooms' ? 3 : 5);
       last[theme] = depth;
     }
@@ -55,7 +60,7 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
       // Faste nivåer (bakken, mezzaninen, scenene fra brevene), utenom rundgangen – men de står mellom de andre.
       const fixed = ['slope', 'mezzanine', ...Object.values(SCENE_LAYOUTS)];
       // Landemerkene (gen/noclip-landmarks.js) bygges for hånd: planløsningen de fikk i rundgangen, brukes ikke.
-      const list = byTheme(theme).filter((l) => !LANDMARK_LEVELS[l.depth]).map((l) => l.layout);
+      const list = byTheme(theme).filter((l) => !LANDMARK_LEVELS[l.depth] && !isCityLevel(l.depth)).map((l) => l.layout); // bynivåene også (gen/city-levels.js)
       const all = [...new Set(noclipLayouts(theme))]; // alle i temaet (Level 0: ikke salen med bakke ned)
       if (all.length > 2) for (let k = 1; k < list.length; k++) if (!fixed.includes(list[k])) expect(list[k], `${theme} nr. ${k + 1}`).not.toBe(list[k - 1]);
       const used = new Set(list.filter((id) => !fixed.includes(id)));
@@ -82,7 +87,10 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
 
   it('det planlagte spesialrommet får plass på nivået (ellers: kjør scripts/plan-noclip-specials.mjs på nytt)', () => {
     for (const [depth, id] of Object.entries(SPECIAL_PLAN)) {
-      const level = zoneLevel(Number(depth), mulberry32(levelSeed(Number(depth))));
+      const d = Number(depth);
+      if (isCityLevel(d) || isOverlook(d) || isCraftLevel(d)) continue; // håndbygde nivåer bruker ikke prosedyregenererte spesialrom
+      const level = zoneLevel(d, mulberry32(levelSeed(d)));
+      if (level.flight || level.scene) continue; // flyturen (39) og håndbygde scener bruker ikke prosedyregenererte spesialrom
       expect(level.specials, `nivå ${depth}`).toEqual([id]);
     }
   }, 120000);

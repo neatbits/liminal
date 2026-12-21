@@ -4,6 +4,7 @@ import { createLevel, TILE, LIGHT } from '../core/level.js';
 import { yawFromDir } from '../core/spawn.js';
 import { DOOR, setDoor } from '../core/doors.js';
 import { fillRect } from './util.js';
+import { objectFits } from '../core/objects.js';
 
 /**
  * En sal: gulv innenfor rammen (margin ruter fra hver ende i x, én rute vegg i z), takhøyde `height` m. Returnerer
@@ -37,6 +38,28 @@ export function put(level, id, x, z, rot = 0, more = {}) {
   const o = { id, x, z, rot, ...more };
   level.objects = [...level.objects, o];
   return o;
+}
+
+/** Som put, men bare om gjenstanden får plass der (core/objects.js objectFits); ellers null. */
+export function fit(level, id, x, z, rot = 0, more = {}) {
+  const o = { id, x, z, rot, ...more };
+  const next = [...level.objects, o];
+  if (!objectFits({ ...level, objects: next }, o, next)) return null;
+  level.objects = next;
+  return o;
+}
+
+/** Fyller rektangelet med rutetypen og setter gulvhøyden (dm) og taket (dm, 0 = rommets). */
+export function slab(level, x0, z0, x1, z1, tile, floor = 0, ceil = 0) {
+  for (let z = z0; z <= z1; z++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = z * level.w + x;
+      level.tiles[i] = tile;
+      level.floors[i] = floor;
+      level.ceilings[i] = ceil;
+      level.meta[i] = 0;
+    }
+  }
 }
 
 /** En dør i (x, z): åpen som standard (gjennomgang mellom rommene i en scene). */

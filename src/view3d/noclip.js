@@ -12,7 +12,7 @@ import { Minimap } from './minimap.js';
 import { Letters } from './letters.js';
 import { LETTER } from '../gen/letters.js';
 import { levelName } from '../gen/variants.js';
-import { noclipName, noclipHeading } from '../gen/noclip-names.js';
+import { noclipName } from '../gen/noclip-names.js';
 import { NoclipEnding } from './noclip-ending.js';
 import { noteAchievements } from './achievements.js';
 import { NoclipIntro } from './noclip-intro.js';
@@ -22,6 +22,10 @@ import { DOOR } from '../core/doors.js';
 import { updateTallOne } from './tall-one.js';
 import { NoclipThings } from './noclip-things.js';
 import { NoclipChalk } from './noclip-chalk.js';
+import { NoclipCamp } from './noclip-camp.js';
+import { SeamPieces } from './seam-pieces.js';
+import { CableCar } from './cable-car.js';
+import { jumpTo, testKeys } from './noclip-jump.js';
 
 const STORE_HINT = 'Just a furniture store. Have a look around – the storeroom is at the back.'; // hver ny tur (ikke første gang)
 
@@ -37,6 +41,9 @@ export class NoclipRun {
     this.intro = new NoclipIntro(this); // første tur: hintene i butikken (view3d/noclip-intro.js)
     this.things = new NoclipThings(this); // telefonen som ringer og den låste døren (view3d/noclip-things.js)
     this.chalk = new NoclipChalk(this); // krittbiten i lageret og sporet man tegner (view3d/noclip-chalk.js)
+    this.camp = new NoclipCamp(this); // campingsettet, trøttheten og leiren (view3d/noclip-camp.js)
+    this.pieces = new SeamPieces(this); // heisen, toget, svingdøra … i overgangene (view3d/seam-pieces.js)
+    this.cable = new CableCar(this); // taubanen på nivå 91 (view3d/cable-car.js)
     explorer.v.walk.doorLock = (i) => this.things.doorLock(i);
     this.zones.letterFor = (i) => (this.run ? this.letters.forZone(i) : null);
     // Et brev man har tatt, er borte fra området, også om det bygges på nytt når man går tilbake.
@@ -63,7 +70,7 @@ export class NoclipRun {
     lockMood(ex.v, true); // stemningen følger dybden, opp til valget (view3d/mood.js)
     ex.v.hud.root.classList.add('noclip-active');
     this.letters.noSave = test;
-    if (test && !visit) this._testKeys();
+    if (test && !visit && !this._untestKeys) this._untestKeys = testKeys(this); // PageDown/PageUp (view3d/noclip-jump.js)
     ex.home ??= ex.v.level;
     ex.tapeCount = () => 0; // ingen kassetter: målet er å komme langt
     ex.v.walk.noDrift = true;
@@ -72,6 +79,7 @@ export class NoclipRun {
     this.things.reset();
     this.things.photos.start({ fresh: !resume, save: !test }); // bildene fra forrige tur er borte (view3d/noclip-photos.js)
     this.chalk.start({ resume, test });
+    this.camp.start({ resume, test });
     if (visit) setTimeout(() => this.run && ex.v.hud.flash('Landmark visit – explore freely; your main run stays saved', 5500), 1800);
     else if (test) setTimeout(() => this.run && ex.v.hud.flash('Test run – PageDown: next level · PageUp: previous · nothing is saved', 6000), 1800);
     if (resume) {
@@ -114,40 +122,12 @@ export class NoclipRun {
     this.run.best = this.ex.depth;
     this.run.far = this.zones.distance;
     const place = levelName(this.zones.zone.level);
-    v.hud.title(noclipHeading(this.ex.depth, place), title ?? noclipName(this.ex.depth) ?? place);
+    v.hud.title('', title ?? noclipName(this.ex.depth) ?? place);
   }
 
   /** For testing (også fra konsollen: liminal.viewer.explorer.noclip.jump(57)): rett til nivå depth (1–100), med svart skjerm imellom. */
-  async jump(depth) {
-    const ex = this.ex;
-    const v = ex.v;
-    if (!this.run || ex.busy) return;
-    const zone = Math.max(1, Math.min(LAST_LEVEL, Math.round(depth))) - 1;
-    const transition = {};
-    ex._transition = transition;
-    const current = () => ex._transition === transition;
-    ex.busy = true;
-    v.hud.fade(true);
-    try {
-      if (!(await waitWhileWalking(v, 300, current))) return;
-      this.intro.stop();
-      this._resume({ zone, distance: this.zones.active ? Math.round(this.zones.distance) : 0 }, null);
-      await objectsReady(v, 'Loading …'); // svart til gjenstandene er på plass
-      if (!current()) return;
-      await waitWhileWalking(v, 200, current);
-    } finally {
-      if (current()) ex._cancelTransition();
-    }
-  }
-
-  /** Testtur: PageDown til neste nivå, PageUp til forrige (fra butikken: nivå 1). */
-  _testKeys() {
-    this._onTestKey ??= (e) => {
-      if (!this.run?.test || this.ex.v.walk.paused || (e.code !== 'PageDown' && e.code !== 'PageUp')) return;
-      e.preventDefault();
-      this.jump(Math.max(1, this.ex.depth + (e.code === 'PageDown' ? 1 : -1)));
-    };
-    window.addEventListener('keydown', this._onTestKey);
+  jump(depth) {
+    return jumpTo(this, depth); // view3d/noclip-jump.js
   }
 
   /** Turen lagres ved hver skjøt og når man går ut (Continue); null: ingen tur å fortsette (tilbake i butikken). */
@@ -155,6 +135,7 @@ export class NoclipRun {
     if (this.run?.test) return; // testturer lagrer ikke
     const runs = loadRuns();
     saveRuns({ ...runs, noclip: withResume(runs.noclip, resume) });
+    this.camp.save();
   }
 
   _toStore() {
@@ -169,6 +150,7 @@ export class NoclipRun {
 
   update(dt) {
     const run = this.run;
+    if (run) this.camp.update(dt); // også mens skjermen er svart: lampene og bålet glir
     if (!run || this.ex.busy) return;
     const v = this.ex.v;
     if (v.walk.flashlight?.on) run.flash = true;
@@ -180,7 +162,7 @@ export class NoclipRun {
       // Første gang man kommer så dypt på turen: tittelkortet over bildet, med stedets og nivåets navn (gen/noclip-names.js).
       if (deeper && this.zones.zone) {
         const place = levelName(this.zones.zone.level);
-        v.hud.title(noclipHeading(depth, place), noclipName(depth) ?? place);
+        v.hud.title('', noclipName(depth) ?? place);
       }
       run.best = Math.max(run.best, depth);
       this._save(this.zones.resume);
@@ -190,6 +172,8 @@ export class NoclipRun {
     this.chalk.update();
     this.ending.update(dt);
     this.things.update(dt);
+    this.pieces.update(dt);
+    this.cable.update(dt);
     if (this.zones.active) {
       updateTallOne(v, this.zones.zone); // den høye der brevene nevner ham (view3d/tall-one.js)
       run.far = Math.max(run.far, this.zones.distance);
@@ -199,7 +183,7 @@ export class NoclipRun {
     run.push = againstMark(mark, v.walk.walker) ? run.push + dt : 0;
     if (run.push >= NOCLIP.PUSH) {
       run.push = 0;
-      this.through();
+      if (this.zones.active || this.camp.mayLeave()) this.through(); // ikke ut av butikken uten campingsettet
     }
   }
 
@@ -293,6 +277,9 @@ export class NoclipRun {
       this.letters.reset();
       this.things.sense.reset();
       this.chalk.stop();
+      this.camp.stop();
+      this.pieces.stop();
+      this.cable.stop();
       this.intro.stop(); // ikke ferdig: den kommer neste gang
       this.zones.clear();
       this.map.show(false);
@@ -304,7 +291,8 @@ export class NoclipRun {
     this.run = null;
     if (this.letters.noSave) this.letters.reload(); // brevene fra testturen gjelder ikke
     this.letters.noSave = false;
-    if (this._onTestKey) window.removeEventListener('keydown', this._onTestKey);
+    this._untestKeys?.();
+    this._untestKeys = null;
     if (was) ex.v._applyLook(); // stemningens skitt gjelder igjen utenfor Noclip (view3d/look.js)
     clearTimeout(this._hint);
   }

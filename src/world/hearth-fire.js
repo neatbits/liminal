@@ -12,7 +12,7 @@ import { FACING } from '../core/object-pose.js';
  */
 export const HEARTH = Object.freeze({ FORWARD: 0.08, Y: 0.07, WIDTH: 0.36, HEIGHT: 0.34, PLANES: 4 });
 
-const FLAME_VERT = /* glsl */ `
+export const FLAME_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
@@ -20,8 +20,8 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
 }`;
 
-const FLAME_FRAG = /* glsl */ `
-uniform float uTime, uAmount, uSeed;
+export const FLAME_FRAG = /* glsl */ `
+uniform float uTime, uAmount, uSeed, uGain;
 varying vec2 vUv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -40,7 +40,7 @@ void main() {
   float body = smoothstep(width, width * 0.3, x) * smoothstep(1.0, 0.2, y + (n - 0.5) * 0.55) * smoothstep(0.0, 0.06, uv.y);
   vec3 colour = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.72, 0.22), smoothstep(0.1, 0.6, body));
   colour = mix(colour, vec3(1.0, 0.95, 0.78), smoothstep(0.75, 1.0, body));
-  gl_FragColor = vec4(colour * body * min(1.0, uAmount * 1.4) * 1.5, 1.0);
+  gl_FragColor = vec4(colour * body * min(1.0, uAmount * 1.4) * 1.5 * uGain, 1.0);
 }`;
 
 /** Glørne under kubbene: en flat skive som lyser oransjerødt og pulserer. */
@@ -85,7 +85,7 @@ export function createHearthFire(level) {
     owned.push(plane);
     for (let k = 0; k < PLANES; k++) {
       const material = new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uSeed: { value: k * 1.37 + 0.4 } },
+        uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uSeed: { value: k * 1.37 + 0.4 }, uGain: { value: 1 } },
         vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
       });

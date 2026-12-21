@@ -6,6 +6,242 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+### Lagt til
+- **Tekstur og prosedyral struktur på tidligere ensfargede flater (`world/world-materials.js`, `world/surface-shader.js`, `world/materials.js`):**
+  - Massive betongbrystninger (`railing.solid`, bl.a. nivå 39, 43 og 88) bruker nå temaets veggtekstur med verdensroms-triplanar projeksjon og relieff (ingen UV-strekk).
+  - Veggtopper og takflater (`caps`/`mass`, synlige bl.a. ved flyging over hallene i nivå 39) får nå veggtekstur og by-tåke i stedet for flat gråfarge.
+  - Utendørs stakittgjerder (`fence`) får malt treverk-struktur, og alle øvrige `USE_COLOR`-flater (karmer, lister, fasader, rulletrapp-paneler m.m.) får nå `macroTone`, 10 cm mikrodetalj, støv/kantslitasje og skitt.
+- **Ytterligere 6 grafikkløft for atmosfære, fuktighet, lys og optikk:**
+  - **Våte flater, kapillær vannlinje og høydetåke med solspredning (`world/wet-fog.js`, `world/surface-shader.js`, `world/object-shader.js`):** 25–35 cm mørk, blank fuktkant rett over vannlinjen, prosedyral vanndam-glans på våte gulv, og høydetåke som ligger tykkere lavt over vann/bykløfter med varm solglød mot solen.
+  - **Myke lyskjegler / glorier rundt innendørs taklamper (`world/lamp-halos.js`, `world/fixtures.js`):** instansierte, kantmykede volumetriske kjegler under tente lysrør og taklamper som følger blafring, strømbrudd og tåkestyrke (egen bryter: *Lamp halos*).
+  - **Kamera-/øye-tilpasning (`view3d/auto-exposure.js`, `view3d/look-ease.js`):** myk 0,5–0,9 s eksponeringstilpasning basert på lysfeltet langs blikket uten GPU-readback (egen bryter: *Auto-exposure*).
+  - **Bedre innfelling av 3D-møbler og props (`world/object-shader.js`, `view3d/look.js`):** hemisfærisk gulv-/tak-fargesprett per tema, myk bakkekontakt-AO nær gulvet, boksprojiserte sone-refleksjoner på blanke/metalliske GLB-deler og samsvarende høydetåke.
+  - **Dybdeskarphet i Fotomodus og Kikkert (`view3d/dof-pass.js`, `view3d/postfx.js`, `ui/photo-modal.js`, `view3d/binoculars.js`):** 12-punkts Vogel-skive i lineær HDR med autofokus på midtpunktet og egen *Focus blur*-glider i Fotomodus (0 kostnad under vanlig gange).
+- **Fullføring av grafikkplanen (`Grafikkplan dreamcore-teknikker i simulatoren.md`) med egne av/på-brytere i Settings:**
+  - **10 cm mikrodetalj, oppovervendt støv og konveks kantslitasje (`world/surface-vary.js`, `world/surface-shader.js`):** prosedyral finstruktur som tones inn under 5,5 m, subtilt støv på flater som peker oppover og kantslitasje på utvendige hjørner (styres av *Surface detail*).
+  - **Flersprett-AO og temporal akkumulering (`view3d/ao-shader.js`, `view3d/ao-pass.js`, `view3d/film-shader.js`):** Jimenez 2016-polynom som gir fargede kroker i stedet for flat grå skygge, samt IGN + R2-rotasjon per bilde og dybdereprojisert temporal akkumulering med ping-pong-buffere (styres av *Contact shadows*).
+  - **Volumetriske solstråler (`view3d/sunbeams-shader.js`, `view3d/sunbeams-pass.js`, `view3d/postfx.js`, `view3d/look.js`):** kvartoppløsnings 24-stegs raymarch mot skjermposisjonen til solen med `cos^6` foroverspredning og bilateral 3×3 telt-oppskalering i sluttpasset (egen bryter: *Volumetric sunbeams*).
+  - **Bakte volumetriske skyer (`world/cloud-baker.js`, `world/sky-dome.js`):** renroms Schneider & Vos kumulus-raymarch bakt i 4 striper (uten oppstartsfrys) til et 1024 × 256 panorama med flate skybunner, blomkål-eroderte topper, sølvkant-foroverspredning, klar solskive og sakte vinddrift – faller tilbake til statisk himmel når *Volumetric clouds* er av.
+  - **Boksprojiserte sone-refleksjoner (`view3d/zone-probe.js`, `world/gloss.js`, `world/shine.js`, `world/materials.js`):** 128 px `CubeCamera`-probe fanget én gang per sone med Lagarde-boksprojeksjon på blanke fliser og metallrekkverk (egen bryter: *Zone reflections*, av i *Fast*/*Balanced*, på i *High*/*Ultra*).
+- **85 unike 3D-romtyper (84 vanlige + sjeldent rom med Den Høye) bak vinduene i betongbyen (`world/city-rooms-data*.js`, `world/city-rooms-tex.js`, `world/city-windows-glsl.js`):**
+  - Alle 85 rommene er pakket i én 22 × 85 `DataTexture` (`uRoomTex`) med én felles 6-boksløkke i shaderen (null forgreningstrær, umiddelbar shader-kompilering på Windows/ANGLE). Dekkes over alle vinduer (både rektangulære høyblokker og runde tårn) med boliger, kontorer, institusjoner, verksteder, handel/kultur (radiostudio, bokhandel, apotek, frisør, bakeri, kunstgalleri, hi-fi-rom, badstue, vinkjeller, biljardrom, elektronikkverksted, postrom, rettssal, dansestudio, utstillingsrom, akvarierom), sykehus/industri (sykehusrom, operasjonsrom, røntgen, avhørsrom, sikkerhetssluse, trykkeri, ventilasjonsrom, pumperom, heismaskinrom, batterirom/UPS, kjølerom, snekker-/keramikkverksted, kinomaskinrom, mainframe, kartrom, speilsal, oversvømt rom, tom betonghall) m.m.
+  - Lagt til et sjeldent rom (~1,2 % av vinduene) der **Den Høye** står ubevegelig (~2,66 m høy, slank mørk silhuett) vendt mot vinduet i dempet motlys fra en åpen dør bak seg.
+- **Betongbyen utvidet med gateplan, landemerker, drivende skyer, lydbilde, vinduhendelser og kikkert i Noclip:**
+  - **Nivå 78 — The Crossing med by og kai langs høyre side (`gen/sea.js`, `world/sea-world.js`):** kontinuerlig betongkai langs hele sørsiden (`+z`) av overfarten med tomme busskur, benker og pullerter, og hele den brutalistiske betongbyen som reiser seg rett bak kaien før man går inn på gateplan på nivå 79.
+  - **Nivå 79 — Gateplan i betongbyen (`gen/city-street.js`):** detaljert skumringsaveny på `ground = 0` mellom 80–116 m høye betongskiver, overbygde kolonnader, nedsunket torg med mørkt speilbasseng, brutalistisk obelisk, slukkede betonglykter, pullerter, busskur, gresskasser, fotgjengerbro og tre himmelbroer.
+  - **Monumentale landemerker i horisonten (`world/flight-city-landmarks.js`):** hyperbolske betong-kjøletårn uten vinduer, tvillingtårn med tunge betongbuer, tom opphøyd viadukt/monorail-bjelke på T-pilarer, og høye radio-/parabolmaster med røde varsellys.
+  - **Lavt drivende skydekke / tåkeslør (`world/city-mist.js`):** sakte drivende skyflak mellom tårnene.
+  - **Utendørs bylyd (`audio/city-ambience.js`):** hul høydevind, fjern kjøletårn-/ventilasjonsdur (dempet bak vinduer, åpen utendørs) og sjeldne fjerne metallklanger.
+  - **Subtile vinduhendelser i naboblokken (`world/city-window-event.js`):** ett enkelt vindu rett overfor kan slukkes idet du ser på det, eller flimre kaldt som en forlatt TV.
+  - **Kikkert som standard i Noclip (`view3d/binoculars.js`, `styles/binoculars.css`):** høyreklikk (klikk eller hold) løfter kikkerten og rullehjulet zoomer 2×–12× med tilpasset musefølsomhet.
+- **Basketball man kan plukke opp og kaste** (`view3d/ball-carry.js`, `core/hoops.js`): en ny modell («Basket Ball», vvesy,
+  CC BY 4.0; `basketball`, `3dmodels/basket_ball/`) med fysikk som lekeballene (`loose`, sprett etter `restitution`). E plukker
+  opp den nærmeste ballen, den holdes foran en, og venstre museknapp kaster – hold inne for et hardere kast; E slipper den. Kurvene
+  (`hoopstand`, `hoop: true`) har ring, plate og stolpe i fysikken (`hoopShapes`, målt fra modellen), så ballen spretter av
+  plata og kan gå ned gjennom ringen – da står det «Swish.». En ball som faller ut over kanten på nivåene i byen, ligger der den
+  begynte igjen. Gymsalen på skolen får en ball inntil veggen (ikke på eksamensdagen), og den finnes under Play i objektvelgeren.
+  SoftPlay har fått `hold`/`release` (`view3d/softplay.js`), og ballmaterialet lages per sprett (`world/ball-physics.js`).
+  Tester: `basketball.test.js`; nettlesersjekken plukker opp og kaster en ball på 56 (`scripts/check-noclip-cablecar.mjs`).
+- **Ni nye nivåer i betongbyen i stedet for halvparten av utsiktsnivåene i Noclip (`gen/city-levels.js`):** de ni minst egne
+  utsiktsnivåene (33, 38, 44, 56, 75, 77, 91, 93, 95 – gangbro over en sal man ikke kommer ned i) er byttet ut med nivåer med hver
+  sin byggeplan, alle i den samme byen; ni utsiktsnivåer står igjen (21, 32, 47, 52, 53, 65, 66, 70, 94).
+  - **33 Boligkorridoren** (`gen/city-housing.js`): en lang, lav gang i en boligblokk med dør på dør på begge sider, heiser i en
+    hall på tvers – og én dør som står på gløtt, inn til en tom leilighet med balkong mot byen.
+  - **38 Modellbyen** (`gen/city-model.js`): en utstillingshall i et nyåpnet, tomt kjøpesenter (`mall:opening`, uten glasskuppel:
+    `level.covered`) der den nye bydelen vises som arkitektmodeller på hvite bord – én stor modell midt i salen og fire mindre, med
+    ganger imellom. Hvert bord (`citymodel`, `world/props-model-city.js`, 4 × 4 m) er en egen bit av byen i omtrent 1:100: kvartaler
+    med fortau, slanke tårn og lave lameller med vindusbånd, gårdsrom med trær, parker, små kjøletårn og gater med midtstriper som
+    fortsetter inn i bordet ved siden av. Midt i den store modellen er én tomt tom; tårnet som mangler (`modeltower`) står på
+    gulvet ved siden av, og en stol står vendt mot tomta. Lekeromsvarianten «ocean», som lå her, er ikke lenger i Noclip.
+  - **44 Undergangen** (`gen/city-underpass.js`): en flislagt fotgjengertunnel under gata med en stengt kiosk; trappene opp til
+    gata ender i et låst stålgitter (`stairgate`, `world/props-city.js`), reposene har rekkverk på sidene, og gata har hull over
+    trappeløpene (`flight.holes`, `groundRects` i `world/flight-city.js`), så man ser opp trappa til byen.
+  - **56 Takbanen** (`gen/city-court.js`): en ballbane med kurver, oppmerking og lysmaster på taket av et tårn, med tre basketballer.
+  - **75 Kjøletårnet** (`gen/city-cooling.js`): inne i et av de hyperbolske kjøletårnene – et stillas i ring rundt bassenget,
+    damp og et rundt hull mot himmelen; den låste døren og nøkkelen er her. Skallet er ekte geometri i byen
+    (`flight.lathes`, `world/flight-city-lathe.js`: et dreid profil med innside og hull der man går inn).
+  - **77 Gårdsrommet** (`gen/city-courtyard.js`): en lekeplass på bakken inne i en kvartalsgård med tårnveggene rett opp.
+  - **91 Taubanen** (`gen/city-cablecar.js`, `view3d/cable-car.js`): en stasjon i et tårn og en gondol over kløften. Kabinen henger
+    ved perrongen bak vernet: E ved kanten tar en inn (man står og kan se seg rundt, `walker.seated`), den går over til den andre
+    stasjonen med en i (`walker.carry`: et gulv som beveger seg), og E slipper en ut på perrongen der. Står kabinen ved den andre
+    stasjonen, kaller E den hit. Kabinen er modellen «Rusty Cableway wagon» (Sain Zhu, CC BY 4.0; `cablecab`, `3dmodels/cable_car/`,
+    glassrutene fjernet så man ser byen, tekstur 2048 fordi man står inne i den); `carriedLevel` gjør løpet gåbart for testene og boten.
+  - **93 Lesebroen** (`gen/city-readbridge.js`): en lesesal i en lukket himmelbro mellom to tårn, med reoler, grønne lamper og
+    et mørkt parti midt på.
+  - **95 Råbygget** (`gen/city-site.js`): en uferdig kontoretasje med bare dekker, søyler og presenninger, en byggekran – og én
+    ferdig innredet pult med lampa på.
+  - Kjøletårnenes trommel (`addDrum`) er flyttet til `world/flight-city-lathe.js` sammen med skallet. Endringene per nivå som lå
+    på 56 og 75 (lysene som følger), er flyttet til 18 og 86 (`gen/noclip-mutations.js`).
+  - Tester: `city-levels-new.test.js` (skallet, kabinen og turen, trappene med gitter, modellbyen, låsen på 75) og
+    `city-levels.test.js`; nettlesersjekken `scripts/check-noclip-cablecar.mjs` (alle ni tegnes uten feil, turen med taubanen).
+
+### Endret
+- **Rekkverkene er runde, blanke rør.** Håndlisten (50 mm), spilene, en ny nedre list og stolpene (med fotplate og kappe) er rør
+  med glatte normaler (`world/tubes.js`, `MeshData.smooth()` → attributtet `normal`), og et nytt gjenskinn i flateshaderen speiler
+  rommet og armaturene i taket fra det samme lampekartet som glansen i flisene (`world/shine.js`: stål, messing, lakk og lakkert
+  tre; temaets `railing.finish`/`barsFinish`). Der vernet svinger rundt et hjørne, møtes listene i hjørnet under én stolpe. Også
+  håndlisten på veggen (rør på konsoller) og stigene. Byggede gjenstander kan få samme overflate (`finish` i `parts`,
+  `world/props-geo.js`): køsperringene, bagasjetrallene og håndlisten i trapperommene. `toGeometry` er flyttet til
+  `world/geometry.js`. `tubes.test.js`.
+- **Nytt sluttpass for bildet (grafikkplanen, fase 1).** OutputPass og det gamle FX-passet er erstattet av ett filmpass
+  (`view3d/film-shader.js`) som tar scenen fra lineær HDR til skjermen: eksponering, tonekurve, sRGB, fargebehandlingen per
+  tema og stemning (samme regning som `core/grades.js`), kromatisk aberrasjon, VHS, vignett og filmkorn. Uten SMAA er alt etter
+  bloomen nå ett fullskjermpass i stedet for to; med SMAA deles det i tonekurve → SMAA → resten, som før.
+  - **Dithering:** triangulær dithering over ett 8-bitstrinn til slutt, så mørke gradienter, tåke og himmel ikke får bånd.
+    Mønsteret står fast per piksel, og kornet følger simuleringstiden, så et bilde på pause er helt stille.
+  - **Kornet** og VHS-støyen bruker en heltallshash (PCG) i stedet for `fract(sin(…))`, som gir et gittermønster ved store
+    pikselkoordinater på noen skjermkort.
+  - **Bloomen** leser null utenfor bildet i stedet for kantpikselen (`view3d/bloom-edge.js`, lapper UnrealBloomPass og feiler
+    ved oppstart om three.js endrer skyggeleggeren), så lamper ikke blinker langs skjermkanten.
+  - **Tonekurve** (Settings → Atmosphere → Tone curve, `toneCurve`): Neutral er standard og gir samme bilde som før. Film er
+    en fargebevarende kurve til A/B-sammenligning (`core/tone-curve.js`): kurven brukes på luminansen, så et svakt, varmt rom
+    beholder fargetonen (Neutral gjør det oransjerødt: rødt mot blått går fra 3,3 til 26 i testen), med mykere skulder og en
+    mild S-kurve; midtgrått er like lyst i begge. `tone-curve.test.js`.
+  - **Faste kamerastillinger:** `scripts/look-shots.mjs` tar de samme bildene av tolv Noclip-steder før og etter en
+    grafikkendring (fast tid, uten korn), regner snittforskjellen og lager et kontaktark (`--compare a b`, `--hardware`).
+- **Armaturene har form (grafikkplanen, fase 2).** Taklampene lyste like mye i alle retninger, også rett bortover og opp i
+  taket de sitter i, så tak og vegger var nesten like lyse som gulvet under lampen. Nå sender hver armatur lyset etter formen
+  sin (`world/lamp-lobe.js`, valgt etter temaets `fixture.shape`; `fixture.lobe` overstyrer): en innfelt panelarmatur lyser som
+  en flate som vender ned (Lambert), så taket rundt den får bare en liten rest og veggene blir mørkere oppover; skivelampen litt
+  mer til siden, plafonden godt til sidene og det bare lysrøret rundt seg. Rett ned gir alle fullt lys, så lysflekken under
+  lampen er som før. Lyspanelene i taket (`core/panels.js`) lyser som panelarmaturen. I høye haller, der lyset bakes som en
+  søyle (`low`), regnes vinkelen fra den tenkte lampen under søylen og fra selve lampen i taket ved siden av den.
+  `lamp-lobe.test.js`.
+  - **Myke skyggekanter i lyskartene** (Lighting detail: Detailed): en armatur er en flate, ikke et punkt, så skyggen av en
+    veggende eller dørkarm får en halvskygge (`world/soft-shadow.js`). Siktlinjen prøves mot midten og to motsatte hjørner av
+    den lysende flaten, og bare der de er uenige også mot de to andre; lyset blir andelen som synes. Lyset i hjørnene (uten
+    lyskart) har fortsatt én siktlinje. Lyskartet tar omkring 1,75 ganger så lang tid å regne ut i et rom med
+    skyggekastende vegger (i bakgrunnen, bare med Detailed). `soft-shadow.test.js`.
+- **Variasjon i flatene (grafikkplanen, fase 3).** Skyggeleggeren for flatene er flyttet til `world/surface-shader.js`, og
+  `world/surface-vary.js` legger på (med Surface detail):
+  - **Støyfelt i fire skalaer** (ca. 4 m, 1,2 m, 0,4 m og 12 cm) i verdensrom som endrer fargen svakt, og litt mørkere og
+    varmere der feltet er lavest (håndtering). Erstatter den gamle summen av noen få sinusbølger, som ga et eggekartong-mønster.
+  - **Ujevn glans** på blanke fliser fra det samme feltet.
+  - **Brutt gjentakelse** i teksturer helt uten fast struktur (Level 0-teppet, puss, asfalt, maling, snø: `STOCHASTIC`; ikke
+    betongen med forskalingsfuger og stagehull, teppefliser eller ribber): et trekantrutenett der hvert hjørne forskyver
+    teksturen tilfeldig, blandet mellom de tre nærmeste (Heitz og Neyret 2018, bare forskyvning så retningen står), med
+    gradientene fra den uforskjøvne koordinaten så skjøtene ikke får mipmap-linjer. Høydekartet brytes opp likt, så
+    relieff og farge følger hverandre.
+  - **Glans i streifvinkel på tepper** (luven fanger lyset når man ser langs gulvet).
+  `surface-vary.test.js`.
+- **Kontaktskygge (grafikkplanen, fase 4; ny innstilling Contact shadows under Lighting & detail, på i alle
+  forhåndsvalg unntatt Fast, av med Effects: Reduced).** Myk skygge der gjenstander står på gulvet og der flater møtes,
+  regnet fra dybdebufferet hvert bilde (`view3d/ao-pass.js`, `ao-shader.js`): i halv oppløsning, 12 punkter i en skive på
+  en halv meter rundt hvert punkt, horisontbasert (cosinus mot normalen fra dybden), dempet med avstanden så forgrunnen ikke
+  kaster glorie, og borte etter 30 m. Rotasjonen går i et 4 × 4-gitter som uskarpheten tar nøyaktig, så jevne flater er
+  uten støy; sluttpasset skalerer opp med dybden som vekt og ganger skyggen inn i HDR-lyset før eksponeringen. Svak med
+  vilje, fordi krokene har bakt skygge fra før. Komponistens buffere har fått dybdetekstur (MSAA løses opp i den).
+  `look-shots.mjs` har fått `--ao off` og `--eval`; nettlesersjekken tegner sluttpasset med skyggen med og uten MSAA og
+  krever at det ikke gir GL-feil. Tåke per område og at den følger lyset fantes fra før; volumetriske solstråler er ikke
+  laget (de trenger et skyggekart for sola, og lysstrålene våre er geometri fra vinduene).
+- **Roligere bilde (grafikkplanen, fase 5).**
+  - **Spekulær kantutjevning:** speilbildene av lampene i blanke fliser var stiplete fragmenter på avstand. Når flisene
+    blir mindre enn noen piksler, tones fugene nå til snittet, og skjevheten per flis blir et bredere, svakere høylys (som
+    Toksvig-mips: spredningen i normalene blir ruhet), så speilbildet er en jevn stripe (`world/gloss.js`). Blanke rør og
+    rekkverk får ruhet etter hvor mye normalen endrer seg over pikselen (Kaplanyan 2016, Tokuyoshi og Kaplanyan 2021), så
+    tynne rør ikke gnistrer (`world/shine.js`).
+  - **Moiré-demping:** teksturer med rutenett (takplater, fliser: `GRID` i `world/surface-vary.js`, ellers temaets
+    `gloss.grid`) hentes fra en grovere mip når en celle blir mindre enn rundt 5 piksler, fullt ved 3, så rutenettet
+    tones til sin jevne tone i stedet for å danne et grovere mønster som kryper (`gridTap`).
+  - **TAA (test), nytt valg under Smoothing:** hvert bilde forskyves en brøkdel av en piksel (Halton 2, 3 over 16
+    bilder, `core/taa.js`) og blandes inn i en historikk i HDR før bloom og tonekurve (`view3d/taa-pass.js`,
+    `taa-shader.js`): historikken hentes der punktet var forrige bilde (dybden og begge kameraene, Catmull-Rom) og
+    holdes innenfor en variansboks i YCoCg av de 3 × 3 naboene, så ting som beveger seg av seg selv ikke får spor. Kastes
+    ved hopp over 2 m (sløyfene, nye nivåer), ny størrelse og kameraskifte; står alt stille i 16 bilder (pause), fryses
+    bildet, så det ikke flimrer. Slår av MSAA. Ikke standard: litt mykere, og ikke vurdert i bevegelse ennå.
+  `look-shots.mjs` har fått `--aa` og `--frames`; nettlesersjekken tegner sluttpasset også med TAA.
+- **Nettlesersjekken kan kjøres i deler:** `npm run test:browser -- --only graphics,mall` tar grunnsjekkene (oppstart, import,
+  lagring, deling, pause) og bare delsjekkene med de navnene (en del av navnet holder, f.eks. `noclip`).
+
+### Rettet
+- 44 Undergangen: et halltårn i byen som skulle stå ved siden av gangen, ble en vrengt boks (bunnen over toppen, fordi gata der
+  ligger over 0) og fylte tunnelåpningen med brune flater; hallene under bakken får nå ingen tårn (`cityLayout`), og det gjelder
+  også 77. Gata dekket trappene opp, sideveggene på reposene var mørke striper, og hallene i endene av tunnelen hadde for lavt tak.
+  En test sjekker at ingen av byens bokser er vrengt på noen av nivåene i byen.
+- **Nettlesersjekken av The Descent feilet av og til** under full last: den leste høyden der man begynner, før man var satt øverst
+  i trappa. Den venter nå litt på plasseringen (`scripts/check-descent-stairs.mjs`).
+- **Night Shift falt til om lag 2 bilder/s i vaktrommet:** hver fløy fikk sin egen by rundt seg (`world/city-around.js`), åtte byer på
+  1,2 km oppå hverandre med tårn der de andre fløyene står. Gjenstandene i vaktrommet ble aldri ferdig bakt (tidsbudsjettet per bilde
+  gikk med), så TV-en på pulten manglet og kamerabildet kom aldri. Fløyene har nå `level.city = false` (`gen/shift.js`); tilbake på
+  samme bildefrekvens som før byen kom (nettlesersjekken: 35 bilder/s, alt klart på ti sekunder). Test i `shift.test.js`.
+- **Opprydding etter omleggingen av Noclip (håndbygde nivåer, ingen sperrer):**
+  - Miniscenene (`gen/noclip-vignettes.js`) havnet midt i de nye brev-scenene og byen – en TV-sirkel i «den samme gangen» (7), et
+    klasserom på takparkeringen (22) og på gateplanet (79). Nå bare der de kan stå (`takesVignette`: ikke brev-scenene, byen eller
+    mezzaninen; craft-rommene kan ha en). 30 døde oppføringer er tatt ut av planen, og fire er flyttet til vanlige nivåer (11, 24, 28, 61).
+  - Nivåmutasjonene (`gen/noclip-mutations.js`) sto for det meste på nivåer som er blitt håndbygde eller mezzaniner, og gjorde ingenting:
+    de som har et naturlig nytt hjem er flyttet (monumentalt hotell 16, lavt tak i kjelleren 35, mose i sykehuset 41, stille skole med
+    for store pulter 69, gjengrodd kjøpesenter 87), resten er tatt bort.
+  - «Bak ryggen»-tingen (`SHIFT_LEVELS`) ble ikke lagt på craft- og bynivåene 23, 51, 73, 85 og 92; nå hoppes bare brev-scenene og nivåer
+    som setter sin egen over (`gen/prop-interactions.js`).
+  - Prislappen på lampen i møbelbutikken (48) forsvant med sperrene; scenetingen (`gateSpot`) kles nå også uten sperre (`gen/zones.js`).
+  - Galleriene (`gen/galleries.js`) ble trukket blant alle nivåene, men bare bygget på de genererte: det sto bare ett igjen. Nå prøver
+    alle genererte nivåer som passer (fem gallerier).
+- **Byen i horisonten ved flyplassen sto for nær:** horisonten bygger på flyturens by, som nå går 1,2 km ut, mens flyplassen ser byen
+  fra 1,1 km – utsiktspunktet havnet inne i byen. Horisonten bruker byen i vanlig størrelse (`CITY.REACH`, `world/skyline.js`).
+- **Radiomastene på takene i byen** sto oppi maskinrom og vanntanker; nå bare der midten av taket er ledig, og masten går ned til taket
+  (`world/flight-city-landmarks.js`). Varsellysene holdes innenfor den vanlige byen (over 1100 røde lys i flyturens store by, nå om lag 200;
+  `world/flight-city.js`).
+- **Tåkesløret mellom tårnene** (`world/city-mist.js`) manglet `mvPosition` og kunne ikke klippes som de andre shaderne.
+- **Søyleskogen og andre motiver kunne stenge av en del av rommet de sto i** (søylen i den eneste åpningen forbi en krypegang, hotellobbyen):
+  `tryChange` (`gen/safe-change.js`) regner nå også gulv inne i rommet som ikke nås lenger.
+- **Night Shift:** et punkt i et lite hotellbad fikk ikke kamera (alt minst 4 m unna lå bak døren); i små rom henger kameraet nærmere
+  (`SHIFT.CAM_NEAR`, `gen/shift.js`).
+- Flyet manglet gruppe og ikon i objektvelgeren (`ui/object-info.js`).
+- Testene er fulgt opp etter endringene som var gjort med vilje (ingen sperrer eller lukkede dørblad, færre fysiske hendelser, nivå 79 som
+  gateplan, EXIT-skilt bare på genererte nivåer); hele suiten er grønn igjen.
+- **Stor z-fighting-opprydding i bybaner, takmaster og dørkarmer:**
+  - Automatisk gjennomgang av alle 17 bybaner og flybanen (nivå 39) reduserte koplanare boks-overlapp til **0** ved å fikse overlappende takkapper på tilstøtende haller (`world/flight-city.js`), radiomaster som stakk inn i egen sokkel eller trinntak (`world/flight-city-landmarks.js`), bropilarer/T-søyler/portaler/himmelbro (`gen/city-viaduct.js`), overlappende balkongplater og stillashjørner (`gen/city-gallery.js`, `gen/city-cooling.js`, `gen/city-bridge.js`), betonglykter (`gen/city-street.js`), pergola-bjelker (`gen/city-skywalk.js`), loggia-overligger (`gen/city-housing.js`) og overbygg (`gen/city-model.js`).
+  - Fjernet overlapp mellom dørforing og dørstopperlist i alle dørkarmer (`world/doors.js`).
+- **Basketball-bæring og kast fikset (`view3d/softplay.js`, `view3d/ball-carry.js`, `view3d/water-play.js`):**
+  - `SoftPlay.hold()` vekket ikke en sovende ball i fysikken (`body.wakeUp()` / `allowSleep = false`), så 3D-modellen ble stående frosset på gulvet i stedet for å følge spilleren; i tillegg kjørte `hands.update()` én ramme etter `soft.update()`.
+  - Ballen følger nå kameraets både horisontale og vertikale sikt (`yaw` + `pitch`) godt klar av spillerens egen kollisjonskropp (ingen utilsiktet selvkollisjon ved kast), trekkes lett tilbake mens man lader venstre museknapp, og kastet følger sikteretningen (også nedover).
+- **Tettet gjennomsiktige fasader og hule etasjer sett fra terrasser (`gen/city-housing.js`, `gen/city-model.js`, `gen/city-readbridge.js`, `world/city-shell.js`):**
+  - På nivå 33 (boligkorridoren) var etasjen mellom `y = 0` og `y = 5,8` åpen utenfor korridoren, leiligheten og lobbyen, slik at man fra balkongen så rett ned i det hule tårnet (`towerUnder`) og inn på udekkede grønne yttervegger. La inn tette fasadefyll (`kind = 1`) rundt hele fotavtrykket, loggia-vanger på begge sider av balkongen, plate under balkongen (`slabUnder`) og tette overliggere mellom `LOW` (4,6 m) og overbygget (5,8 m).
+  - I `world/city-shell.js` lukkes nå den 0,5 m høye glippen mellom terrasseveggenes topp og betongtakplaten på alle genererte terrassenivåer (`fascias` rundt hver terrasseutskjæring), og 2 cm-sprekken mellom takkappe og overbygg er tettet på nivå 38 og 93.
+- **Runde bygninger i betongbyen med ekte 3D-vinduer og fjernet usynlige vegger i byen (`world/basement-city-surfaces.js`, `world/flight-space.js`):**
+  - Oppgraderte `cityDrum` fra flate glassbånd til ekte innfelte 3D-vinduer (`cityWindow`) med karmer, rominteriør (gardiner, persienner, skrivebord, lamper), regnstriper under sålbenk og takgesims — samme kvalitet som de rektangulære blokkene.
+  - Fikset `corridor(cx, cz)` i `world/flight-space.js` som manglet avgrensning til kartet (`cx >= 0` / `cx < level.w`) og dermed laget to usynlige 11,5 m høye korridorvegger som strakte seg hele veien ut gjennom byen vest og øst for salene.
+- **Noclip-opprydding (Fase 1 & 2):**
+  - Fjernet patruljerende Den Høye i nivå 34 (`patrol`), fjernet duplikat/overbruk av Den Høye i overlook-banene (L21, L22, L34, L66, L94), endret båtene i L38 og L47 til realistisk bølgestamping (`bob`), og fjernet alle sirkelbaner (`circle`) som klippet gjennom vegger.
+  - Fjernet alle tre trappeformede sikksakk-/skråbroer (`zigzag`/`diagbridge` på L17, L73, L84) og slanket `buildOverlook` fra 36 ned til 18 av de sterkeste, mest ulike utsiktshallene.
+  - **Ny flymodell på nivå 39 (`models/plane.glb`, `world/flight-world.js`, `core/object-catalog.js`):** erstattet plassholder-mikroflyet med komprimert 3D-modell fra `3dmodels/plane/` (336 KB, med CC-BY-4.0-kreditering til Noah og gjennomsiktig cockpitglass).
+  - **Ryddet malplasserte objekter:** fjernet busskur fra takparkeringsplassen (L22) og høybanestasjonen (L34), fjernet utendørs parkeringslykter/bil fra innendørs bagasjehall (L37) og kjellersilo (L75), byttet ut iskremkiosker i engroslager (L51) og skolekantine (L92), og fjernet utendørs steinfontener fra festsalen (L32) og natthotell-kløften (L70).
+  - **Ingen krymping i Noclip (`gen/noclip-scale.js`):** tømt `SMALL_LEVELS` så spilleren alltid holder normal høyde (`scale = 1`).
+  - **Enklere nivåkort i Noclip (`view3d/noclip.js`, `view3d/hud.js`):** viser kun den stemningsfulle teksten under (uten `LEVEL X – ROMTYPE`-overskriften).
+  - **Kinetiske hendelser redusert til 1/3 (`gen/noclip-kinetic.js`):** slanket `KINETIC_PLAN` fra 27 til 9 godt spredte nivåer (L2, L5, L9, L14, L31, L43, L62, L73, L89) og fjernet doble `secondary`-utløsninger.
+  - **Polert L22, L34 og L85 (`city-roofdeck.js`, `city-viaduct.js`, `city-skywalk.js`):** lagt til betongbrystninger med siktglugger, hjulstoppere, slukkede betonglykter, takmaskineri, hevet midtrabatt og vaktbod (L22); nedsunkne sporkasser med ekte skinner, sikkerhetskanter, ribbet stasjonstak på T-søyler, kontaktledningsportaler, avgangstavler og himmelbro (L34); samt to-nivås takterrasse med pergola-bjelker, speilbasseng, plantekasser, møterom og sofakrok (L85).
+  - **Åpne overganger i Noclip (`noclip-gates.js`, `zone-corridor.js`, `zones.js`):** fjernet alle låste sperredører og lukkede dørblad mellom nivå 1–99 (nivå 100 har fortsatt døren tilbake til butikken).
+  - **Skilt og båter (`seam-pieces.js`, `noclip-wayfinding.js`, `overlook-scenes-a/c.js`):** fjernet skilt som hang i løse luften foran døråpninger (`floorsign` i `stairwell`, `coldsign` i `strips`, samt `exitsign` på håndbygde/by-/overlook-baner), fjernet båten på nivå 38 og senket båten på nivå 47 lavere i vannet (`baseY: -0,62`).
+  - Erstattet 18 like overlook-baner med 3 nye betongby-nivåer (**L22** takparkeringsplass `city-roofdeck.js`, **L34** høybanestasjon `city-viaduct.js`, **L85** retro-kontor med takterrasse `city-skywalk.js`) og 15 skreddersydde bakkenivå-rom uten bro-over-grop (`noclip-craft.js`, `craft-levels-a/b.js`: intime pustepauser med byvinduer, flerkammer-hotell, gate 14, stengt mattorg, arkadegulv, klostergård, eksamenssal, gjengrodd drivhus m.m.).
+- **Nabonivåer og flimrende vegg sett fra vinduer i Noclip (byen rundt):** kledningen rundt naboene hadde hele siden mot rommet åpen under takhøyden (så sideforskyvninger som nivå 6 ved siden av 7 viste nabonivået innenfra og lot øvre vegg henge i lufta), både kledningen og rommets skall ved `x = cut` lå nøyaktig på kanten av shaderens discard-hull (`uHoleLo`/`uHoleHi`), og naboens tårn stakk 4 m inn i rommet og ga z-fighting mot bassengvegger under vann (nivå 11). Kledningen lukkes nå helt fra bunn (`y − 4,05`) til topp unntatt selve skjøtgangen (`gap` i `view3d/zone-city.js`, `world/city-around.js`, `world/flight-city-mesh.js`), tårnene klippes ved skjøten (`span`/`cut`), og discard-hullet trekkes 5 cm inn fra skjøten (`view3d/zone-clip.js`).
+- **Knærne på kroppen bøyde seg feil vei** (i speil, gulvspeiling og kamerabilder): fortegnet for låret fram var snudd, så når man
+  satt (stolen, leiren, flyet) gikk lårene bakover, på huk pekte knærne bakover, og i gangsteget bøyde kneet seg fram. Nå peker
+  lårene fram og leggene bakover (`view3d/player-body.js` POSE). Beina sto heller ikke rett ved rattet på båten (feil leddnavn).
+- **Flimring i nesten alle vinduer.** Delene i vinduskarmen gikk inn i hverandre: overliggeren (og bunnstykket i vinduer i flukt
+  med veggen) gikk helt ut over sidestykkene, sprossene krysset hverandre, stolpene i butikkvinduene gikk gjennom tverrposten, og
+  vinduskarmene til to vinduer side om side overlappet 2 cm. Flatene lå da i samme plan med lyset bakt i hvert sitt hjørne, og
+  flimret når man gikk. Nå møtes delene kant i kant (`world/windows.js`), og stolpene i butikkfrontene står oppå bunnlista
+  (`world/shopfronts.js`). Skanningen før hoppet over slike par fordi de har samme utseende; `window-frames.test.js` ser etter
+  flater oppå hverandre i karmen for vanlige vinduer, sprosser, vinduer i flukt med veggen og butikkvinduer.
+- **Flimring (z-fighting) ryddet på alle 100 Noclip-nivåene.** Funnet systematisk med en skanning i nettleseren som samler alle
+  trekantene i hvert område, grupperer dem etter plan og ser etter overlapp mellom ulike flater med ulikt utseende (skjulte flater
+  inne i vegger, under gulvet og over taket regnes ikke med). Rettet:
+  - lyspanelene i taket lå 2 mm under himlingen (`world/panels.js`, polygonOffset);
+  - gesimsen og brystningen på tårnfasadene i byen overlappet i hjørnene og mot ekte vegger (`world/props-city.js`);
+  - finéren på TV-benken lå rett på skroget: ny `model.json.unfight` skyver det tynneste laget ut (`scripts/model-unfight.mjs`);
+    bunnen av bena på innendørsbenken sto i gulvplanet: ny `model.json.sole` fjerner den (`docs/models.md`);
+  - skiltflatene på bilvask- og selskapsskiltet, stolpene i køsperringene (to stolper på samme sted), kiosken, sideskinnene i
+    svingdøra, messinglisten på projektorbua og de to sceneteppene i overgangen;
+  - dørkarmen: overgangene med en scene får ingen karm (`level.noFrame`), og karmen hopper over siden som ville stått inne i en
+    vegg på tvers (`world/doors.js`, `doors.test.js`);
+  - kanten rundt fontenene, karmene i vinduer i flukt med veggen (nå 3 mm inn i veggen), undersiden av takskjegget på husene i
+    landskapet (overlappet gavlen i hjørnene) og forhenget i skurene;
+  - de massive brystningene (betongsalene) trekkes 3 mm inn fra kanten og fra veggen de stopper mot (`world/railings.js`);
+  - byen: trappetårnet på fasaden sto i samme plan som gangbroen ut fra døren, og takpåbyggene nådde opp i himlingen. Der det
+    ikke er plass, står det nå en lav takluke (`rooftop` v = 3, `gen/overlook-city.js`).
+  Igjen står lag på rundt 1 mm inne i noen modeller (bokhyllene, iskremdisken) og rulletrappene, som skanningen tar feil av (trinnene
+    flyttes i shaderen). Endeflatene der overgangsscenene møter skjøten ligger ved klippeplanet og synes ikke.
+
 ### Fjernet
 - **Daily level er tatt ut for nå.** Uten en felles poengliste ble «samme nivå for alle» ikke synlig, og modusen lå tett opp
   til kassettjakten. Borte fra hovedmenyen, editorens Play-meny og den gamle forsiden; `gen/daily.js`, `view3d/daily.js`,
@@ -14,6 +250,154 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
   tilbake. `formatTime` er flyttet til `core/format-time.js`.
 
 ### Lagt til
+- **Byen utenfor vinduene.** Et rom med vinduer i ytterveggen er nå én etasje i et tårn i betongbyen fra flyturen (Noclip 39), i
+  alle temaer og moduser, også rom fra editoren (`world/city-around.js`, ren, og `world/city-around-world.js`). Byen er den ekte
+  geometrien fra flyturen (`createFlightCity`), med egen dis (`CITY_OWN_HAZE` i `world/flight-city-light.js`), egen
+  himmelkuppel etter tiden på døgnet og eksponering etter temaet; vinduene er ekte glass (`cityGlassMaterial` i
+  `world/world-materials.js`) i stedet for den tegnede utsikten. Tårnet under rommet går ned til gatene uten tak (det ville dekket
+  bunnen av bassengene). Unntak: flyplassen (byen i horisonten, se under), butikken (boliggaten), fjellutsikten, byutsiktene som
+  allerede er byen (betongsalene, kjelleren, glassbroen) og nivåene i selve byen. Engen (og parkeringsplassen ute) har byen som en
+  ruvende ring 130 m utenfor gjerdet, i den samme disen som åsene. `level.city = false` slår den av,
+  `level.city = { seed }` flytter rommet til et annet sted i byen. I Noclip står alle områdene i den samme byen, på rad slik de
+  henger sammen (`view3d/zone-city.js`, `origin` i `cityLayout`), med et tårn under hver nabo, så husene er de samme på begge
+  sider av skjøten. Koster 0–5 ms per bilde på et vanlig skjermkort (fra en terrasse, der byen fyller bildet, opp mot 17 ms).
+- **Naboene i byen (Noclip).** Fra vinduene så man inn i nabonivåene gjennom ytterveggene (de tegnes bare innenfra), og husene
+  i byen kunne stå midt i et nabonivå som ble laget etter at byen var bygget. Nå kles naboene inn som betongbygg opp til taket,
+  åpne mot nivået man står i (`clad` i `world/city-around.js`, `view3d/zone-city.js`), nivåene hentes to områder fram, og
+  byen bygges på nytt når en nabo kommer til (`refreshCities`, `world.setCityAround`). Byen står også rundt nivåer som bare har
+  en terrasse (`looksOut`; før måtte det være et vindu i ytterveggen, så supermarkedet på nivå 3 hadde ingen by). Byttet av område
+  er flyttet til `view3d/zone-shift.js`.
+- **Nivåets egen utside i byen.** Fra et vindu så man langs fasaden og inn i andre deler av det samme nivået (en fløy, gangen ut)
+  og videre til nivået ved siden av, fordi kanten av nivået ikke hadde noen utside. Nå står det en betongfasade langs kanten av
+  kartet og et tak over nivået (`world/city-shell.js`, ren; tegnes med byens fasade). Flatene vender ut, så innenfra synes de
+  aldri, heller ikke gjennom vinduene; terrassene og gangen ut av kartet er åpne. Kledningen rundt en nabo er lukket over taket
+  på rommet (`box.above`), hullet i byen gjelder bare den delen naboen tegner selv, og kledningen går opp over bakkene, hustakene
+  og tingene i et landskap (`zoneRoof`; engen på nivå 12 stakk opp over den sett fra nivå 11). Vinduene ut mot en terrasse har
+  lysningen gjennom hele veggen og glasset sett fra terrassen (`through` i `core/windows.js`; før var det gjennomsiktig under
+  vinduet på nivå 3). Tester: `test/city-shell.test.js`, `test/terraces.test.js`.
+- **Åsen foran byen på engen.** Åsene utenfor engen går over i en ås som reiser seg før byen og faller bratt ned bak
+  (`BRINK` i `world/outdoor-ground.js`), så tårnene står bak kammen og ikke i gresset.
+- **Gatene i byen.** Byen er brutalistisk og tom: kjørebane med kantstein, midtlinje, stopplinje og fotgjengeroverganger, fortau
+  og plasser av store betongheller med litt slitt gress, firkantede lyktestolper av betong med et flatt hode ut over kjørebanen
+  (slukket) og trær i betongkasser (`world/city-streets.js`, ren; geometrien i byens egen flate, `world/city-street-mesh.js` og
+  `world/city-street-glsl.js`). Første etasje er trukket inn bak søyler under en tung bjelke, med mørkt glass. Byggene står nå
+  alltid bak fortauet (`cityLayout` krymper tomtene), og gatene ligger der byggene står også når nivået står et annet sted i byen
+  (før gikk gatene rett gjennom husene i rom utenfor flyturen). Om natta er bare et vindu her og der tent (`CITY_DUSK.lit` 0,07
+  i stedet for 0,34), og de svake gatelysene er borte. Tester: `test/city-streets.test.js`.
+- **Terrasser ut i byen.** Omtrent hvert andre genererte nivå (ikke Level 0, flyplassen og kjelleren) får en terrasse langs
+  ytterveggen i nord eller sør (`gen/terraces.js`): de ytterste radene av et rom blir fliser under åpen himmel med vern mot kanten,
+  og en ny vegg med vinduer og en åpning skiller den fra rommet. Endringen angres om noe man nådde, blir stengt inne. Rutene under
+  åpen himmel (`core/sky-cells.js`) var bare i flyturen; nå er de merket i taket (`OPEN`, over `HEIGHT_MAX`) i alle nivåer:
+  veggene står opp til taket på bygget (`openRoof`), dagslyset (`flightDaylight`) og veggtoppene (`world/caps.js`) følger med,
+  vernet mot kanten er en regel i `core/railings.js`, og vinduene i veggen mot terrassen vender inn i rommet (`core/windows.js`).
+  Tester: `test/terraces.test.js`; bilder fra terrassene i `scripts/check-city-around.mjs`. Tester: `test/city-around.test.js`,
+  `scripts/check-city-around.mjs` og `scripts/check-noclip-city.mjs` (bilder i `node_modules/.cache/`).
+- **Betongbyen i horisonten.** Byen fra flyturen (Noclip 39) står nå rundt 1,1 km borte bak rullebanen i flyplassens vinduer, og kan
+  legges bak andre temaers utsikt med `level.skyline` (`world/skyline.js`, `docs/windows.md`). Omrisset regnes ut fra selve
+  `cityLayout`, så muren og de røde varsellysene på takene står der de står når man flyr; den ligger i en fast retning i verden
+  (ut fra veggen med flest vinduer om ikke annet er gitt), så bare vinduene som vender dit viser den. Den forandrer seg litt fra
+  rom til rom (`seed`: tomter litt høyere/lavere eller borte, sett fra en annen side), har egen dis som ligger tettest i gatene,
+  og tente vinduer og blinkende røde lys om kvelden og natta (`world/skyline-glsl.js`, `world/skyline-material.js`).
+  Mot byen står bare første rad av temaets bygg i utsikten, så horisonten er åpen der. Tester: `test/skyline.test.js` og
+  `scripts/check-skyline.mjs` (bilder i `node_modules/.cache/`).
+- **Ekte modeller i stedet for byggede gjenstander** (CC BY 4.0, Sketchfab; kreditert på About-siden):
+  - **Dørene** er modeller etter temaet: stålplatedør (parkering, kjeller, sykehus m.fl.), glatt dør i hvitt, krem eller finér,
+    speildør i hvitt eller mørkt tre (hotellet) og en hvit ytterdør i landskapet (`core/door-models.js`, `world/door-models.js`).
+    Gjelder også dørene til ingensteds, sperredørene og gjenstanden «Door in wall», i alle moduser og i editoren.
+  - **Gatelyset** i parkeringshuset og byen (`street_light`; bare stolpen stenger), **busskuret**, **bilene under presenning**
+    (tre farger), **stakittgjerdet** i landskapet (gjerdene møtes i hjørnene), **gamle radioen**, **nøkkelen** og
+    **hermetikkboksen** (med egen etikett).
+  - Nye gjenstander: en **gammel T-banevogn** (står av og til ved perrongen i stedet for den nye), en **avgangstavle** på veggen på
+    flyplassen, med tre søyler avganger malt inn (nesten alle forsinket; nederst står det som ikke helt stemmer,
+    `scripts/departures-art.mjs`) og en **metalldetektor** (kjelleren).
+  - **Overgangene:** vogna man går gjennom fra nivå 9 til 10 er et ekte T-baneinteriør (kortet og smalnet til 6 × 3 m, setene stenger
+    som usynlige sperrer, `hidden`; takhøyden i gangen er 3 m), og sikkerhetskontrollen fra 24 til 25 har en ekte
+    metalldetektorportal og et røntgenbånd, klippet ut av én flyplasscene.
+  - Nye valg i modellbyggingen: `rotate`, `clip`, `squash`, `reshade`, `gray`, `art`, `split` med egne valg og katalogens `tints`
+    (`docs/model-options.md`, skilt ut av `docs/models.md`).
+    `world/model-load.js` og `world/object-material.js` er skilt ut av `world/objects.js`. `found-models.test.js`.
+- **Overganger med en scene i Noclip** (`gen/seam-pieces.js`, plan i `gen/seam-kinds.js` `PIECE_AT`, gjenstandene i
+  `core/object-catalog-seam.js` og `world/props-seam-a/b/c.js`, det som beveger seg i `view3d/seam-pieces.js` og `view3d/seam-lift.js`,
+  lydene i `audio/seam-sounds.js`). Ti overganger har en fast scene, bygget likt i begge områdene ved skjøten:
+  - 9 → 10: gjennom en parkert T-banevogn, med signal når man går inn og lyset fra et tog som passerer ute i tunnelen.
+  - 24 → 25: sikkerhetskontroll med røntgenbånd og en metalldetektor som lyser grønt når man går gjennom.
+  - 27 → 28: bak et sceneteppe som går fra hverandre, ut på en scene i spotlys. Et spøkelseslys står bak, og én person klapper i salen.
+  - 34 → 35: plaststrimler inn til et kjølerom; de dyttes til side og svinger etter.
+  - 40 → 41: speil på begge veggene; det siste viser gangen, men ikke deg.
+  - 44 → 45: svingdør av glass som går rundt med en.
+  - 47 → 48: inn og ut av en fotoautomat som teller ned og tar fire bilder.
+  - 50 → 51: forbi en kasse med rullebånd; skanneren piper.
+  - 56 → 57: en heiskabin: døra lukkes, den surrer, tallet tikker, det plinger, og døra ut går opp.
+  - 63 → 64: under en halvåpen rulleport (krype, C).
+  - Trappene mellom nivåene: to rekker er rulletrapper med tomme, opplyste plakatrammer; de andre er trapperom med etasjeskilt
+    som teller feil (3, 4, 4, 4, 5) og håndlister.
+  - Nye flagg: `shell` i katalogen (kledning uten kollisjon og kontaktskygge), `o.moves` (holdes utenfor samlet tegning, så den kan
+    animeres), `glass` i byggede deler (gjennomsiktig, `world/objects.js`), og `mirror`/`noSelf` for speil (`world/mirrors.js`, som nå
+    også hopper over speil som er klippet bort i nabo-området). Brevet henger forbi scenen (kolonne 7). Gjenstandene ligger under
+    Transitions i objektvelgeren.
+  - Testturens hopp (PageDown/PageUp, `jump`) er flyttet fra `view3d/noclip.js` til `view3d/noclip-jump.js`, og testturer viser ikke
+    lenger «You still have the camping kit from the store» ved hvert nivå.
+- **Campingsettet og leiren i Noclip** (`view3d/noclip-camp.js`, `view3d/camp-rest.js`, ren logikk i `core/camp.js` og
+  `gen/camp-site.js`):
+  - En ryggsekk med telt, gasslykt og luftmadrass står lent mot firkanten i lageret, så man ikke kommer gjennom
+    uten å ta den (E). Mens man bærer den, henger sekken på ryggen til kroppen (`view3d/player-body.js`, festet til brystet), så den synes i speil og gulvspeiling.
+  - Man blir trøtt etter 20 minutter i Noclip (tid sittende ved lykta teller mindre): først tunge øyne, så trøtt (saktere,
+    øynene glipper) og utslitt (enda saktere, lengre blunk og en påminnelse). F8 hopper til neste trinn for testing.
+  - Trøtt kan man slå leir (E, «make camp here») på et ledig gulv nær seg (lykta innen 4 m, helst foran og på samme gulv, i samme rom: aldri bak en dør) som ikke
+    stenger noe inne. Et stiplet omriss på gulvet viser hvor leiren kommer (`view3d/camp-ghost.js`), og der den ikke får plass,
+    står grunnen nederst på skjermen hele tiden (for trangt, for lavt, for mye i veien, ujevnt gulv, ville stengt veien:
+    `campSearch` i `gen/camp-site.js`, `view3d/camp-spot.js`). Leiren: kuppeltelt,
+    campinglykt, luftmadrass (med pute) og sekken – modeller fra Sketchfab (CC BY 4.0). Området bygges på nytt med leiren (`replaceZone`, også når
+    det bygges igjen senere: `makeZone({ camp })`). Fyrstikken strykes, lykta suser opp, og et øyeblikk etter slukkes alt lys i rommet
+    (lampene, også de som blinker, ting som lyser, lyspaneler og LED): bare lykta lyser, varmt hvitt med en glød i glødenettet
+    (`world/lantern-glow.js`) og et svakt sus.
+  - Ved lykta kan man sette seg (der slukker og tenner E den; slukket kommer lampene tilbake), legge seg på madrassen og sove
+    (øynene lukkes, natt, morgen: lykta har gått ut og lampene er tilbake). Leiren pakkes med E på sekken eller teltet og blir
+    med videre. Lar man leiren stå og blir trøtt et annet sted, kan man legge seg rett på
+    gulvet (E): man sover, men er trøtt igjen etter åtte minutter (`CAMP.ROUGH`). Hvor leiren står og hvor lenge man har vært våken, lagres med turen.
+  - Satte man seg eller la seg ned mens man var på huk (C), havnet blikket under gulvet. Sitter man (`walker.seated`: leiren,
+    Pool Day, Night Shift), er man nå aldri på huk, og C gjør ingenting før man har reist seg.
+  - Nye gjenstander i objektvelgeren under Camping: `campkit` (sekken), `tent`, `camplight`, `campmat` (modeller) og `campillow`
+    (bygget) i `core/object-catalog-camp.js`. Bålet, asken og vedstabelen fra før er byttet ut (`RETIRED`).
+  - Lyktas lys er en blinkekanal med egen farge: `uWarm`/`uFireColor` i alle flateshaderne (`world/fire-tint.js`), og
+    `world.flickerOverride` styrer de slukkede lampene og lykta bare i den verdenen leiren står i (også i tåken,
+    `fog-light.js`). Alt som lyser i leirrommet bakes i egen kanal (`level.camp`, `campOff` i `world/lighting.js`).
+- **Sju nye håndbygde steder i Noclip** på nivåene som før var helt genererte (4–8, 19 og 26), hvert i sin setting og med
+  sperre (`SCENE_LAYOUTS` i `gen/noclip-scenes.js`, `GATE_LEVELS`, nye ting i `gen/gate-items.js`):
+  - 4 vaskehallen (`gen/scene-carwash.js`): parkeringshus i to halvplan med ramper og kjørepiler, en bilvask i blått lys med
+    børster, spyleportal og en bil halvveis inne, venterom bak glass og betalingsbu; kortautomaten («PROGRAM 4 – COMPLETE»).
+  - 5 selskapsrommene (`gen/scene-party.js`): lekeland med seks bursdagsrom dekket på og reservert for «tomorrow», girlandere,
+    ballonger, ballbinge og resepsjon; kakeesken i det siste rommet («SEE YOU TOMORROW»).
+  - 6 nedtellingen (`gen/scene-countdown.js`): rom som krymper for hvert krittall S-40 → S-35 (nye `CHALK` 24–27; `STORY[5]` er
+    borte), til et rom man må bøye seg i, og bak en gløtt dør den største salen, søyler i tåke.
+  - 7 den samme gangen (`gen/scene-corridor.js`): fire like ganger (tre brede, åtte lange, to lys, samme klokke) mellom
+    kontorlandskap, pauserom, arkiv, serverrom og et rom under oppussing; i den siste står en stol og venter.
+  - 8 sengebutikken (`gen/scene-beds.js`): stengt kjøpesenter med rullegitre og gårdsplass under kuppelen, og én åpen
+    butikk med rader av senger i sollys; vekkerklokka (hendelsen `dim`) og skoene ved sengen som er sovet i (`STORY[7]` er borte).
+  - 19 passasjen (`gen/scene-passage.js`): lang handlegate i gyllent lys med buer, kuppel og fontene, trær, benker og en is-kiosk.
+    Lampene følger etter (følgelyset fra `gen/noclip-mutations.js`, satt i scenen siden scenene ikke får mutasjoner), og står man
+    stille, blafrer båndet bak en opp og legger seg igjen, som i brevet (`level.lightsBreathe`, ren logikk i `world/follow-breath.js`,
+    brukt av `view3d/noclip-sense.js`).
+  - 26 badelandet (`gen/scene-waterpark.js`): lagune med strand, øy og bro, en foss, fjellblokker, livredderstol, varme fliser,
+    og høyttaleren på en stang i vannet som mikrofonen i livredderbua gjør stille (`hush`).
+  - Brevene til 4, 5 og 6 nevner nå vaskehallen, selskapsrommene og rommene som krymper (`gen/letters-text-1.js`).
+  - Nye bygde gjenstander (`core/object-catalog-places.js`, gruppen «Car wash, party & water park»): vaskebørste, spyleportal,
+    gulvpil, vaskeskilt, bom, ballonger, girlander, festdekking, kakeeske, selskapsskilt, rullegitter med butikkskilt, sengeskilt,
+    serverrack, livredderstol, høyttalerstang, mikrofon, fjellblokk (på land og i vann) og foss (`world/props-carwash.js`,
+    `props-party.js`, `props-shopfront.js`, `props-waterpark.js`, `props-waterfall.js`). Hjelperne `fit` og `slab` i `gen/scene-kit.js`.
+  - Tester: `test/noclip-scenes-places.test.js`.
+- **Betongbyen i Noclip 39 og 79** (`gen/overlook-scenes-city.js`, ren byggehjelp i `gen/overlook-city.js`): bybroene går nå gjennom
+  en dyp kløft av brutalistiske høyblokker i stedet for mørke vegger helt opp. Tårnene er hevede blokker med fasader på alle sider
+  (`towerface`: loggiabalkonger, hullvinduer med gesimser eller mørke brystninger med finner; trappekjerne med glassblokker, inngang
+  med baldakin og lampe nederst, tilbaketrukket toppetasje), noen vinduer tent i varme og kalde farger, og tekniske påbygg på takene
+  (`rooftop`: maskinrom, vanntank på bein, antennemast, alle med rødt varsellys). Fasader står også på hallens ytterlinje, så kløften
+  fortsetter inn i disen. Gangbroer (dekker) går mellom tårnene høyt over gatene, takene har ingen rekkverk (`level.openEdges`), og
+  nede i bunnen står biler, gatelys og leskur; på 39 er sørgatene oversvømt med kaier, og ett lavt tak er parkeringsplass.
+  Midt på broen fører en trapp opp til en utkikksplattform (39: belvedere med benk og lykt, 79: bastion med et tent skrivebord på
+  taket nedenfor). Fasader og tak har betongtekstur med meterskala (`world/props-city.js`, `metreUV`).
+  - `core/railings.js`: `openEdges` virker også i rom uten sklier.
+  - Tester: `overlook-city.test.js` (plattformen nås, takhøyde nede, fasadene passer, ingen rekkverk på takene, klaring under
+    gangbroene); `galleries.test.js` hopper over utsiktsnivåene.
 - **Elleve nye nivåer bygget for hånd i Noclip** rundt brevet på nivået, hvert i sitt tema (`gen/scene-coats.js`,
   `scene-early.js`, `scene-middle.js`, `scene-deep.js`, `scene-end.js`; `SCENE_LAYOUTS` i `gen/noclip-scenes.js`):
   - **2 – det samme rommet:** seks rom på rad, dør i dør, med bord, lampe, stol, klokke og plante på samme plass, men som kontor,

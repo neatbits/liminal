@@ -28,7 +28,7 @@ export function blocked(level) {
 /** Gjenstandene man ikke går gjennom (se blocked). */
 export function solidObjects(level) {
   // En løs ting som står fast (o.fixed, uten en hendelse som skal røre den: core/loose-props.js) stenger som et møbel.
-  return level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && (!(d.loose || d.soft) || (o.fixed && !o.kinetic)) && !d.floats && !d.mount && !stepOver(d); });
+  return level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && (!(d.loose || d.soft) || (o.fixed && !o.kinetic)) && !d.floats && !d.mount && !d.shell && !d.thin && !stepOver(d); }); // thin: stolper man går forbi (svingdøra)
 }
 
 const edge = (level, x, z, dx, dz) => (getTile(level, x, z) === TILE.WATER ? 0 : edgeHeight(level, x, z, dx, dz)); // man svømmer i overflaten
@@ -66,13 +66,26 @@ export function open(level, x, z, stop) {
   return !pillarContains(level, x + 0.5, z + 0.5, 0.3) && !halfWallContains(level, x + 0.5, z + 0.5, 0.3);
 }
 
-/** Rutene man når til fots fra (x, z): over hver rutekant er høydeforskjellen høyst STEP (trapper og ramper stiger jevnt). */
-export function walkReach(level, x, z, stop = blocked(level)) {
+/**
+ * Rutene man når til fots fra (x, z): over hver rutekant er høydeforskjellen høyst STEP (trapper og ramper stiger jevnt). I flyturen
+ * (gen/flight.js, Noclip 39) tar flyet en videre: når man flyet, når man også alt fra landingsbalkongen (fly: false – bare til fots).
+ */
+export function walkReach(level, x, z, stop = blocked(level), fly = true) {
+  const out = new Uint8Array(level.w * level.h);
+  flood(level, out, [Math.floor(x), Math.floor(z)], stop);
+  const f = fly && level.flight?.plane && level.flight; // nivåene man går i byen (gen/city-levels.js) har ikke fly
+  if (f && out[Math.floor(f.plane.z) * level.w + Math.floor(f.plane.x)]) {
+    const [x0, z0, x1, z1] = f.landing;
+    flood(level, out, [Math.floor((x0 + x1 + 1) / 2), Math.floor((z0 + z1 + 1) / 2)], stop);
+  }
+  return out;
+}
+
+/** Fyller out med rutene man når til fots fra ruten [sx, sz] (som allerede er nådd, står). */
+function flood(level, out, [sx, sz], stop) {
   const { w, h } = level;
-  const out = new Uint8Array(w * h);
   const rails = new Map();
-  const [sx, sz] = [Math.floor(x), Math.floor(z)];
-  if (!open(level, sx, sz, stop)) return out;
+  if (out[sz * w + sx] || !open(level, sx, sz, stop)) return;
   const queue = [sz * w + sx];
   out[queue[0]] = 1;
   for (let k = 0; k < queue.length; k++) {
@@ -86,7 +99,6 @@ export function walkReach(level, x, z, stop = blocked(level)) {
       queue.push(j);
     }
   }
-  return out;
 }
 
 /**

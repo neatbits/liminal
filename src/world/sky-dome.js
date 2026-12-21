@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import skyUrl from '../assets/sky/meadow-sky.webp?url';
 import { SKY, sunDirection } from './daylight.js';
+import { createCloudBaker, CLOUDS } from './cloud-baker.js';
 import { isOutdoor } from '../core/terrain.js';
 
 const RADIUS = 420; // innenfor kameraets far (500)
@@ -24,9 +25,9 @@ export const SKY_TIMES = {
 };
 
 const FRAG = /* glsl */ `
-  uniform sampler2D uSky;
+  uniform sampler2D uSky, uClouds;
   uniform vec3 uHaze, uMoon, uLight, uGrade;
-  uniform float uGain, uYaw, uShift, uCrop, uGlow, uDusk, uNight, uTime, uWhite;
+  uniform float uGain, uYaw, uShift, uCrop, uGlow, uDusk, uNight, uTime, uWhite, uCloudsOn, uCloudReady, uCloudTime;
   uniform vec3 uFog;
   uniform vec2 uCut;
   varying vec3 vDir;
@@ -60,6 +61,22 @@ const FRAG = /* glsl */ `
     c += vec3(0.85, 0.88, 1.0) * stars(V) * smoothstep(0.35, 0.8, h) * 0.6;
     return haze(c, v);
   }
+  // Klar dagshimmel (Rayleigh/Mie) + bakt volumetrisk skylag (world/cloud-baker.js) med sakte drift.
+  vec3 volumetricDaySky(vec3 V) {
+    float h = clamp(V.y, 0.0, 1.0);
+    vec3 sun = normalize(uMoon);
+    float s = max(dot(V, sun), 0.0);
+    vec3 zen = vec3(0.16, 0.36, 0.72);
+    vec3 hor = vec3(0.68, 0.80, 0.92);
+    vec3 sky = mix(hor, zen, pow(h, 0.55));
+    // Solskive og varm Mie-glorie bak skyene.
+    sky += vec3(1.0, 0.92, 0.78) * (pow(s, 14.0) * 0.24 + pow(s, 160.0) * 0.85);
+    sky += vec3(1.8, 1.72, 1.55) * smoothstep(0.99945, 0.99972, s);
+    float cu = fract(0.5 + (atan(V.x, -V.z) - uYaw) / 6.2831853 + uCloudTime * 0.00075);
+    float cv = clamp(asin(clamp(V.y, 0.0, 1.0)) / 1.5707963, 0.0, 1.0);
+    vec4 cl = texture2D(uClouds, vec2(cu, cv));
+    return sky * cl.a + cl.rgb * 2.0;
+  }
   void main() {
     vec3 V = normalize(vDir);
     float u = fract(0.5 + (atan(V.x, -V.z) - uYaw) / 6.2831853);
@@ -70,7 +87,7 @@ const FRAG = /* glsl */ `
     float ub = fract(u + 0.5);
     vec2 dx = vec2(abs(dFdx(u)) < abs(dFdx(ub)) ? dFdx(u) : dFdx(ub), dFdx(uv.y));
     vec2 dy = vec2(abs(dFdy(u)) < abs(dFdy(ub)) ? dFdy(u) : dFdy(ub), dFdy(uv.y));
-    vec3 sky = textureGrad(uSky, uv, dx, dy).rgb;
+    vec3 sky = uCloudsOn > 0.5 && uCloudReady > 0.5 ? volumetricDaySky(V) : textureGrad(uSky, uv, dx, dy).rgb;
     // Nederst i bildet står en by, trær og åser: der glir himmelen over i disen, så det bare er himmel over våre åser.
     // Fargen (gyllen time) bare på himmelen; disen får tidens lys, som tåken over åsene.
     vec3 col = mix(sky * uGrade * uGain, hazeColor(), smoothstep(uCut.x, uCut.y, v));
@@ -84,23 +101,33 @@ const FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-export function createSkyDome(level, theme) {
-  if (!isOutdoor(level)) return null;
+/**
+ * Kuppelen i et utendørs tema, eller null. city: { haze (farge), gain } – himmelen over byen rundt et vanlig nivå
+ * (world/city-around.js), sett gjennom vinduene: disen er byens, ikke rommets tåke.
+ */
+export function createSkyDome(level, theme, city = null) {
+  if (!city && !isOutdoor(level)) return null;
   const texture = new THREE.TextureLoader().load(skyUrl);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 4;
+  const sunDir = sunDirection();
+  const baker = createCloudBaker(sunDir);
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uSky: { value: texture },
-      uHaze: { value: new THREE.Color(theme.fog.color) },
-      uGain: { value: (theme.daylight.dome ?? 1) / theme.exposure },
+      uClouds: { value: baker.texture },
+      uCloudsOn: CLOUDS.uCloudsOn,
+      uCloudTime: CLOUDS.uCloudTime,
+      uCloudReady: { value: 0 },
+      uHaze: { value: new THREE.Color(city ? city.haze : theme.fog.color) },
+      uGain: { value: city ? city.gain : (theme.daylight.dome ?? 1) / theme.exposure },
       uYaw: { value: SKY.yaw },
       uShift: { value: SKY.shift },
       uCrop: { value: SKY.crop },
       uCut: { value: new THREE.Vector2(...SKY.cut) },
-      uMoon: { value: new THREE.Vector3(...sunDirection()) }, // månen (og gløden) der solen er
+      uMoon: { value: new THREE.Vector3(...sunDir) }, // månen (og gløden) der solen er
       uLight: { value: new THREE.Vector3(1, 1, 1) },
       uGrade: { value: new THREE.Vector3(1, 1, 1) },
       uFog: { value: new THREE.Color() },
@@ -125,9 +152,13 @@ export function createSkyDome(level, theme) {
   mesh.name = 'skyDome';
   mesh.frustumCulled = false;
   mesh.renderOrder = -10;
-  // Følger kameraet, så himmelen alltid er like langt unna.
+  // Følger kameraet, så himmelen alltid er like langt unna. Baker skyene (4 striper) når bryteren er på.
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    if (scene.fog) material.uniforms.uFog.value.copy(scene.fog.color);
+    if (CLOUDS.uCloudsOn.value > 0.5 && !baker.ready) {
+      if (baker.step(renderer)) material.uniforms.uCloudReady.value = 1;
+    }
+    if (city) material.uniforms.uFog.value.copy(material.uniforms.uHaze.value);
+    else if (scene.fog) material.uniforms.uFog.value.copy(scene.fog.color);
     mesh.position.copy(camera.position);
     mesh.updateMatrixWorld();
   };
@@ -152,6 +183,7 @@ export function createSkyDome(level, theme) {
       return t && k > 0 ? light : null;
     },
     dispose() {
+      baker.dispose();
       mesh.geometry.dispose();
       material.dispose();
       texture.dispose();

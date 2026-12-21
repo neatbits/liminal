@@ -4,6 +4,7 @@ import { TILE, LIGHT, DOOR_ARCH, getTile } from '../core/level.js';
 import { DOOR, setDoor } from '../core/doors.js';
 import { STAIR_RISE } from '../core/heights.js';
 import { LIFT, LIFT_STEPS } from './seam-kinds.js';
+import { pieceTiles } from './seam-pieces.js';
 
 export const SEAM = {
   S: 8, // ruter: gangen ved kanten (begge områdene har den hele; skjøten er midt i)
@@ -48,7 +49,9 @@ export function corridor(level, x0, x1, z, dug, spec) {
   // samme sted. Østsiden av karmen er skjøten: der skifter temaet, så man ser det nye nivået gjennom en dør i stedet for et brått skille
   // midt i gangen. Klippingen ligger en centimeter øst for skjøten (view3d/zone-clip.js), så bare det vestre området tegner karmen
   // (ellers lå begge områdenes flater oppå hverandre og flimret). Ikke i krypegangen: den går tvers over skjøten.
-  if (!spec.crawl) doorway(level, seamDoorX(level, x0 === 0), z, spec);
+  // Ikke i krypegangen (den går tvers over skjøten) eller der scenen står åpen over skjøten (open, gen/seam-pieces.js).
+  if (!spec.crawl && !spec.open) doorway(level, seamDoorX(level, x0 === 0), z, spec);
+  if (spec.piece) pieceTiles(level, x0, z, spec); // heiskabinen, fotoautomaten, rulletrappen …
 }
 
 /**
@@ -88,7 +91,7 @@ function dress(level, x0, z, spec) {
       }
       if (spec.panel && !(spec.airlock && c === 1)) level.panels[i] = spec.panelType ?? 1;
     }
-    if (spec.airlock && c === 1) doorway(level, x, z, { ...spec, door: true, arch: false });
+    if (spec.airlock && c === 1) doorway(level, x, z, { ...spec, door: false, arch: false });
   }
 }
 
@@ -160,7 +163,8 @@ function doorway(level, x, z, spec) {
   level.meta[i] = spec.arch ? DOOR_ARCH : 0;
   level.lights[i] = level.ceilings[i] = 0;
   level.floors[i] = floor;
-  if (spec.door) setDoor(level, x, mid, DOOR.CLOSED); // en lukket dør (E)
+  // Alle overganger mellom nivåene i Noclip er åpne (ingen lukkede dørblad i skjøtene).
+  if (spec.piece) (level.noFrame ??= new Set()).add(i);
 }
 
 /** Fra gangen og innover til gulvet i området (graver like bredt som gangen til den treffer gulv). */

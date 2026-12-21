@@ -36,6 +36,7 @@ function trySign(level, reach, taken, x, z, rot) {
  */
 export function placeWayfinding(level, startCell, exitRow, rows = 3) {
   if (!WAYFINDING_THEMES.has(level.theme) || getTheme(level.theme)?.outdoor) return [];
+  if (level.flight || level.mezzanine || level.scene) return []; // håndbygde rom, bynivåer og overlooks trenger ikke ekstra EXIT-skilt
   const reach = reachableCells(level, startCell[0] + 0.5, startCell[1] + 0.5);
   const taken = footprintCells(level);
   const placed = [];

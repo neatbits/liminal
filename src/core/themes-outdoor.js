@@ -28,8 +28,8 @@ export const OUTDOOR_THEMES = {
     light: { color: '#ffe2b8', intensity: 0.55, falloff: 2.3, radius: 8, ambient: '#3a3328' },
     daylight: { sun: '#fff2dc', sunPower: 1.0, sky: '#b9cdeb', skyPower: 0.85, dome: 1.0 },
     fixture: { shape: 'disc', size: [0.4, 0.07, 0.4], color: '#fff0d8', glow: 2.6, frame: null },
-    door: { frame: '#f4f2ec', leaf: 'doorPanelWhite', knob: '#c9a45a', handle: 'knob' },
-    railing: { rail: '#f4f2ec', bars: '#f4f2ec' },
+    door: { frame: '#f4f2ec', leaf: 'doorPanelWhite', knob: '#c9a45a', handle: 'knob', model: 'exterior' },
+    railing: { rail: '#f4f2ec', bars: '#f4f2ec', finish: 'paint' },
     window: { bars: true, frame: '#f4f2ec', sill: 0.9, head: 2.1 },
     fog: { color: '#aab4c4', density: 0.005 }, // disen langt ute: som himmelen rett over horisonten (world/sky-dome.js SKY.cut)
     exposure: 1.0,

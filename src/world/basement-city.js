@@ -16,6 +16,8 @@ uniform float uCityPeriod; // > 0: byggene gjentar seg hver uCityPeriod. kolonne
 varying vec3 vWorld;
 ${LANDSCAPE_SHAPES}
 ${LANDSCAPE_SURFACES}
+#define CITY_SKY uSkyBottom
+#define CITY_TIME 0.0
 ${CITY_SURFACES}
 ${WINDOW_GHOST}
 // Nøkkelen til tilfeldighetene for et bygg: kolonnen, eller kolonnen modulo perioden (plassen følger fortsatt kolonnen).
@@ -94,8 +96,10 @@ void main() {
     }
   }
   // Shade only the closest surface, regardless of how many candidate boxes were hit.
-  if(hit.part > 2.5) col = cityDrum(hit.point, hit.size.x, hit.normal, hit.id, hit.row);
-  else if(hit.part >= 0.0) col = cityFacade(hit.point, hit.size, hit.normal, hit.id, hit.row, hit.part);
+  if(hit.part >= 0.0) cityEmit = vec3(0.0); // the street behind a building gives no light
+  if(hit.part > 2.5) col = cityDrum(hit.point, hit.size.x, hit.normal, hit.id, hit.row, rd);
+  else if(hit.part >= 0.0) col = cityFacade(hit.point, hit.size, hit.normal, hit.id, hit.row, hit.part, rd);
+  col += cityEmit; // lamp-lit windows (world/city-windows-glsl.js)
   float hitDistance = hit.distance;
   ghostHit(ro, rd, n.xz, hitDistance, col, hitDistance);
   if(hitDistance < 99999.0) col = mix(col, uSkyBottom, 1.0 - exp(-hitDistance * uAtmosphere.x));

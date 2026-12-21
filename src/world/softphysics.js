@@ -73,7 +73,7 @@ export class SoftPhysics {
         angularDamping: radius ? 0.12 : 0.35,
         sleepSpeedLimit: 0.15,
         sleepTimeLimit: 0.6,
-        ...(radius ? { material: roundMaterial, collisionFilterGroup: BALL_GROUP } : {}),
+        ...(radius ? { material: roundMaterial(def.loose.restitution), collisionFilterGroup: BALL_GROUP } : {}),
       });
       if (radius) body.addShape(new CANNON.Sphere(radius));
       else if (def.loose) {

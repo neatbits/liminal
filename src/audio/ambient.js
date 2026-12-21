@@ -2,6 +2,7 @@
 // et klunk, dempet musikk fra et annet rom (mer dempet med vegger imellom), regn mot taket (lysere
 // og sterkere ved vinduene) og stille perioder. Romklangen følger rommet (acoustics.js).
 import { AmbienceDirector } from './director.js';
+import { CityAmbience } from './city-ambience.js';
 import { measureRoom, reverbMix } from './acoustics.js';
 import { eerieBuffer } from './eerie.js';
 import { lineOfSight } from '../world/lighting.js';
@@ -31,6 +32,7 @@ export class Ambient {
     this.every = 0;
     this.music = null;
     this.rain = null;
+    this.city = new CityAmbience(this);
   }
 
   get level() {
@@ -118,5 +120,6 @@ export class Ambient {
       this.rain.lp.frequency.setTargetAtTime(700 + 3800 * close, now, 0.8);
       this.rain.gain.gain.setTargetAtTime(this.rainFade * level * (0.05 + 0.16 * close), now, 2);
     }
+    this.city.update(0.25, l, level);
   }
 }

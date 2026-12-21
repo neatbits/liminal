@@ -55,9 +55,14 @@ function roof(out, house) {
     const under = (a, b) => height(a, b) - THICK;
     for (let i = 0; i + 1 < along.length; i++) {
       const [pa, qa] = [along[i], along[i + 1]];
-      faceQuad(out.roof, [point(pa, edge, under(pa, edge)), point(qa, edge, under(qa, edge)), point(qa, wall, under(qa, wall)), point(pa, wall, under(pa, wall))], normal(-side, -1));
       faceQuad(out.roof, [point(pa, edge, under(pa, edge)), point(qa, edge, under(qa, edge)), point(qa, edge, height(qa, edge)), point(pa, edge, height(pa, edge))],
         house.alongX ? [0, 0, side] : [side, 0, 0]);
+    }
+    // Undersiden bare mellom gavlene: utenfor dem dekker undersiden av gavlutstikket hjørnet (ellers to flater oppå hverandre).
+    const inner = steps(a0, a1);
+    for (let i = 0; i + 1 < inner.length; i++) {
+      const [pa, qa] = [inner[i], inner[i + 1]];
+      faceQuad(out.roof, [point(pa, edge, under(pa, edge)), point(qa, edge, under(qa, edge)), point(qa, wall, under(qa, wall)), point(pa, wall, under(pa, wall))], normal(-side, -1));
     }
   }
   // Endene: gavltrekanten på veggen, undersiden av utstikket over den og vindskien langs takkanten.

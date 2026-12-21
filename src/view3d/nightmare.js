@@ -57,7 +57,7 @@ export async function wakeAtStart(explorer) {
  * Tatt i Noclip (Nightmare): glitch, svart, og tilbake ved inngangen til nivået man er på – områdene bygges på nytt der, som når
  * man fortsetter en tur (view3d/zones.js resume), med det man har sett på kartet. Turen og rekorden er som før.
  */
-export async function wakeAtWayIn(explorer) {
+export async function wakeAtWayIn(explorer, { title = 'YOU WOKE UP', sub = null } = {}) {
   const v = explorer.v;
   const run = explorer.noclip;
   if (explorer.busy || v.walk.paused || !run.zones.active) return;
@@ -77,7 +77,7 @@ export async function wakeAtWayIn(explorer) {
     explorer.blackout = explorer._newBlackout();
     await objectsReady(v, 'Loading …'); // svart til gjenstandene er på plass
     if (!current()) return;
-    v.hud.title('YOU WOKE UP', `Back at the way into level ${explorer.depth}`);
+    v.hud.title(title, sub ?? `Back at the way into level ${explorer.depth}`);
     await waitWhileWalking(v, 250, current);
   } finally {
     if (current()) explorer._cancelTransition();

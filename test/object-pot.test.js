@@ -24,7 +24,8 @@ const colliders = (level) => {
 
 describe('plantene', () => {
   it('alle plantene i objektvelgeren har en potte', () => {
-    expect(PLANTS.sort()).toEqual(['leafyplant', 'palmplant', 'pothos', 'pottedpalm', 'pottedplant', 'pottedtree', 'slimplant', 'yucca']);
+    // Også parkeringslykten har «pot»: bare stolpen stenger, man går under armene.
+    expect(PLANTS.sort()).toEqual(['leafyplant', 'lotlamp', 'palmplant', 'pothos', 'pottedpalm', 'pottedplant', 'pottedtree', 'slimplant', 'yucca']);
   });
 
   for (const id of PLANTS) {

@@ -58,13 +58,16 @@ function trackbed(level, rand, r) {
     const [x, z] = ax.at(a, midB);
     putItem(level, { id: 'subwaytrack', x, z, rot: ax.alongRot });
   }
-  // Parker en hel 11,5 m T-banevogn rett oppå stålskinnene langs perrongen (prøv både vest-, øst- og midtdelen).
+  // Parker en hel T-banevogn rett oppå stålskinnene langs perrongen (prøv både vest-, øst- og midtdelen): den moderne på 11,5 m,
+  // eller – på annenhver perrong der det er plass – den gamle, grønne på 12,9 m. Valget følger perrongen, ikke frøet.
   const len = ax.a1 - ax.a0 + 1;
+  const old = len >= 14 && (ax.a0 * 7 + midB * 3) % 2 === 1;
+  const half = old ? 6 : 5;
   if (len >= 12) {
     for (const frac of [0.22, 0.78, 0.35, 0.65, 0.5]) {
-      const carA = Math.min(ax.a1 - 5, Math.max(ax.a0 + 5, Math.floor(ax.a0 + len * frac)));
+      const carA = Math.min(ax.a1 - half, Math.max(ax.a0 + half, Math.floor(ax.a0 + len * frac)));
       const [cx, cz] = ax.at(carA, midB);
-      if (putItem(level, { id: 'subwaycar', x: cx, z: cz, rot: ax.alongRot, lift: 0.08 })) break;
+      if (putItem(level, { id: old ? 'oldmetrocar' : 'subwaycar', x: cx, z: cz, rot: ax.alongRot, lift: 0.08 })) break;
     }
   }
 }

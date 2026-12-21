@@ -1,5 +1,5 @@
-// Nettlesersjekk av de fysiske hendelsene i Noclip (gen/noclip-kinetic.js, view3d/noclip-kinetic.js): på nivå 8 står man der
-// kafestolene ble lagt ut langs veien (gen/noclip-kinetic-place.js), ser mot dem, og de flytter seg av seg selv – i spillets egen
+// Nettlesersjekk av de fysiske hendelsene i Noclip (gen/noclip-kinetic.js, view3d/noclip-kinetic.js): på nivå 43 står man der
+// plaststolene ble lagt ut langs veien (gen/noclip-kinetic-place.js), ser mot dem, og de flytter seg av seg selv – i spillets egen
 // fysikk (view3d/softplay.js), og glir oppreist (world/soft-glide.js) i stedet for å velte. Fant feilen da hendelsene spurte
 // etter walk.soft, som ikke finnes: ingenting skjedde.
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { waitFor } from './browser-driver.mjs';
 
 export async function checkNoclipKinetic(browser, origin) {
   const { call, evaluate } = browser;
-  const depth = 8;
+  const depth = 43; // chairSlide i KINETIC_PLAN (nivå 8 er tatt ut av planen)
   await call('Page.navigate', { url: 'about:blank' });
   await call('Page.navigate', { url: `${origin}/app/#noclip=${depth}` });
   await waitFor(() => evaluate(`/Test – level ${depth}/.test(document.querySelector('.modal[aria-label="Noclip"]')?.textContent ?? '')`).catch(() => false), `test page ${depth}`);

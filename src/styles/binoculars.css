@@ -1,0 +1,38 @@
+/* Kikkert-overlegg i Noclip (view3d/binoculars.js): høyreklikk tar den opp, scroll zoomer (2×–12×). */
+.hud > .hud-bino {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 0.16s ease, transform 0.18s ease;
+  z-index: 4;
+}
+
+.hud > .hud-bino.open {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hud > .hud-bino svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hud > .hud-bino .bino-zoom {
+  position: absolute;
+  left: 50%;
+  bottom: 8.5%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: rgba(235, 232, 220, 0.78);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.hud.bino-open .hud-crosshair,
+.hud.bino-open .hud-chalk {
+  opacity: 0 !important;
+}

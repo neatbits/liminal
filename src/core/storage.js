@@ -124,8 +124,15 @@ export const DEFAULT_SETTINGS = Object.freeze({
   textureFilter: 8, // 4, 8 eller 16
   lighting: 'standard', // 'detailed' = lyskart for de store flatene (world/lightmapper.js)
   lightShafts: true, // solen gjennom vinduene som lys i lufta (world/shaft-mesh.js)
+  lampHalos: true, // myke lyskjegler rundt innendørs taklamper (world/lamp-halos.js)
   surfaceDetail: true, // struktur i flatene (world/relief.js); av med effects: 'reduced'
+  ambientOcclusion: true, // kontaktskyggen (view3d/ao-pass.js); av med effects: 'reduced'
+  zoneReflections: false, // boksprojisert sone-refleksjon (view3d/zone-probe.js); av med effects: 'reduced'
+  volumetricSun: true, // volumetriske solstråler (view3d/sunbeams-pass.js); av med effects: 'reduced'
+  volumetricClouds: true, // bakte volumetriske skyer i utendørs himmel (world/cloud-baker.js)
+  autoExposure: true, // kamera-/øye-tilpasning mellom mørke og lyse rom (view3d/auto-exposure.js)
   colorGrading: true, // tonen per tema og stemning (core/grades.js)
+  toneCurve: 'neutral', // tonekurven i sluttpasset (core/tone-curve.js): 'neutral' eller 'film'
   wear: true, // slitasje og skitt etter stemningen (world/grime.js)
   grid: true,
   rulers: true,

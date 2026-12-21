@@ -6,6 +6,7 @@ import { range } from './fields.js';
 import { waveStrength, WATER_QUALITY, waterQuality, waterPatch } from '../core/water.js';
 import { LEVEL_SIZES } from '../gen/sizes.js';
 import { ANTIALIAS, TEXTURE_FILTER, LIGHTING, GRAIN, CROSSHAIR, PRESET_CHOICES, graphicsPreset, presetPatch } from '../core/graphics.js';
+import { CURVES } from '../core/tone-curve.js';
 import { LANGUAGES, t } from '../core/i18n.js';
 
 const ON_OFF = [[true, 'On'], [false, 'Off']];
@@ -28,12 +29,19 @@ const GRAPHICS_GROUPS = [
       { key: 'textureFilter', label: 'Texture sharpness', options: TEXTURE_FILTER },
       { key: 'lighting', label: 'Lighting detail', options: LIGHTING, hint: 'Detailed lighting gives crisp shadows and pools of light. It is worked out a little at a time after a room appears.' },
       { key: 'lightShafts', label: 'Light shafts', options: ON_OFF, hint: 'Sunlight through the windows, visible in the air.' },
+      { key: 'lampHalos', label: 'Lamp halos', options: ON_OFF, hint: 'Soft hazy glow cones beneath indoor ceiling lights. Off with reduced effects.' },
       { key: 'surfaceDetail', label: 'Surface detail', options: ON_OFF, hint: 'Depth in tiles, carpet and ceiling panels. Off with reduced effects.' },
+      { key: 'ambientOcclusion', label: 'Contact shadows', options: ON_OFF, hint: 'Soft shade where things meet the floor and walls. Off with reduced effects.' },
+      { key: 'zoneReflections', label: 'Zone reflections', options: ON_OFF, hint: 'Box-projected reflections on glossy tiles and metal railings. Off with reduced effects.' },
     ],
   },
   {
     title: 'Atmosphere',
     items: [
+      { key: 'volumetricSun', label: 'Volumetric sunbeams', options: ON_OFF, hint: 'Soft sun shafts across open skies and city views. Off with reduced effects.' },
+      { key: 'volumetricClouds', label: 'Volumetric clouds', options: ON_OFF, hint: 'Drifting 3D-baked cumulus clouds in outdoor skies. Turn off for a static sky.' },
+      { key: 'autoExposure', label: 'Auto-exposure', options: ON_OFF, hint: 'Smooth camera iris adaptation when moving between dark corridors and bright spaces.' },
+      { key: 'toneCurve', label: 'Tone curve', options: CURVES, hint: 'How light and dark are fitted to the screen. Film keeps the colour of dim rooms.' },
       { key: 'colorGrading', label: 'Colour grading', options: ON_OFF, hint: 'A colour tone of its own for each kind of place and mood.' },
       { key: 'wear', label: 'Wear and dirt', options: ON_OFF, hint: 'Stains and grime that grow with the mood. Normal always stays clean.' },
       { key: 'grain', label: 'Film grain', options: GRAIN, hint: 'The fine noise over the picture while you walk.' },

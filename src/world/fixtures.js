@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LIGHT } from '../core/level.js';
 import { FLICKER_GROUPS } from './lighting.js';
 import { withFlash } from './flashlight.js';
+import { haloGeometry, haloMaterial } from './lamp-halos.js';
 
 export const DEAD = '#3a3934'; // en slukket armatur i fullt lys
 const DIFFUSER = [0.3, 0.3, 0.28]; // det slukkede glasset i lommelyktstrålen (lineært; lysere enn DEAD, som er sett i romlyset)
@@ -60,6 +61,7 @@ export function buildFixtures(lights, theme, field) {
   const group = new THREE.Group();
   const geometry = fixtureGeometry(f);
   const frameGeo = f.frame ? new THREE.BoxGeometry(f.size[0] + 0.08, 0.02, f.size[2] + 0.08) : null;
+  const coneGeo = haloGeometry(f);
   const glow = new THREE.Color(f.color).multiplyScalar(f.glow);
   const dead = new THREE.Color(DEAD);
   const frame = f.frame ? new THREE.Color(f.frame).multiplyScalar(FRAME) : null;
@@ -68,21 +70,24 @@ export function buildFixtures(lights, theme, field) {
   const drop = f.drop ?? 0;
   const y = (l) => l.top - f.size[1] / 2 - drop - 0.005;
   const yFrame = (l) => l.top - 0.012 - drop;
-  const disposables = [geometry, frameGeo].filter(Boolean);
+  const yHalo = (l) => l.top - f.size[1] - drop - 0.01;
+  const disposables = [geometry, frameGeo, coneGeo].filter(Boolean);
   const meshes = []; // de ødelagte, som får lyset per armatur
 
-  /** Én armaturgruppe med rammer. Lommelykten lyser opp både glasset og rammen (world/flashlight.js). */
+  /** Én armaturgruppe med rammer og myk lyskjegle. Lommelykten lyser opp både glasset og rammen (world/flashlight.js). */
   const add = (items, lit) => {
     const material = withFlash(new THREE.MeshBasicMaterial({ color: lit ? glow.clone() : dead.clone() }), DIFFUSER);
     const frameMat = frame && withFlash(new THREE.MeshBasicMaterial({ color: frame.clone() }), frame.toArray());
-    disposables.push(material, frameMat);
+    const haloMat = lit ? haloMaterial(glow) : null;
+    disposables.push(material, frameMat, haloMat);
     if (items.length) {
       const parts = [instanced(geometry, material, items, y)];
       if (frame) parts.push(instanced(frameGeo, frameMat, items, yFrame));
+      if (haloMat) parts.push(instanced(coneGeo, haloMat, items, yHalo));
       group.add(...parts);
       if (!lit) meshes.push(...parts);
     }
-    return { material, frameMat };
+    return { material, frameMat, haloMat };
   };
 
   const on = add(lights.filter((l) => l.state === LIGHT.ON), true);
@@ -112,13 +117,16 @@ export function buildFixtures(lights, theme, field) {
       tintColor.setRGB(tint[0], tint[1], tint[2]);
       tinted.copy(glow).multiply(tintColor);
       on.material.color.copy(tinted).multiplyScalar(power);
+      on.haloMat?.uniforms.uColor.value.copy(tinted).multiplyScalar(power);
       on.frameMat?.color.copy(frame).multiply(tintColor).multiplyScalar(power);
       // Ødelagte armaturer er som flatene rundt: lyset fra rommet × strømmen (uBoost) × lysfargen (uTint).
       off.material.color.copy(dead).multiply(tintColor).multiplyScalar(boost * power);
       off.frameMat?.color.copy(frame).multiply(tintColor).multiplyScalar(boost * power);
       for (let g = 0; g < FLICKER_GROUPS; g++) {
         // Akkurat 0 (taklyset slått av i Pool Day, view3d/pool-controls.js): slukket glass. Blafringen går aldri helt ned dit.
-        flickers[g].material.color.copy(tinted).multiplyScalar((values[g] > 0 ? 0.04 + 0.96 * values[g] : 0.006) * power);
+        const fg = (values[g] > 0 ? 0.04 + 0.96 * values[g] : 0.006) * power;
+        flickers[g].material.color.copy(tinted).multiplyScalar(fg);
+        flickers[g].haloMat?.uniforms.uColor.value.copy(tinted).multiplyScalar(values[g] * power);
         flickers[g].frameMat?.color.copy(frame).multiply(tintColor).multiplyScalar((0.25 + 0.75 * values[g]) * power);
       }
     },

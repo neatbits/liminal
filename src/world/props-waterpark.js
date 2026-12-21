@@ -1,0 +1,98 @@
+// Badelandet i grotten på Noclip 26 (gen/scene-waterpark.js, core/object-catalog-places.js): livredderstolen, høyttaleren på en stang
+// ute i vannet, mikrofonen i livredderbua og de kunstige fjellblokkene. Forsiden mot +z og bunnen i y = 0.
+import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { box, cylinder, parts } from './props-geo.js';
+
+/** Rør fra a til b ([x, y, z]). */
+function rod(r, a, b, seg = 8) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const g = new THREE.CylinderGeometry(r, r, d.length(), seg);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+  return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+}
+
+/** Livredderstolen: høy hvit ramme med stige foran, rødt sete og ryggstø 1,8 m oppe, og en redningsbøye hengt på siden. */
+export function lifeguard() {
+  const white = [];
+  for (const x of [-0.45, 0.45]) {
+    white.push(rod(0.04, [x, 0, 0.5], [x * 0.8, 1.75, 0.1]), rod(0.04, [x, 0, -0.45], [x * 0.8, 1.75, -0.15]));
+    white.push(rod(0.025, [x * 0.95, 0.6, 0.38], [x * 0.95, 0.6, -0.36]), rod(0.025, [x * 0.88, 1.2, 0.25], [x * 0.88, 1.2, -0.25]));
+  }
+  for (let y = 0.3; y < 1.7; y += 0.28) white.push(box(0.72, 0.04, 0.1, 0, y, 0.5 - y * 0.23)); // trinnene
+  const ring = new THREE.TorusGeometry(0.22, 0.06, 8, 18).translate(0.62, 1.15, 0);
+  ring.rotateY(Math.PI / 2);
+  return parts([
+    { color: '#f3f1ea', geoms: white },
+    { color: '#d8322c', geoms: [box(0.78, 0.08, 0.5, 0, 1.8, -0.02), box(0.78, 0.5, 0.06, 0, 2.08, -0.27), box(0.06, 0.24, 0.4, -0.39, 1.95, -0.02), box(0.06, 0.24, 0.4, 0.39, 1.95, -0.02)] },
+    { color: '#f06a2a', geoms: [ring] },
+  ]);
+}
+
+/** Høyttaleren over vannet: en grå stang med to trakthøyttalere øverst, vendt hver sin vei. Står fast i vannet. */
+export function paspeaker() {
+  const horn = (dir) => {
+    const g = new THREE.CylinderGeometry(0.22, 0.07, 0.42, 14, 1, true).rotateX(Math.PI / 2 * dir);
+    return g.translate(0, 3.7, dir * 0.26);
+  };
+  return parts([
+    { color: '#8d9396', geoms: [cylinder(0.06, 3.9, 0, 1.95, 0, 10), box(0.08, 0.08, 0.6, 0, 3.75, 0), cylinder(0.18, 0.08, 0, 0.04, 0, 14)] },
+    { color: '#d9d6cc', geoms: [horn(1), horn(-1)] },
+    { color: '#2a2c2e', geoms: [box(0.1, 0.18, 0.1, 0, 3.55, 0)] },
+  ]);
+}
+
+/** Mikrofonen i livredderbua: tung fot, svanehals og et rødt lys som viser at den er på. */
+export function microphone() {
+  const neck = [];
+  let [x, y, z] = [0, 0.04, -0.02];
+  for (let k = 0; k < 8; k++) {
+    const t = (k + 1) / 8;
+    const n = [0, 0.04 + t * 0.26, -0.02 + Math.sin(t * Math.PI * 0.6) * 0.1];
+    neck.push(rod(0.008, [x, y, z], n, 6));
+    [x, y, z] = n;
+  }
+  return parts([
+    { color: '#26282b', geoms: [cylinder(0.07, 0.03, 0, 0.015, 0, 16), ...neck] },
+    { color: '#3a3d41', geoms: [new THREE.CylinderGeometry(0.022, 0.016, 0.08, 12).rotateX(-1.2).translate(x, y + 0.01, z + 0.03)] },
+    { color: '#ff3b2a', unlit: true, geoms: [box(0.02, 0.008, 0.012, 0.03, 0.034, 0.05)] },
+  ]);
+}
+
+const ROCK = ['#8c7e6e', '#7f7264', '#968878'];
+
+/** En sammenhengende steinklump: glatt kule med sammenslåtte hjørner, bulket av lav, myk støy (ingen krystallflater). */
+export function boulder(r, sx, sy, sz, x, y, z, v) {
+  const g = new THREE.IcosahedronGeometry(1, 3);
+  g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
+  const m = mergeVertices(g);
+  g.dispose();
+  const p = m.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [px, py, pz] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const n = Math.sin(px * 2.3 + v * 1.7) * Math.cos(pz * 1.9 - v) * 0.5 + Math.sin(py * 3.1 + px * 1.3 + v) * 0.3 + Math.sin(pz * 5.3 + py * 4.1) * 0.06;
+    const ridge = 0.5 - Math.abs(Math.sin(px * 3.7 + pz * 2.9 + v * 2.3)); // skarpe rygger og kløfter, som støpt fjell
+    const k = r * (1 + 0.15 * n + 0.12 * ridge);
+    const yy = Math.max(-0.2, py);
+    // Lagdeling: flatene trappes svakt i høyden, så blokken får avsatser i stedet for å bli en glatt bolle.
+    p.setXYZ(i, px * k * sx + x, (yy + 0.05 * Math.sin(yy * 11 + v)) * k * sy + y, pz * k * sz + z);
+  }
+  m.computeVertexNormals();
+  return m;
+}
+
+/** En kunstig fjellblokk (key rock:v): to-tre sammenvokste, avrundede klumper i sandstein og noen småstein ved foten. */
+export function rock(key) {
+  const v = +key.split(':')[1] || 0;
+  let seed = 17 + v * 131;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const main = [boulder(1, 1.05, 0.85, 0.9, 0, 0.2, 0, v), boulder(0.62, 1, 1.15, 1, 0.55 - rand() * 0.3, 0.85, -0.15, v + 3)];
+  if (v % 2) main.push(boulder(0.5, 1.1, 0.7, 1, -0.6, 0.15, 0.35, v + 7));
+  const pebbles = [];
+  for (let k = 0; k < 4; k++) pebbles.push(boulder(0.12 + rand() * 0.1, 1, 0.7, 1, (rand() - 0.5) * 2.1, 0.05, 0.5 + rand() * 0.4, v + k));
+  return parts([
+    { color: ROCK[v % ROCK.length], geoms: main },
+    { color: ROCK[(v + 1) % ROCK.length], geoms: pebbles },
+  ]);
+}

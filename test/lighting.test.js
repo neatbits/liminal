@@ -158,7 +158,10 @@ describe('lys med soner', () => {
     const theme = getTheme('office');
     const floor = (h) => createLightField(room(h), theme).sample(7.5, 0, 6.5, 0, 1, 0)[0];
     expect(floor(16)).toBeCloseTo(floor(HANG), 4); // som en lampe som hang i HANG
-    const wall = (h) => createLightField(room(h), theme).sample(10.99, 13, 5.5, -1, 0, 0)[0];
-    expect(wall(16)).toBeGreaterThan(hexToLinear(theme.light.ambient)[0] * 1.2); // veggen høyt oppe får også lys
+    const wall = (level) => createLightField(level, theme).sample(10.99, 13, 5.5, -1, 0, 0)[0];
+    const dark = room(16);
+    dark.lights.fill(LIGHT.NONE);
+    // Veggen høyt oppe får også lys fra lampen (skrått under en panelarmatur, world/lamp-lobe.js: svakere enn rett under den).
+    expect(wall(room(16))).toBeGreaterThan(wall(dark) * 1.5);
   });
 });

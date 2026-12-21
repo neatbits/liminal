@@ -16,7 +16,9 @@ import { rotOf } from './room-tools.js';
 
 export const GALLERY = {
   FROM: 10, // de første nivåene er rolige
-  SHARE: 0.35, // så mange av de andre nivåene prøver (der et rom passer)
+  // Så mange av de andre nivåene prøver (der et rom passer). Alle: de fleste nivåene er håndbygde nå og får aldri galleri
+  // (gen/zones.js), så med 0,35 ble det bare ett igjen.
+  SHARE: 1,
   SEED: 0x6a11,
   DEPTH: 3, // ruter fra veggen: galleriet
   STAIR_W: 2, // trappen langs veggen

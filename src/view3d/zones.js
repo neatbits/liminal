@@ -17,6 +17,8 @@ import { getTheme } from '../core/themes.js';
 import { yawFromDir } from '../core/spawn.js';
 import { packSeen, unpackSeen } from '../world/discover.js';
 import { playerSize } from '../gen/noclip-scale.js';
+import { placeInCity, refreshCities, zoneCity } from './zone-city.js';
+import { shiftZones } from './zone-shift.js';
 
 const KEEP = 1; // så mange områder før og etter som holdes bygget
 const LATER = 400; // ms etter et bytte før neste område lages (man er i gangen)
@@ -89,13 +91,14 @@ export class Zones {
     first.world.setGrime?.(noclipGrime(i + 1, NOCLIP_SEED)); // skitne nivåer først dypt inne (gen/noclip.js)
     first.offset = [0, 0];
     first.y = 0;
+    placeInCity(this.list, i); // byen rundt (view3d/zone-city.js): det første området står i origo, som byen viewer bygde
     this._clip(first);
     this._later();
   }
 
   /** Det området i lages fra (gen/zones.js makeZone): nivået, stemningen og brevet som hører til, og om det er tatt (view3d/letters.js). */
   _request(i) {
-    return { index: i, mood: noclipMood(i + 1, this.cap), ...(this.letterFor?.(i) ?? { letter: null }) };
+    return { index: i, mood: noclipMood(i + 1, this.cap), ...(this.letterFor?.(i) ?? { letter: null }), camp: this.campFor?.(i) ?? null }; // camp: leiren som står der (view3d/noclip-camp.js)
   }
 
   _store(i, made) {
@@ -106,6 +109,7 @@ export class Zones {
     zone.seen = this.seen.get(i) ?? unpackSeen(this.saved[i], size) ?? new Uint8Array(size);
     this.seen.set(i, zone.seen);
     this.list[i] = zone;
+    refreshCities(this.list, i); // byen rundt naboene (view3d/zone-city.js)
     return zone;
   }
 
@@ -148,7 +152,7 @@ export class Zones {
     this._store(i, zone).prebuilt = prebuilt ?? null;
     if (Math.abs(i - this.c) <= KEEP) this._build(i, false, true);
     setTimeout(() => this.active && this.v.audio.prepare(getTheme(zone.level.theme)), 300); // romklangen før man kommer dit
-    this._ask(i + 1 <= this.c + KEEP ? i + 1 : -1);
+    this._ask(i + 1 <= this.c + KEEP + 1 ? i + 1 : -1); // ett lenger: byen rundt naboen vet da hvor området etter står
   }
 
   /** Flatene til et område som er laget før (og kastet): lages i bakgrunnen igjen. */
@@ -186,7 +190,7 @@ export class Zones {
     if (prev?.offset) [zone.offset, zone.y] = [add(prev.offset, zoneOffset(prev, zone)), prev.y + (prev.lift ?? 0)];
     else if (next?.offset) [zone.offset, zone.y] = [sub(next.offset, zoneOffset(zone, next)), next.y - (zone.lift ?? 0)];
     else return;
-    const world = buildWorld(zone.level, { anisotropy: v.anisotropy, waterQuality: false, waterDetail: v.settings.waterDetail, waterWaves: v.settings.waterWaves, prebuilt: zone.prebuilt, grass: v.grassDensity });
+    const world = buildWorld(zone.level, { anisotropy: v.anisotropy, waterQuality: false, waterDetail: v.settings.waterDetail, waterWaves: v.settings.waterWaves, prebuilt: zone.prebuilt, grass: v.grassDensity, cityAround: zoneCity(this.list, i) });
     zone.prebuilt = null; // geometrien eier arrayene nå; kastes området, lages flatene på nytt i bakgrunnen
     world.zone = true;
     world.setGrime(noclipGrime(i + 1, NOCLIP_SEED));
@@ -211,6 +215,7 @@ export class Zones {
   /** Naboene bygges, og det som er lenger unna, kastes (nivået huskes, så det kan bygges igjen). */
   _settle() {
     for (let i = this.c - KEEP; i <= this.c + KEEP; i++) this._build(i);
+    for (const i of [this.c - KEEP - 1, this.c + KEEP + 1]) this._ask(i); // bare nivået (view3d/zone-city.js)
     this.list.forEach((zone, i) => {
       if (zone.world && Math.abs(i - this.c) > KEEP) this._drop(zone);
     });
@@ -237,6 +242,7 @@ export class Zones {
     const { x, z } = v.walk.walker;
     const zone = this.zone;
     showNeighbours(this.list, this.c, x, z); // i et landskap: bare fra skuret (view3d/zone-clip.js)
+    if (v.walk.plane?.active) return; // i flyet (Noclip 39): flyet kan være langt forbi skjøtene, men man bytter bare område til fots
     // Snart ved skjøten, og naboen er ikke helt inne: inn med en gang (view3d/zone-show.js hurry), så det ikke står et tomrom der.
     const ahead = !zone.last && x > seamEast(zone.level) - HURRY ? 1 : zone.entry !== null && !zone.noReturn && x < seamWest() + HURRY ? -1 : 0;
     if (ahead && this.list[this.c + ahead]?.world) hurry(v, this.list[this.c + ahead]);
@@ -253,27 +259,14 @@ export class Zones {
     hurry(v, to); // inn med en gang, om gjenstandene ikke var bakt eller det fortsatt legges inn litt om gangen (view3d/zone-show.js)
     const [dx, dz] = to.offset;
     const dy = to.y ?? 0; // trappen opp eller ned: området man går inn i, står i origo også i høyden
-    for (const zone of this.list) {
-      if (!zone?.offset) continue; // også de som ikke er bygget: kartet tegner dem der de ligger
-      zone.offset = sub(zone.offset, [dx, dz]);
-      zone.y = (zone.y ?? 0) - dy;
-      if (zone.world) zone.world.group.position.set(zone.offset[0], zone.y, zone.offset[1]);
-    }
-    const w = v.walk.walker;
-    w.x -= dx;
-    w.z -= dz;
-    w.floorY -= dy;
-    // Kameraet ble satt etter gåeren tidligere i bildet (walkmode): flyttes med, ellers viste ett bilde et sted dx unna (blinket).
-    const p = v.camera.position;
-    p.set(p.x - dx, p.y - dy, p.z - dz);
-    v.walk.flashlight?.update(0, v.camera); // lommelykten følger kameraet
+    shiftZones(v, this.list, [dx, dy, dz]); // view3d/zone-shift.js
     this.shifted += dx;
     this.c = i;
     for (const zone of this.list) if (zone?.world) this._clip(zone); // etter byttet: klippingen avhenger av hvor man står
     // Det nye temaets eksponering og fargebehandling glir over, ellers blinket hele bildet (view3d/look-ease.js).
     v.lookEase.easing = true;
     quietMood(v, noclipLook(i + 1, this.cap)); // Nightmare fra nivå 21 (gen/noclip.js)
-    w.size = playerSize(i + 1); // krymper eller vokser i gangen (view3d/walker.js glir over)
+    v.walk.walker.size = playerSize(i + 1); // krymper eller vokser i gangen (view3d/walker.js glir over)
     v.storeys.adopt(to.level, to.world);
     v.lookEase.easing = false;
     depthChanged(i + 1);

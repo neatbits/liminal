@@ -31,7 +31,7 @@ export const RARE_THEMES = {
     daylight: { sun: '#fff1da', sunPower: 1.1, sky: '#c4cfe4', skyPower: 0.8, dome: 1.05 },
     fixture: { shape: 'disc', size: [0.4, 0.07, 0.4], color: '#fff0d8', glow: 2.4, frame: null },
     door: { frame: '#ece6da', leaf: 'doorPanelWhite', knob: '#b9a37a', handle: 'knob' },
-    railing: { rail: '#ece6da', bars: '#ece6da' },
+    railing: { rail: '#ece6da', bars: '#ece6da', finish: 'paint' },
     window: { frame: '#ece6da', sill: 0.9, head: 2.1 },
     fog: { color: '#cfc8bf', density: 0.0055 }, // støvete dis i horisonten, der dynene utenfor forsvinner
     exposure: 1.0,
@@ -91,7 +91,7 @@ export const RARE_THEMES = {
     light: { color: '#f2f0dc', intensity: 0.62, falloff: 2.5, radius: 6, ambient: '#2b2a25' },
     fixture: { shape: 'dome', size: [0.32, 0.1, 0.32], color: '#fbf6e2', glow: 2.3, frame: null },
     door: { frame: '#5d6466', leaf: 'doorSteel', knob: '#8b9091', kick: true },
-    railing: { rail: '#3e4446', bars: '#3e4446' },
+    railing: { rail: '#3e4446', bars: '#3e4446', finish: 'paint' },
     window: { bars: true },
     fog: { color: '#191915', density: 0.05 },
     exposure: 1.05,

@@ -59,7 +59,7 @@ describe('unikhetsoppgradering i Noclip', () => {
     expect(noclipHeading(1, 'Level 0')).toBe('LEVEL 1 · LEVEL 0');
     const specialIds = new Set(SPECIALS.map((s) => s.id));
     for (const s of MORE_SPECIALS) expect(specialIds.has(s.id), s.id).toBe(true);
-    expect(Object.keys(SCENE_LAYOUTS).map(Number)).toEqual([2, 9, 14, 29, 30, 45, 48, 54, 58, 59, 62, 63, 64, 72, 74, 76, 81, 89, 99]);
+    expect(Object.keys(SCENE_LAYOUTS).map(Number)).toEqual([2, 4, 5, 6, 7, 8, 9, 14, 19, 26, 29, 30, 45, 48, 54, 58, 59, 62, 63, 64, 72, 74, 76, 81, 89, 99]);
     expect(SEAM_KINDS).toHaveProperty('emergency');
     expect(SEAM_KINDS).toHaveProperty('shaft');
     for (const idx of [90, 91, 92, 94, 97, 98]) {

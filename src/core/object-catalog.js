@@ -14,6 +14,9 @@ import { PACK_OBJECTS } from './object-catalog-packs.js';
 import { HOME_OBJECTS } from './object-catalog-home.js';
 import { LIBRARY_OBJECTS } from './object-catalog-library.js';
 import { BIOME_OBJECTS } from './object-catalog-biomes.js';
+import { PLACE_OBJECTS } from './object-catalog-places.js';
+import { CAMP_OBJECTS } from './object-catalog-camp.js';
+import { SEAM_OBJECTS } from './object-catalog-seam.js';
 import { applyLooseSpecs } from './loose-props.js';
 
 /**
@@ -216,6 +219,11 @@ export const OBJECTS = {
     label: 'Boat', file: 'boat', turn: Math.PI, size: [4.269, 8.55, 6.926], floats: true,
     ...ccBy('Boat', 'Mario Libera', 'https://sketchfab.com/3d-models/boat-57b1ca19f1484559b22c4b8ad408559d', 'https://sketchfab.com/kiolib'),
   },
+  // Flyet i Noclip 39 (gen/flight.js, world/flight-world.js): 7 m vingespenn, nesen mot −z.
+  plane: {
+    label: 'Plane', file: 'plane', scale: 0.6, turn: Math.PI, size: [6.96, 1.76, 6.34],
+    ...ccBy('Plane', 'Noah', 'https://sketchfab.com/3d-models/plane-4c3598cd0ba547aeb10a4833d6a36566', 'https://sketchfab.com/Noaah'),
+  },
   // Fyret på holmen sin (havet): står i vannet med klippen 1,5 m under flaten; lyset i toppen går rundt (beam: lykta, sett fra midten av
   // gjenstanden og bunnen av modellen, og sekunder per runde; world/lighthouse.js).
   lighthouse: {
@@ -240,6 +248,9 @@ export const OBJECTS = {
   ...HOME_OBJECTS, // kjøkken, stue og bakgård (object-catalog-home.js)
   ...LIBRARY_OBJECTS, // biblioteket: lenestol, bokskap, skap, stol, lampe og lesebord (object-catalog-library.js)
   ...BIOME_OBJECTS, // de fem nye biomene: T-bane, kino, vinterhage, supermarked og arkade (object-catalog-biomes.js)
+  ...PLACE_OBJECTS, // stedene i Noclip 4–8, 19 og 26: bilvasken, selskapsrommene, butikkfrontene og badelandet (object-catalog-places.js)
+  ...CAMP_OBJECTS, // leiren i Noclip: sekken, teltet, bålet, liggeunderlaget, puten og veden (object-catalog-camp.js)
+  ...SEAM_OBJECTS, // overgangene med en scene i Noclip: heisen, toget, svingdøra, kassa … (object-catalog-seam.js)
 };
 
 applyLooseSpecs(OBJECTS);

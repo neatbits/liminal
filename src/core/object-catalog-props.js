@@ -36,9 +36,15 @@ export const PROP_OBJECTS = {
   // over kurven i baneoppmerkingen; resultattavla henger på veggen (sifrene lyser i kilden: model.json glow), og der blir det ikke
   // vindu (keepWall, gen/windows.js).
   hoopstand: {
-    label: 'Basketball hoop (stand)', file: 'basketball_hoop', scale: 0.01807, size: [1.915, 4.05, 1.758], rim: 0.506,
+    label: 'Basketball hoop (stand)', file: 'basketball_hoop', scale: 0.01807, size: [1.915, 4.05, 1.758], rim: 0.506, hoop: true, // hoop: plate, ring og stolpe for ballene (core/hoops.js)
     ...ccBy('Basketball Hoop', 'Thomas Weeden', 'https://sketchfab.com/3d-models/basketball-hoop-957fbe6ae01147a092ce778dcac9c3ae', 'https://sketchfab.com/thomasweeden',
       'scaled and optimized for real-time rendering'),
+  },
+  // Basketballen: en løs kule i fysikken (world/softphysics.js) som man plukker opp med E og kaster (throwable, view3d/ball-carry.js).
+  basketball: {
+    label: 'Basketball', file: 'basket_ball', scale: 0.1226, size: [0.24, 0.24, 0.239], loose: { mass: 0.6, com: 0.12, radius: 0.12, restitution: 0.76 }, throwable: true,
+    ...ccBy('Basket Ball', 'vvesy', 'https://sketchfab.com/3d-models/basket-ball-5f9da304f5a44196804068647abae104', 'https://sketchfab.com/vvesy',
+      'simplified and optimized for real-time rendering'),
   },
   scoreboard: {
     label: 'Scoreboard', file: 'school_score_board', scale: 0.12, turn: -Math.PI / 2, size: [2.324, 1.444, 0.071], mount: 'wall', lift: 2.4, keepWall: true,

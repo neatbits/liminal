@@ -14,8 +14,8 @@ import { generateLevel } from '../src/gen/index.js';
 import { mulberry32 } from '../src/core/rng.js';
 
 describe('levende verden: interaksjoner, lyd, skift, kassetter og prestasjoner', () => {
-  it('alle 10 interaktive gjenstander finnes i katalogen med engelske tekster', () => {
-    expect(Object.keys(PROP_INTERACTIONS)).toHaveLength(10);
+  it('alle 11 interaktive gjenstander finnes i katalogen med engelske tekster', () => {
+    expect(Object.keys(PROP_INTERACTIONS)).toHaveLength(11); // den gamle T-banevogna kom til
     for (const [id, spec] of Object.entries(PROP_INTERACTIONS)) {
       expect(OBJECTS[id], id).toBeTruthy();
       expect(spec.prompt).toBeTruthy();

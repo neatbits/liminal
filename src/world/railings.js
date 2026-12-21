@@ -5,19 +5,21 @@ import { groundAt } from '../core/heights.js';
 import { isEscalator } from '../core/escalators.js';
 import { railSides, RAIL_HEIGHT } from '../core/railings.js';
 import { MeshData, faceQuad } from './mesher.js';
-import { orientedBox } from './mesher.js';
 import { stepProfile, surfaceHeight } from './stairs.js';
 import { getTheme, hasAtrium } from '../core/themes.js';
 import { buildLadders } from './ladders.js';
 import { buildLifts, neutralField } from './lifts.js';
+import { tube } from './tubes.js';
 
 const INSET = 0.05; // vernets senterlinje innenfor kanten
 const WALL_GAP = 0.07; // håndlist på vegg: avstand fra veggen
-const RAIL_W = 0.06;
-const RAIL_H = 0.05;
-const BAR = 0.025;
-const POST = 0.09;
+const RAIL_R = 0.025; // håndlisten (rund, 50 mm)
+const WALL_R = 0.021; // håndlisten på veggen
+const BAR_R = 0.009; // spilene
+const POST_R = 0.032; // stolpene der vernet slutter
+const LOW_RAIL = 0.1; // den nedre listen over gulvet
 const PARAPET = 0.16; // tykkelsen på en massiv brystning (temaets railing.solid)
+const SINK = 0.003; // brystningen trekkes så langt inn fra kanten og fra en vegg den stopper mot (z-fighting)
 
 /** Bjelke med tverrsnitt w (vannrett) × h (loddrett) mellom senterpunktene a og b. */
 export function beam(mesh, a, b, w, h) {
@@ -41,10 +43,6 @@ export function beam(mesh, a, b, w, h) {
   faceQuad(mesh, [a0, b0, b3, a3], [-t[0], 0, -t[1]]);
   faceQuad(mesh, [a0, a1, a2, a3], [-u[0], 0, -u[1]]);
   faceQuad(mesh, [b0, b1, b2, b3], [u[0], 0, u[1]]);
-}
-
-function post(mesh, p, size, y0, y1) {
-  orientedBox(mesh, [p[0] - size / 2, p[1] - size / 2], [1, 0], size, [0, 1], 0, size, y0, y1);
 }
 
 /** Kanten på siden (dx, dz) som to punkter [x, z], fra lav til høy koordinat. */
@@ -71,33 +69,54 @@ function railing(out, level, x, z, side) {
   const g = (p) => side.y ?? groundAt(level, ...inCell(p));
   const foot = (p) => side.y ?? surfaceHeight(level, x, z, ...inCell(p));
   const top = (p, lift) => [p[0], g(p) + lift, p[1]];
-  const ends = [at(0), at(1)];
+  const goes = [0, 1].map((end) => continues(level, x, z, side, end));
   if (side.kind === 'wall') {
-    beam(out.rail, top(ends[0], RAIL_HEIGHT - 0.05), top(ends[1], RAIL_HEIGHT - 0.05), 0.045, 0.045);
+    // Rund håndlist på konsoller: en kort stolpe under listen og en arm inn til veggen.
+    const ends = [at(0), at(1)];
+    tube(out.rail, top(ends[0], RAIL_HEIGHT - 0.05), top(ends[1], RAIL_HEIGHT - 0.05), WALL_R, 10, goes.map((c) => !c));
     for (const f of [0.25, 0.75]) {
       const p = at(f);
-      const y = g(p) + RAIL_HEIGHT - 0.1;
-      const q = [p[0] + side.dx * WALL_GAP * 0.5, p[1] + side.dz * WALL_GAP * 0.5];
-      post(out.rail, q, 0.025, y, y + 0.03);
+      const y = g(p) + RAIL_HEIGHT - 0.11;
+      tube(out.rail, [p[0], y, p[1]], [p[0], y + 0.06 - WALL_R, p[1]], 0.007, 6);
+      tube(out.rail, [p[0], y, p[1]], [p[0] + side.dx * WALL_GAP, y, p[1] + side.dz * WALL_GAP], 0.007, 6);
+      tube(out.rail, [p[0] + side.dx * (WALL_GAP - 0.006), y, p[1] + side.dz * (WALL_GAP - 0.006)], [p[0] + side.dx * WALL_GAP, y, p[1] + side.dz * WALL_GAP], 0.025, 10, [true, false]);
     }
     return;
   }
-  if (getTheme(level.theme).railing?.solid) return parapet(out.rail, level, x, z, side, E0, E1, foot, g);
-  beam(out.rail, top(ends[0], RAIL_HEIGHT), top(ends[1], RAIL_HEIGHT), RAIL_W, RAIL_H);
+  if (level.railing?.solid ?? getTheme(level.theme).railing?.solid) return parapet(out.rail, level, x, z, side, E0, E1, foot, g);
+  // I et hjørne av ruten (vern på to sider som møtes) går begge listene helt inn til hjørnepunktet, og stolpen står der én gang.
+  const turns = [0, 1].map((end) => !goes[end] && turnsAt(level, x, z, side, end));
+  const ends = [at(turns[0] ? INSET : 0), at(turns[1] ? 1 - INSET : 1)];
+  tube(out.rail, top(ends[0], RAIL_HEIGHT), top(ends[1], RAIL_HEIGHT), RAIL_R, 12);
   const stairs = getTile(level, x, z) === TILE.STAIRS ? stepProfile(level, x, z) : null;
   const count = stairs ? 2 * stairs.n : 4;
   if (hasAtrium(level) && side.kind === 'guard' && !stairs) {
-    faceQuad(out.railGlass, [top(ends[0], 0.1), top(ends[1], 0.1), top(ends[1], RAIL_HEIGHT - RAIL_H / 2), top(ends[0], RAIL_HEIGHT - RAIL_H / 2)], [side.dx, 0, side.dz]);
+    faceQuad(out.railGlass, [top(ends[0], 0.1), top(ends[1], 0.1), top(ends[1], RAIL_HEIGHT - RAIL_R), top(ends[0], RAIL_HEIGHT - RAIL_R)], [side.dx, 0, side.dz]);
   } else {
+    tube(out.rail, top(ends[0], LOW_RAIL), top(ends[1], LOW_RAIL), BAR_R * 1.15, 8); // den nedre listen
     for (let k = 0; k < count; k++) {
       const p = at((k + 0.5) / count);
-      post(out.bars, p, BAR, foot(p), g(p) + RAIL_HEIGHT - RAIL_H / 2);
+      tube(out.bars, [p[0], foot(p), p[1]], [p[0], g(p) + RAIL_HEIGHT - RAIL_R * 0.5, p[1]], BAR_R, 6);
     }
   }
   ends.forEach((p, end) => {
-    if (continues(level, x, z, side, end)) return;
-    post(out.rail, p, POST, foot(p), g(p) + RAIL_HEIGHT + 0.08);
+    if (goes[end] || (turns[end] && side.dx)) return; // langs x-kanten: hjørnestolpen står der allerede
+    newel(out.rail, p, foot(p), g(p) + RAIL_HEIGHT + 0.06);
   });
+}
+
+/** Stolpen der vernet slutter eller svinger: rund, med en fotplate og en kappe på toppen. */
+function newel(mesh, [x, z], y0, y1) {
+  tube(mesh, [x, y0, z], [x, y0 + 0.012, z], POST_R * 1.6, 12, [false, true]);
+  tube(mesh, [x, y0, z], [x, y1 - 0.03, z], POST_R, 12);
+  tube(mesh, [x, y1 - 0.03, z], [x, y1, z], POST_R * 1.2, 12, [true, true]);
+}
+
+/** Har ruten vern også på siden på tvers ved denne enden (et hjørne man går rundt)? */
+function turnsAt(level, x, z, side, end) {
+  const s = end ? 1 : -1;
+  const [dx, dz] = side.dx ? [0, s] : [s, 0];
+  return railSides(level, x, z).some((r) => r.kind === 'guard' && r.dx === dx && r.dz === dz && r.y === side.y);
 }
 
 /**
@@ -110,15 +129,17 @@ function railing(out, level, x, z, side) {
 function parapet(mesh, level, x, z, side, E0, E1, foot, g) {
   const guard = (cx, cz, dx, dz) => railSides(level, cx, cz).some((r) => r.kind === 'guard' && r.dx === dx && r.dz === dz && r.y === side.y);
   const dir = [E1[0] - E0[0], E1[1] - E0[1]]; // langs kanten, fra lav til høy koordinat
+  // Enden som stopper mot en vegg, og forsiden over kanten ned, ville ligget i samme plan som veggen og trappesiden og flimret:
+  // de trekkes SINK inn (veggen og kanten dekker da den delen helt).
   const ext = [0, 1].map((end) => {
     if (continues(level, x, z, side, end)) return 0;
     const s = end ? 1 : -1;
-    if (side.dz) return guard(x + s, z + side.dz, -s, 0) ? PARAPET : 0;
-    return guard(x, z, 0, s) ? -PARAPET : 0;
+    if (side.dz) return guard(x + s, z + side.dz, -s, 0) ? PARAPET : -SINK;
+    return guard(x, z, 0, s) ? -PARAPET : -SINK;
   });
   const along = (p, d) => [p[0] + dir[0] * d, p[1] + dir[1] * d];
   const inward = (p, d) => [p[0] - side.dx * d, p[1] - side.dz * d];
-  const [a, b] = [along(E0, -ext[0]), along(E1, ext[1])];
+  const [a, b] = [inward(along(E0, -ext[0]), SINK), inward(along(E1, ext[1]), SINK)];
   const top = (p) => g(p) + RAIL_HEIGHT;
   const n = [side.dx, 0, side.dz];
   const quad = (pts, normal) => faceQuad(mesh, pts.map(([[px, pz], y]) => [px, y, pz]), normal);
@@ -136,7 +157,7 @@ function parapet(mesh, level, x, z, side, E0, E1, foot, g) {
 
 /** MeshData for håndlister/stolper, spiler og Malls glassvern. */
 export function buildRailings(level, field) {
-  const out = { rail: new MeshData(field), bars: new MeshData(field), railGlass: new MeshData(field) };
+  const out = { rail: new MeshData(field).smooth(), bars: new MeshData(field).smooth(), railGlass: new MeshData(field) }; // runde rør (world/tubes.js)
   for (let z = 0; z < level.h; z++) {
     for (let x = 0; x < level.w; x++) {
       if (isEscalator(level, x, z)) continue; // eget lukket vern og håndløper

@@ -14,29 +14,24 @@ import { OBJECTS, objectFits } from '../core/objects.js';
 import { footprintCells } from '../core/object-pose.js';
 import { SEAM } from './zone-corridor.js';
 
+// Bare på vanlige genererte nivåer: de håndbygde (level.scene: brev-scenene, craft-rommene, byen) får ingen mutasjoner
+// (gen/noclip-ambience.js), og på mezzaninen gjelder bare flaggene (followLights, silentRoom). Mutasjoner som sto på nivåer som
+// siden er blitt håndbygde, er flyttet til et vanlig nivå med passende tema eller tatt bort.
 export const LEVEL_MUTATIONS = Object.freeze({
-  17: { biomePatch: FINISH.TILES, ceilShift: 65 }, // enormt 6,5 m høyt Level 0 med steril flisøy i midten
-  19: { followLights: true }, // «The Lights That Follow»: taklysene tenner foran deg og slukker bak
+  16: { ceilShift: 58 }, // 5,8 m monumentalt, tomt hotell (før 57)
+  18: { followLights: true }, // følgelys i The Lido om kvelden (før 56, som ble takbanen i byen)
+  19: { followLights: true }, // «The Lights That Follow»: passasjen setter det selv (gen/scene-passage.js)
   20: { neonWalls: 1 }, // rosa LED-natt i Candy Playroom
   27: { propScale: 1.32 }, // overdimensjonerte lekeroms-møbler
-  32: { biomePatch: FINISH.ARCADE }, // mørk arkade-øy sydd inn i sent hotell
-  33: { ceilShift: 22 }, // klaustrofobisk 2,2 m tak i fuktig Level 0
-  40: { overgrownFloor: true }, // gress og trær som bryter gjennom ribbet kontor
-  44: { biomePatch: FINISH.COURT }, // blank gymsal-flekk midt i mørkt Level 0
+  35: { ceilShift: 22 }, // klaustrofobisk 2,2 m tak i kjelleren (før 33)
+  41: { biomePatch: FINISH.LAWN }, // mose-/gresslapp midt i sykehuset (før 66)
   46: { neonWalls: 5 }, // lilla UV-natt i Glowpark
-  55: { propScale: 0.72 }, // dukkehus-små møbler
-  56: { followLights: true }, // følgelys i mørk eksamensskole («Twice, Gently»)
-  57: { ceilShift: 58 }, // 5,8 m monumentalt, tomt hotell
-  66: { biomePatch: FINISH.LAWN }, // mose-/gresslapp midt i gammelt sykehus
-  73: { neonWalls: 5 }, // lilla natt-arkade etter stengetid
-  75: { followLights: true }, // følgelys i kald kjeller
-  79: { biomePatch: FINISH.CAFE }, // lun kafé-øy midt i betong-kjellerparkering
-  80: { propScale: 1.26, silentRoom: true }, // overdimensjonerte skolepulter i total stillhet
-  85: { overgrownFloor: true }, // gjengrodd retrokontor
-  92: { biomePatch: FINISH.TILES }, // hvit flissone midt i sommerskole
+  69: { propScale: 1.26, silentRoom: true }, // overdimensjonerte skolepulter i total stillhet (før 80)
+  86: { followLights: true }, // følgelys ved det grunne bassenget (før 75, som ble kjøletårnet i byen)
+  87: { overgrownFloor: true }, // gress og trær som bryter gjennom kjøpesenteret (før kontorene på 40 og 85)
 });
 
-const NO_SCALE_IDS = new Set(['letter', 'key', 'chalkstick', 'walldoor', 'exitsign', 'clock', 'scoreboard', 'tv', 'radio', 'subwaycar', 'projectorbooth', 'pavillon', 'fountain']);
+const NO_SCALE_IDS = new Set(['letter', 'key', 'chalkstick', 'walldoor', 'exitsign', 'clock', 'scoreboard', 'tv', 'radio', 'subwaycar', 'oldmetrocar', 'projectorbooth', 'pavillon', 'fountain']);
 
 /** Indre gulvboks mellom gangene (aldri i skjøtene). */
 function innerBox(level) {

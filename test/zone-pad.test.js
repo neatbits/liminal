@@ -29,7 +29,7 @@ describe('kant rundt områdene i Noclip (gen/zone-pad.js)', () => {
       const index = depth - 1;
       const { level } = makeZone({ index });
       const runs = escalatorRuns(level);
-      for (const r of runs) {
+      for (const r of runs.filter((r) => r.origin[0] >= SEAM.S && r.origin[0] < level.w - SEAM.S)) { // ikke rulletrappene mellom nivåene (gen/seam-pieces.js)
         const [ox, oz] = [r.origin[0] - (r.dir[0] < 0 ? 1 : 0), r.origin[1] - (r.dir[1] < 0 ? 1 : 0)];
         const [tx, tz] = [ox + r.dir[0] * r.length, oz + r.dir[1] * r.length];
         expect(getTile(level, tx, tz), `nivå ${index + 1}`).toBe(TILE.FLOOR);

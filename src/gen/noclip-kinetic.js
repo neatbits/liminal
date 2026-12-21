@@ -18,98 +18,32 @@ export const KINETIC_KINDS = Object.freeze(['tipOver', 'chairSlide', 'chairFling
  * videre utover (14–94) skjer det bare på utvalgte nivåer (ca. hvert 3.–5.) så man aldri vet når det skjer.
  */
 export const KINETIC_PLAN = Object.freeze({
-  // Første ti nivåer (2–10): tydelig stigning fra subtilt til dramatisk, tilpasset hvert nivås faktiske møbler.
+  // Spredt og sjeldent (9 utvalgte nivåer av 100 – ca. 1/3 av tidligere mengde) så det føles uventet når noe skjer.
   2: {
     kind: 'tipOver',
-    prefer: ['desklamp', 'mug', 'laptop', 'coffeebrewer', 'trashcan'], // står ingen lampe ved veien: en papirkurv på gulvet
-    minX: 0.22,
+    prefer: ['desklamp', 'mug', 'laptop', 'coffeebrewer', 'trashcan'],
+    minX: 0.26,
     earlyAmbience: 'typing',
-    secondary: { kind: 'chairSlide', prefer: ['officechair'], minX: 0.56, strength: 0.9 },
-  },
-  3: {
-    kind: 'chairFling',
-    prefer: ['mopbucket', 'cardboxbig', 'cardbox', 'trashcan'],
-    minX: 0.28,
-    strength: 0.72,
-    earlyAmbience: 'announce',
-  },
-  4: {
-    kind: 'jolt',
-    prefer: ['trashcan', 'plasticchair', 'suitcase', 'cardbox'],
-    minX: 0.3,
-    count: 2,
-    lightDip: true,
-    earlyAmbience: 'doorclose',
   },
   5: {
     kind: 'rollOut',
     prefer: ['playball', 'softcube', 'dryduck'],
-    minX: 0.22,
+    minX: 0.28,
     count: 3,
-    secondary: { kind: 'tipOver', prefer: ['softcube', 'softpillar', 'dryduck'], minX: 0.58, strength: 0.85 },
-  },
-  6: {
-    kind: 'chairFling',
-    prefer: ['woodenchair', 'foldingchair', 'plasticchair', 'dinerchair'],
-    minX: 0.3,
-    strength: 0.85,
-  },
-  7: {
-    kind: 'cornerCrash',
-    prefer: ['desklamp', 'officechair', 'mug'],
-    minX: 0.32,
-    count: 2,
-  },
-  8: {
-    kind: 'chairSlide',
-    prefer: ['cafechair', 'stanchion'],
-    minX: 0.26,
-    count: 2,
-    strength: 0.92,
   },
   9: {
     kind: 'jolt',
     prefer: ['plasticchair', 'trashcan'],
-    minX: 0.32,
+    minX: 0.34,
     count: 2,
     lightDip: true,
   },
-  10: {
-    kind: 'chairFling',
-    prefer: ['trashcan', 'plasticchair'],
-    minX: 0.3,
-    strength: 0.92,
-    earlyAmbience: 'liftding',
-  },
-
-  // Utvalgte nivåer videre (14–94): spredt og uforutsigbart, tilpasset biomet og faktiske løse gjenstander.
-  // 14 er scenen med stolene skjøvet inn mot pultene (gen/scene-office.js): bare de som står der, ingen nye stoler midt i.
-  14: { kind: 'chairSlide', prefer: ['officechair'], minX: 0.34, count: 3, strength: 1.0, markOnly: true },
-  16: { kind: 'tipOver', prefer: ['desklamp', 'tablelamp', 'woodenchair'], minX: 0.32, strength: 0.95 },
-  21: {
-    kind: 'tipOver',
-    prefer: ['bankerslamp', 'mug', 'librarychair'], // lampene står sjelden ved veien: da en lesesalsstol
-    minX: 0.28,
-    strength: 0.95,
-    secondary: { kind: 'chairSlide', prefer: ['librarychair', 'cafechair'], minX: 0.62, strength: 0.9 },
-  },
-  // 23 er en stor, åpen hall uten noe å gjemme et brak bak: noe velter foran en i stedet.
-  23: { kind: 'tipOver', prefer: ['desklamp', 'mug', 'officechair'], minX: 0.3, count: 2 },
-  // (Ikke 27: hovedveien går tvers gjennom kjempeballbingen, og det er ikke gulv der noe kan rulle ut.)
-  31: { kind: 'chairFling', prefer: ['woodenchair', 'foldingchair'], minX: 0.34, strength: 0.95 },
-  35: { kind: 'jolt', prefer: ['cardbox', 'woodenchair', 'foldingchair'], minX: 0.32, count: 3, lightDip: true, strength: 1.0 },
-  43: { kind: 'chairSlide', prefer: ['plasticchair', 'officechair'], minX: 0.3, count: 3, strength: 1.0 },
-  51: { kind: 'chairFling', prefer: ['woodenchair', 'stanchion', 'cardbox'], minX: 0.34, strength: 1.0 },
-  55: { kind: 'rollOut', prefer: ['playball', 'softcube'], minX: 0.3, count: 4, strength: 1.0 },
-  62: { kind: 'chairSlide', prefer: ['stanchion', 'luggagecart'], minX: 0.34, count: 2, strength: 0.95 },
-  66: { kind: 'chairSlide', prefer: ['medicaltrolley', 'foldingchair'], minX: 0.32, count: 2, strength: 1.05 },
-  70: { kind: 'tipOver', prefer: ['desklamp', 'laptop', 'officechair'], minX: 0.34, count: 2, strength: 1.0 },
-  73: { kind: 'jolt', prefer: ['dryduck', 'foldingchair', 'cardbox'], minX: 0.32, count: 3, lightDip: true, strength: 1.05 },
-  80: { kind: 'cornerCrash', prefer: ['desklamp', 'foldingchair', 'officechair'], minX: 0.35, count: 2, strength: 1.05 },
-  85: { kind: 'chairFling', prefer: ['officechair', 'desklamp', 'mug'], minX: 0.32, count: 2, strength: 1.05 },
-  89: { kind: 'jolt', prefer: ['foldingchair'], minX: 0.34, count: 2, lightDip: true, strength: 1.05 },
-  92: { kind: 'chairFling', prefer: ['woodenchair', 'plasticchair'], minX: 0.34, count: 2, strength: 1.1 },
-  94: { kind: 'rollOut', prefer: ['playball', 'softcube'], minX: 0.3, count: 5, strength: 1.05 },
+  14: { kind: 'chairSlide', prefer: ['officechair'], minX: 0.34, count: 2, strength: 0.95, markOnly: true },
+  31: { kind: 'chairFling', prefer: ['woodenchair', 'foldingchair'], minX: 0.36, strength: 0.9 },
+  43: { kind: 'chairSlide', prefer: ['plasticchair', 'officechair'], minX: 0.34, count: 2, strength: 0.95 },
+  62: { kind: 'chairSlide', prefer: ['stanchion', 'luggagecart'], minX: 0.36, count: 2, strength: 0.95 },
+  73: { kind: 'jolt', prefer: ['dryduck', 'foldingchair', 'cardbox'], minX: 0.34, count: 2, lightDip: true, strength: 1.0 },
+  89: { kind: 'cornerCrash', prefer: ['foldingchair', 'desklamp', 'officechair'], minX: 0.36, count: 2, strength: 1.0 },
 });
 
 /** Returnerer fysisk hendelsesspesifikasjon for nivået (1–100), eller null i Normal-stemning / uten hendelse. */
@@ -122,7 +56,7 @@ export function kineticSpec(depth, cap = null) {
 export function isKineticProp(o, { fixedOk = false } = {}) {
   // fixedOk: utleggingen kan merke en fast ting (o.fixed), og merket gjør den løs; under spillet bare de som er løse.
   if (!o || !(fixedOk ? canBeLoose : isLooseInstance)(o, OBJECTS)) return false;
-  if (o.shiftHidden || o.gate || o.opens !== undefined || o.surveyor || o.ring || o.wrongDuck || o.vanish) return false;
+  if (o.shiftHidden || o.gate || o.gateSpot || o.opens !== undefined || o.surveyor || o.ring || o.wrongDuck || o.vanish) return false;
   const def = OBJECTS[o.id];
   if (def.soft && def.size && def.size[0] * def.size[1] * def.size[2] > 0.4) return false;
   return true;

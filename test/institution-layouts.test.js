@@ -116,7 +116,7 @@ describe('school, ward, garage and Level 0 layouts', () => {
     expect(covered.length).toBeGreaterThan(3);
     expect(bare.length).toBeGreaterThan(2);
     expect(new Set(covered.map((c) => c.v)).size).toBeGreaterThan(1);
-    expect(OBJECTS.coveredcar.build).toBe('coveredcar');
+    expect(OBJECTS.coveredcar.tints).toHaveLength(3); // presenningen i tre farger (world/objects.js tinted)
   });
 
   it('the flooded level has a dry way along the walls', () => {

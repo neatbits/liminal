@@ -8,6 +8,7 @@ import './styles/changelog.css';
 import { OBJECTS } from './core/objects.js';
 import { PLAYER_MODEL } from './core/player-credit.js';
 import { BEAR_MODEL } from './core/landscape-credits.js';
+import { DOOR_MODELS } from './core/door-models.js';
 import { bindFeedback } from './ui/feedback.js';
 import { PHOTOSENSITIVITY } from './ui/photosensitivity.js';
 
@@ -20,7 +21,7 @@ function link(text, href) {
 }
 
 const list = document.getElementById('model-credits');
-for (const o of [...Object.values(OBJECTS), PLAYER_MODEL, BEAR_MODEL].filter((def) => def.credit)) {
+for (const o of [...Object.values(OBJECTS), ...Object.values(DOOR_MODELS), PLAYER_MODEL, BEAR_MODEL].filter((def) => def.credit)) {
   const li = document.createElement('li');
   const a = o.attribution;
   if (a) {

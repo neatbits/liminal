@@ -78,7 +78,8 @@ export const VARIANTS = {
     { id: 'candy', name: 'The Candy Room', weight: 2, looks: ['Candy'], height: [3.2, 4], bright: [1.1, 1.25], fog: [0.6, 0.85], tint: [null, 'pink'],
       layouts: { ballsea: 2, blacklight: 0.3 }, density: 1.15 },
     // Under vann: blått og turkis, høyt under taket, kjølig dis.
-    { id: 'ocean', name: 'The Blue Room', weight: 2, looks: ['Ocean'], height: [4, 5.5], bright: [0.85, 1], fog: [1.1, 1.4], tint: ['teal', 'cold'],
+    // Ikke i Noclip: nivå 38 var det blå rommet, nå er det modellbyen (gen/city-model.js).
+    { id: 'ocean', name: 'The Blue Room', weight: 2, noclip: false, looks: ['Ocean'], height: [4, 5.5], bright: [0.85, 1], fog: [1.1, 1.4], tint: ['teal', 'cold'],
       layouts: { ballsea: 2, tower: 1.5, blacklight: 0.2 }, open: 0.6, density: 0.8, motifs: { tallZone: 1.5 } },
     // Klatrejungelen: grønt, tårn og søyler, tett med ting å klatre på.
     { id: 'jungle', name: 'The Jungle Gym', weight: 2, looks: ['Jungle'], height: [4.5, 6], bright: [0.9, 1.05], tint: [null, 'green'],
@@ -161,7 +162,8 @@ export const VARIANTS = {
     { id: 'old', name: 'The Old Wing', weight: 2, looks: ['Green'], height: [2.45, 2.65], bright: [0.62, 0.75], fog: [1.3, 1.6], tint: ['warm', null],
       lights: { broken: 0.18, flicker: 0.14 } },
     // En grå dag: overskyet, flatt, kaldt lys.
-    { id: 'grey', name: 'A Grey Day', weight: 2, sky: 'overcast', bright: [0.85, 0.95], fog: [1, 1.2], tint: [null, 'cold'] },
+    { id: 'grey', name: 'A Grey Day', weight: 2, noclip: false, // 43: balkongen i byen (gen/city-levels.js)
+      sky: 'overcast', bright: [0.85, 0.95], fog: [1, 1.2], tint: [null, 'cold'] },
   ],
   ...MORE_VARIANTS,
 };

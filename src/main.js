@@ -11,6 +11,7 @@ import './styles/tools.css';
 import './styles/panes.css';
 import './styles/hud.css';
 import './styles/hud-fx.css';
+import './styles/binoculars.css';
 import './styles/hud-letter.css';
 import './styles/hud-battery.css';
 import './styles/shift.css';

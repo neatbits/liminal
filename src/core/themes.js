@@ -37,7 +37,7 @@ export const THEMES = {
     dark: { chance: 1, share: 0.25 },
     fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#fff6dc', glow: 2.6, frame: '#b9b196' },
     door: { frame: null, leaf: 'doorFlatCream', knob: '#a99a6a' },
-    railing: { rail: '#8a7a4c', bars: '#8a7a4c' },
+    railing: { rail: '#8a7a4c', bars: '#8a7a4c', finish: 'paint' },
     fog: { color: '#6b5f38', density: 0.05 },
     exposure: 1.0,
     // Stram, svak glød: lyspanelene er skarpe, overeksponerte firkanter (som på ekte Level 0-bilder), ikke store, uklare flekker.
@@ -121,7 +121,7 @@ export const THEMES = {
     light: { color: '#dcf2cc', intensity: 0.7, falloff: 2.8, radius: 10, ambient: '#20241f' },
     fixture: { shape: 'tube', size: [1.3, 0.07, 0.12], color: '#e6ffd9', glow: 4, frame: '#55594f', drop: 0.1 },
     door: { frame: '#4f544b', leaf: 'doorSteel', knob: '#9aa09a', kick: true },
-    railing: { rail: '#c19a2e', bars: '#6b6f66' },
+    railing: { rail: '#c19a2e', bars: '#6b6f66', finish: 'paint', barsFinish: 'steel' },
     fog: { color: '#1b201b', density: 0.045 },
     exposure: 1.0,
     bloom: 0.6,
@@ -149,7 +149,7 @@ export const THEMES = {
     bounce: { power: 1.4, color: '#857565' }, // mørkt teppe, lyst tapet: litt varmt lys opp (world/bounce.js)
     fixture: { shape: 'disc', size: [0.44, 0.06, 0.44], color: '#ffe4ba', glow: 3, frame: null },
     door: { frame: '#3d2615', leaf: 'doorPanelWood', knob: '#c9a45a', handle: 'knob' },
-    railing: { rail: '#3d2615', bars: '#2b1a10' },
+    railing: { rail: '#3d2615', bars: '#2b1a10', finish: 'wood', barsFinish: 'paint' },
     window: { bars: true }, // tradisjonelle vinduer i hotellkorridoren
     fog: { color: '#1e140e', density: 0.07 },
     exposure: 1.05,

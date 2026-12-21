@@ -18,6 +18,8 @@ export async function checkDescentStairs(browser, origin) {
     document.querySelector('.modal[aria-label="The Descent"] .btn-accent').click(); })()`);
   await waitFor(() => evaluate('Boolean(liminal.viewer.explorer.descent.run && liminal.viewer.explorer.depth === 1 && !liminal.viewer.explorer.busy)').catch(() => false), 'level 1', 120000);
   await evaluate('void liminal.viewer.walk.session.resume()');
+  // Under last i hele nettlesersjekken kan første avlesning komme før man er satt øverst i trappa: gi det litt tid.
+  await waitFor(() => evaluate('liminal.viewer.walk.walker.floorY > 1.5'), 'placed at the top of the stair', 10000).catch(() => {});
   const first = await evaluate(`(() => {
     const v = liminal.viewer, w = v.walk.walker, l = v.walk.level, d = v.explorer.descent;
     return { y: w.floorY, spawnY: w.floorY, stairs: l.downStairs?.length ?? 0, doors: d.stairs.items.length, tile: l.tiles[Math.floor(w.z) * l.w + Math.floor(w.x)] };

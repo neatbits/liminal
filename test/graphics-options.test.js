@@ -5,6 +5,7 @@ import { createLevel, TILE } from '../src/core/level.js';
 import { paintWindows, skyOf } from '../src/core/windows.js';
 import { shaftQuads } from '../src/world/light-shafts.js';
 import { WATER_QUALITY, waterQuality, waterPatch } from '../src/core/water.js';
+import { exposureScaleForLuminance } from '../src/view3d/auto-exposure.js';
 
 describe('filmkornet (core/graphics.js)', () => {
   it('har fire nivåer, standarden er Normal, og eldre av/på leses som Normal/Off', () => {
@@ -35,7 +36,12 @@ describe('vannvalgene (core/water.js)', () => {
 
 describe('grafikkvalgene (core/graphics.js)', () => {
   it('standardinnstillingene gir alt på, med MSAA og høy teksturskarphet', () => {
-    expect(graphicsOptions(DEFAULT_SETTINGS)).toEqual({ bloom: true, msaa: true, smaa: false, anisotropy: 8, detail: true, grading: true, wear: true, shafts: true, lightmaps: false, realWater: false, grain: grainAmount('normal') });
+    expect(graphicsOptions(DEFAULT_SETTINGS)).toEqual({
+      bloom: true, msaa: true, smaa: false, taa: false, anisotropy: 8, detail: true, ao: true,
+      sunbeams: true, clouds: true, probes: false, lampHalos: true, autoExposure: true,
+      grading: true, wear: true, shafts: true, lightmaps: false, realWater: false,
+      grain: grainAmount('normal'), curve: 'neutral',
+    });
     expect(graphicsOptions({ ...DEFAULT_SETTINGS, lighting: 'detailed' }).lightmaps).toBe(true);
   });
 
@@ -46,7 +52,7 @@ describe('grafikkvalgene (core/graphics.js)', () => {
 
   it('Auto følger Effects: Reduced er uten glød, kantutjevning og struktur', () => {
     const g = graphicsOptions({ ...DEFAULT_SETTINGS, effects: 'reduced' });
-    expect(g).toMatchObject({ bloom: false, msaa: false, smaa: false, detail: false });
+    expect(g).toMatchObject({ bloom: false, msaa: false, smaa: false, detail: false, ao: false });
     // Men et eget valg for kantutjevning gjelder også med Reduced.
     expect(graphicsOptions({ ...DEFAULT_SETTINGS, effects: 'reduced', antialiasing: 'smaa' })).toMatchObject({ msaa: true, smaa: true });
     expect(graphicsOptions({ ...DEFAULT_SETTINGS, antialiasing: 'off' })).toMatchObject({ msaa: false, smaa: false });
@@ -59,9 +65,25 @@ describe('grafikkvalgene (core/graphics.js)', () => {
   });
 
   it('hver effekt kan slås av for seg, og gamle innstillinger uten valgene får dem på', () => {
-    const off = graphicsOptions({ ...DEFAULT_SETTINGS, lightShafts: false, surfaceDetail: false, colorGrading: false, wear: false });
-    expect(off).toMatchObject({ shafts: false, detail: false, grading: false, wear: false, bloom: true });
-    expect(graphicsOptions({ effects: 'full' })).toMatchObject({ shafts: true, detail: true, grading: true, wear: true, msaa: true });
+    const off = graphicsOptions({
+      ...DEFAULT_SETTINGS, lightShafts: false, lampHalos: false, surfaceDetail: false, ambientOcclusion: false,
+      volumetricSun: false, volumetricClouds: false, zoneReflections: false, autoExposure: false, colorGrading: false, wear: false,
+    });
+    expect(off).toMatchObject({ shafts: false, lampHalos: false, detail: false, ao: false, sunbeams: false, clouds: false, probes: false, autoExposure: false, grading: false, wear: false, bloom: true });
+    expect(graphicsOptions({ effects: 'full' })).toMatchObject({ shafts: true, lampHalos: true, detail: true, ao: true, sunbeams: true, clouds: true, probes: false, autoExposure: true, grading: true, wear: true, msaa: true });
+    expect(graphicsOptions({ ...DEFAULT_SETTINGS, zoneReflections: true })).toMatchObject({ probes: true });
+    expect(graphicsOptions({ ...DEFAULT_SETTINGS, effects: 'reduced', zoneReflections: true })).toMatchObject({ probes: false, sunbeams: false, lampHalos: false });
+  });
+
+  it('auto-eksponering øker i mørke og demper i skarpt lys innenfor trygge grenser', () => {
+    const dark = exposureScaleForLuminance(0.08);
+    const mid = exposureScaleForLuminance(0.42);
+    const bright = exposureScaleForLuminance(2.2);
+    expect(dark).toBeGreaterThan(mid);
+    expect(mid).toBeCloseTo(1, 3);
+    expect(bright).toBeLessThan(mid);
+    expect(dark).toBeLessThanOrEqual(1.36);
+    expect(bright).toBeGreaterThanOrEqual(0.74);
   });
 
   it('menyvalgene har engelske tekster og standardverdiene finnes blant dem', () => {

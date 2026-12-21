@@ -32,7 +32,8 @@ describe('dørene med feil størrelse', () => {
     expect(placeWrongDoor(l, [4, 4], 'giant')).toBe(null);
     const tiny = placeWrongDoor(l, [4, 4], 'tiny');
     expect(objectPose(l, tiny).h).toBeCloseTo(OBJECTS.walldoor.size[1] * DOOR_SCALE.tiny);
-    expect(buildProp('walldoor').length).toBeGreaterThanOrEqual(3);
+    expect(buildProp('walldoor').length).toBeGreaterThanOrEqual(2); // karmen; bladet er temaets dørmodell (doorLeaf)
+    expect(OBJECTS.walldoor.doorLeaf).toHaveLength(3);
   });
 });
 

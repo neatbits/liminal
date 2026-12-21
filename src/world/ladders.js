@@ -2,8 +2,7 @@
 // fra gulvet til litt over gulvet i etasjen over (håndtakene). Hullet selv er rundt og uten rekkverk
 // (world/holes.js). Rekkverkets materiale. Ren logikk – MeshData med bakt lys.
 import { LADDER_TOP, HOLE_R } from '../core/ladders.js';
-import { orientedBox } from './mesher.js';
-import { beam } from './railings.js';
+import { tube } from './tubes.js';
 
 const FROM_WALL = 0.5 - HOLE_R + 0.1; // stigens midtlinje innenfor kanten av hullet (motsatt utgangen)
 const WIDTH = 0.5;
@@ -21,11 +20,11 @@ function ladder(mesh, { x, z, dir: [dx, dz], gap }) {
   const top = gap + LADDER_TOP;
   for (const s of [-1, 1]) {
     const p = [c[0] + (u[0] * s * WIDTH) / 2, c[1] + (u[1] * s * WIDTH) / 2];
-    orientedBox(mesh, [p[0] - (u[0] * RAIL) / 2, p[1] - (u[1] * RAIL) / 2], u, RAIL, [dx, dz], -RAIL / 2, RAIL / 2, 0, top);
+    tube(mesh, [p[0], 0, p[1]], [p[0], top, p[1]], RAIL / 2, 10, [false, true]); // runde vanger og trinn (world/tubes.js)
   }
   for (let y = RUNG; y < gap + 0.05; y += RUNG) {
     const a = [c[0] - (u[0] * WIDTH) / 2, y, c[1] - (u[1] * WIDTH) / 2];
     const b = [c[0] + (u[0] * WIDTH) / 2, y, c[1] + (u[1] * WIDTH) / 2];
-    beam(mesh, a, b, 0.035, 0.035);
+    tube(mesh, a, b, 0.016, 8);
   }
 }

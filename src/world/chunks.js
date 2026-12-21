@@ -22,9 +22,9 @@ export function surfaceChunks(data, size = SURFACE_CHUNK, minVertices = 8192) {
     let x = 0, z = 0;
     for (let v = q; v < q + 4; v++) { x += data.pos[v * 3]; z += data.pos[v * 3 + 2]; }
     const key = `${Math.floor(x / 4 / size)},${Math.floor(z / 4 / size)}`;
-    if (!chunks.has(key)) chunks.set(key, new MeshData());
+    if (!chunks.has(key)) chunks.set(key, data.nrm?.length ? new MeshData().smooth() : new MeshData());
     const part = chunks.get(key), base = part.vertexCount;
-    for (const [attribute, width] of [['pos', 3], ['uv', 2], ['light', 3], ['flick', 4], ['ao', 1]]) {
+    for (const [attribute, width] of [['pos', 3], ['uv', 2], ['light', 3], ['flick', 4], ['ao', 1], ['nrm', 3]]) {
       if (!data[attribute]?.length) continue; // eldre data uten skyggen for seg
       for (let i = q * width; i < (q + 4) * width; i++) part[attribute].push(data[attribute][i]);
     }

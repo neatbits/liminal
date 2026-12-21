@@ -50,32 +50,9 @@ describe('tingene som åpner veien videre (gen/gate-items.js)', () => {
 });
 
 describe('sperren i områdene (gen/noclip-gates.js)', () => {
-  it('utvalgte nøkkelnivåer har låst dør ut med tingen nær hovedveien; de øvrige nivåene er åpne å gå rett gjennom', { timeout: 120000 }, () => {
-    expect(GATE_LEVELS.size).toBeGreaterThanOrEqual(25);
-    expect(GATE_LEVELS.size).toBeLessThanOrEqual(42); // med de håndbygde scenene (gen/noclip-scenes.js), som alle har en ting
-    for (const depth of [1, 6, 10, 14, 16, 26, 28, 30, 35, 48]) {
-      expect(hasGate(depth), `nivå ${depth}`).toBe(true);
-      const zone = makeZone({ index: depth - 1 });
-      const { level } = zone;
-      const label = `nivå ${depth} (${level.theme}, ${zone.seams.out})`;
-      expect(level.gate?.depth, label).toBe(depth);
-      const door = level.gate.door;
-      const [dx, dz] = [door % level.w, Math.floor(door / level.w)];
-      expect(level.tiles[door], label).toBe(TILE.DOOR);
-      expect(doorInfo(level, dx, dz)?.state, label).toBe(DOOR.CLOSED);
-      expect(dx, label).toBeGreaterThanOrEqual(level.w - SEAM.S - 1); // i gangen ut (eller skuret foran den)
-      const token = level.objects.filter((o) => o.gate);
-      expect(token, label).toHaveLength(1);
-      const [o] = token;
-      expect(objectFits(level, o), label).toBe(true);
-      expect(o.x > SEAM.S && o.x < level.w - SEAM.S - 1, `${label}: ikke i gangene`).toBe(true);
-      const from = depth > 1 ? [SEAM.S + 0.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
-      const reach = reachableCells(level, ...from, new Set([door]));
-      expect(reach[o.z * level.w + o.x], `${label}: tingen nås uten å gå gjennom døren`).toBe(1);
-      expect(Math.hypot(o.x - from[0], o.z - from[1]), `${label}: et stykke inn`).toBeGreaterThan(5);
-    }
-    // Åpne vandrenivåer: ingen låst sperre, man kan gå rett videre til neste nivå.
-    for (const depth of [3, 5, 13, 17, 19, 31, 36, 98]) {
+  it('alle overganger mellom nivå 1–99 er åpne uten låste sperredører', { timeout: 60000 }, () => {
+    expect(GATE_LEVELS.size).toBe(0);
+    for (const depth of [1, 6, 10, 14, 16, 26, 35, 48, 79, 98]) {
       expect(hasGate(depth), `åpent nivå ${depth}`).toBe(false);
       expect(makeZone({ index: depth - 1 }).level.gate, `åpent nivå ${depth}`).toBeUndefined();
     }

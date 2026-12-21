@@ -1,0 +1,11 @@
+Model Information:
+* title:	Backpack_02
+* source:	https://sketchfab.com/3d-models/backpack-02-33bd9494e1f84ed1a2ee335ccbdb357a
+* author:	denj666 (https://sketchfab.com/denj666)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Backpack_02" (https://sketchfab.com/3d-models/backpack-02-33bd9494e1f84ed1a2ee335ccbdb357a) by denj666 (https://sketchfab.com/denj666) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

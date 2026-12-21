@@ -105,6 +105,19 @@ veggskuff), 74 lakenene (`scene-deep.js`: varmt, mørkt basseng med møbler unde
 sykehusgang som ender i den grå døren med skyvestang, som ikke åpner seg) og 99 lampene (samme fil: lager om natten med tente
 lamper langs midtgangen). Miniscener og ting som snur seg bak ryggen som sto på disse nivåene, er flyttet; kontorets `open`
 står nå på 85. Alle scenenivåene har sperre.
+
+Sju steder på nivåene som før var helt genererte, hvert i sin setting (felles test: `test/noclip-scenes-places.test.js`;
+gjenstandene er bygget i koden, `core/object-catalog-places.js`, gruppen «Car wash, party & water park» i objektvelgeren):
+4 vaskehallen (`scene-carwash.js`: parkeringshus i to halvplan med ramper, en bilvask med blått lys, børster og portal, venterom bak
+glass; kortautomaten er sperren), 5 selskapsrommene (`scene-party.js`: lekeland med seks bursdagsrom dekket på til «i morgen»,
+ballbinge, resepsjon; kakeesken i det siste rommet), 6 nedtellingen (`scene-countdown.js`: Level 0-rom som krymper for hvert
+krittall S-40 → S-35, til et rom man må bøye seg i, og bak den gløtte døren den største salen; CHALK 24–27), 7 den samme gangen
+(`scene-corridor.js`: like ganger, tre brede og åtte lange med to lys og samme klokke, mellom kontorlandskap, pauserom, arkiv,
+serverrom og oppussing), 8 sengebutikken (`scene-beds.js`: stengt kjøpesenter med rullegitre, gårdsplass med kuppel, og én åpen
+butikk med rader av senger – vekkerklokka og skoene ved den som er sovet i), 19 passasjen (`scene-passage.js`: lang glassbuet
+handlegate i gyllent lys, buer, kuppel med fontene, trær og benker; kassen ved et halvt oppe gitter) og 26 badelandet
+(`scene-waterpark.js`: lagune med strand, øy og bro, foss, fjellblokker, livredderstol, høyttaleren på en stang i vannet og
+mikrofonen i livredderbua som gjør den stille med `hush`).
 Scenegjenstanden er nivåets sperreting: den har `gateSpot`, og `placeGate` bruker den i stedet for å lete. Scenene står rene (ingen
 «Make it wrong», intet galleri, ingen spesialrom). Lagunen, som rundgangen ga 63, står på 26 (grotten). Tester:
 `noclip-scenes.test.js`; nettlesersjekk med bilder: `check-noclip-scenes.mjs`. Det som venter fra brevene: `docs/arbeidslogg-noclip-scener.md`.

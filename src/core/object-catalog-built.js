@@ -34,7 +34,8 @@ export const BUILT_OBJECTS = {
   trampolinelong: { label: 'Tumble track', build: 'trampoline', size: [2, 0.14, 4], walk: { top: 0.1, width: 2, bounce: true } },
   trampolinebig: { label: 'Big trampoline', build: 'trampoline', size: [3, 0.14, 3], walk: { top: 0.1, width: 3, bounce: true } },
   // Landskapet (gen/meadow.js): stakittgjerde, én meter per rute, og vinduet på utsiden av husene (det ekte vinduet vender inn).
-  picketfence: { label: 'Picket fence', build: 'picketfence', size: [1, 1.02, 0.04], edge: true }, // på kanten bak ruten (object-pose.js)
+  // Én seksjon mellom to stolpemidter (model.json clip), så seksjonene langs kanten deler stolpene.
+  picketfence: { label: 'Wooden fence', file: 'wooden_fence', scale: 0.009259, size: [1.008, 0.925, 0.194], edge: true, ...ccBy('Wooden Fence', 'jaydensa', 'https://sketchfab.com/3d-models/wooden-fence-52f5004c35774312bcc04209898bb5e6', 'https://sketchfab.com/jaydensa', 'one section cut out, simplified and optimized for real-time rendering') }, // på kanten bak ruten (object-pose.js)
   picketfence3: { label: 'Picket fence (3 m)', build: 'picketfence3', size: [3, 1.02, 0.04], edge: true }, // midt på tre ruter langs kanten
   housewindow: { label: 'House window', build: 'housewindow', size: [1.2, 1.25, 0.12], mount: 'wall', window: true, lift: 0.85 },
   // Konkurransebassenget (gen/pool-halls.js): banetauet står fast i vannet (inWater: ikke dyttet rundt som det som flyter) og er
@@ -45,11 +46,12 @@ export const BUILT_OBJECTS = {
   courtlines: { label: 'Court lines', build: 'courtlines', size: [1, 0.003, 1], flat: true },
   // Parkeringsplassen og snøfeltet (world/props-lot.js, gen/empty-lot.js, gen/whiteout.js). glowAt: lyset sitter i lykthodet, så høyt
   // over bakken (core/objects.js glowSources). Parkeringsfeltene: o.v = antall felt; flate, og alt utenfor ruten er overhang.
-  lotlamp: { label: 'Car park light', build: 'lotlamp', size: [0.42, 6.6, 0.42], glow: 2.7, glowAt: 6.2 },
+  // Bare stolpen stenger (pot): man går under armene.
+  lotlamp: { label: 'Car park light', file: 'street_light', scale: 0.5, size: [2.984, 6.576, 0.335], pot: { size: [0.09, 1, 0.8], at: [0, 0] }, glow: 2.7, glowAt: 6.2, ...ccBy('Street Light Fbx', 'aashifkashif23', 'https://sketchfab.com/3d-models/street-light-fbx-1fbf6e80cb7e4705b39680cc17e622b2', 'https://sketchfab.com/aashifkashif23') },
   // Butikkvinduet sett utenfra (vinduet i huset vender inn, som i landskapet): opplyst glass i en mørk ramme, og litt lys ut på asfalten.
   litwindow: { label: 'Lit shop window', build: 'litwindow', size: [1, 1.8, 0.06], mount: 'wall', window: true, lift: 0.6, glow: 0.1, glowAt: 1.1 },
   stallrow: { label: 'Parking bays', build: 'stallrow', size: [1, 0.003, 1], flat: true },
-  busshelter: { label: 'Bus shelter', build: 'busshelter', size: [3.2, 2.5, 1.5] },
+  busshelter: { label: 'Bus shelter', file: 'bus_shelter', scale: 0.75, turn: -Math.PI / 2, size: [4.464, 2.291, 1.581], ...ccBy('Old Bus Shelter - Bigger Version', 'kruchu', 'https://sketchfab.com/3d-models/old-bus-shelter-bigger-version-ab4d53f73bb74ad6ae722ae02db7b6dc', 'https://sketchfab.com/kruchu', 'glass removed, scaled and optimized for real-time rendering') },
   shower: { label: 'Shower', build: 'shower', size: [0.3, 2.1, 0.3], mount: 'wall' }, // badehusets dusjrom (gen/furnish-baths.js)
   // Båndet i Pool Day (gen/pool-day.js, world/props-poolday.js): fra vannet opp over terrassekanten. Står ikke i møbleringen (PLANS).
   duckbelt: { label: 'Duck conveyor', build: 'duckbelt', size: [9.3, 2.3, 0.7] },
@@ -62,4 +64,11 @@ export const BUILT_OBJECTS = {
   duckshelf: { label: 'Duck shelf', build: 'duckshelf', size: [1.6, 1.85, 0.32] }, // andestua i Pool Day (gen/pool-gallery.js)
   logbasket: { label: 'Log basket', build: 'logbasket', size: [0.56, 0.46, 0.4] }, // ved vedovnen i Pool Day: E legger på en kubbe
   fireglow: { label: 'Glow in the stove', build: 'fireglow', size: [0.1, 0.1, 0.1], flat: true, glow: 0.9, glowAt: 0.4, fire: true },
+  // Betongbyen under broene i Noclip 39 og 79 (gen/overlook-city.js, world/props-city.js): fasaden står i ruten foran blokken og reiser
+  // seg langs veggen (o.face: lengde, høyde, stil, lys); alt er overhang, og den kaster ingen kontaktskygge (flat).
+  towerface: { label: 'Building facade', build: 'towerface', size: [1, 3, 0.2], flat: true },
+  rooftop: { label: 'Rooftop structure', build: 'rooftop', size: [2.6, 2.4, 2.0] }, // maskinrom, vanntank eller mast, med varsellys
+  // Arkitektmodellen av byen (Noclip 38, world/props-model-city.js): et bord på 4 × 4 m; o.v velger biten, v ≥ 1000 har en tom tomt.
+  citymodel: { label: 'City model table', build: 'citymodel', size: [4, 2.1, 4] },
+  modeltower: { label: 'Model tower', build: 'modeltower', size: [0.31, 1.15, 0.25] }, // tårnet som mangler i modellen
 };

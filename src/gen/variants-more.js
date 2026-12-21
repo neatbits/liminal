@@ -36,9 +36,11 @@ export const MORE_VARIANTS = {
     { id: 'boiler', name: 'The Boiler Wing', weight: 2, bright: [0.72, 0.86], fog: [1.35, 1.7], tint: ['warm'],
       lights: { flicker: 0.12 } },
     { id: 'cold', name: 'Cold Storage', weight: 2, bright: [0.88, 1.02], fog: [0.75, 0.95], tint: ['cold'], density: 0.55 },
-    { id: 'low', name: 'The Low Cellar', weight: 1, height: [2.2, 2.4], bright: [0.56, 0.7], fog: [1.3, 1.6],
+    { id: 'low', name: 'The Low Cellar', weight: 1, noclip: false, // 88 i Noclip er gangbroen i byen nå (gen/city-levels.js)
+      height: [2.2, 2.4], bright: [0.56, 0.7], fog: [1.3, 1.6],
       lights: { broken: 0.18, flicker: 0.1 } },
-    { id: 'service', name: 'Service Tunnel', weight: 1, bright: [0.48, 0.62], fog: [1.35, 1.65], tint: ['green', 'cold'],
+    { id: 'service', name: 'Service Tunnel', weight: 1, noclip: false, // 98: kontoret på toppen (gen/city-levels.js)
+      bright: [0.48, 0.62], fog: [1.35, 1.65], tint: ['green', 'cold'],
       lights: { thin: 0.25, broken: 0.22, flicker: 0.14 }, density: 0.6 },
   ],
   ward: [

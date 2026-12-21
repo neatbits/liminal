@@ -52,8 +52,9 @@ describe('mezzaninen', () => {
     const l = zone.level;
     expect(floorAt(l, 2, zone.entry + 1)).toBe(MEZZANINE.FLOOR);
     expect(floorAt(l, l.w - 2, zone.exit + 1)).toBe(MEZZANINE.FLOOR);
-    expect(zone.lift).toBe(MEZZANINE.FLOOR); // det neste nivået står så mye høyere
-    expect(makeZone({ index: D - 2 }).lift).toBe(-MEZZANINE.FLOOR); // og denne så mye lavere enn den før
+    // Det neste nivået står så mye høyere (minus gangene der: 98 er i byen, 2 m opp), og denne så mye lavere enn den før.
+    expect(zone.lift).toBe(MEZZANINE.FLOOR - zoneBase(D + 1));
+    expect(makeZone({ index: D - 2 }).lift).toBe(zoneBase(D - 1) - MEZZANINE.FLOOR);
     const reach = walkReach(l, 1.5, zone.entry + 1.5);
     expect(reach[(zone.exit + 1) * l.w + l.w - 2]).toBe(1);
     let below = 0;
@@ -62,7 +63,7 @@ describe('mezzaninen', () => {
     // Vern langs hele kanten mot salen.
     const [hx0, hz0, hx1] = l.mezzanine.hall;
     for (let x = hx0; x <= hx1; x++) expect(railSides(l, x, hz0 - 1).some((s) => s.kind === 'guard'), `x ${x}`).toBe(true);
-    for (const o of l.objects.filter((q) => q.gate || ['letter', 'radio'].includes(q.id))) expect(floorAt(l, o.x, o.z), o.id).toBe(MEZZANINE.FLOOR);
+    for (const o of l.objects.filter((q) => q.gateSpot || ['letter', 'radio'].includes(q.id))) expect(floorAt(l, o.x, o.z), o.id).toBe(MEZZANINE.FLOOR);
     expect(l.tiles.some((t) => t === TILE.PILLAR)).toBe(false); // stemningens endringer holdes utenfor
   });
 });

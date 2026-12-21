@@ -82,7 +82,8 @@ export function cinemascreen() {
 export function projectorbooth() {
   return parts([
     { color: DARK, geoms: [box(2.2, 0.9, 0.12, 0, 0.45, 0.06)] },
-    { color: BRASS, geoms: [box(2.26, 0.06, 0.14, 0, 0.9, 0.07), box(2.26, 0.06, 0.14, 0, 0.03, 0.07)] },
+    // Den nederste listen går 3 mm under kassen: ellers lå undersidene i samme plan (synes nedenfra, bua henger høyt).
+    { color: BRASS, geoms: [box(2.26, 0.06, 0.14, 0, 0.9, 0.07), box(2.26, 0.063, 0.14, 0, 0.0285, 0.07)] },
     { color: '#101218', geoms: [box(0.75, 0.65, 0.04, -0.58, 0.45, 0.12), box(0.75, 0.65, 0.04, 0.58, 0.45, 0.12)] },
     { color: '#fff8e2', unlit: true, geoms: [cylinder(0.14, 0.06, 0, 0, 0, 16).rotateX(Math.PI / 2).translate(0, 0.45, 0.14)] },
   ]);

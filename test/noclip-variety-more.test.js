@@ -32,9 +32,14 @@ describe('rytmen i de hundre nivåene (gen/noclip-rhythm.js)', () => {
   });
 
   it('de små nivåene er tydelig mindre enn de enorme', () => {
+    // Bare de genererte nivåene: de håndbygde (scenene, craft-rommene, byen) og mezzaninen har sine egne mål.
     const area = (size) => {
-      const depths = NOCLIP_LEVELS.filter((l) => l.size === size && !['meadow', 'concrete'].includes(l.theme)).slice(0, 3).map((l) => l.depth);
-      return depths.reduce((n, d) => n + makeZone({ index: d - 1 }).level.w * makeZone({ index: d - 1 }).level.h, 0) / depths.length;
+      const levels = NOCLIP_LEVELS.filter((l) => l.size === size && !['meadow', 'concrete'].includes(l.theme))
+        .map((l) => makeZone({ index: l.depth - 1 }).level)
+        .filter((l) => !l.scene && !l.mezzanine && !l.flight)
+        .slice(0, 3);
+      expect(levels.length, size).toBeGreaterThan(0);
+      return levels.reduce((n, l) => n + l.w * l.h, 0) / levels.length;
     };
     expect(area('huge')).toBeGreaterThan(area('small') * 2.5);
   }, 120000);
@@ -55,12 +60,13 @@ describe('overgangene: en dør man må åpne og en krypegang (gen/seam-kinds.js,
     }
   }, 60000);
 
-  it('døren er lukket, i døråpningen i gangen ut', () => {
+  // Alle overgangene i Noclip er åpne (gen/zone-corridor.js): døråpningen står der, men uten lukket dørblad.
+  it('døråpningen i gangen ut står åpen', () => {
     const t = find('door');
     const { level, exit } = makeZone({ index: t - 1 });
     const x = seamDoorX(level, false);
-    expect(doorInfo(level, x, exit + 1)?.state).toBe(DOOR.CLOSED);
-    expect(doorInfo(level, x, exit + 1)?.oneSided).toBe(false);
+    expect(level.tiles[(exit + 1) * level.w + x]).toBe(TILE.DOOR);
+    expect(doorInfo(level, x, exit + 1)?.state).not.toBe(DOOR.CLOSED);
   }, 60000);
 });
 

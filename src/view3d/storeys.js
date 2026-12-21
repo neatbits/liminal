@@ -9,6 +9,7 @@ import { walkLevels, storeyAt, storeyEntry } from '../core/stairwells.js';
 import { slidePath } from '../core/slides.js';
 import { Climb } from './climb.js';
 import { Lifts } from './lifts.js';
+import { cityAroundSpec } from '../world/city-around.js';
 
 const OVERVIEW_BOOST = 1.15; // som etasje 0 i oversikten (view3d/look.js)
 
@@ -41,8 +42,10 @@ export class Storeys {
     this.at = multi ? storeyElevations(room) : [0];
     this.spawn = spawnStorey(room);
     const stats = { vertices: 0, lights: 0, ms: 0 };
+    // Byen rundt (world/city-around.js) regnes for hele rommet og bygges bare i etasje 0; glasset er ekte i alle etasjene.
+    const cityAround = cityAroundSpec(room, this.at);
     this.levels.forEach((level, k) => {
-      const world = buildWorld(level, k ? { ...options, waterQuality: false } : options);
+      const world = buildWorld(level, k ? { ...options, waterQuality: false, cityAround, cityMesh: false } : { ...options, cityAround });
       world.group.position.y = this.at[k];
       if (k) {
         // Massiv vegg er ingenting i en øvre etasje: toppen ville ligget som en plate over etasjen under.

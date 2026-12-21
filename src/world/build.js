@@ -11,6 +11,7 @@ import { createMirrors } from './mirrors.js';
 import { createEscalatorMotion } from './escalator-motion.js';
 import { createFountainSpray } from './fountain-spray.js';
 import { createSwingDoors } from './swing-doors.js';
+import { dressDoors } from './door-models.js';
 import { createLiftDoors } from './lift-doors.js';
 import { createBalls } from './balls.js';
 import { createObjects } from './objects.js';
@@ -25,10 +26,14 @@ import { buildLedStrips } from './led-strips.js';
 import { buildPanels } from './panels.js';
 import { skyOf } from '../core/windows.js';
 import { worldMaterials } from './world-materials.js';
+import { cityAroundSpec } from './city-around.js';
+import { cityAroundPart } from './city-around-world.js';
 import { buildWaterData } from './water/geometry.js';
 import { createWater } from './water/water.js';
 import { roomSwell, roomScale, roomWild } from './swell.js';
 import { createSea } from './sea-world.js';
+import { createFlight } from './flight-world.js';
+import { cityFog } from './flight-city.js';
 import { createBeams } from './lighthouse.js';
 import { createSkyDome, SKY_TIMES } from './sky-dome.js';
 import { createMeadowCover } from './meadow-grass.js';
@@ -52,13 +57,15 @@ const DEFAULT_TILES = {
  *          doors: dører som kan dreies (createSwingDoors), objects: gjenstandene (createObjects),
  *          balls: ballbingene (createBalls) eller null
  */
-export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null, grass = 1 } = {}) {
+// cityAround: byen rundt (world/city-around.js; view3d/storeys.js regner den for hele rommet), cityMesh: false i etasjene over.
+export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null, grass = 1,
+  cityAround = cityAroundSpec(level), cityMesh = true } = {}) {
   const started = performance.now();
   const theme = getTheme(level.theme);
   const lights = collectLights(level);
   const field = createLightField(level, theme, lights);
   const door = { ...DEFAULT_DOOR, ...theme.door };
-  const railing = { ...DEFAULT_RAILING, ...theme.railing };
+  const railing = { ...DEFAULT_RAILING, ...theme.railing, ...level.railing }; // level.railing: nivåets egne (gen/city-kit.js)
   const tiles = { ...DEFAULT_TILES, ...theme.tiles };
   // Flatene med bakt lys: ferdige fra en bakgrunnstråd (prebuilt, packMeshes), eller lages her (world/world-meshes.js).
   const { meshes, waterData, cover } = prebuilt ?? buildWorldMeshes(level, field);
@@ -71,6 +78,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
     return t;
   };
   const shared = createSharedUniforms(field.color, field.ambient);
+  if (level.camp) shared.uWarm.value.setComponent(level.camp.fire, 1); // bålet i leiren lyser i sin farge (gen/camp-site.js)
   const gloss = createGlossUniforms(level, lights, theme); // armaturene speiler seg i blanke fliser
   Object.assign(shared, gloss.uniforms);
   const floorReflection = createFloorReflection(level, shared);
@@ -78,7 +86,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   const s = surfacesOf(level, theme); // bygningens tapet og teppe (core/looks.js)
 
   // Materialene lages bare for flater som finnes (teksturene males første gang de brukes).
-  const defs = worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level });
+  const defs = worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level, cityGlass: !!cityAround && !cityAround.ring });
 
   const group = new THREE.Group();
   const escalators = createEscalatorMotion(level, field, shared);
@@ -106,6 +114,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   materials.knob ??= defs.knob();
   const doors = createSwingDoors(meshes.swing, materials.leaf, materials.knob);
   group.add(doors.group);
+  const doorModels = dressDoors(level, doors, field, shared); // bladene som modeller, når de er lastet (world/door-models.js)
   if (level.lifts?.length) materials.lift ??= defs.lift();
   const lifts = createLiftDoors(level.lifts ?? [], field, materials.lift); // heisdørene, -lampene og taklyset (core/elevators.js)
   group.add(lifts.group);
@@ -149,6 +158,10 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   const sea = level.sea ? createSea(level, field) : null; // havet: båten og lyset over havnen (world/sea-world.js)
   if (sea) group.add(sea.group);
   if (sea && water) sea.clip(water); // ikke vann inne i båten
+  const flight = level.flight ? createFlight(level) : null; // flyturen: flyet og byen under (world/flight-world.js); byen er 'groundFar'
+  if (flight) group.add(flight.group, flight.city.group);
+  const around = cityAroundPart(level, theme, cityMesh ? cityAround : null); // byen rundt (world/city-around-world.js), 'groundFar'
+  group.add(around.group);
   const beams = createBeams(level); // det snurrende lyset i fyret (world/lighthouse.js)
   if (beams) group.add(beams.group);
   const outdoorParts = group.children.filter((o) => OUTDOOR_VIEW.includes(o.name));
@@ -177,21 +190,28 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
     spray,
     stats: { vertices, lights: lights.length, ms: Math.round(performance.now() - started) },
     doors,
+    doorModels, // ready: bladene er byttet til modellene
     lifts,
     objects,
     parked,
     balls,
     lightmap,
     sea,
+    flight,
     /** @param camera valgfritt: brukes til detaljnivå (ballbingene) */
-    update(time, flicker, camera) {
+    update(time, values, camera) {
+      // flickerOverride: verdenens egne blinkeverdier (leiren i Noclip, view3d/noclip-camp.js: lampene dimmet og bålet som flakker).
+      const flicker = world.flickerOverride?.(values) ?? values;
+      world.flickNow = flicker; // det som faktisk lyser nå (tåken, view3d/fog-light.js)
       const dt = Math.min(0.1, Math.max(0, time - (lastTime ?? time)));
       doors.update(dt);
       balls?.update(dt, camera);
       objects.update(dt);
       lastTime = time;
       shared.uTime.value = time;
-      sea?.update(dt, time);
+      sea?.update(dt, time, camera);
+      flight?.update(dt, time, camera);
+      around.update(time, camera);
       beams?.update(time, camera);
       shared.uFlick.value.set(flicker[0], flicker[1], flicker[2], flicker[3]);
       fixtures.update(flicker, power, tint);
@@ -232,6 +252,12 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
      * (level.sky) og lampen på nivå 12 i Noclip (setNight, view3d/noclip-gate.js).
      */
     skyLight: null,
+    get city() { // betongbyen rundt (view3d/zone-clip.js: bare én tegnes, med hull for naboene)
+      return flight?.city ?? around.city;
+    },
+    setCityAround: (spec) => around.set(cityMesh ? spec : null), // Noclip: naboene kom til (view3d/zones.js)
+    fogSky: level.flight && !level.flight.plane ? cityFog(sky) : null, // bynivåene (gen/city-levels.js): disen følger døgnet
+    hasSky: !!skyDome || !!level.flight, // utendørs eller bynivå med åpen himmel (til volumetriske solstråler)
     nightK: 0,
     setTime(id, k = 1) {
       const light = skyDome?.setTime(id, k) ?? null;
@@ -254,28 +280,12 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
       for (const g of geometries) g.dispose();
       for (const m of Object.values(materials)) m.dispose();
       for (const t of ownTextures) t.dispose();
-      gloss.dispose();
-      floorReflection?.dispose();
-      mirrors?.dispose();
-      escalators.dispose();
-      fixtures.dispose();
-      doors.dispose();
-      lifts.dispose();
-      water?.dispose();
-      spray.dispose();
-      balls?.dispose();
-      objects.dispose();
-      pillarShadows.dispose();
-      parked.dispose();
-      ledStrips.dispose();
-      panels.dispose();
-      shafts.dispose();
-      airParticles.dispose();
-      lightmap.dispose();
-      skyDome?.dispose();
-      meadow?.dispose();
-      sea?.dispose();
-      beams?.dispose();
+      const owned = [
+        gloss, floorReflection, mirrors, escalators, fixtures, doors, doorModels, lifts, water, spray, balls, objects,
+        pillarShadows, parked, ledStrips, panels, shafts, airParticles, lightmap, skyDome, meadow, sea, flight, beams,
+        around,
+      ];
+      for (const part of owned) part?.dispose();
     },
   };
   // Tiden på døgnet i et landskap fra editoren (himmelen i sidepanelet: gyllen time, skumring eller natt).

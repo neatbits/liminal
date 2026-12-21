@@ -1,6 +1,6 @@
 // Stemningen på Noclip-nivåene (gen/zones.js makeZone, etter at nivået er laget):
 // – bassenglys under vann (level.poolGlow): 26, 47, 52, 63, 68.
-// – fjellutsikt i vinduene (level.view = 'alpine'): 16, 40, 85 og 91.
+// – fjellutsikt i vinduene (level.view = 'alpine'): 16, 85 og 91.
 // – 78 unike nivåsignaturer (SIGNATURES): lysfarge, dis, belysning, himmel, dempet taklys, speilvann og nivå-mutasjoner
 //   (gen/noclip-mutations.js) slik at nesten hvert eneste nivå gjennom de fire aktene har sitt eget visuelle preg. Ren logikk.
 import { TILE, LIGHT, getTile } from '../core/level.js';
@@ -11,7 +11,7 @@ export const AMBIENCE = Object.freeze({
   NIGHT_POOL: 52,
   POOL_GLOW: '#22b8ae',
   POOL_GLOWS: { 26: '#34bfa0', 47: '#2b95d6', 52: '#22b8ae', 63: '#5a6dff', 68: '#22d4c8' },
-  MOUNTAIN_VIEWS: [16, 40, 85, 91],
+  MOUNTAIN_VIEWS: [16, 85, 91],
   // [nivå]: { tint?, fog?, bright?, sky?, dimLights?, flooded? }
   SIGNATURES: {
     // Akt 1 (1–25): hverdagsbygg – fra skarpt morgenlys til kveld og tidlig dis.
@@ -53,11 +53,8 @@ export const AMBIENCE = Object.freeze({
     36: { fog: 1.65, sky: 'overcast' },
     37: { fog: 1.45, tint: 'cold', sky: 'overcast' },
     38: { fog: 1.2, tint: 'cold', bright: 0.95 },
-    39: { fog: 1.38, tint: 'cold', flooded: true },
-    40: { fog: 1.18, tint: 'green', sky: 'overcast' },
     41: { fog: 1.08, tint: 'cold', bright: 1.04 },
     42: { tint: 'warm', fog: 1.15 },
-    43: { fog: 1.2, tint: 'cold', dimLights: 0.3 },
     44: { fog: 1.35, dimLights: 0.5 },
     45: { tint: 'warm', fog: 1.25, dimLights: 0.4 },
     46: { fog: 1.22, bright: 0.9 },
@@ -96,14 +93,12 @@ export const AMBIENCE = Object.freeze({
     85: { tint: 'green', fog: 1.2, sky: 'golden' },
     86: { tint: 'shifting', fog: 1.18 },
     87: { tint: 'warm', fog: 1.08, sky: 'dusk' },
-    88: { tint: 'cold', fog: 1.45, dimLights: 0.5 },
     89: { fog: 1.35, bright: 0.92 },
     91: { tint: 'warm', fog: 1.05, sky: 'golden' },
     92: { tint: 'warm', fog: 0.98, sky: 'golden' },
     93: { tint: 'warm', fog: 1.12, dimLights: 0.35 },
     94: { tint: 'warm', fog: 0.92 },
     95: { tint: 'warm', fog: 0.9 },
-    98: { tint: 'cold', fog: 1.25, dimLights: 0.4 },
     99: { tint: 'warm', fog: 0.85, bright: 1.08 },
     100: { tint: 'warm', fog: 0.9 },
   },
