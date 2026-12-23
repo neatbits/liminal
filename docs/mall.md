@@ -41,14 +41,30 @@ Ingen ny serialisert tilstand. Redigering og gjenåpning beregner kartet på nyt
 | --- | --- | --- |
 | Arkade | Mørkt, kornet romteppe med egne stjerner, kometer og planeter | Koksgrått/lilla med svart panel og blå/lilla bånd |
 | Elektronikk | Blågrå tekniske fliser | Kjølige sporpaneler og mørk brystning |
-| Varebutikk | Store kremfargede porselensfliser | Varmhvit puss og trepanel |
-| Kafé | Krem/terrakotta-ruter | Varmhvit puss og burgunder flisbrystning |
+| Varebutikk | Marmor i krem og mørkegrønt | Petrolblå damask over kremfarget panel med messinglist |
+| Kafé | Krem/terrakotta-ruter | Kalket olivengrønn puss og burgunder flisbrystning |
+| Parfymeri | Rosa teppe med lyse blomster | Rosa striper med små blomster over hvitt panel |
+| Leketøy | Blått teppe med stjerner og papirbiter | Gul vegg med stjerner over fargede planker |
+| Herreklær | Fiskebensparkett | Flaskegrønne striper over mørkt trepanel |
+| Godteri | Ruter i mint og krem | Røde og rosa striper over mintgrønt panel |
 
-`surfaces.js` fordeler eksisterende geometri på tolv materialegrupper (tre per type),
+Teksturene ligger i `textures/boutique.js` og `boutique-more.js`. De er bleke og støvete: lyset i kjøpesenteret er svakt, og
+tonekurven gjør fargene mørkere og mettede.
+
+`gen/mall-shops.js` innreder hver type for seg (`dressShop`): montre langs bakveggen (de fleste med lys i), bord eller disker på
+gulvet, skranke i butikkens farger, utstilling i vinduet og plakater på sideveggene. Gjenstandene står i
+`core/object-catalog-shops.js`, byggerne i `world/props-boutique*.js`. Lyset fra en montre settes foran varene (`glowOut`), ellers
+stengte den for sitt eget lys. 78 % av de stengte butikkene står innredet; resten er tømt. I kjøpesentre med dekke er bare
+butikkene i første etasje møblert. Skilt til veivisning henges ikke i butikkene eller på glasset (`world/wayfinding.js`).
+
+I Noclip (nivå 8 og 19) er alle butikkene stengt: hel glassfront med låst glassdør, lys inne, og ingen vei inn
+(`mall-boutiques.test.js` går gjennom alle kjøpesenternivåene).
+
+`surfaces.js` fordeler eksisterende geometri på tre materialegrupper per butikktype,
 inkludert gulv/himling over/under dekker. Gulvene er opake, uten ekstra overlagte plan.
 `floor-reflection.js` skjuler også disse gulvgruppene i speilpasset. Vindusnisjenes
 gulv og sideflater holdes intakte. `Walker.reset` beregner fottrinnskartet én gang;
-arkade får teppetrinn, de tre andre flisetrinn. Ukjente/umarkerte rom beholder fallback.
+arkade, parfymeri og leketøy får teppetrinn, de andre flisetrinn. Ukjente/umarkerte rom beholder fallback.
 
 Elektronikkbutikkene har hi-fi-anlegg med egen benk, PC-er på dype bord, TV-er på lave benker, Walkman
 og VHS-spiller på disker. VHS-reolen har 210 bokser med tolv fiktive filmcover og
@@ -57,7 +73,7 @@ Kaféen kan få minikjøleskap. Import og øvrig temabruk: [models.md](models.md
 
 `shop-interiors.test.js` kontrollerer avgrensning, lagring, geometri i begge etasjer
 og fottrinn. `check-shop-interiors.mjs` sammenligner faktiske GPU-piksler med alternative
-gulv-/veggkart, i fire butikker og øvre arkade. Bilder: `mall-shop-arcade.png`,
+gulv-/veggkart, i butikktypene som finnes i eksempelet, og i øvre arkade. Bilder: `mall-shop-arcade.png`,
 `mall-shop-arcade-upper.png`, `mall-shop-tv.png`, `mall-shop-shelves.png`, `mall-shop-cafe.png`.
 
 ## Glasskuppel, fontener og sidearkader
@@ -103,7 +119,7 @@ animasjon og pause i GPU-piksler. Forhåndsbilder i cache: `mall-skylight.png`,
 
 `gen/mall.js` lager butikkene og reserverer to meter til åpne innganger. `core/shopfronts.js`
 holder butikkprofiler og leser frontene fra eksisterende metadata: bit 1 på vegg/gulv er
-butikkfront, bit 2–3 er profil. Dørers metadata beholder vanlig betydning. V3-romfiler,
+butikkfront, bit 2–4 er profil (rom fra før de fire siste profilene bruker bare bit 2–3). Dørers metadata beholder vanlig betydning. V3-romfiler,
 delingslenker, kloning og angre bevarer dette uten formatendring. `setTile` nullstiller
 metadata ved endret rutetype. Hjørnegenereringen beskytter frontene.
 
@@ -111,7 +127,7 @@ metadata ved endret rutetype. Hjørnegenereringen beskytter frontene.
 veggfeltene i begge etasjer. `surfaces.js` utelater de opake flatene foran glasset. Glassfelt
 forblir vegg i kollisjonskartet; inngangene er gulv. Enkeltfelt etter redigering bygges også.
 Glassmaterialet bruker gjennomsiktighet uten dybdeskriving og et svakt vinkelavhengig skinn.
-Fire butikkprofiler gir varehus, elektronikk, arkade og kafé, med egne skilt i hver etasje.
+Åtte butikkprofiler (varehus, elektronikk, arkade, kafé, parfymeri, leketøy, herreklær og godteri) har egne skilt i hver etasje.
 
 Glassfeltet åpner hele dybden i veggruten. `shopReveal` lukker derfor endene mot massive
 veggpilarer og områdene over tilstøtende dører, med riktig synlig side i begge retninger.

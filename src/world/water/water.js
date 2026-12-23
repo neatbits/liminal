@@ -9,6 +9,7 @@ import { WATER_VERT, WATER_FRAG } from './shader.js';
 import { RIPPLES } from '../ripples.js';
 import { waveStrength } from '../../core/water.js';
 import { refractionDepth } from './refraction.js';
+import { waterBlocks, waterRect, drawCropped, WaterSight } from './visible.js';
 import { HULL_BINS, HULL_SHAPE } from '../sea-boat.js';
 
 const DEFAULTS = { tint: '#3a4a48', absorb: [1.2, 0.9, 0.9], wave: 0.4 };
@@ -100,17 +101,23 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
   let high = quality;
   let fine = detail;
   let size = [512, 512];
+  // Bare der det er vann i bildet, og bare når det synes (world/water/visible.js). Havet går ut til horisonten: hele bildet.
+  const blocks = far ? null : waterBlocks(data.pos);
+  const sight = blocks ? new WaterSight(blocks) : null;
+  if (sight) mesh.add(sight.mesh);
 
   // Før vannet tegnes: tegn speil- og brytningsbildet (med vannet selv skjult).
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    if (!high) return;
+    if (!high || (sight && !sight.visible(camera))) return;
+    const rect = blocks ? waterRect(blocks, mesh.matrixWorld, camera, uniforms.uSwell.value * 2) : [0, 0, 1, 1];
+    if (!rect) return;
     const farShown = far?.visible;
     mesh.visible = false;
     if (far) far.visible = false;
     reflector.matrixWorld.copy(mesh.matrixWorld);
     refractor.matrixWorld.copy(mesh.matrixWorld);
-    if (mirror) reflector.onBeforeRender(renderer, scene, camera);
-    refractor.onBeforeRender(renderer, scene, camera);
+    if (mirror) drawCropped(scene, reflector.getRenderTarget(), rect, true, () => reflector.onBeforeRender(renderer, scene, camera));
+    drawCropped(scene, refractor.getRenderTarget(), rect, false, () => refractor.onBeforeRender(renderer, scene, camera));
     depth.update();
     mesh.visible = true;
     if (far) far.visible = farShown;
@@ -126,6 +133,7 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
       m.depthWrite = high;
       m.needsUpdate = true;
     }
+    if (sight) sight.mesh.visible = high;
   };
   applyQuality();
 
@@ -133,6 +141,10 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     mesh,
     far, // havet utenfor kartet, eller null
     bed, // og bunnen under det
+    /** Hovedkameraet: det er derfra vannet kan være skjult bak vegger. */
+    watch(camera) {
+      sight?.watch(camera);
+    },
     /** Skjermstørrelsen i piksler: speil-/brytningsbildet er halvparten (hele med detaljert vann). */
     setSize(w, h) {
       size = [w, h];
@@ -192,6 +204,7 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     dispose() {
       geometry.dispose();
       material.dispose();
+      sight?.dispose();
       far?.geometry.dispose();
       far?.material.dispose();
       bed?.geometry.dispose();

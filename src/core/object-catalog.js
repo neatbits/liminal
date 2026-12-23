@@ -17,6 +17,8 @@ import { BIOME_OBJECTS } from './object-catalog-biomes.js';
 import { PLACE_OBJECTS } from './object-catalog-places.js';
 import { CAMP_OBJECTS } from './object-catalog-camp.js';
 import { SEAM_OBJECTS } from './object-catalog-seam.js';
+import { METRO_OBJECTS } from './object-catalog-metro.js';
+import { SHOP_OBJECTS } from './object-catalog-shops.js';
 import { applyLooseSpecs } from './loose-props.js';
 
 /**
@@ -219,10 +221,10 @@ export const OBJECTS = {
     label: 'Boat', file: 'boat', turn: Math.PI, size: [4.269, 8.55, 6.926], floats: true,
     ...ccBy('Boat', 'Mario Libera', 'https://sketchfab.com/3d-models/boat-57b1ca19f1484559b22c4b8ad408559d', 'https://sketchfab.com/kiolib'),
   },
-  // Flyet i Noclip 39 (gen/flight.js, world/flight-world.js): 7 m vingespenn, nesen mot −z.
+  // Flyet i Noclip 39 (gen/flight.js, world/flight-world.js): åpent propell-mikrofly, ~6,8 m vingespenn, nesen mot −z.
   plane: {
-    label: 'Plane', file: 'plane', scale: 0.6, turn: Math.PI, size: [6.96, 1.76, 6.34],
-    ...ccBy('Plane', 'Noah', 'https://sketchfab.com/3d-models/plane-4c3598cd0ba547aeb10a4833d6a36566', 'https://sketchfab.com/Noaah'),
+    label: 'Plane', file: 'propeller_plane', scale: 0.76, turn: Math.PI, size: [6.81, 2.1, 4.21],
+    ...ccBy('HM Airplane', 'Gajk.Mv', 'https://sketchfab.com/3d-models/hm-airplane-c0b62bee838c439db48bf4b4d4884ef1', 'https://sketchfab.com/Gajk.Mv'),
   },
   // Fyret på holmen sin (havet): står i vannet med klippen 1,5 m under flaten; lyset i toppen går rundt (beam: lykta, sett fra midten av
   // gjenstanden og bunnen av modellen, og sekunder per runde; world/lighthouse.js).
@@ -251,6 +253,8 @@ export const OBJECTS = {
   ...PLACE_OBJECTS, // stedene i Noclip 4–8, 19 og 26: bilvasken, selskapsrommene, butikkfrontene og badelandet (object-catalog-places.js)
   ...CAMP_OBJECTS, // leiren i Noclip: sekken, teltet, bålet, liggeunderlaget, puten og veden (object-catalog-camp.js)
   ...SEAM_OBJECTS, // overgangene med en scene i Noclip: heisen, toget, svingdøra, kassa … (object-catalog-seam.js)
+  ...SHOP_OBJECTS, // butikkene i kjøpesenteret (object-catalog-shops.js)
+  ...METRO_OBJECTS, // T-banevogna på nivå 3 i Noclip (object-catalog-metro.js)
 };
 
 applyLooseSpecs(OBJECTS);

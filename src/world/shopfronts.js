@@ -1,7 +1,7 @@
 // Glass display windows, fascia and signs on both storeys. Collision uses the wall cells.
 import { TILE, getTile } from '../core/level.js';
 import { ceilingAt } from '../core/heights.js';
-import { shopfronts, isShopfront, shopfrontNormal } from '../core/shopfronts.js';
+import { SHOP_PROFILES, SIGN_ROWS, shopfronts, isShopfront, shopfrontNormal } from '../core/shopfronts.js';
 import { openSpans } from './decks.js';
 import { MeshData, faceQuad, orientedBox } from './mesher.js';
 
@@ -98,10 +98,10 @@ export function buildShopfronts(level, field) {
       const head = Math.min(sp.lo + 2.65, sp.hi - 0.3);
       if (head < sp.lo + 0.5) continue;
       const low = head + 0.08, high = Math.min(sp.hi - 0.06, low + 0.55);
-      const row = s.style + storey * 4;
+      const row = s.style + Math.min(storey, 1) * SHOP_PROFILES.length;
       const at = (a, y) => [mid + a * s.n, y, z + 0.5 + s.n * 0.505];
       faceQuad(out.shopSigns, [at(-width / 2, low), at(width / 2, low), at(width / 2, high), at(-width / 2, high)], [0, 0, s.n],
-        [[0, 1 - (row + 1) / 8], [1, 1 - (row + 1) / 8], [1, 1 - row / 8], [0, 1 - row / 8]]);
+        [[0, 1 - (row + 1) / SIGN_ROWS], [1, 1 - (row + 1) / SIGN_ROWS], [1, 1 - row / SIGN_ROWS], [0, 1 - row / SIGN_ROWS]]);
     }
   }
   return out;

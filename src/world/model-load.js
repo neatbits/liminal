@@ -63,6 +63,7 @@ export function loadModel(file, turn = 0) {
             const mat = m.material;
             const glass = mat.transparent && !mat.alphaTest && (mat.opacity ?? 1) < 0.95 ? mat.opacity : 0;
             const texAlpha = file === 'car_2' && mat.transparent && !!mat.map;
+            const slide = m.name.startsWith('SlideDoor_L') ? -1 : m.name.startsWith('SlideDoor_R') ? 1 : 0;
             parts.push({
               materialName: mat.name,
               geometry: g,
@@ -73,6 +74,7 @@ export function loadModel(file, turn = 0) {
               side: mat.side ?? THREE.FrontSide,
               ...(glass ? { glass } : {}),
               ...(texAlpha ? { texAlpha: true } : {}),
+              ...(slide ? { slide } : {}),
             });
           });
           return center(parts);

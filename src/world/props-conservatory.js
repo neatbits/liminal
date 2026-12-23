@@ -70,39 +70,68 @@ export function gazebo() {
   ]);
 }
 
-/** SKETCHFAB-PLACEHOLDER: Støpejerns hage-/vinterhagelykt (0,42 × 2,75 × 0,42 m) med varm glødende kule. */
+/** Patinert smijerns hage-/vinterhagelykt (0,42 × 2,75 × 0,42 m) med lykteribber, spir og varm glødende kuppel. */
 export function gardenlamp() {
+  const tex = propTextures();
+  const ribs = [];
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    ribs.push(cylinder(0.011, 0.34, Math.cos(a) * 0.17, 2.53, Math.sin(a) * 0.17, 6));
+  }
   return parts([
-    { color: IRON, geoms: [
-      cylinder(0.18, 0.38, 0, 0.19, 0, 10),
-      cylinder(0.055, 2.05, 0, 1.35, 0, 10),
-      cylinder(0.14, 0.08, 0, 2.34, 0, 10),
-      cylinder(0.2, 0.06, 0, 2.71, 0, 10),
+    { color: '#9bb3a6', map: tex.patinaIron, arm: tex.ironArm, geoms: [
+      cylinder(0.18, 0.36, 0, 0.18, 0, 12),
+      cylinder(0.11, 0.1, 0, 0.4, 0, 12),
+      cylinder(0.052, 1.92, 0, 1.38, 0, 10),
+      cylinder(0.15, 0.07, 0, 2.34, 0, 12),
+      new THREE.ConeGeometry(0.21, 0.12, 12).translate(0, 2.74, 0),
+      cylinder(0.016, 0.14, 0, 2.84, 0, 8), // spir på toppen
+      ...ribs,
     ] },
-    { color: '#fff2cc', unlit: true, geoms: [cylinder(0.16, 0.3, 0, 2.53, 0, 12)] },
+    { color: '#fff2cc', unlit: true, geoms: [cylinder(0.15, 0.3, 0, 2.53, 0, 14)] },
   ]);
 }
 
-/** SKETCHFAB-PLACEHOLDER: Drivhus-plantebord i tre (1,7 × 1,05 × 0,72 m) med terrakottapotter og grønne spirer. */
+/** En klynge av vifteformede grønne blader ut fra en potte. */
+function leafCluster(out, x, y, z, n, scale) {
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 + (x * 3.1);
+    const tilt = 0.35 + (k % 3) * 0.24;
+    const g = new THREE.BoxGeometry(0.045 * scale, 0.16 * scale, 0.008);
+    g.translate(0, 0.08 * scale, 0);
+    g.rotateX(tilt);
+    g.rotateY(a);
+    g.translate(x, y, z);
+    out.push(g);
+  }
+}
+
+/** Drivhus-plantebord i tre (1,7 × 1,05 × 0,72 m) med profilerte terrakottapotter, jord, bladklynger og messing-vannkanne. */
 export function pottingbench() {
   const legs = [[-0.78, -0.3], [0.78, -0.3], [-0.78, 0.3], [0.78, 0.3]].map(([x, z]) => box(0.07, 0.85, 0.07, x, 0.425, z));
-  const pots = [
-    cylinder(0.09, 0.17, -0.52, 0.94, 0.06, 10),
-    cylinder(0.11, 0.2, -0.18, 0.95, -0.05, 10),
-    cylinder(0.08, 0.15, 0.22, 0.93, 0.08, 10),
-    cylinder(0.1, 0.18, 0.56, 0.94, -0.04, 10),
-    cylinder(0.12, 0.2, -0.35, 0.38, 0, 10),
-    cylinder(0.1, 0.18, 0.3, 0.37, 0.05, 10),
-  ];
-  const leaves = [
-    box(0.16, 0.14, 0.16, -0.52, 1.08, 0.06, 0.4),
-    box(0.22, 0.18, 0.2, -0.18, 1.12, -0.05, 0.2),
-    box(0.18, 0.16, 0.18, 0.56, 1.09, -0.04, 0.6),
+  const potSpecs = [[-0.54, 0.87, 0.06, 0.09, 0.16, true], [-0.2, 0.87, -0.05, 0.11, 0.19, true], [0.16, 0.87, 0.08, 0.08, 0.14, false], [-0.36, 0.28, 0, 0.12, 0.19, false], [0.28, 0.28, 0.05, 0.1, 0.17, false]];
+  const pots = [], soil = [], leaves = [];
+  for (const [x, y, z, r, h, hasPlant] of potSpecs) {
+    pots.push(
+      new THREE.CylinderGeometry(r, r * 0.72, h, 12).translate(x, y + h / 2, z),
+      cylinder(r * 1.08, 0.028, x, y + h - 0.012, z, 12), // kragekant
+    );
+    soil.push(cylinder(r * 0.92, 0.014, x, y + h - 0.01, z, 10));
+    if (hasPlant) leafCluster(leaves, x, y + h - 0.005, z, 7, r * 11);
+  }
+  // Liten messing-vannkanne til høyre på bordplata.
+  const can = [
+    cylinder(0.085, 0.19, 0.56, 0.965, -0.02, 14),
+    new THREE.CylinderGeometry(0.012, 0.02, 0.22, 8).rotateZ(-0.9).translate(0.42, 0.99, -0.02),
+    cylinder(0.03, 0.025, 0.33, 1.06, -0.02, 10),
+    new THREE.TorusGeometry(0.065, 0.01, 6, 12, Math.PI).rotateZ(-Math.PI / 2).translate(0.64, 0.97, -0.02),
   ];
   const tex = propTextures();
   return parts([
     { color: '#b89674', map: tex.woodGrain, geoms: [...legs, box(1.7, 0.06, 0.72, 0, 0.84, 0), box(1.62, 0.04, 0.62, 0, 0.26, 0), box(1.7, 0.16, 0.04, 0, 0.94, -0.34)] },
     { color: CLAY, geoms: pots },
+    { color: '#3b2c20', geoms: soil },
     { color: LEAF, geoms: leaves },
+    { color: '#cda44e', finish: 'brass', geoms: can },
   ]);
 }

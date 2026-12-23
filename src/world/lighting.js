@@ -72,11 +72,11 @@ export function collectLights(level) {
       });
     }
   }
-  for (const g of glowSources(level)) {
+  for (const { hex, ...g } of glowSources(level)) {
     if (!inBounds(level, g.cx, g.cz)) continue;
     // fire (gløden i vedovnen, Pool Day): i blinkegruppen level.fireGroup, så den kan tennes, slukkes og flakke (view3d/pool-controls.js).
     const fire = g.fire && level.fireGroup != null;
-    out.push(campOff(level, { ...g, ceil: g.y, state: fire ? LIGHT.FLICKER : LIGHT.ON, group: fire ? level.fireGroup : 0, object: true }));
+    out.push(campOff(level, { ...g, ceil: g.y, state: fire ? LIGHT.FLICKER : LIGHT.ON, group: fire ? level.fireGroup : 0, object: true, ...(hex ? { rgb: hexToLinear(hex) } : {}) })); // hex: montrene i butikkene (glowColor)
   }
   const sky = skyOf(level);
   const rgb = hexToLinear(sky.light);
@@ -287,5 +287,5 @@ export function createLightField(level, theme, lights = collectLights(level)) {
   /** Som sample, uten buffer: lyskartene (world/lightmap.js) har hundretusenvis av punkter som aldri gjentar seg. */
   const sampleFresh = (x, y, z, nx, ny, nz) => gather(x, y, z, nx, ny, nz, [1], origin(x + nx * 0.02, y, z + nz * 0.02, false, true))[0];
 
-  return { sample, sampleFresh, objectSample, releaseObjectSamples, near, color, ambient, lights };
+  return { sample, sampleFresh, objectSample, releaseObjectSamples, near, color, ambient, lights, level }; // level: bakingen i bakgrunnstråder (world/bake-remote.js)
 }

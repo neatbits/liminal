@@ -9,11 +9,13 @@ const S = 256;
 
 function panel(ctx, width, height, face, radius, form) {
   const pixels = ctx.createImageData(S, S);
+  const data = pixels.data;
   let seed = 1729 + face * 7919;
-  for (let i = 0; i < pixels.data.length; i += 4) {
+  for (let i = 0; i < data.length; i += 4) { // rett inn i bytene: en ny liste per piksel tok 80 ms første gang i Noclip
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const value = 234 + (seed >>> 28) * .65 + (face === 2 ? 4 : 0);
-    pixels.data.set([value, value, value, 255], i);
+    data[i] = data[i + 1] = data[i + 2] = value;
+    data[i + 3] = 255;
   }
   ctx.putImageData(pixels, face % 3 * S, Math.floor(face / 3) * S);
   ctx.save();

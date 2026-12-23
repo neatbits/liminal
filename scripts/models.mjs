@@ -44,6 +44,7 @@ import { rotateModel } from './model-rotate.mjs';
 import { clipModel, squashModel, reshadeBefore, reshadeAfter } from './model-trim.mjs';
 import { grayTextures } from './model-gray.mjs';
 import { tinArt } from './tin-art.mjs';
+import { splitSlideDoors } from './model-doors.mjs';
 
 const SRC = '3dmodels';
 const OUT = 'models';
@@ -120,7 +121,8 @@ async function build(dir, file, config, name, keep) {
   const changed = Math.max(newest(dir), artFile ? statSync(artFile).mtimeMs : 0,
     helper(config.clip || config.reshade || config.squash, 'scripts/model-trim.mjs'), helper(config.gray, 'scripts/model-gray.mjs'), helper(config.rotate, 'scripts/model-rotate.mjs'),
     config.morphSamples ? statSync('scripts/model-morphs.mjs').mtimeMs : 0, config.pose !== undefined ? statSync('scripts/model-pose.mjs').mtimeMs : 0,
-    config.unfight || config.sole ? statSync('scripts/model-unfight.mjs').mtimeMs : 0);
+    config.unfight || config.sole ? statSync('scripts/model-unfight.mjs').mtimeMs : 0,
+    config.slideDoors ? statSync('scripts/model-doors.mjs').mtimeMs : 0);
   if (!all && existsSync(out) && statSync(out).mtimeMs > changed && !(config.vertexColors && statSync('scripts/model-colors.mjs').mtimeMs > statSync(out).mtimeMs)) return;
 
   const doc = await io.read(join(dir, file));
@@ -179,6 +181,9 @@ async function build(dir, file, config, name, keep) {
       m.setBaseColorTexture(null).setBaseColorFactor([...rgb, 1]).setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(1);
     }
   }
+  // plain: [materialnavn] mister fargeteksturen (og får fargen i colors) – reklamebåndet i T-banevogna var et foto av ekte
+  // plakater (andres kunst, varemerker og ansikter: CLAUDE.md), så det blir en tom, lys flate.
+  for (const m of doc.getRoot().listMaterials()) if ((config.plain ?? []).includes(m.getName())) m.setBaseColorTexture(null).setBaseColorFactor([1, 1, 1, 1]);
   // colors: { materialnavn: "#rrggbb" } gir materialer uten tekstur en annen grunnfarge – vedovnen var nesten svart (0,03
   // lineært) i kilden, og med bakt lys ble den en svart silhuett uten dør og detaljer.
   for (const m of doc.getRoot().listMaterials()) {
@@ -196,12 +201,13 @@ async function build(dir, file, config, name, keep) {
   // matte: modeller med bare fargede materialer. Ulike metall-/ruhetsverdier gir paletten en egen tekstur, og den røde
   // kanalen der leses som skygge (world/objects.js: arm) – vasken ble mørk. Lyset bakes, så verdiene brukes ikke uansett.
   if (config.matte) for (const m of doc.getRoot().listMaterials()) if (!m.getMetallicRoughnessTexture()) m.setMetallicFactor(0).setRoughnessFactor(1);
+  if (config.slideDoors) console.log(`${name}: ${splitSlideDoors(doc, config.slideDoors)} dørblad-trekanter skilt ut`);
   // Tunge modeller (f.eks. AI-genererte): færre trekanter, med liten synlig feil.
   if (config.simplify) {
     await MeshoptSimplifier.ready;
     if (config.join) await doc.transform(flatten(), joinParts({ keepNamed: false }));
     if (config.reshade) reshadeBefore(doc, config.reshade); // trekantsuppe med flate normaler (scripts/model-trim.mjs)
-    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: config.simplify, error: config.simplifyError ?? 0.004 }));
+    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: config.simplify, error: config.simplifyError ?? 0.004, lockBorder: !!config.lockBorder }));
     if (config.reshade) await reshadeAfter(doc, config.reshade);
   }
   // vertexColors: fargene ligger i hjørnene (COLOR_0), som spillet ikke bruker – blir k ensfargede materialer
@@ -243,6 +249,7 @@ async function build(dir, file, config, name, keep) {
       '--texture-compress', 'false', // gjort over (textureCompress)
       // The baked object loader needs explicit geometry rather than instanced nodes.
       '--instance', String(config.instance ?? true),
+      ...(config.slideDoors ? ['--join-named', 'false'] : []),
       '--simplify', 'false',
     ],
     { stdio: 'inherit' },

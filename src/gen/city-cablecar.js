@@ -3,6 +3,7 @@
 // mellom tårnene til stasjonen på den andre siden, og E slipper en ut på perrongen der (view3d/cable-car.js flytter den og en selv). Under er det bare lufta ned
 // til gatene. Byen rundt: world/flight-city.js (level.flight uten fly). Ren logikk.
 import { airLevel, room, put, KIT } from './city-kit.js';
+import { carriedMetro } from './city-metro.js';
 
 export const CABLE = Object.freeze({
   W: 128, H: 48,
@@ -80,9 +81,10 @@ function furnish(level) {
 
 /**
  * Nivået slik man kommer gjennom det med kabinen (testene, roboten): løpet er et gulv i perronghøyde, som om kabinen bar en hele
- * veien. Andre nivåer kommer tilbake uendret.
+ * veien. T-banen på nivå 3 likedan (gen/city-metro.js carriedMetro). Andre nivåer kommer tilbake uendret.
  */
 export function carriedLevel(level) {
+  if (level.metro) return carriedMetro(level);
   if (!level.cable) return level;
   const [x0, z0, x1, z1] = level.cable.lane;
   const [floors, below] = [level.floors.slice(), level.below.slice()];

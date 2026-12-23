@@ -101,17 +101,32 @@ const FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
+// Himmelbildet (4096 × 1152) deles av alle kuplene og kastes aldri: hver kuppel lastet og lastet det opp på nytt (0,1 s i ett
+// bilde), også for hvert Noclip-område med byen rundt og når byen ble bygget på nytt.
+let sky = null, loaded = null;
+function skyTexture() {
+  if (sky) return sky;
+  loaded = new Promise((done, fail) => (sky = new THREE.TextureLoader().load(skyUrl, done, undefined, fail)));
+  sky.colorSpace = THREE.SRGBColorSpace;
+  sky.wrapS = THREE.RepeatWrapping;
+  sky.minFilter = THREE.LinearMipmapLinearFilter;
+  sky.anisotropy = 4;
+  return sky;
+}
+
+/** Himmelbildet når det er hentet (lastes opp på forhånd, view3d/compile.js). */
+export function loadedSky() {
+  skyTexture();
+  return loaded;
+}
+
 /**
  * Kuppelen i et utendørs tema, eller null. city: { haze (farge), gain } – himmelen over byen rundt et vanlig nivå
  * (world/city-around.js), sett gjennom vinduene: disen er byens, ikke rommets tåke.
  */
 export function createSkyDome(level, theme, city = null) {
   if (!city && !isOutdoor(level)) return null;
-  const texture = new THREE.TextureLoader().load(skyUrl);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.anisotropy = 4;
+  const texture = skyTexture();
   const sunDir = sunDirection();
   const baker = createCloudBaker(sunDir);
   const material = new THREE.ShaderMaterial({
@@ -185,8 +200,7 @@ export function createSkyDome(level, theme, city = null) {
     dispose() {
       baker.dispose();
       mesh.geometry.dispose();
-      material.dispose();
-      texture.dispose();
+      material.dispose(); // himmelbildet er felles (skyTexture)
     },
   };
 }

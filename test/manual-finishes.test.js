@@ -31,7 +31,7 @@ describe('paintable interior finishes', () => {
       expect(meshes[`shopFloor_${finish.style}`].vertexCount).toBeGreaterThan(0);
       expect(meshes[`shopWall_${finish.style}`].vertexCount).toBeGreaterThan(0);
       expect(meshes[`shopCeiling_${finish.style}`].vertexCount).toBeGreaterThan(0);
-      expect(surfaceFor(getTheme(theme), TILE.FLOOR, finish.value)).toBe(finish.value === FINISH.ARCADE ? 'carpet' : 'tile');
+      expect(surfaceFor(getTheme(theme), TILE.FLOOR, finish.value)).toBe([FINISH.ARCADE, FINISH.PERFUME, FINISH.TOYS].includes(finish.value) ? 'carpet' : 'tile');
       const base = buildSurfaces(room(theme), null), vertices = d => Object.values(d).reduce((n, m) => n + m.vertexCount, 0);
       expect(vertices(meshes)).toBe(vertices(base)); // Real surface routing, no overlapping floor overlay.
     }
@@ -65,14 +65,17 @@ describe('paintable interior finishes', () => {
 
   it('saves all choices through files, links, clone and resize', async () => {
     const l = room();
-    const at = (v) => (v + 1 < 8 ? v + 1 : v + 2); // én rute per belegg, forbi veggen i kolonne 8
-    for (const f of FINISHES) paintZone(l, 'finish', [[at(f.value), 2]], f.value);
+    const at = (v) => [1 + (v % 6), 2 + Math.floor(v / 6)]; // én rute per belegg, alle innenfor vestrommet (kolonne 1–6)
+    for (const f of FINISHES) paintZone(l, 'finish', [at(f.value)], f.value);
     for (const copy of [cloneLevel(l), levelFromJSON(levelToJSON(l)), await decodeLevel(await encodeLevel(l))]) {
       expect(copy.finish).toEqual(l.finish);
       expect(shopInteriorMap(copy)).toEqual(shopInteriorMap(l));
     }
     const resized = resizeLevel(l, 18, 14);
-    for (const f of FINISHES) expect(resized.finish[3 * resized.w + at(f.value) + 1]).toBe(f.value);
+    for (const f of FINISHES) {
+      const [x, z] = at(f.value);
+      expect(resized.finish[(z + 1) * resized.w + x + 1]).toBe(f.value);
+    }
   });
 
   it('repaints generated stores without losing their glass facade or unpainted finishes', () => {

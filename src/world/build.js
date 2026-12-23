@@ -21,6 +21,7 @@ import { createParkedCars } from './parked-cars.js';
 import { createLightShafts } from './shaft-mesh.js';
 import { createAirParticles } from './air-particles.js';
 import { createLightmapper } from './lightmapper.js';
+import { dropBaking } from './bake-remote.js';
 import { surfacesOf } from '../core/looks.js';
 import { buildWorldMeshes, DEFAULT_DOOR } from './world-meshes.js';
 import { buildPanels } from './panels.js';
@@ -61,7 +62,7 @@ const DEFAULT_TILES = {
  */
 // cityAround: byen rundt (world/city-around.js; view3d/storeys.js regner den for hele rommet), cityMesh: false i etasjene over.
 export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDetail = false, waterWaves = 1, prebuilt = null, grass = 1,
-  cityAround = cityAroundSpec(level), cityMesh = true } = {}) {
+  cityAround = cityAroundSpec(level), cityMesh = true, cityMade = null } = {}) {
   const started = performance.now();
   const theme = getTheme(level.theme);
   const lights = collectLights(level);
@@ -164,7 +165,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   if (sea && water) sea.clip(water); // ikke vann inne i båten
   const flight = level.flight ? createFlight(level) : null; // flyturen: flyet og byen under (world/flight-world.js); byen er 'groundFar'
   if (flight) group.add(flight.group, flight.city.group);
-  const around = cityAroundPart(level, theme, cityMesh ? cityAround : null); // byen rundt (world/city-around-world.js), 'groundFar'
+  const around = cityAroundPart(level, theme, cityMesh ? cityAround : null, cityMade); // byen rundt (world/city-around-world.js), 'groundFar'
   group.add(around.group);
   const beams = createBeams(level); // det snurrende lyset i fyret (world/lighthouse.js)
   if (beams) group.add(beams.group);
@@ -209,6 +210,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
       const dt = Math.min(0.1, Math.max(0, time - (lastTime ?? time)));
       doors.update(dt);
       balls?.update(dt, camera);
+      water?.watch(camera);
       objects.update(dt);
       lastTime = time;
       shared.uTime.value = time;
@@ -279,6 +281,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
       shared.uGrimeZone.value = v;
     },
     dispose() {
+      dropBaking(field);
       for (const g of geometries) g.dispose();
       for (const m of Object.values(materials)) m.dispose();
       for (const t of ownTextures) t.dispose();

@@ -11,12 +11,12 @@ import { CITY_AROUND } from './city-around.js';
 const REFERENCE = 1.15; // betongsalenes eksponering (core/themes-more.js concrete): der ser byen riktig ut
 
 /** spec: world/city-around.js cityAroundSpec. Returnerer { city, update(time), dispose() }. */
-export function createCityAround(level, theme, spec) {
+export function createCityAround(level, theme, spec, made = null) {
   const sky = skyOf(level);
   const gain = REFERENCE / theme.exposure;
   const haze = new THREE.Color(CITY_AROUND.HAZE_COLOR).multiply(new THREE.Color(...cityFog(sky))).multiplyScalar(gain);
   const own = spec.ring ? { color: haze, density: CITY_AROUND.RING_HAZE, follow: true } : { color: haze, density: CITY_AROUND.HAZE };
-  const city = createFlightCity(cityLayout(spec, [level.w, level.h]), sky, { haze: own });
+  const city = createFlightCity(made?.city ?? cityLayout(spec, [level.w, level.h]), sky, { haze: own, made });
   city.setLight(gain);
   // Landskapet har sin egen himmel (world/build.js); rundt et tårn får byen en.
   const dome = spec.ring ? null : createSkyDome(level, theme, { haze, gain });
@@ -38,9 +38,9 @@ export function createCityAround(level, theme, spec) {
 
 /**
  * Byen rundt i verdenen (world/build.js): { group ('groundFar'), city, update(time), set(spec), dispose() }. set bygger den på nytt
- * – Noclip (view3d/zones.js) gjør det når en nabo kommer til, så huset der naboen står, blir borte og naboen kles inn.
+ * (made: laget i bakgrunnen, world/city-remote.js) – Noclip (view3d/zones.js) gjør det når en nabo kommer til, så huset der naboen står, blir borte og naboen kles inn.
  */
-export function cityAroundPart(level, theme, spec) {
+export function cityAroundPart(level, theme, spec, made = null) {
   const group = Object.assign(new THREE.Group(), { name: 'groundFar' });
   let around = null;
   const part = {
@@ -49,9 +49,9 @@ export function cityAroundPart(level, theme, spec) {
       return around?.city ?? null;
     },
     update: (t, c) => around?.update(t, c),
-    set(next) {
+    set(next, ready = null) {
       part.dispose();
-      around = next ? createCityAround(level, theme, next) : null;
+      around = next ? createCityAround(level, theme, next, ready) : null;
       if (!around) return;
       around.city.group.traverse((m) => (m.userData.noClip = true)); // klippes ikke ved skjøtene (world/clip.js)
       group.add(around.city.group);
@@ -63,6 +63,6 @@ export function cityAroundPart(level, theme, spec) {
       around = null;
     },
   };
-  part.set(spec);
+  part.set(spec, made);
   return part;
 }

@@ -102,6 +102,7 @@ void main() {
   if(hit.part >= 0.0) cityEmit = vec3(0.0); // the street behind a building gives no light
   if(hit.part > 2.5) col = cityDrum(hit.point, hit.size.x, hit.normal, hit.id, hit.row, rd);
   else if(hit.part >= 0.0) col = cityFacade(hit.point, hit.size, hit.normal, hit.id, hit.row, hit.part, rd);
+  if(hit.part >= 0.0) col = cityGlazing(col, hit.normal, rd);
   col += cityEmit; // lamp-lit windows (world/city-windows-glsl.js)
   float hitDistance = hit.distance;
   ghostHit(ro, rd, n.xz, hitDistance, col, hitDistance);

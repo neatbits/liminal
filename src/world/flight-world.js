@@ -29,25 +29,61 @@ function shade(g) {
   return g;
 }
 
+/** Gjennomsiktig bevegelsesuskarphet-skive som fader inn når propellen snurrer fort. */
+function propBlurTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const cx = 128;
+  const grad = g.createRadialGradient(cx, cx, 10, cx, cx, 124);
+  grad.addColorStop(0, 'rgba(30,32,36,0.55)');
+  grad.addColorStop(0.18, 'rgba(50,52,56,0.28)');
+  grad.addColorStop(0.82, 'rgba(42,44,48,0.22)');
+  grad.addColorStop(0.93, 'rgba(215,195,120,0.34)'); // lys tupp-stripe på propellbladene
+  grad.addColorStop(1, 'rgba(40,42,46,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  // Fire svake bladstriper så skiven viser tydelig rotasjon.
+  g.translate(cx, cx);
+  for (let k = 0; k < 4; k++) {
+    g.rotate(Math.PI / 2);
+    g.fillStyle = 'rgba(20,22,26,0.26)';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.arc(0, 0, 122, -0.14, 0.14);
+    g.closePath();
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /**
- * Flymodellen (`models/plane.glb`): { group, seat, materials }. Origo er setet (world/microlight.js: WHEEL over hjulene),
- * nesen peker mot −z. Cockpit-glasset gjøres gjennomsiktig så man har fri sikt ut når man flyr.
+ * Flymodellen (`models/propeller_plane.glb`): { group, seat, materials, spinProp(dt, plane) }. Origo er i høyde med
+ * MICROLIGHT.WHEEL over hjulene, nesen peker mot −z. Propellen (materiale «Vertuj») skilles ut i et eget pivotpunkt rundt
+ * navet og snurrer etter gassen og farten, med en bevegelsesuskarphet-skive i høy fart.
  */
 function planeModel() {
   const group = new THREE.Group();
   const inner = new THREE.Group();
   const def = OBJECTS.plane;
-  const s = def.scale ?? 0.6;
+  const s = def.scale ?? 0.76;
   inner.scale.setScalar(s);
   // loadModel sentrerer bunnen på y = 0: flyttes ned til −MICROLIGHT.WHEEL så hjulene hviler rett på gulvet.
   inner.position.set(0, -MICROLIGHT.WHEEL, 0);
   group.add(inner);
 
   const materials = [];
+  let propPivot = null;
+  let propBlurMat = null;
+  let propSpeed = 0;
+
   loadModel(def.file, def.turn ?? Math.PI).then((parts) => {
     for (const p of parts) {
       const g = shade(p.geometry.clone());
       const glass = /glass/i.test(p.materialName ?? '');
+      const isProp = /vertuj|prop/i.test(p.materialName ?? '');
       const material = new THREE.MeshBasicMaterial({
         map: p.map ?? null,
         color: p.color.clone(),
@@ -60,17 +96,50 @@ function planeModel() {
       });
       withFlash(material, p.color.toArray());
       materials.push(material);
-      const mesh = new THREE.Mesh(g, material);
-      mesh.userData.noClip = true;
-      inner.add(mesh);
+      if (isProp) {
+        g.computeBoundingBox();
+        const center = g.boundingBox.getCenter(new THREE.Vector3());
+        const size = g.boundingBox.getSize(new THREE.Vector3());
+        const radius = Math.max(size.x, size.y) * 0.5;
+        g.translate(-center.x, -center.y, -center.z);
+        propPivot = new THREE.Group();
+        propPivot.position.copy(center);
+        const mesh = new THREE.Mesh(g, material);
+        mesh.userData.noClip = true;
+        propPivot.add(mesh);
+        // Bevegelsesuskarphet-skive i propellplanet for realistisk rotasjon ved høy turtall.
+        const blurTex = propBlurTexture();
+        propBlurMat = new THREE.MeshBasicMaterial({ map: blurTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+        materials.push(propBlurMat);
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.98, 28), propBlurMat);
+        disc.userData.noClip = true;
+        propPivot.add(disc);
+        inner.add(propPivot);
+      } else {
+        const mesh = new THREE.Mesh(g, material);
+        mesh.userData.noClip = true;
+        inner.add(mesh);
+      }
     }
   }).catch(() => {});
 
-  const seat = new THREE.Object3D(); // der man sitter i cockpiten (view3d/microlight.js)
-  seat.position.set(0, 0.35, -0.35);
+  const seat = new THREE.Object3D(); // der man sitter i det åpne setet (view3d/microlight.js)
+  seat.position.set(0, 0.16, -1.0);
   group.add(seat);
   group.traverse((o) => (o.userData.noClip = true));
-  return { group, seat, materials };
+  return {
+    group,
+    seat,
+    materials,
+    spinProp(dt, plane) {
+      if (!propPivot || !plane) return;
+      const active = plane.running || plane.throttle > 0.02 || plane.v > 0.4;
+      const target = active ? 15 + plane.throttle * 44 + Math.min(14, plane.v * 0.9) : 0;
+      propSpeed += (target - propSpeed) * Math.min(1, dt * (active ? 4.5 : 2.2));
+      propPivot.rotation.z += propSpeed * dt;
+      if (propBlurMat) propBlurMat.opacity = Math.max(0, Math.min(0.45, (propSpeed - 18) / 42));
+    },
+  };
 }
 
 /** { group, city, plane, seat, update(dt, time, camera), dispose() } – plane: tilstanden (world/microlight.js), seat: der man sitter; begge null uten fly. */
@@ -109,8 +178,8 @@ export function createFlight(level) {
       place();
     },
     update(dt, time, camera) {
-      void dt;
       place();
+      model?.spinProp(dt, plane);
       if (beacon) beacon.material.opacity = 0.65 + 0.35 * (0.5 + 0.5 * Math.cos(time * 1.6));
       lights?.update(time, plane);
       city.update(time, camera);
@@ -118,7 +187,10 @@ export function createFlight(level) {
     dispose() {
       city.dispose();
       lights?.dispose();
-      for (const m of model?.materials ?? []) m.dispose();
+      for (const m of model?.materials ?? []) {
+        if (m.map && m.transparent && !m.vertexColors) m.map.dispose();
+        m.dispose();
+      }
       model?.group.traverse((o) => o.isMesh && o.geometry.dispose());
       beacon?.material.map.dispose();
       beacon?.material.dispose();

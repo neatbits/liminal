@@ -214,7 +214,10 @@ export function glowSources(level) {
     const p = pose(o);
     // Lykter (glowAt): lyset sitter i lykthodet, midt over gjenstanden – og de suser ikke som en skjerm (lamp, view3d/walkmode.js).
     if (def.glowAt !== undefined) {
-      out.push({ x: p.x, y: p.y + def.glowAt, z: p.z, power: def.glow, cx: Math.floor(p.x), cz: Math.floor(p.z), lamp: true, ...(def.fire ? { fire: true } : {}) });
+      // glowOut (montrene i butikkene): så langt foran forsiden, så varene får lyset forfra.
+      const reach = def.glowOut === undefined ? 0 : def.size[2] / 2 + def.glowOut;
+      const [gx, gz] = [p.x + FACING[p.rot][0] * reach, p.z + FACING[p.rot][1] * reach];
+      out.push({ x: gx, y: p.y + def.glowAt, z: gz, power: def.glow, cx: Math.floor(gx), cz: Math.floor(gz), lamp: true, ...(def.fire ? { fire: true } : {}), ...(def.glowColor ? { hex: def.glowColor } : {}) });
       continue;
     }
     const [fx, fz] = FACING[p.rot];

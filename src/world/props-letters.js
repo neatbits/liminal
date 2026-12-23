@@ -141,11 +141,11 @@ export function fidsgate0() {
       g.fillText(state, W * (boarding ? 0.22 : 0.62), y0);
     });
   });
-  const screen = { geometry: new THREE.PlaneGeometry(w, h).translate(0, y, 0.051), map, arm: null, color: new THREE.Color(1, 1, 1), alphaTest: 0, side: THREE.FrontSide, unlit: true, overhang: false };
+  const screen = { geometry: new THREE.PlaneGeometry(w, h).translate(0, y, 0.052), map, arm: null, color: new THREE.Color(1, 1, 1), alphaTest: 0, side: THREE.FrontSide, unlit: true, overhang: false };
   return [
     ...parts([
-      { color: '#9ea5aa', geoms: [box(0.07, y + h / 2, 0.07, -0.55, (y + h / 2) / 2, -0.05), box(0.07, y + h / 2, 0.07, 0.55, (y + h / 2) / 2, -0.05), box(1.3, 0.04, 0.3, 0, 0.02, -0.05)] },
-      { color: '#24272b', geoms: [box(w + 0.06, h + 0.06, 0.09, 0, y, 0)] },
+      { color: '#aeb5ba', finish: 'steel', geoms: [cylinder(0.036, y + h / 2, -0.54, (y + h / 2) / 2, -0.055, 12), cylinder(0.036, y + h / 2, 0.54, (y + h / 2) / 2, -0.055, 12), box(1.32, 0.038, 0.34, 0, 0.019, -0.055)] },
+      { color: '#22262b', finish: 'steel', geoms: [box(w + 0.08, h + 0.08, 0.095, 0, y, 0)] },
     ]),
     screen,
   ];

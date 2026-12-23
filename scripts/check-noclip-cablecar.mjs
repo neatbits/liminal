@@ -6,8 +6,9 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { waitFor } from './browser-driver.mjs';
+import { checkMetro } from './check-noclip-metro.mjs';
 
-const NEW_CITY = [33, 38, 44, 56, 75, 77, 91, 93, 95];
+const NEW_CITY = [3, 33, 38, 44, 56, 75, 77, 91, 93, 95]; // 3: T-banen inn til byen (check-noclip-metro.mjs)
 
 async function openLevel(browser, origin, depth) {
   const { call, evaluate } = browser;
@@ -59,8 +60,13 @@ async function checkBasketball(browser) {
   assert.ok(r.free && r.flew > 1.5, `a throw sends the ball away (${r.flew?.toFixed(2)} m)`);
 }
 
-export async function checkNoclipCableCar(browser, origin, levels = NEW_CITY) {
+/** levels: bare disse av bynivåene (--levels i check-browser.mjs); andre nivåer hoppes over med en melding. */
+export async function checkNoclipCableCar(browser, origin, picked = null) {
   const { evaluate } = browser;
+  const levels = picked?.length ? NEW_CITY.filter((d) => picked.includes(d)) : NEW_CITY;
+  const skipped = (picked ?? []).filter((d) => !NEW_CITY.includes(d));
+  if (skipped.length) console.log(`Not city levels (skipped): ${skipped.join(', ')}; city levels: ${NEW_CITY.join(', ')}`);
+  assert.ok(levels.length, 'no city levels to check');
   const seen = [];
   for (const depth of levels) {
     await openLevel(browser, origin, depth);
@@ -69,6 +75,7 @@ export async function checkNoclipCableCar(browser, origin, levels = NEW_CITY) {
     assert.ok(String(shot.scene).startsWith('city-'), `level ${depth} is a city level (${shot.scene})`);
     seen.push(`${depth}:${shot.light.toFixed(0)}`);
     if (depth === 56) await checkBasketball(browser);
+    if (depth === 3) await checkMetro(browser, shoot);
     if (depth !== 91) continue;
     // Ved kanten av perrongen i vest: E tar en inn, kabinen går (i bolker – et langt kall tar for lang tid i SwiftShader), og E slipper
     // en ut på perrongen i øst.
@@ -91,7 +98,7 @@ export async function checkNoclipCableCar(browser, origin, levels = NEW_CITY) {
       }
     }
     Object.assign(ride, await evaluate(`(() => { ${here}
-      const out = { end: w.x, cab: cab().position.x - window.__cab, phase: ex.noclip.cable.st?.phase, exit: v.walk.interact.prompt() };
+      const out = { end: w.x, cab: cab().position.x - window.__cab, phase: ex.noclip.rides.cable.st?.phase, exit: v.walk.interact.prompt() };
       out.out = v.walk.interact.use();
       out.off = w.x;
       out.free = !w.seated;
@@ -110,5 +117,7 @@ export async function checkNoclipCableCar(browser, origin, levels = NEW_CITY) {
   }
   assert.deepEqual(browser.errors, [], 'no errors on the new city levels');
   await evaluate('liminal.viewer.exitWalk(false)');
-  console.log(`PASS noclip city levels: ${seen.join(' ')} build and draw; the basketball on 56 is picked up and thrown; the cable car on 91 carries one across`);
+  const also = [[56, 'the basketball on 56 is picked up and thrown'], [91, 'the cable car on 91 carries one across'], [3, 'the metro on 3 takes one through the dark into the city']]
+    .filter(([d]) => levels.includes(d)).map(([, text]) => `; ${text}`).join('');
+  console.log(`PASS noclip city levels: ${seen.join(' ')} build and draw${also}`);
 }

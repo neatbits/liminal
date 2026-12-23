@@ -18,9 +18,11 @@ import { courtyardLevel, YARD } from './city-courtyard.js';
 import { cablecarLevel, CABLE } from './city-cablecar.js';
 import { readbridgeLevel, READ } from './city-readbridge.js';
 import { siteLevel, SITE } from './city-site.js';
+import { metroLevel, METRO } from './city-metro.js';
 
 /** Nivå → { build(rand, name), base (m: gulvet gangene inn og ut ligger i, gen/zones.js zoneBase) }. */
 const LEVELS = {
+  3: { build: metroLevel, base: METRO.FLOOR / 10 }, // T-banen inn til byen: første gang man ser den
   22: { build: roofdeckLevel, base: ROOFDECK.FLOOR / 10 },
   33: { build: housingLevel, base: HOUSING.FLOOR / 10 }, // boligkorridoren
   34: { build: viaductLevel, base: VIADUCT.FLOOR / 10 },

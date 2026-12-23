@@ -1,0 +1,34 @@
+{
+  "dropMaterials": [
+    "Glass"
+  ],
+  "matte": true,
+  "colors": {
+    "DarkMetal": "#34373c",
+    "Undercarriage": "#2c2f34",
+    "Wheel": "#282b30",
+    "GreyBox": "#464a50",
+    "FrostedGlass": "#c6d4dc",
+    "RedLgt": "#c83028",
+    "WhiteLgt": "#f4f2e8",
+    "Light": "#ffffff",
+    "Ceiling": "#d8d6ce",
+    "LongPosters": "#e2ddd0"
+  },
+  "slideDoors": {
+    "materials": ["SubwayBody_Refl", "Subway_Roof", "Rubber"],
+    "at": [-1346.5, 0, 1346.5],
+    "half": 222,
+    "from": 315,
+    "to": 860,
+    "zMin": -368,
+    "zMax": -353.5
+  },
+  "simplify": 0.5,
+  "simplifyError": 0.0001,
+  "lockBorder": true,
+  "textureSize": 1024,
+  "plain": [
+    "LongPosters"
+  ]
+}

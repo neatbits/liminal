@@ -9,10 +9,10 @@ import { getTheme } from '../src/core/themes.js';
 import { surfaceFor } from '../src/view3d/walker.js';
 
 describe('shop-specific interior finishes', () => {
-  it('classifies all four shop types without spreading into galleries or rear arcades', () => {
+  it('classifies the shop types without spreading into galleries or rear arcades', () => {
     for (const seed of [1, 3, 7]) {
       const l = generateLevel({ theme: 'mall', w: 56, h: 40, seed, layout: 'classic' }), map = shopInteriorMap(l);
-      expect([...new Set(map)].sort()).toEqual([0, 1, 2, 3, 4]);
+      expect(new Set(map).size).toBeGreaterThan(4);
       for (let i = 0; i < map.length; i++) {
         if (!l.finish[i] || ![TILE.FLOOR, TILE.PILLAR].includes(l.tiles[i])) expect(map[i]).toBe(0);
         else expect(map[i], `shop cell ${i}`).toBeGreaterThan(0);
@@ -25,7 +25,9 @@ describe('shop-specific interior finishes', () => {
 
   it('uses distinct floor/wall batches on both storeys with unchanged surface geometry', () => {
     const l = presetById('mall').make({seed:7,layout:'gallery'}), data = buildSurfaces(l, null);
-    for (let style = 0; style < 4; style++) for (const type of ['Floor', 'Wall', 'Ceiling']) {
+    const styles = [...new Set(shopfronts(l).map((s) => s.style))];
+    expect(styles.length).toBeGreaterThan(4);
+    for (const style of styles) for (const type of ['Floor', 'Wall', 'Ceiling']) {
       const mesh = data[`shop${type}_${style}`];
       expect(mesh.vertexCount).toBeGreaterThan(0);
       expect(mesh.pos.filter((_, k) => k % 3 === 1).some(y => y >= 4.4)).toBe(true);
@@ -66,7 +68,7 @@ describe('shop-specific interior finishes', () => {
   it('matches carpet/tile footsteps to each actual shop finish', () => {
     const mall = getTheme('mall');
     for (let i = 0; i < SHOP_INTERIORS.length; i++) {
-      expect(surfaceFor(mall, TILE.FLOOR, 1, i + 1)).toBe(i === 2 ? 'carpet' : 'tile');
+      expect(surfaceFor(mall, TILE.FLOOR, 1, i + 1)).toBe([2, 4, 5].includes(i) ? 'carpet' : 'tile');
       expect(surfaceFor(mall, TILE.WATER, 1, i + 1)).toBe('water');
     }
     expect(surfaceFor(mall, TILE.FLOOR, 0, 3)).toBe('tile');

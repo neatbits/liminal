@@ -1,4 +1,4 @@
-// Storefronts use existing v3 metadata: bit 1 = shop, bits 2–3 = identity.
+// Storefronts use existing v3 metadata: bit 1 = shop, bits 2–5 = identity (up to 16 profiles).
 // WALL remains solid for movement; FLOOR remains an unobstructed entrance.
 import { TILE, getTile } from './level.js';
 import { isShopFinish } from './finishes.js';
@@ -8,8 +8,17 @@ export const SHOP_PROFILES = [
   { kind: 'shelves', names: ['PALISADE', 'THE GALLERY'], subtitle: 'DEPARTMENT STORE', color: '#ceaaa9', ink: '#46384b' },
   { kind: 'tv', names: ['VISION & SOUND', 'HI-FI CENTRE'], subtitle: 'HOME ELECTRONICS', color: '#688e91', ink: '#f4ece0' },
   { kind: 'arcade', names: ['ORBIT ARCADE', 'STAR ZONE'], subtitle: 'GAMES • VIDEO • FUN', color: '#6d648e', ink: '#f3d5e5' },
-  { kind: 'cafe', names: ['ROSE CAFÉ', 'PALM COURT'], subtitle: 'COFFEE & REFRESHMENTS', color: '#bb939f', ink: '#fff0db' },
+  { kind: 'cafe', names: ['ROSE CAFÉ', 'PALM COURT'], subtitle: 'COFFEE & REFRESHMENTS', color: '#98a37e', ink: '#fff0db' },
+  { kind: 'perfume', names: ['BELLE FLEUR', 'ROSEWATER'], subtitle: 'PERFUMERY', color: '#f0c3cd', ink: '#6b2f42' },
+  { kind: 'toys', names: ['TIN & TEDDY', 'THE TOY ROOM'], subtitle: 'TOYS & GAMES', color: '#76a8d4', ink: '#fff3c9' },
+  { kind: 'menswear', names: ['ASHWORTH & SON', 'THE FITTING ROOM'], subtitle: 'MENSWEAR • ALTERATIONS', color: '#54745f', ink: '#f3e2b4' },
+  { kind: 'sweets', names: ['SUGAR LANE', 'PEPPERMINT'], subtitle: 'CONFECTIONERY', color: '#bfe5d8', ink: '#b8384a' },
+  { kind: 'records', names: ['WAX & GROOVE', 'RECORD ROOM'], subtitle: 'RECORDS • TAPES • VINYL', color: '#d89b44', ink: '#261b18' },
+  { kind: 'jewel', names: ['AURELIA', 'THE GILDED HOUR'], subtitle: 'WATCHES • JEWELLERY • CLOCKS', color: '#26395e', ink: '#f2d894' },
 ];
+
+/** Rows in the sign atlas (textures/shop-signs.js): every profile on both storeys. */
+export const SIGN_ROWS = SHOP_PROFILES.length * 2;
 
 export function isShopfront(level, x, z) {
   const t = getTile(level, x, z);

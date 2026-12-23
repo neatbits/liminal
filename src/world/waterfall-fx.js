@@ -273,7 +273,7 @@ export function createWaterfallFx(level, field, shared) {
     const foamMat = new THREE.ShaderMaterial({
       uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), shared, { uLight: { value: light } }),
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `varying vec2 vUv; #include <fog_pars_vertex>\nvoid main(){ vUv=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mvPosition; #include <fog_vertex> }`,
+      vertexShader: `varying vec2 vUv;\n#include <fog_pars_vertex>\nvoid main(){ vUv=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
       fragmentShader: FOAM_FRAG,
     });
     owned.push(foamGeo, foamMat);

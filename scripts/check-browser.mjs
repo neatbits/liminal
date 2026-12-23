@@ -61,7 +61,10 @@ import { checkManualFinishes } from './check-manual-finishes.mjs';
 
 // --only graphics,mall: bare delsjekkene med de navnene (en del av navnet holder, f.eks. noclip), etter grunnsjekkene
 // (oppstart, import, lagring, deling, pause). Underveis i et arbeid; hele sjekken én gang til slutt.
-const onlyArg = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+// --levels 3,91: bare de Noclip-nivåene i sjekken av bynivåene (check-noclip-cablecar.mjs); uten --only er det den eneste delsjekken.
+const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
+const levels = arg('--levels')?.split(',').map(Number).filter((n) => n > 0);
+const onlyArg = arg('--only') ?? (levels?.length ? 'noclipcablecar' : null);
 const only = onlyArg?.toLowerCase().split(',').filter(Boolean);
 const wanted = (name) => !only || only.some((o) => name.toLowerCase().includes(o));
 if (only) console.log(`Only: ${only.join(', ')}`);
@@ -235,7 +238,7 @@ try {
   if (wanted('PoolDay')) await checkPoolDay(browser, origin);
   if (wanted('NoclipVariety')) await checkNoclipVariety(browser, origin);
   if (wanted('NoclipKinetic')) await checkNoclipKinetic(browser, origin);
-  if (wanted('NoclipCableCar')) await checkNoclipCableCar(browser, origin);
+  if (wanted('NoclipCableCar')) await checkNoclipCableCar(browser, origin, levels);
   if (wanted('NoclipNightmare')) await checkNoclipNightmare(browser, origin);
   if (wanted('DescentStairs')) await checkDescentStairs(browser, origin);
   if (wanted('NoclipScenes')) await checkNoclipScenes(browser, origin);

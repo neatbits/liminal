@@ -71,7 +71,6 @@ export const LIBRARY_LEVELS = {
  * planen hadde en duplikatvariant; rundgangen regnes med `was` som før, så alle andre nivåer beholder sine planløsninger.
  */
 export const NEW_BIOME_LEVELS = {
-  3: { was: 'mall:classic', layout: 'aisles' },
   9: { was: 'backrooms:classic', layout: 'arcadeFloor' },
   10: { was: 'garage:classic', layout: 'platforms' },
   34: { was: 'pool:deep', layout: 'ticketHall' },
@@ -95,7 +94,7 @@ const VARIANT_WAS = { 58: 'garage:classic' };
 /** Kinosalen (28) og vinterhagen (61): nye sjeldne biomer i Noclip. */
 const RARE_NEW_WAS = { 28: 'backrooms:harsh', 61: 'office:cubicles' };
 /** Nivåene man går i betongbyen (gen/city-levels.js) står der utsiktsnivåer i en skole og to kjellere var: rundgangen regnes som før. */
-const CITY_WAS = { 43: 'school:grey', 88: 'basement:low', 98: 'basement:service' };
+const CITY_WAS = { 3: 'mall:classic', 43: 'school:grey', 88: 'basement:low', 98: 'basement:service' }; // 3: T-banen, der supermarkedet med reolene sto
 const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS, ...FLIGHT_WAS, ...RARE_NEW_WAS, ...CITY_WAS };
 const FIXED_THEME = { ...LIBRARY_LEVELS, ...NEW_BIOME_LEVELS };
 const PLAN_WAS = PLAN.map((entry, i) => FIXED_THEME[i + 1]?.was ?? OWN_WAS[i + 1] ?? VARIANT_WAS[i + 1] ?? entry);

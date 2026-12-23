@@ -1,0 +1,31 @@
+// 3D-verdenen til et område i Noclip (view3d/zones.js): det tunge gjøres klart i bakgrunnen først (teksturene og byen rundt), så
+// settes verdenen sammen og stilles inn som et naboområde.
+import { buildWorld } from '../world/build.js';
+import { warmTextures } from '../world/texture-warm.js';
+import { cityRemote, cityKey } from '../world/city-remote.js';
+import { noclipGrime } from '../gen/noclip.js';
+import { NOCLIP_SEED } from '../gen/noclip-levels.js';
+import { zoneCity } from './zone-city.js';
+
+/** Teksturene til et nytt tema og byen rundt område i, laget i bakgrunnen. Løses når zoneWorld kan kalles uten et langt bilde. */
+export async function prepareZone(viewer, list, i) {
+  const zone = list[i];
+  const city = cityRemote(zoneCity(list, i), [zone.level.w, zone.level.h]);
+  await warmTextures(zone.level, viewer.renderer, viewer.anisotropy, zone.prebuilt?.meshes);
+  zone.cityMade = await city;
+}
+
+/** Verdenen til område i, plassert (zone.offset, zone.y), ennå ikke i scenen. */
+export function zoneWorld(viewer, list, i) {
+  const v = viewer, zone = list[i], spec = zoneCity(list, i);
+  const cityMade = zone.cityMade?.key === cityKey(spec) ? zone.cityMade : null; // en nabo kan ha kommet til imens
+  const world = buildWorld(zone.level, { anisotropy: v.anisotropy, waterQuality: false, waterDetail: v.settings.waterDetail, waterWaves: v.settings.waterWaves, prebuilt: zone.prebuilt, grass: v.grassDensity, cityAround: spec, cityMade });
+  zone.prebuilt = zone.cityMade = null; // geometrien eier arrayene nå; kastes området, lages flatene på nytt i bakgrunnen
+  world.zone = true;
+  world.setGrime(noclipGrime(i + 1, NOCLIP_SEED));
+  world.setBoost(1);
+  world.setPower(v.walk.power ?? 1);
+  world.setOutdoorView?.(true); // så himmel, gress og snø også forhåndskompileres av compileAsync før skjøten
+  world.group.position.set(zone.offset[0], zone.y, zone.offset[1]); // y: områdene høyere eller lavere (trapper mellom nivåene)
+  return world;
+}

@@ -66,7 +66,8 @@ class CDP {
   }
 }
 
-export async function launchBrowser({ hardware = false } = {}) {
+/** hardware: ekte GPU, det kraftige kortet som i programmet (desktop/main.mjs); lowPower: det svake (bærbare med to). args: flere flagg. */
+export async function launchBrowser({ hardware = false, lowPower = false, args = [] } = {}) {
   const chrome = [
     process.env.CHROME_PATH,
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -81,7 +82,8 @@ export async function launchBrowser({ hardware = false } = {}) {
   const child = spawn(chrome, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--enable-logging=stderr',
-    ...(hardware ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank',
+    ...(hardware ? [lowPower ? '--force_low_power_gpu' : '--force_high_performance_gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+    ...args, 'about:blank',
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   let browserLog = '';
   child.stderr.on('data', (chunk) => { browserLog = (browserLog + chunk).slice(-8000); });

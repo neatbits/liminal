@@ -79,7 +79,7 @@ function remap(geometry, [x, y, w, h]) {
 export function atlasParts(parts, look) {
   const groups = new Map();
   for (const p of parts) {
-    const ok = p.map && !p.arm && p.map.flipY === false && p.map.image?.width && p.geometry.attributes.uv && inUnitSquare(p.geometry.attributes.uv);
+    const ok = p.map && !p.map.isDataTexture && !p.arm && p.map.flipY === false && p.map.image?.width && p.geometry.attributes.uv && inUnitSquare(p.geometry.attributes.uv);
     if (!ok) continue;
     const k = look(p);
     if (!groups.has(k)) groups.set(k, []);

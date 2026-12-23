@@ -5,12 +5,13 @@
 import { TILE, LIGHT } from '../core/level.js';
 import { SHOPFRONT } from '../core/shopfronts.js';
 import { FINISH } from '../core/zones.js';
+import { dressShop } from './mall-shops.js';
 import { hall, put, fit, slab, lamp, windowRow } from './scene-kit.js';
 
 // Små stengte glassbutikker langs gangen på nivå 8: [x0, x1, north, style] (bak speilende glassvindu og låst glassdør).
 const GLASS_SHOPS = [
-  [12, 16, true, 0], [24, 28, true, 3], [55, 59, true, 1], [67, 71, true, 2],
-  [18, 22, false, 0],
+  [12, 16, true, 0], [24, 28, true, 5], [55, 59, true, 1], [67, 71, true, 2],
+  [18, 22, false, 9],
 ];
 
 export const BEDS = {
@@ -39,7 +40,7 @@ export function bedsLevel(rand, name, { margin = 8 } = {}) {
       if (x + 1 >= COURT.x0 - 1 && x - 1 <= COURT.x1 + 1) continue;
       if (rot === 2 && x + 1 >= STORE.door[0] - 1 && x - 1 <= STORE.door[1] + 1) continue;
       if (GLASS_SHOPS.some(([sx0, sx1, north]) => north === (rot === 0) && x + 1 >= sx0 - 1 && x - 1 <= sx1 + 1)) continue;
-      const state = shop % 5 === 3 ? 1 : shop % 7 === 5 ? 2 : 0;
+      const state = shop % 5 === 3 ? 2 : 0;
       fit(level, 'shutter', x, z, rot, { v: shop % 8, state });
       shop++;
     }
@@ -98,21 +99,15 @@ function store(level) {
   for (let x = x0 + 4; x <= x1; x += 5) lamp(level, x, z0 + 5, x === SLEPT[0] ? LIGHT.NONE : LIGHT.ON);
 }
 
-/** En liten stengt butikk bak glassvindu og låst glassdør: svakt opplyst interiør med hyller, disk og utstilling. */
+/** En liten stengt butikk bak glassvindu og låst glassdør: innredet etter butikktypen (gen/mall-shops.js). */
 function glassShop(level, sx0, sx1, north, style) {
   const { HALL } = BEDS;
   const frontZ = north ? HALL[0] - 1 : HALL[1] + 1;
   const [rz0, rz1] = north ? [frontZ - 5, frontZ - 1] : [frontZ + 1, frontZ + 5];
-  const backZ = north ? rz0 : rz1;
-  const d = north ? -1 : 1; // innover i lokalet fra glassfronten
-  const toHall = north ? 0 : 2;
   slab(level, sx0, rz0, sx1, rz1, TILE.FLOOR, 0, 34);
   for (let z = rz0; z <= rz1; z++) for (let x = sx0; x <= sx1; x++) level.finish[z * level.w + x] = FINISH.TILES;
   for (let x = sx0; x <= sx1; x++) level.meta[frontZ * level.w + x] = SHOPFRONT | (style << 2);
-  // Veggreoler langs bakveggen, kassedisk på siden og utstillingsbord/esker innenfor glasset.
-  for (let x = sx0 + 1; x <= sx1 - 1; x += 2) fit(level, x === sx0 + 1 ? 'pharmacyshelf' : 'wallshelf', x, backZ, toHall);
-  if (fit(level, 'counter', sx1 - 1, frontZ + d * 2, 1)) fit(level, 'register', sx1 - 1, frontZ + d * 2, 1);
-  fit(level, 'displaytable', sx0 + 1, frontZ + d * 2, toHall);
-  fit(level, 'box', sx0 + 2, frontZ + d * 3, 0);
-  if (style % 2 === 0) lamp(level, Math.floor((sx0 + sx1) / 2), backZ - d, LIGHT.ON);
+  dressShop(level, { x0: sx0, x1: sx1, z0: rz0, z1: rz1, front: frontZ }, style, false); // montrene lyser
+  // Elektronikken har lampen som er i ferd med å ryke; man skal kunne se inn i alle.
+  lamp(level, Math.floor((sx0 + sx1) / 2), Math.floor((rz0 + rz1) / 2), style === 1 ? LIGHT.FLICKER : LIGHT.ON);
 }

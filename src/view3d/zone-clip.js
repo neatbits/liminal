@@ -78,22 +78,28 @@ function cityAround(list, here, c) {
   for (const zone of list) {
     if (!zone?.world || zone === flight || !zone.world.group.visible || !zone.offset) continue;
     const [dx, dy, dz] = [zone.offset[0] - flight.offset[0], (zone.y ?? 0) - (flight.y ?? 0), zone.offset[1] - flight.offset[1]];
-    // Bare den delen naboen tegner selv (mellom skjøtene), trukket 5 cm inn fra skjøten så verken skallet eller
-    // kledningen på x = cut havner akkurat på kanten av discard-hullet i shaderen (som ellers ga GPU-flimmer).
+    // Bare på skjøten som faktisk grenser mot flight trekkes hullet 5 cm inn (så kledningen/skallet på x = cut ikke havner
+    // akkurat på discard-kanten og flimrer). På den andre siden av naboen utvides hullet litt så tilstøtende nabo-hull overlapper
+    // rent over skjøten uten en 10 cm betongsprekke mellom dem (f.eks. nivå 15 ↔ 16 sett med byen fra nivå 14).
     const HOLE_INSET = 0.05;
-    const [x0, x1] = [zone.entry !== null ? seamWest() + HOLE_INSET : 0, zone.last ? zone.level.w : seamEast(zone.level) - HOLE_INSET];
+    const HOLE_OVER = 0.2;
+    const westTrim = dx > 0 ? HOLE_INSET : -HOLE_OVER;
+    const eastTrim = dx < 0 ? HOLE_INSET : -HOLE_OVER;
+    const [x0, x1] = [zone.entry !== null ? seamWest() + westTrim : 0, zone.last ? zone.level.w : seamEast(zone.level) - eastTrim];
     holes.push([dx + x0, dy - 4, dz, dx + x1, dy + zoneTop(zone), dz + zone.level.h]);
   }
   flight.world.city.setHoles(holes);
 }
 
-/** Hver ramme: naboene skjules ute i landskap og når man står ute under åpen himmel (terrasse/bydekk), unntatt gjennom skur-/gangdøra. */
-export function showNeighbours(list, c, x, z, yaw = 0) {
+/** Hver ramme: naboene skjules ute i landskap og når man står/flyr ute under åpen himmel (terrasse/bydekk/over byen), unntatt gjennom skur-/gangdøra. */
+export function showNeighbours(list, c, x, z, yaw = 0, y = null) {
   const here = list[c];
   const outdoor = isOutdoor(here.level);
   const cx = Math.floor(x), cz = Math.floor(z);
-  const underSky = cx >= 0 && cz >= 0 && cx < here.level.w && cz < here.level.h && skyCell(here.level, cz * here.level.w + cx);
-  // I by-/flynivåer og terrassenivåer skjules naboene bare når man faktisk står ute under åpen himmel — inne i hallene synes hele neste nivå gjennom døra.
+  const inGrid = cx >= 0 && cz >= 0 && cx < here.level.w && cz < here.level.h;
+  const aboveRoof = !!here.level.flight && y !== null && y > here.level.flight.roof;
+  const underSky = !inGrid || aboveRoof || skyCell(here.level, cz * here.level.w + cx);
+  // I by-/flynivåer og terrassenivåer skjules naboene bare når man faktisk er ute under åpen himmel — inne i hallene synes hele neste nivå gjennom døra.
   const open = outdoor || ((!!here.level.flight || openRoof(here.level) !== null) && underSky);
   const lookX = -Math.sin(yaw); // +1 mot øst, -1 mot vest
   let hideOuter = false;

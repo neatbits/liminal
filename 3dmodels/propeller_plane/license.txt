@@ -1,0 +1,11 @@
+Model Information:
+* title:	HM Airplane
+* source:	https://sketchfab.com/3d-models/hm-airplane-c0b62bee838c439db48bf4b4d4884ef1
+* author:	Gajk.Mv (https://sketchfab.com/Gajk.Mv)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "HM Airplane" (https://sketchfab.com/3d-models/hm-airplane-c0b62bee838c439db48bf4b4d4884ef1) by Gajk.Mv (https://sketchfab.com/Gajk.Mv) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

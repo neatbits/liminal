@@ -24,7 +24,7 @@ import { NoclipThings } from './noclip-things.js';
 import { NoclipChalk } from './noclip-chalk.js';
 import { NoclipCamp } from './noclip-camp.js';
 import { SeamPieces } from './seam-pieces.js';
-import { CableCar } from './cable-car.js';
+import { Rides } from './noclip-rides.js';
 import { jumpTo, testKeys } from './noclip-jump.js';
 import { landmarkBreath } from '../audio/handling.js';
 
@@ -45,7 +45,7 @@ export class NoclipRun {
     this.chalk = new NoclipChalk(this); // krittbiten i lageret og sporet man tegner (view3d/noclip-chalk.js)
     this.camp = new NoclipCamp(this); // campingsettet, trøttheten og leiren (view3d/noclip-camp.js)
     this.pieces = new SeamPieces(this); // heisen, toget, svingdøra … i overgangene (view3d/seam-pieces.js)
-    this.cable = new CableCar(this); // taubanen på nivå 91 (view3d/cable-car.js)
+    this.rides = new Rides(this); // taubanen på nivå 91 og T-banen på nivå 3 (view3d/noclip-rides.js)
     explorer.v.walk.doorLock = (i) => this.things.doorLock(i);
     this.zones.letterFor = (i) => (this.run ? this.letters.forZone(i) : null);
     // Et brev man har tatt, er borte fra området, også om det bygges på nytt når man går tilbake.
@@ -172,7 +172,7 @@ export class NoclipRun {
     this.ending.update(dt);
     this.things.update(dt);
     this.pieces.update(dt);
-    this.cable.update(dt);
+    this.rides.update(dt);
     if (this.zones.active) {
       updateTallOne(v, this.zones.zone); // den høye der brevene nevner ham (view3d/tall-one.js)
       run.far = Math.max(run.far, this.zones.distance);
@@ -278,7 +278,7 @@ export class NoclipRun {
       this.chalk.stop();
       this.camp.stop();
       this.pieces.stop();
-      this.cable.stop();
+      this.rides.stop();
       this.intro.stop(); // ikke ferdig: den kommer neste gang
       this.zones.clear();
       this.map.show(false);

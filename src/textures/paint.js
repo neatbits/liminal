@@ -1,7 +1,7 @@
 // Små hjelpere for å male sømløse teksturer på canvas.
 
 export function makeCanvas(S) {
-  const canvas = document.createElement('canvas');
+  const canvas = typeof document === 'undefined' ? new OffscreenCanvas(S, S) : document.createElement('canvas'); // bakgrunnstråden: paint-worker.js
   canvas.width = canvas.height = S;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   return { canvas, ctx };

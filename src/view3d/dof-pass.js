@@ -9,6 +9,8 @@ const VERT = /* glsl */ `
 
 const FRAG = /* glsl */ `
   uniform sampler2D tDiffuse;
+  uniform sampler2D tBloom; // gløden legges til her, før uskarpheten (view3d/postfx.js)
+  uniform float uBloomOn;
   uniform highp sampler2D tDepth;
   uniform vec2 uRes;
   uniform float uNear, uFar, uAperture, uFocus;
@@ -16,6 +18,7 @@ const FRAG = /* glsl */ `
   const int TAPS = 12;
   const float GOLDEN = 2.3999632;
 
+  vec4 lit(vec2 uv) { return texture2D(tDiffuse, uv) + vec4(texture2D(tBloom, uv).rgb * uBloomOn, 0.0); }
   float linDist(float d) { return uNear * uFar / (uFar - d * (uFar - uNear)); }
 
   void main() {
@@ -31,11 +34,11 @@ const FRAG = /* glsl */ `
     focus = clamp(focus, 0.6, 180.0);
     float coc = clamp(abs(dist - focus) / max(focus * 0.85, 1.2), 0.0, 1.0) * uAperture;
     if (coc < 0.0004) {
-      gl_FragColor = texture2D(tDiffuse, vUv);
+      gl_FragColor = lit(vUv);
       return;
     }
     vec2 aspect = vec2(uRes.y / max(uRes.x, 1.0), 1.0);
-    vec3 acc = texture2D(tDiffuse, vUv).rgb;
+    vec3 acc = lit(vUv).rgb;
     float wSum = 1.0;
     for (int i = 0; i < TAPS; i++) {
       float r = sqrt((float(i) + 0.5) / float(TAPS));
@@ -45,7 +48,7 @@ const FRAG = /* glsl */ `
       float sCoc = clamp(abs(sd - focus) / max(focus * 0.85, 1.2), 0.0, 1.0) * uAperture;
       // Skarp forgrunn lekker ikke inn i uskarp bakgrunn.
       float w = sd >= dist - 0.15 ? 1.0 : clamp(sCoc / max(coc, 1e-4), 0.15, 1.0);
-      acc += texture2D(tDiffuse, suv).rgb * w;
+      acc += lit(suv).rgb * w;
       wSum += w;
     }
     gl_FragColor = vec4(acc / wSum, 1.0);
@@ -63,6 +66,8 @@ export class DofPass extends Pass {
       depthWrite: false,
       uniforms: {
         tDiffuse: { value: null },
+        tBloom: { value: null },
+        uBloomOn: { value: 0 },
         tDepth: { value: null },
         uRes: { value: new THREE.Vector2(1, 1) },
         uNear: { value: 0.05 },

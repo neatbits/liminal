@@ -4,6 +4,9 @@
 // store bilder. Kommer man til skjøten før det er inne, legges resten inn med en gang (hurry): et lengre bilde i stedet for tomrom.
 import { boostBudget } from '../world/frame-budget.js';
 import { SEAM } from '../gen/zones.js';
+import { clipObject } from '../world/clip.js';
+import { uploadInStrips, uploadTextures } from '../world/texture-strips.js';
+import { compileFor, warmWater, showWhenReady } from './compile.js';
 
 const REVEAL = 25000; // hjørner som legges inn per bilde (jevnt fordelt over noen få bilder uten hakk)
 
@@ -13,21 +16,6 @@ function fromSeams(zone, o) {
   const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrix); // delene ligger rett under områdets gruppe
   const seams = [[SEAM.S / 2, zone.entry], [zone.level.w - SEAM.S / 2, zone.exit]].filter(([, row]) => row !== null && row !== undefined);
   return Math.min(...seams.map(([x, row]) => Math.hypot(c.x - x, c.z - row - 1.5)), Infinity);
-}
-
-/**
- * Kompilerer mot bufferet etterbehandlingen tegner scenen i (view3d/postfx.js): mot skjermen velger three.js andre
- * varianter (tonemapping og fargerom), og da ble de riktige kompilert likevel – midt i et bilde.
- */
-function compile(viewer, group) {
-  const { renderer, camera, scene, postfx } = viewer;
-  const before = renderer.getRenderTarget();
-  renderer.setRenderTarget(postfx.composer.readBuffer);
-  try {
-    return renderer.compileAsync(group, camera, scene);
-  } finally {
-    renderer.setRenderTarget(before);
-  }
 }
 
 /**
@@ -52,7 +40,7 @@ function reveal(viewer, zone) {
   let k = 0;
   const step = (all = false) => {
     if (zone.world !== world) return;
-    if (!all && queue.length) { viewer.renderer.initTexture(queue.shift()); return void requestAnimationFrame(() => step()); }
+    if (!all && queue.length) return void uploadInStrips(viewer.renderer, queue.shift()).then(() => requestAnimationFrame(() => step())); // store i striper
     const shown = [];
     for (let budget = REVEAL; k < hidden.length && (all || budget > 0);) {
       const o = hidden[k++];
@@ -76,9 +64,21 @@ function reveal(viewer, zone) {
  */
 export function showZone(viewer, zone, now) {
   const world = zone.world;
-  if (now || !viewer.renderer.compileAsync) return void viewer.scene.add(world.group);
+  // Gjenstandene kommer etter hvert (world/objects.js): hver klippes og kompileres før den tegnes. Før ble de kompilert
+  // uklippet i første bilde og så på nytt da klippingen kom (world/clip.js) – to hakk per modell, opptil 0,1 s hver.
+  if (world.objects) world.objects.prepare = async (item) => {
+    clipObject(item, zone.planes);
+    await compileFor(viewer, item);
+    await uploadTextures(viewer.renderer, item); // én per bilde: ellers alle i første bilde
+  };
+  if (now) { // kompileres likevel med en gang: det man ikke ser ennå (nivået bak en, når man begynner ved inngangen), er klart når man snur seg
+    viewer.scene.add(world.group);
+    compileFor(viewer, world.group).catch(() => {});
+    return void showWhenReady(viewer, world);
+  }
   // Ikke vent på alle 3D-gjenstander før arkitekturen vises — da blir det ikke tomrom gjennom døra mens GLB-modeller lastes.
-  compile(viewer, world.group).catch(() => {}).finally(() => {
+  warmWater(viewer, world.water);
+  compileFor(viewer, world.group).catch(() => {}).finally(() => {
     if (zone.world === world && !world.group.parent) reveal(viewer, zone);
   });
 }
@@ -97,4 +97,5 @@ export function hurry(viewer, zone) {
   }
   zone.reveal?.();
   zone.reveal = null;
+  showWhenReady(viewer, world);
 }

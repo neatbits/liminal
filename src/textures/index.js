@@ -16,6 +16,8 @@ import { mallMosaic, fountainStone } from './fountains.js';
 import { shopSigns } from './shop-signs.js';
 import { arcadeCarpet, arcadeWall, arcadePanel } from './arcade-room.js';
 import { retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles } from './retail-room.js';
+import { perfumeCarpet, perfumeWall, perfumePanel, departmentFloor, departmentWall, departmentPanel, sweetsFloor, sweetsWall, sweetsPanel, cafeWall } from './boutique.js';
+import { toyCarpet, toyWall, toyPanel, toyCeiling, tailorFloor, tailorWall, recordFloor, recordWall, recordPanel, jewelFloor, jewelWall, jewelPanel } from './boutique-more.js';
 import { LOOK_PAINTERS } from './looks.js';
 import { airportCarpet, airportWall, airportCeiling, airportSigns } from './airport.js';
 import { meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome } from './meadow.js';
@@ -40,7 +42,9 @@ const PAINTERS = {
   snow, // snøfeltet (textures/snow.js, gen/whiteout.js)
   atriumStone, // glassgården (textures/atrium.js, gen/atrium.js)
   arcadeCarpet, arcadeWall, arcadePanel,
-  retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles,
+  retailFloor, electronicsFloor, electronicsWall, cafeFloor, cafeTiles, cafeWall,
+  perfumeCarpet, perfumeWall, perfumePanel, departmentFloor, departmentWall, departmentPanel, sweetsFloor, sweetsWall, sweetsPanel, // textures/boutique.js
+  toyCarpet, toyWall, toyPanel, toyCeiling, tailorFloor, tailorWall, recordFloor, recordWall, recordPanel, jewelFloor, jewelWall, jewelPanel,
   courtFloor, // idrettsgulvet (textures/court.js)
   spaSlats, // ribbepanelet i svømmehallen i Pool Day (textures/spa.js)
   subwayTile, subwayStripe, subwayPlatform, arcadeCeiling, marketFloor, marketWall, mossStone, conservatoryWall, cinemaCarpet, cinemaWall,
@@ -98,11 +102,39 @@ const PAINTERS = {
 };
 
 const cache = new Map();
+const reliefs = new Map();
 
 function seedFor(key) {
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
   return h >>> 0;
+}
+
+/** Maler teksturen (et nytt canvas). */
+export function paintTexture(key) {
+  const painter = PAINTERS[key];
+  if (!painter) throw new Error(`Unknown texture: ${key}`);
+  return painter(mulberry32(seedFor(key)));
+}
+
+/** Er teksturen (og høydekartet) laget? */
+export const hasTexture = (key) => cache.has(key);
+
+/** Tar i bruk en tekstur malt i bakgrunnen (textures/remote.js): råe piksler, som lastes opp i striper (world/texture-strips.js). */
+export function adoptTexture(key, { w, h, color, relief }, anisotropy = 8) {
+  const make = (data, colorSpace) => {
+    const tex = new THREE.DataTexture(data, w, h);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = colorSpace;
+    tex.anisotropy = anisotropy;
+    tex.generateMipmaps = true;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  if (!cache.has(key)) cache.set(key, make(color, THREE.SRGBColorSpace));
+  if (relief && !reliefs.has(key)) reliefs.set(key, make(relief, THREE.NoColorSpace));
 }
 
 /** Henter (og lager første gang) teksturen for nøkkelen. */
@@ -112,9 +144,7 @@ export function getTexture(key, anisotropy = 8) {
     if (anisotropy > tex.anisotropy) { tex.anisotropy = anisotropy; tex.needsUpdate = true; }
     return tex;
   }
-  const painter = PAINTERS[key];
-  if (!painter) throw new Error(`Unknown texture: ${key}`);
-  tex = new THREE.CanvasTexture(painter(mulberry32(seedFor(key))));
+  tex = new THREE.CanvasTexture(paintTexture(key));
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = anisotropy;
@@ -125,8 +155,6 @@ export function getTexture(key, anisotropy = 8) {
   return tex;
 }
 
-const reliefs = new Map();
-
 /** Høydekartet for teksturen (textures/relief.js), eller null når den ikke skal ha struktur. */
 export function getRelief(key, anisotropy = 8) {
   if (!reliefStrength(key)) return null;
@@ -135,7 +163,7 @@ export function getRelief(key, anisotropy = 8) {
     if (anisotropy > tex.anisotropy) { tex.anisotropy = anisotropy; tex.needsUpdate = true; }
     return tex;
   }
-  tex = new THREE.CanvasTexture(reliefCanvas(getTexture(key, anisotropy).image, { glazed: isGlazed(key) }));
+  tex = new THREE.CanvasTexture(reliefCanvas(cache.get(key)?.isDataTexture ? paintTexture(key) : getTexture(key, anisotropy).image, { glazed: isGlazed(key) }));
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = anisotropy;

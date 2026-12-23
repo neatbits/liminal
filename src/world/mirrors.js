@@ -83,7 +83,7 @@ export function createMirrors(level) {
       reflector.position.set(best.x, best.y, best.z); // lokalt i gruppen (som kan være flyttet: etasjer, områdene i Noclip)
       reflector.rotation.set(0, Math.atan2(best.fx, best.fz), 0);
       reflector.scale.set(best.w / GLASS[0], best.h / GLASS[1], 1);
-      scene.updateMatrixWorld(true);
+      reflector.updateMatrixWorld(true); // resten av scenen er oppdatert (view3d/postfx.js)
       const hidden = [];
       group.traverse((o) => {
         if (!o.visible || o === reflector) return;

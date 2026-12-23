@@ -18,7 +18,7 @@ describe('instansgrupper for baller', () => {
     const boost = { value: 0.7 }, tint = { value: new THREE.Vector3(1, 1, 1) };
     const balls = createBalls(level, null, { uBoost: boost, uTint: tint }, getTheme('playroom').pitColors);
     try {
-      const parts = balls.mesh.children;
+      const parts = balls.parts;
       expect(parts).toHaveLength(4);
       expect(parts.reduce((n, part) => n + part.count, 0)).toBe(expected.length);
       expect(balls.vertices).toBe(expected.length * parts[0].geometry.attributes.position.count);
@@ -52,7 +52,7 @@ describe('instansgrupper for baller', () => {
   it('tegner fjerne grupper som impostorer (2 trekanter per ball) og nære med full detalj', () => {
     const balls = createBalls(fixture(), null, {}, getTheme('playroom').pitColors);
     try {
-      const [near, , , far] = balls.mesh.children;
+      const [near, , , far] = balls.parts;
       const [fine, sphere] = [near.geometry, near.material];
       balls.update(0); // uten kamera: full detalj
       expect(far.geometry).toBe(fine);
@@ -70,12 +70,15 @@ describe('instansgrupper for baller', () => {
       balls.update(0, camera);
       expect([far.geometry, far.material]).toEqual([fine, sphere]);
       expect([near.geometry, near.material]).toEqual([quad, impostor]);
+      // Impostoren står også (usynlig) i treet fra starten, så klippingen og forhåndskompileringen får den med.
+      const spare = balls.mesh.children.find((o) => !balls.parts.includes(o));
+      expect([spare.visible, spare.material, spare.isInstancedMesh]).toEqual([false, impostor, true]);
     } finally { balls.dispose(); }
   });
 
   it('frigjør hver instansgruppe, men delt geometri og materiale bare én gang', () => {
     const balls = createBalls(fixture(), null, {}, getTheme('playroom').pitColors);
-    const parts = balls.mesh.children;
+    const parts = balls.parts;
     const geometry = vi.fn(), material = vi.fn();
     parts[0].geometry.addEventListener('dispose', geometry);
     parts[0].material.addEventListener('dispose', material);

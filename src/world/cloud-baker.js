@@ -156,6 +156,38 @@ const FRAG = /* glsl */ `
     gl_FragColor = vec4(clamp(lightAcc * 0.5, 0.0, 1.0), clamp(trans, 0.0, 1.0));
   }`;
 
+// Skyggeleggeren er tung (raymarching): ett felles materiale som aldri kastes, så programmet lever videre mellom verdenene
+// (hvert Noclip-område med himmel har sin egen baker), og det kompileres i bakgrunnen før første stripe (compileAsync).
+// Kompilert midt i et bilde første gang ga det et hakk på 0,5 s (scripts/measure-noclip-seams.mjs).
+let shared = null; // { scene, camera, material, compiled: null | Promise | true }
+function bakeScene() {
+  if (shared) return shared;
+  const material = new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } },
+  });
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+  shared = { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), material, compiled: null };
+  return shared;
+}
+
+/** Klar til å tegne uten å vente på kompileringen? Starter den i bakgrunnen første gang (mot target, som tegningen). */
+function compiled(renderer, target) {
+  const s = bakeScene();
+  if (s.compiled === true || !renderer.compileAsync) return true;
+  if (!s.compiled) {
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    s.compiled = renderer.compileAsync(s.scene, s.camera).catch(() => {}).then(() => (s.compiled = true));
+    renderer.setRenderTarget(prev);
+  }
+  return false;
+}
+
 /**
  * Skaper en sky-baker som tegner et 1024 × 256 skylags-panorama over 4 ruter.
  * @param sunDir [x, y, z] enhetsvektor mot solen (world/daylight.js sunDirection)
@@ -170,26 +202,19 @@ export function createCloudBaker(sunDir) {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
   });
-  const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const material = new THREE.ShaderMaterial({
-    vertexShader: VERT,
-    fragmentShader: FRAG,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { uSunDir: { value: new THREE.Vector3(...sunDir).normalize() } },
-  });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-  scene.add(quad);
+  const sun = new THREE.Vector3(...sunDir).normalize();
 
   let strip = 0;
   let disposed = false;
   return {
     texture: target.texture,
     get ready() { return strip >= STRIPS; },
-    /** Baker én horisontal stripe per kall til panoramaet er ferdig (4 ruter totalt). */
+    /** Baker én horisontal stripe per kall til panoramaet er ferdig (4 ruter totalt); venter først på kompileringen. */
     step(renderer) {
       if (disposed || strip >= STRIPS) return true;
+      if (!compiled(renderer, target)) return false;
+      const { scene, camera, material } = bakeScene();
+      material.uniforms.uSunDir.value.copy(sun); // materialet er felles: solen settes før hver stripe
       const stripH = H / STRIPS;
       const y0 = strip * stripH;
       const prevTarget = renderer.getRenderTarget();
@@ -210,9 +235,7 @@ export function createCloudBaker(sunDir) {
     },
     dispose() {
       disposed = true;
-      target.dispose();
-      quad.geometry.dispose();
-      material.dispose();
+      target.dispose(); // materialet er felles og blir (bakeScene)
     },
   };
 }

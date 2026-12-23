@@ -80,7 +80,7 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
       const goal = [level.w - SEAM.S, zone.exit + 1];
       expect(walkReach(carriedLevel(level), ...from)[goal[1] * level.w + goal[0]], label).toBe(1);
       // Ingenting murt inne av gangene ved kantene (gen/zone-paths.js reconnect); resten er mellom pultene i kontorlandskapene.
-      expect(openShare(level, ...from), `${label}: ikke murt inne`).toBeGreaterThan(0.85);
+      expect(openShare(carriedLevel(level), ...from), `${label}: ikke murt inne`).toBeGreaterThan(0.85);
       expect(zone.last, label).toBe(false); // bare butikken etter nivå 100 er sist (gen/end-store.js)
     }
   }, 300000);

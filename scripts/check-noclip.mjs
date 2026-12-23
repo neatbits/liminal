@@ -172,7 +172,9 @@ export async function checkNoclip(browser, origin) {
   assert.ok(over.worlds >= 2, `both areas built: ${over.worlds}`);
   assert.equal(over.black, false, 'no fade to black');
   assert.equal(over.worker, true, 'the next area is made in the background (view3d/zone-worker.js)');
-  const resume = await evaluate(`JSON.parse(localStorage.getItem('liminal.runs.v1') ?? '{}').noclip?.resume`);
+  // Lagringen ved skjøten kommer 250 ms etter (view3d/noclip.js _saveTimer, så den ikke hakker i selve overgangen).
+  const resume = await evaluate(`(async () => { await new Promise((r) => setTimeout(r, 400));
+    return JSON.parse(localStorage.getItem('liminal.runs.v1') ?? '{}').noclip?.resume; })()`);
   assert.equal(resume?.zone, 1, 'the run is saved at every seam (Continue)');
   assert.ok(resume?.maps?.[0], 'with what you have seen on the map (world/discover.js packSeen)');
   assert.equal(over.theme, 'office', 'level 2 is always the same (gen/noclip-plan.js)');

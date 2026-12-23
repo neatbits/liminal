@@ -13,6 +13,9 @@ export const RELIEF = {
   schoolFloor: 0.7, blockWall: 1, schoolPaint: 0.3, lockers: 0.6, wardFloor: 0.6, wardMint: 0.3,
   airportCarpet: 0.7, airportWall: 0.3, airportCeiling: 0.9,
   retailFloor: 0.8, courtFloor: 0.5, electronicsFloor: 0.7, cafeFloor: 0.8, cafeTiles: 1, arcadeCarpet: 0.6,
+  cafeWall: 0.4, perfumeCarpet: 0.6, perfumeWall: 0.2, perfumePanel: 0.7, departmentFloor: 0.25, departmentWall: 0.3, departmentPanel: 0.7,
+  sweetsFloor: 0.3, sweetsWall: 0.1, sweetsPanel: 0.9, toyCarpet: 0.4, toyWall: 0.1, toyPanel: 0.2, tailorFloor: 0.6, tailorWall: 0.15,
+  recordFloor: 0.45, recordWall: 0.2, recordPanel: 0.85, jewelFloor: 0.35, jewelWall: 0.15, jewelPanel: 0.75,
   sand: 0.7, // ribbene i dynene
   asphalt: 0.6, snow: 0.72, atriumStone: 0.6, libraryCarpet: 0.5, libraryWall: 0.25, bookWall: 0.9,
   meadowGrass: 0.8, meadowGravel: 1, sidingWhite: 0.7, roofShingles: 0.9, floorboards: 0.5, wallpaperHome: 0.2,

@@ -13,7 +13,7 @@ function rod(r, a, b, seg = 8) {
   return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
 }
 
-/** Livredderstolen: høy hvit ramme med stige foran, rødt sete og ryggstø 1,8 m oppe, og en redningsbøye hengt på siden. */
+/** Livredderstolen: høy hvit ramme med stige foran, rødt sete og redningsbøye med hvite refleksbånd på siden. */
 export function lifeguard() {
   const white = [];
   for (const x of [-0.45, 0.45]) {
@@ -21,26 +21,29 @@ export function lifeguard() {
     white.push(rod(0.025, [x * 0.95, 0.6, 0.38], [x * 0.95, 0.6, -0.36]), rod(0.025, [x * 0.88, 1.2, 0.25], [x * 0.88, 1.2, -0.25]));
   }
   for (let y = 0.3; y < 1.7; y += 0.28) white.push(box(0.72, 0.04, 0.1, 0, y, 0.5 - y * 0.23)); // trinnene
-  const ring = new THREE.TorusGeometry(0.22, 0.06, 8, 18).translate(0.62, 1.15, 0);
-  ring.rotateY(Math.PI / 2);
+  const ring = new THREE.TorusGeometry(0.22, 0.06, 10, 22).rotateY(Math.PI / 2).translate(0.56, 1.15, 0);
+  const bands = [0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((a) =>
+    cylinder(0.064, 0.055, 0, 0, 0, 12).rotateX(a + Math.PI / 2).translate(0.56, 1.15 + Math.cos(a) * 0.22, Math.sin(a) * 0.22),
+  );
   const tex = propTextures();
   return parts([
     { color: '#f3f1ea', map: tex.woodGrain, geoms: white },
     { color: '#d8322c', map: tex.vinylPad, arm: tex.vinylArm, geoms: [box(0.78, 0.08, 0.5, 0, 1.8, -0.02), box(0.78, 0.5, 0.06, 0, 2.08, -0.27), box(0.06, 0.24, 0.4, -0.39, 1.95, -0.02), box(0.06, 0.24, 0.4, 0.39, 1.95, -0.02)] },
-    { color: '#f06a2a', geoms: [ring] },
+    { color: '#f06a2a', finish: 'paint', geoms: [ring] },
+    { color: '#f6f6f2', finish: 'paint', geoms: bands },
+    { color: '#aeb5ba', finish: 'steel', geoms: [box(0.06, 0.04, 0.08, 0.49, 1.37, 0)] },
   ]);
 }
 
-/** Høyttaleren over vannet: en grå stang med to trakthøyttalere øverst, vendt hver sin vei. Står fast i vannet. */
+/** Høyttaleren over vannet: galvanisert stålstang med to lakkerte trakthøyttalere, indre driver-kjegle og koblingsboks. */
 export function paspeaker() {
-  const horn = (dir) => {
-    const g = new THREE.CylinderGeometry(0.22, 0.07, 0.42, 14, 1, true).rotateX(Math.PI / 2 * dir);
-    return g.translate(0, 3.7, dir * 0.26);
-  };
+  const tex = propTextures();
+  const horn = (dir) => new THREE.CylinderGeometry(0.22, 0.07, 0.42, 16, 1, true).rotateX(Math.PI / 2 * dir).translate(0, 3.7, dir * 0.26);
+  const cone = (dir) => new THREE.CylinderGeometry(0.065, 0.02, 0.14, 12).rotateX(Math.PI / 2 * dir).translate(0, 3.7, dir * 0.22);
   return parts([
-    { color: '#8d9396', geoms: [cylinder(0.06, 3.9, 0, 1.95, 0, 10), box(0.08, 0.08, 0.6, 0, 3.75, 0), cylinder(0.18, 0.08, 0, 0.04, 0, 14)] },
-    { color: '#d9d6cc', geoms: [horn(1), horn(-1)] },
-    { color: '#2a2c2e', geoms: [box(0.1, 0.18, 0.1, 0, 3.55, 0)] },
+    { color: '#9ea6ac', map: tex.brushedSteel, finish: 'steel', geoms: [cylinder(0.058, 3.9, 0, 1.95, 0, 12), box(0.08, 0.08, 0.62, 0, 3.75, 0), cylinder(0.18, 0.08, 0, 0.04, 0, 14), box(0.06, 0.2, 0.06, 0, 3.55, 0.07)] },
+    { color: '#dfdcd2', finish: 'paint', geoms: [horn(1), horn(-1)] },
+    { color: '#24272a', finish: 'steel', geoms: [box(0.11, 0.18, 0.11, 0, 3.55, 0), cone(1), cone(-1)] },
   ]);
 }
 

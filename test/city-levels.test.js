@@ -10,8 +10,8 @@ import { SKIES } from '../src/core/windows.js';
 import { carriedLevel as carried } from '../src/gen/city-cablecar.js'; // taubanen (91): kabinen bærer en over løpet
 
 describe('nivåene man går i betongbyen (gen/city-levels.js)', () => {
-  it('er 17 nivåer (de ni nyeste der utsiktsnivåer sto), og ingen av dem er utsiktsnivåer lenger', () => {
-    expect(CITY_DEPTHS).toEqual([22, 33, 34, 38, 40, 43, 44, 56, 75, 77, 79, 85, 88, 91, 93, 95, 98]);
+  it('er 18 nivåer (de ni nyeste der utsiktsnivåer sto, og T-banen på 3), og ingen av dem er utsiktsnivåer', () => {
+    expect(CITY_DEPTHS).toEqual([3, 22, 33, 34, 38, 40, 43, 44, 56, 75, 77, 79, 85, 88, 91, 93, 95, 98]);
     for (const depth of CITY_DEPTHS) {
       expect(isCityLevel(depth)).toBe(true);
       expect(isOverlook(depth)).toBe(false);

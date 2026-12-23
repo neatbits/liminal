@@ -87,7 +87,10 @@ export async function checkNoclipThings(browser, origin) {
     // Fri sikt: et sted et par meter foran ham (forsiden mot inngangen), og se på ham.
     const f = [[0, 1], [-1, 0], [0, -1], [1, 0]][o.rot];
     // Gulvet der man står (nivå 22 er takparkeringen i byen, 2 m opp: core/zones.js floors i dm).
-    [w.x, w.z] = [o.x + 0.5 + f[0] * 3, o.z + 0.5 + f[1] * 3]; w.floorY = l.floors[Math.floor(w.z) * l.w + Math.floor(w.x)] / 10; w.yaw = Math.atan2(-f[0], -f[1]) + Math.PI; w.pitch = 0;
+    // Lenger unna enn TOO_CLOSE (7,5 m, view3d/tall-one.js): nærmere forsvinner han med en gang.
+    const at = (d) => [Math.floor(o.x + 0.5 + f[0] * d), Math.floor(o.z + 0.5 + f[1] * d)];
+    const d = [9, 10, 8, 11, 12].find((d) => { const [cx, cz] = at(d); return l.tiles[cz * l.w + cx] === 1; }) ?? 9;
+    [w.x, w.z] = [o.x + 0.5 + f[0] * d, o.z + 0.5 + f[1] * d]; w.floorY = l.floors[Math.floor(w.z) * l.w + Math.floor(w.x)] / 10; w.yaw = Math.atan2(-f[0], -f[1]) + Math.PI; w.pitch = 0;
     w.yaw = Math.atan2(-(o.x + 0.5 - w.x), -(o.z + 0.5 - w.z)); w.applyToCamera(v.camera);
     for (let i = 0; i < 3; i++) { v.explorer.update(0.05); await new Promise((r) => setTimeout(r, 100)); }
     const seen = o.seen === true, goneWhileLooking = o.gone === true;

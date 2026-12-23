@@ -23,11 +23,13 @@ import { Music } from '../audio/music.js';
 import { activeTint, tintFactor } from '../core/tints.js';
 import { FogLight } from './fog-light.js';
 import { PlayerBody } from './player-body.js';
+import { compileFor, warmBody } from './compile.js';
 import { LookEase } from './look-ease.js';
 import { graphicsOptions, grassDensity } from '../core/graphics.js';
 import { setAnisotropy } from '../textures/index.js';
 import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 import { ZoneProbe } from './zone-probe.js';
+import { uploadInStrips } from '../world/texture-strips.js';
 import { CLOUDS } from '../world/cloud-baker.js';
 
 export class Viewer {
@@ -57,18 +59,13 @@ export class Viewer {
     this.body = new PlayerBody(); // kroppen man går i: i speilene og kamerabildene (view3d/player-body.js)
     this.scene.add(this.body.group); // tåken følger lyset der man står
     this.postfx = createPostFX(renderer, this.scene, this.camera);
+    warmBody(this, this.body);
     this.zoneProbe = new ZoneProbe();
     this.lookEase = new LookEase(this);
     // Lyskartene kompileres mot etterbehandlingens buffer (uten tonemapping, som kommer i sluttpasset).
     setLightmapGpu({
-      compile: (object) => {
-        const before = renderer.getRenderTarget();
-        renderer.setRenderTarget(this.postfx.composer.readBuffer);
-        const done = renderer.compileAsync(object, this.camera, this.scene);
-        renderer.setRenderTarget(before);
-        return done;
-      },
-      upload: (t) => renderer.initTexture(t),
+      compile: (object) => compileFor(this, object),
+      upload: (t) => uploadInStrips(renderer, t), // i striper over flere bilder (world/texture-strips.js)
     });
     this._applyGraphics();
     this.overview = new OverviewCamera(this.camera, renderer.domElement);

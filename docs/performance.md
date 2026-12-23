@@ -234,3 +234,38 @@ snitt av 60 bilder etter `readPixels` (to runder):
 
 Realistic koster det samme som Detailed: det er speil- og brytningsbildet i full oppløsning som teller, ikke støyen,
 de ekstra teksturprøvene i vannet (tre for brytningen, tre for speilingen) eller kaustikken i tre fargekanaler.
+
+## Måling 23. desember 2026: hakking mellom nivåene i Noclip
+
+`node scripts/measure-noclip-seams.mjs --hardware 2 4` går østover fra nivå 2 over fire skjøter (1920 × 1080) og skriver
+bildetider (median/p95/p99/maks), de tregeste funksjonene per langt bilde (CPU-profil), trege GL-kall (programkompilering,
+teksturopplasting) og når `_assemble`/`_cross`/`_arrived` kjørte. `LONG=50` endrer grensen, `TRACE=1` lagrer en Chrome-trace.
+Profilen: `node_modules/.cache/noclip-seams.cpuprofile`.
+
+På Intel-iGPU (ANGLE/D3D11) tar en stor flateshader 0,45–3,3 s å kompilere i D3D (byens 3,2 s), og et synkront kall mot
+programmet før det er ferdig stopper hele bildet. Derfor: kompiler før noe tegnes (`compileAsync`, også gjenstander som kommer
+etter at området vises: `objects.prepare`), behold programmene som går igjen (byen, skybakeren), last store teksturer opp i
+strimler (`world/texture-strips.js`) og del de faste (himmelpanoramaet). Før → etter: p99 121–163 → ~79 ms, bilder over 70 ms
+77–180 → 35–51. Igjen: stopp på GPU-siden (CPU-en venter) på 200–800 ms rett etter skjøter, særlig når lekerommet vises,
+og av og til ett på ~2,5 s; byen rundt bygges fortsatt på ~75 ms og `batchMeshes` slår sammen gjenstandene på ~150 ms.
+
+## Måling 23. desember 2026: Ultra og stopp ved skjøtene (RTX 5070 Ti)
+
+`node scripts/measure-frame.mjs --preset=ultra --size=2560x1600 2 8 26` måler GPU per pass, CPU, tegnekall og trekanter i fire
+retninger (`--shots=mappe` lagrer bildene, `--intel` velger iGPU-en). `PRESET=ultra node scripts/measure-noclip-seams.mjs --hardware 5 4`
+måler skjøtene. **Maskinen varierer 2–5 ganger** med varme og strøm: kjør alltid før og etter om hverandre, eller sammenlign tegnekall.
+
+| Utsikt (to runder) | tegnekall før → etter | trekanter | ms per bilde |
+| --- | --- | --- | --- |
+| Nivå 26, 0° | 1459–1654 → 514–735 | 5,7–6,1 → 0,8–2,0 M | 51–56 → 29–30 |
+| Nivå 8, 0° | 1327–1538 → 935–938 | 3,3–3,6 → 2,3 M | 63–88 → 40–62 |
+
+De lette utsiktene er omtrent som før. CPU-en (tegnekallene) er flaskehalsen, ikke skjermkortet.
+
+Skjøtene, nivå 5 → 9: lengste bilde 5,7–7,4 s → 0,4–0,8 s når maskinen går normalt (opptil 2 s når den struper seg). De lange stoppene
+var D3D: et program som brukes før det er ferdig kompilert, stanser hele GPU-prosessen. D3D limer inn hvert funksjonskall, så **en tung
+GLSL-funksjon skal kalles ett sted**: byens skyggelegger gikk fra 4,2 til 1,9 s alene bare ved å slå sammen to like kall. Sporing:
+`TRACE=1 TRACE_CATS="gpu,gpu.angle,toplevel,disabled-by-default-gpu.service"` viser `D3DCompile` med HLSL-kilden.
+
+Behold: naboene skjules bare under tegningen (`ZoneSights.hide`/`show`); speilene og proben ser alt. Pikseloppsett i WebGL settes
+gjennom `renderer.state.pixelStorei` – three.js husker verdiene, og et direkte kall gir snudde teksturer senere.

@@ -64,7 +64,7 @@ export const MORE_VARIANTS = {
     { id: 'retro', name: 'High Score', weight: 2, bright: [0.95, 1.12], fog: [0.8, 1.05], tint: ['warm', 'lilac'] },
   ],
   supermarket: [
-    { id: 'classic', weight: 3 },
+    { id: 'classic', weight: 3, noclip: false }, // 3 i Noclip er T-banen inn til byen nå (gen/city-metro.js)
     { id: 'nightstock', name: 'Night Restock', weight: 2, bright: [0.68, 0.84], fog: [1.15, 1.45], tint: ['cold', null],
       lights: { thin: 0.25, broken: 0.1 } },
     { id: 'wholesale', name: 'Wholesale', weight: 2, height: [4.8, 5.6], bright: [1.08, 1.22], fog: [0.65, 0.9], open: 0.7 },

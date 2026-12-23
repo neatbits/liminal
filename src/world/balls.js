@@ -58,12 +58,22 @@ export function createBalls(level, field, shared, colors) {
     part.boundingSphere.radius += Math.hypot(WAKE_POINTS * 1.5 * WAKE_PUSH.XZ, WAKE_POINTS * 1.5 * WAKE_PUSH.Y);
     mesh.add(part);
   });
+  // Impostoren byttes inn først på avstand (update): en usynlig instans av den bærer den, så klippingen (world/clip.js) og
+  // forhåndskompileringen (compileAsync går gjennom også det usynlige) får den med. Ellers ble den kompilert midt i et bilde.
+  const spare = new THREE.InstancedMesh(quad, impostor, 1);
+  spare.setColorAt(0, c.set(0xffffff));
+  spare.visible = false;
+  spare.name = 'ball-impostor';
+  const parts = [...mesh.children];
+  mesh.add(spare);
 
   const sim = new BallPitSim(flat, level, BALL_RADIUS, buckets.length);
   const tmpV = new THREE.Vector3();
 
   return {
     mesh,
+    /** Instansgruppene (uten den usynlige impostoren som bare er med for kompileringen). */
+    parts,
     sim,
     vertices: geometry.attributes.position.count * balls.length,
     touch(x, z, strength = 1) {
@@ -86,7 +96,7 @@ export function createBalls(level, field, shared, colors) {
       for (let ci = 0; ci < buckets.length; ci++) {
         if (!sim.dirtyChunks[ci]) continue;
         sim.dirtyChunks[ci] = 0;
-        const part = mesh.children[ci];
+        const part = parts[ci];
         const { start, count } = chunkOffsets[ci];
         const arr = part.instanceMatrix.array;
         const center = part.boundingSphere.center;
@@ -105,8 +115,9 @@ export function createBalls(level, field, shared, colors) {
         part.instanceMatrix.needsUpdate = true;
       }
       if (!camera) return clatter;
-      for (const part of mesh.children) {
-        const d = part.userData.lodSphere.distanceToPoint(camera.position);
+      const eye = mesh.worldToLocal(tmpV.copy(camera.position)); // gruppen kan være flyttet: naboene i Noclip, etasjene
+      for (const part of parts) {
+        const d = part.userData.lodSphere.distanceToPoint(eye);
         const wasFar = part.material === impostor;
         // Hysterese (±0,6 m) hindrer at en ballgruppe vipper frem og tilbake mellom 3D og impostor ved hodebevegelse.
         const far = wasFar ? d > BALL_LOD_DISTANCE - 0.6 : d > BALL_LOD_DISTANCE + 0.6;

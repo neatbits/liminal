@@ -44,7 +44,7 @@ function checkZone(index, mood, label) {
   const from = index ? [SEAM.S / 2 + 1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
   const goal = [level.w - SEAM.S, zone.exit + 1];
   expect(walkReach(carriedLevel(level), ...from)[goal[1] * level.w + goal[0]], `${label}: veien gjennom`).toBe(1);
-  expect(openShare(level, ...from), `${label}: ikke murt inne`).toBeGreaterThan(OPEN_SHARE);
+  expect(openShare(carriedLevel(level), ...from), `${label}: ikke murt inne`).toBeGreaterThan(OPEN_SHARE);
   if (!LOCK_LEVELS.includes(depth)) return;
   // Den låste døren: aldri på veien videre, og nøkkelen ligger der man når uten den.
   expect(level.locks?.length, `${label}: den låste døren`).toBe(1);

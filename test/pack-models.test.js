@@ -98,9 +98,9 @@ describe('modellpakkene', () => {
     }
   });
 
-  it('butikkene får hyllereoler side om side, og kafeene kafébord med stoler', () => {
+  it('butikkene får varebord, og kafeene kafébord med stoler', () => {
     const ids = new Set();
     for (const seed of [1, 2, 3, 4, 5, 6]) for (const o of generateLevel({ theme: 'mall', w: 56, h: 40, seed }).objects) ids.add(o.id);
-    for (const id of ['gondola', 'cafetable', 'cafechair']) expect(ids, id).toContain(id);
+    for (const id of ['goodstable', 'cafetable', 'cafechair']) expect(ids, id).toContain(id);
   }, 60000);
 });

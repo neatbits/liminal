@@ -23,19 +23,19 @@ export function balloons(key) {
   const byColor = colors.map(() => []);
   const strings = [];
   tops.forEach(([x, y, z], k) => {
-    const b = new THREE.SphereGeometry(0.17, 14, 10).scale(1, 1.18, 1).translate(x, y, z);
-    byColor[k % colors.length].push(b, new THREE.ConeGeometry(0.03, 0.05, 6).rotateX(Math.PI).translate(x, y - 0.21, z));
+    const b = new THREE.SphereGeometry(0.175, 18, 12).scale(1, 1.18, 1).translate(x, y, z);
+    byColor[k % colors.length].push(b, new THREE.ConeGeometry(0.03, 0.05, 8).rotateX(Math.PI).translate(x, y - 0.215, z));
     const len = Math.hypot(x, y - 0.24, z);
-    const s = new THREE.CylinderGeometry(0.003, 0.003, len, 3);
+    const s = new THREE.CylinderGeometry(0.003, 0.003, len, 4);
     s.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y - 0.24, z).normalize()));
     s.translate(x / 2, (y + 0.24) / 2, z / 2);
     strings.push(s);
   });
   return parts([
-    ...colors.map((color, k) => ({ color, geoms: byColor[k] })).filter((g) => g.geoms.length),
+    ...colors.map((color, k) => ({ color, finish: 'paint', geoms: byColor[k] })).filter((g) => g.geoms.length),
     { color: '#f6f2ea', geoms: strings },
-    { color: colors[0], geoms: [box(0.1, 0.14, 0.1, 0, 0.07, 0)] }, // loddet
-    { color: '#c9c2b4', geoms: [box(0.11, 0.02, 0.11, 0, 0.15, 0)] },
+    { color: colors[0], finish: 'paint', geoms: [box(0.1, 0.14, 0.1, 0, 0.07, 0)] }, // folie-loddet
+    { color: '#e6c86e', finish: 'brass', geoms: [box(0.11, 0.022, 0.11, 0, 0.15, 0), box(0.105, 0.142, 0.022, 0, 0.07, 0), box(0.022, 0.142, 0.105, 0, 0.07, 0)] },
   ]);
 }
 
@@ -70,24 +70,27 @@ export function bunting(key) {
   ]);
 }
 
-/** En papphatt: kjegle med prikkstripe nederst og dusk på toppen. */
-function hat(x, z, tilt = 0) {
-  const g = new THREE.ConeGeometry(0.065, 0.17, 12).translate(0, 0.085, 0);
-  if (tilt) g.rotateZ(tilt);
-  return g.translate(x, 0, z);
+/** En papphatt: kjegle med dusk på toppen og liten kant nederst. */
+function hatParts(out, poms, x, z, tilt = 0) {
+  const g = new THREE.ConeGeometry(0.065, 0.17, 14).translate(0, 0.085, 0);
+  const pom = new THREE.SphereGeometry(0.018, 8, 6).translate(0, 0.178, 0);
+  if (tilt) { g.rotateZ(tilt); pom.rotateZ(tilt); }
+  out.push(g.translate(x, 0, z));
+  poms.push(pom.translate(x, 0, z));
 }
 
-/** Dekket bord (key partyset:v): papptallerkener, kopper, servietter og hatter for seks, og en bordkort-lapp «RESERVED». */
+/** Dekket bord (key partyset:v): blanke papptallerkener, kopper med sugerør, servietter, hatter med dusk og bordkort «RESERVED». */
 export function partyset(key) {
   const colors = pal(key);
   const seats = [[-0.62, -0.26], [0, -0.26], [0.62, -0.26], [-0.62, 0.26], [0, 0.26], [0.62, 0.26]];
-  const plates = [], cups = [[], []], hats = [[], []], napkins = [];
+  const plates = [], cups = [[], []], hats = [[], []], napkins = [], poms = [], straws = [];
   seats.forEach(([x, z], k) => {
     const side = Math.sign(z);
-    plates.push(cylinder(0.11, 0.012, x, 0.006, z, 18));
-    cups[k % 2].push(new THREE.CylinderGeometry(0.035, 0.027, 0.09, 10).translate(x + 0.16, 0.045, z - side * 0.06));
+    plates.push(cylinder(0.11, 0.012, x, 0.006, z, 20));
+    cups[k % 2].push(new THREE.CylinderGeometry(0.035, 0.027, 0.09, 12).translate(x + 0.16, 0.045, z - side * 0.06));
+    straws.push(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 6).rotateZ(0.22 * (k % 2 ? 1 : -1)).translate(x + 0.17, 0.085, z - side * 0.06));
     napkins.push(box(0.1, 0.006, 0.1, x - 0.16, 0.004, z, 0.3));
-    if (k !== 4) hats[k % 2].push(hat(x + (k % 3) * 0.02 - 0.02, z + side * 0.02, k === 1 ? 1.4 : 0));
+    if (k !== 4) hatParts(hats[k % 2], poms, x + (k % 3) * 0.02 - 0.02, z + side * 0.02, k === 1 ? 1.4 : 0);
   });
   const card = canvasTexture(0.16, 0.08, (g, W, H) => {
     g.fillStyle = '#fbf8f0';
@@ -103,22 +106,38 @@ export function partyset(key) {
   const face = (s) => new THREE.PlaneGeometry(0.16, 0.08).rotateX(-0.45 * s).rotateY(s < 0 ? Math.PI : 0).translate(0, 0.04, 0.02 * s);
   return [
     ...parts([
-      { color: '#fbfbf6', geoms: plates },
-      { color: colors[0], geoms: cups[0] },
-      { color: colors[1], geoms: [...cups[1], ...napkins] },
-      { color: colors[2], geoms: hats[0] },
-      { color: colors[0], geoms: hats[1] },
+      { color: '#fbfbf6', finish: 'paint', geoms: [...plates, ...poms] },
+      { color: colors[0], finish: 'paint', geoms: cups[0] },
+      { color: colors[1], geoms: [...cups[1], ...napkins, ...straws] },
+      { color: colors[2], finish: 'paint', geoms: hats[0] },
+      { color: colors[0], finish: 'paint', geoms: hats[1] },
     ]),
     ...parts([{ color: '#ffffff', map: card, geoms: [face(1), face(-1)] }]),
   ];
 }
 
-/** Kakeesken: hvit papp med et vindu i lokket, bånd rundt og en sløyfe. Uåpnet. */
+/** Kakeesken: hvit papp med gjennomsiktig cellofanvindu i lokket som viser en urørt bursdagskake med lys inni. */
 export function cakebox() {
+  const candles = [];
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    candles.push(cylinder(0.005, 0.036, Math.cos(a) * 0.055, 0.106, Math.sin(a) * 0.055, 6));
+  }
   return parts([
-    { color: '#f7f4ee', geoms: [box(0.34, 0.13, 0.34, 0, 0.065, 0)] },
-    { color: '#d9eef6', geoms: [box(0.2, 0.004, 0.2, 0, 0.132, 0)] }, // vinduet i lokket
-    { color: '#e8464f', geoms: [box(0.35, 0.135, 0.03, 0, 0.066, 0), box(0.03, 0.135, 0.35, 0, 0.066, 0), box(0.1, 0.04, 0.05, -0.04, 0.15, 0, 0.6), box(0.1, 0.04, 0.05, 0.04, 0.15, 0, -0.6)] },
+    // Eskesider og lokk-ramme rundt vindusåpningen (0,2 × 0,2 m).
+    { color: '#f7f4ee', geoms: [
+      box(0.34, 0.02, 0.34, 0, 0.01, 0),
+      box(0.34, 0.13, 0.02, 0, 0.065, -0.16), box(0.34, 0.13, 0.02, 0, 0.065, 0.16),
+      box(0.02, 0.13, 0.3, -0.16, 0.065, 0), box(0.02, 0.13, 0.3, 0.16, 0.065, 0),
+      box(0.34, 0.012, 0.07, 0, 0.128, -0.135), box(0.34, 0.012, 0.07, 0, 0.128, 0.135),
+      box(0.07, 0.012, 0.2, -0.135, 0.128, 0), box(0.07, 0.012, 0.2, 0.135, 0.128, 0),
+    ] },
+    // Urørt bursdagskake med rosa glasur, kremkant og små lys inni esken.
+    { color: '#f4c2cc', finish: 'paint', geoms: [cylinder(0.105, 0.07, 0, 0.055, 0, 20)] },
+    { color: '#fff6e8', geoms: [cylinder(0.11, 0.012, 0, 0.09, 0, 20)] },
+    { color: '#46a6e8', geoms: candles },
+    { color: '#e8464f', finish: 'paint', geoms: [box(0.35, 0.135, 0.03, 0, 0.066, 0), box(0.03, 0.135, 0.35, 0, 0.066, 0), box(0.1, 0.04, 0.05, -0.04, 0.15, 0, 0.6), box(0.1, 0.04, 0.05, 0.04, 0.15, 0, -0.6)] },
+    { color: '#e4f2f8', glass: 0.28, geoms: [box(0.2, 0.004, 0.2, 0, 0.13, 0)] },
   ]);
 }
 

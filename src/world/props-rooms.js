@@ -1,10 +1,39 @@
 // Innredning av enkle former (core/object-catalog-rooms.js), forsiden mot +z og bunnen i y = 0:
 // speil, arkivhyller, heisdører og rammen til glassvegger (nattbordet og kopimaskinen er modeller).
-import { box, parts } from './props-geo.js';
+import * as THREE from 'three';
+import { box, cylinder, parts } from './props-geo.js';
 import { propTextures } from './prop-textures.js';
+import { canvasTexture } from './props-story.js';
 import { HALF_WALL, GLASS_WALL } from '../core/half-walls.js';
 
 const DARK = '#2c2e31';
+let mirrorTex = null;
+
+/** Sølvbelagt speilflate med svak skrå glans og fasett-kant (sammen med chrome-finish fanger den romspeiling). */
+function mirrorGlass() {
+  if (mirrorTex) return mirrorTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, '#cfdce0');
+  grad.addColorStop(0.35, '#e8f0f2');
+  grad.addColorStop(0.52, '#ffffff');
+  grad.addColorStop(0.68, '#d4dfe4');
+  grad.addColorStop(1, '#b8c5cb');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  // Svak fasettkant rundt glasset.
+  g.strokeStyle = 'rgba(255,255,255,0.55)';
+  g.lineWidth = 4;
+  g.strokeRect(5, 5, 246, 246);
+  g.strokeStyle = 'rgba(40,52,60,0.28)';
+  g.lineWidth = 2;
+  g.strokeRect(10, 10, 236, 236);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return (mirrorTex = t);
+}
 
 /** Firkanten på lagerveggen i Noclip: en tegnet ramme som en dør, med skrå streker innenfor (som kritt eller tusj). */
 export function noclipmark() {
@@ -77,11 +106,17 @@ export function floorvent() {
   ]);
 }
 
-/** Speilet over vasken på bad og toaletter (vasken selv er en modell). */
+/** Speilet over vasken på bad og toaletter: blank, speilende glassflate i børstet metallramme med kromfester. */
 export function mirror() {
+  const tex = propTextures();
   return parts([
-    { color: '#aebabd', geoms: [box(0.52, 0.72, 0.012, 0, 0.38, 0.004)] },
-    { color: DARK, geoms: [box(0.56, 0.76, 0.008, 0, 0.38, -0.006)] },
+    { color: '#e6eff2', map: mirrorGlass(), finish: 'chrome', geoms: [box(0.52, 0.72, 0.012, 0, 0.38, 0.004)] },
+    { color: '#383d42', map: tex.brushedSteel, finish: 'steel', geoms: [
+      box(0.58, 0.032, 0.022, 0, 0.746, 0.002), box(0.58, 0.032, 0.022, 0, 0.014, 0.002),
+      box(0.032, 0.764, 0.022, -0.274, 0.38, 0.002), box(0.032, 0.764, 0.022, 0.274, 0.38, 0.002),
+      box(0.54, 0.74, 0.008, 0, 0.38, -0.006),
+    ] },
+    { color: '#d8dfe4', finish: 'chrome', geoms: [[-0.25, 0.73], [0.25, 0.73], [-0.25, 0.03], [0.25, 0.03]].map(([x, y]) => box(0.022, 0.022, 0.018, x, y, 0.008)) },
   ]);
 }
 
@@ -105,23 +140,68 @@ export function archiveshelf() {
   ]);
 }
 
-export function elevator() {
+const LIFT_FLOORS = [['02', '▲'], ['04', '▼'], ['B1', '▲'], ['03', '▼'], ['01', '▲'], ['06', '▼']];
+
+/** Heisdører i børstet stål (key elevator:v) med digital etasjeviser, tilkallingsknapper med lys, gummilist og terskel. */
+export function elevator(key = 'elevator:0') {
   const tex = propTextures();
   const [w, h] = [1.7, 2.22];
-  return parts([
-    { color: '#6e7377', map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(0.12, h, 0.08, -w / 2 + 0.06, h / 2, 0), box(0.12, h, 0.08, w / 2 - 0.06, h / 2, 0), box(w, 0.14, 0.08, 0, h - 0.07, 0)] },
-    { color: '#b4babc', map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(0.72, 2.06, 0.03, -0.365, 1.03, 0.005), box(0.72, 2.06, 0.03, 0.365, 1.03, 0.005)] },
-    { color: DARK, geoms: [box(0.012, 2.06, 0.034, 0, 1.03, 0.006), box(w - 0.24, 0.02, 0.09, 0, 0.01, 0.01)] },
-    { color: '#ffb35a', unlit: true, geoms: [box(0.2, 0.05, 0.005, 0, h - 0.07, 0.042)] },
-  ]);
+  const [floor, arrow] = LIFT_FLOORS[(+key.split(':')[1] || 0) % LIFT_FLOORS.length];
+  const disp = canvasTexture(0.28, 0.08, (g, W, H) => {
+    g.fillStyle = '#0d0f12';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#383d42';
+    g.lineWidth = 4;
+    g.strokeRect(2, 2, W - 4, H - 4);
+    g.fillStyle = '#ffaa3b';
+    g.font = `bold ${Math.round(H * 0.68)}px "Consolas", "Courier New", monospace`;
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
+    g.fillText(`${arrow} ${floor}`, W / 2, H * 0.54);
+  });
+  return [
+    ...parts([
+      { color: '#787e84', map: tex.brushedSteel, finish: 'steel', geoms: [
+        box(0.13, h, 0.085, -w / 2 + 0.065, h / 2, 0),
+        box(0.13, h, 0.085, w / 2 - 0.065, h / 2, 0),
+        box(w, 0.15, 0.085, 0, h - 0.075, 0),
+        box(w - 0.24, 0.022, 0.095, 0, 0.011, 0.008), // terskel
+      ] },
+      { color: '#c4cace', map: tex.brushedSteel, finish: 'steel', geoms: [
+        box(0.715, 2.05, 0.03, -0.364, 1.045, 0.005),
+        box(0.715, 2.05, 0.03, 0.364, 1.045, 0.005),
+        box(0.08, 0.2, 0.014, w / 2 - 0.065, 1.08, 0.044), // tilkallingspanel
+      ] },
+      { color: '#d8dfe4', finish: 'chrome', geoms: [
+        box(0.3, 0.095, 0.012, 0, h - 0.075, 0.042),
+        cylinder(0.016, 0.014, 0, 0, 0, 12).rotateX(Math.PI / 2).translate(w / 2 - 0.065, 1.12, 0.052),
+        cylinder(0.016, 0.014, 0, 0, 0, 12).rotateX(Math.PI / 2).translate(w / 2 - 0.065, 1.05, 0.052),
+      ] },
+      { color: '#1a1c1e', geoms: [
+        box(0.014, 2.05, 0.036, 0, 1.045, 0.006), // gummilist i midten
+        box(w - 0.26, 0.008, 0.014, 0, 0.024, 0.01), // føringsspor i terskelen
+        cylinder(0.009, 0.016, 0, 0, 0, 10).rotateX(Math.PI / 2).translate(w / 2 - 0.065, 1.005, 0.052),
+      ] },
+      { color: '#ffb347', unlit: true, geoms: [cylinder(0.011, 0.016, 0, 0, 0, 12).rotateX(Math.PI / 2).translate(w / 2 - 0.065, 1.12, 0.055)] },
+    ]),
+    ...parts([{ color: '#ffffff', map: disp, unlit: true, geoms: [new THREE.PlaneGeometry(0.28, 0.08).translate(0, h - 0.075, 0.05)] }]),
+  ];
 }
 
-/** Rammen; selve glasset tegnes av world/glass-walls.js (gjennomsiktig, tegnes for seg). */
+/** Rammen i børstet aluminium med gummilister; selve glasset tegnes av world/glass-walls.js (gjennomsiktig, tegnes for seg). */
 export function glasswall() {
+  const tex = propTextures();
   const { width: w } = HALF_WALL;
   const { height: h, depth: d } = GLASS_WALL;
-  return parts([{ color: '#7b8186', geoms: [
-    box(w, 0.08, d, 0, 0.04, 0), box(w, 0.05, d, 0, h - 0.025, 0),
-    ...[-1.47, -0.5, 0.5, 1.47].map((x) => box(0.05, h, d, x, h / 2, 0)),
-  ] }]);
+  const posts = [-1.47, -0.5, 0.5, 1.47];
+  return parts([
+    { color: '#9ca4aa', map: tex.brushedSteel, finish: 'steel', geoms: [
+      box(w, 0.1, d + 0.01, 0, 0.05, 0), box(w, 0.055, d + 0.01, 0, h - 0.0275, 0),
+      ...posts.map((x) => box(0.052, h, d, x, h / 2, 0)),
+    ] },
+    { color: '#1e2124', geoms: [
+      box(w, 0.014, d + 0.014, 0, 0.105, 0),
+      ...posts.map((x) => box(0.062, h - 0.14, 0.018, x, h / 2 + 0.02, 0)),
+    ] },
+  ]);
 }

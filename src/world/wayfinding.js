@@ -4,6 +4,8 @@ import { TILE, getTile } from '../core/level.js';
 import { floorAt, ceilingAt, deckAt, SLAB } from '../core/heights.js';
 import { cornerShape } from '../core/corners.js';
 import { windowInfo } from '../core/windows.js';
+import { isShopFinish } from '../core/finishes.js';
+import { isShopfront } from '../core/shopfronts.js';
 import { MeshData, faceQuad } from './mesher.js';
 import { SIDES } from './caps.js';
 
@@ -15,10 +17,12 @@ export function buildWayfinding(level, field) {
   const placed = [];
   for (let z = 1; z < level.h - 1; z++) for (let x = 1; x < level.w - 1; x++) {
     if (getTile(level, x, z) !== TILE.FLOOR || cornerShape(level, x, z)) continue;
+    if (level.theme === 'mall' && isShopFinish(level.finish[z * level.w + x])) continue; // butikkene har egne plakater (gen/mall-shops.js)
     const hash = ((x * 73856093) ^ (z * 19349663)) >>> 0;
     if (hash % 13 || placed.length >= 24 || placed.some(([px, pz]) => (x - px) ** 2 + (z - pz) ** 2 < 36)) continue;
     // Hullet til en stige (core/ladders.js) er vegg bare for kollisjonen: ikke noe å henge skilt på.
     const side = SIDES.find(({ dx, dz }) => getTile(level, x + dx, z + dz) === TILE.WALL
+      && !isShopfront(level, x + dx, z + dz) // glasset: skiltet ble klippet av sprossene
       && !level.seams?.hole.has((z + dz) * level.w + x + dx) && !windowInfo(level, x + dx, z + dz) && !cornerShape(level, x + dx, z + dz));
     if (!side) continue;
     const floor = floorAt(level, x, z);

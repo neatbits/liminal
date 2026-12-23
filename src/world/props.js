@@ -37,6 +37,8 @@ import { shutter, bedsign, serverrack } from './props-shopfront.js';
 import { lifeguard, paspeaker, microphone, rock } from './props-waterpark.js';
 import { waterfall } from './props-waterfall.js';
 import { campillow } from './props-camp.js';
+import { metrosleeve } from './props-metro.js';
+import * as boutique from './props-shops.js';
 import * as seamA from './props-seam-a.js';
 import * as seamB from './props-seam-b.js';
 import * as seamC from './props-seam-c.js';
@@ -78,6 +80,12 @@ export function propKey(def, level, o) {
   if (def.build === 'rooftop') return `rooftop:${o.v === 3 ? 3 : (o.v ?? (o.x * 7 + o.z * 13)) % 3}`; // 3: den lave takluka
   // Banetauet: lengden (o.v, meter) og vannflaten over bassengbunnen der det står (cm), så flottørene ligger i flaten.
   if (def.build === 'lanerope') return `lanerope:${o.v ?? 10}:${Math.round((WATER_SURFACE - floorAt(level, o.x, o.z)) * 100)}`;
+  if (def.build === 'fids') return `fids:${o.v ?? (o.x * 7 + o.z * 13) % 3}`;
+  if (def.build === 'checkin') return `checkin:${o.v ?? (o.x * 3 + o.z * 5) % 6}`;
+  if (def.build === 'elevator') return `elevator:${o.v ?? (o.x * 7 + o.z * 13) % 6}`;
+  if (def.build === 'counter' && o.v !== undefined) return `counter:${o.v}`; // butikktypen (gen/mall-shops.js)
+  // Butikkene i kjøpesenteret (core/object-catalog-shops.js): butikktypen eller varene i o.v.
+  if (boutique.VARIANTS[def.build]) return `${def.build}:${(o.v ?? (o.x * 7 + o.z * 13)) % boutique.VARIANTS[def.build]}`;
   if (def.build !== 'kiosk') return def.build;
   // Kiosken er bygget inn i veggen (props-kiosk.js): skiltet, temaets tapet, høyden opp til taket der den står og tilstanden
   // (gitteret oppe halvparten av gangene, halvveis nede eller nede ellers; ett dødt lysrør hver tredje gang).
@@ -151,7 +159,7 @@ const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror
   subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign,
   schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp, towerface, rooftop, stairgate, citymodel, modeltower,
   washbrush, washarch, floorarrow, washsign, boomgate, balloons, bunting, partyset, cakebox, partysign, shutter, bedsign, serverrack, lifeguard, paspeaker, microphone, rock, waterfall,
-  campillow, ...SEAM_BUILDERS };
+  campillow, metrosleeve, ...boutique.BUILD, ...SEAM_BUILDERS };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

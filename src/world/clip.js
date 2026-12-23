@@ -16,9 +16,14 @@ function clippable(material, planes) {
   material.needsUpdate = true;
 }
 
+/** Klipper materialene i én gjenstand (før den kompileres og vises, view3d/zones.js). */
+export function clipObject(object, planes) {
+  object.traverse((o) => !o.userData?.noClip && (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => clippable(m, planes)));
+}
+
 /** Klipper alle materialene i verdenen mot planes (et fast array: endre konstantene, ikke antallet). */
 export function clipWorld(world, planes) {
-  const each = () => world.group.traverse((o) => !o.userData?.noClip && (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => clippable(m, planes)));
+  const each = () => clipObject(world.group, planes);
   each();
   world.objects?.ready?.then(each);
 }

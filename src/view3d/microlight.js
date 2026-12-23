@@ -10,15 +10,16 @@ import { MICROLIGHT, toWorld, flyPlane } from '../world/microlight.js';
 import { flightSpace, cameraReach } from '../world/flight-space.js';
 import { runwayOf, steerAssist } from '../world/flight-approach.js';
 import { planeEngine, planeCrash } from '../audio/plane-engine.js';
+import { BODY } from './player-body.js';
 import { wakeAtWayIn } from './nightmare.js';
 
 export const PLANE_CAM = {
-  DIST: 9, // m bak flyet
-  ABOVE: 1.6, // m over setet: det kameraet ser mot
+  DIST: 7.5, // m bak flyet
+  ABOVE: 1.5, // m over flyets origo: det kameraet ser mot
   EASE: 4, // m/s: så fort kameraet glir ut igjen bak flyet når det ikke lenger er en vegg i veien
-  REACH: 2.8, // m fra setet: så nær må man stå for å sette seg i
-  EYE: [0, 0.74, 0.02], // øynene i setet (lokalt i flyet)
-  SEAT: 0.5, // m fra setet ned til føttene (kroppen sitter: view3d/player-body.js)
+  REACH: 3.0, // m fra flyet: så nær må man stå for å sette seg i
+  EYE: [0, 0.94, -0.94], // øynene i det åpne setet (lokalt i flyet)
+  SEAT_ORIGIN: [0, -0.68, -1.0], // origo til PlayerBody.group (lokalt i flyet) så hoftene ligger rett på seteputen
   CEILING: 140, // m: god høyde over de høyeste tårnene før nesen dempes
   RANGE: 1150, // m fra midten av nivået: over 2,3 km fritt flyrom før flyet snur av seg selv
   CRASH: 1.1, // s fra smellet til skjermen er svart
@@ -110,7 +111,7 @@ export class Microlight {
     const p = this.flight.plane;
     const w = this.walk.walker;
     this.release();
-    const [x, , z] = toWorld({ ...p, pitch: 0, roll: 0 }, [-1.3, 0, 0.2]);
+    const [x, , z] = toWorld({ ...p, pitch: 0, roll: 0 }, [-1.25, 0, -1.0]);
     [w.x, w.z, w.floorY, w.pitch] = [x, z, p.y - MICROLIGHT.WHEEL, 0];
   }
 
@@ -118,10 +119,12 @@ export class Microlight {
   release() {
     if (!this.on) return;
     this.on = false;
+    if (this.flight?.plane) this.flight.plane.running = false;
     const w = this.walk.walker;
     delete w.bodyYaw;
     delete w.bodyTilt;
     w.seated = false;
+    w.piloting = false;
     w.vx = w.vz = 0;
     this.v.body.group.visible = false;
     if (this.walk.sound) planeEngine(this.walk.audio, 0, 0);
@@ -211,15 +214,17 @@ export class Microlight {
     else if (inside(level.flight.landing)) tell('free', 'Landed. The way on is through the hall – or take off again and fly as long as you like.', 6000);
   }
 
-  /** Gåeren sitter i setet: kroppen (view3d/player-body.js) følger flyet, og alt som spør etter der man er, får flyet. */
+  /** Gåeren sitter i det åpne setet: kroppen (view3d/player-body.js) følger flyets stigning og krengning, synlig i tredjeperson. */
   _seat(p, w) {
-    const [x, y, z] = toWorld(p, [0, 0, 0.08]);
-    [w.x, w.z, w.floorY] = [x, z, y - PLANE_CAM.SEAT];
+    const [x, y, z] = toWorld(p, PLANE_CAM.SEAT_ORIGIN);
+    [w.x, w.z, w.floorY] = [x, z, y + BODY.sit];
     w.vx = w.vz = 0;
     w.seated = true;
+    w.piloting = true;
     w.bodyYaw = p.yaw;
     w.bodyTilt = [-p.pitch, -p.roll]; // kroppen vender mot +z: stigning og krengning snus
-    this.v.body.group.visible = false; // lukket flymodell: spillerkroppen skjules både i tredje- og førsteperson
+    p.running = true;
+    this.v.body.group.visible = !this.cockpit;
   }
 
   _camera(camera, p, w, dt) {

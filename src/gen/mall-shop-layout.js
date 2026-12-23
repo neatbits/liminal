@@ -5,6 +5,9 @@ import { randInt } from '../core/rng.js';
 import { fillRect } from './util.js';
 import { openArcadeCourt } from './mall-arcades.js';
 
+// Rekkefølgen butikktypene kommer i langs en rad (core/shopfronts.js SHOP_PROFILES): ulike farger ved siden av hverandre.
+const ORDER = [0, 4, 8, 9, 2, 5, 1, 6, 3, 7];
+
 /** En rad butikker langs x med fasaden i raden front. closedGlass: stengte butikker får hel glassfront med låst glassdør. */
 export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = false, closedShare = 0.2, closedGlass = false) {
   const doors = [],
@@ -12,7 +15,7 @@ export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = f
     north = front > z1;
   fillRect(level, x0, front, x1, front, TILE.WALL);
   let a = x0,
-    style = randInt(rand, 0, 3);
+    style = randInt(rand, 0, ORDER.length - 1);
   if (court >= 0) style = north ? 0 : 2;
   while (a <= x1) {
     let b = a + randInt(rand, 7, 11) - 1;
@@ -49,7 +52,7 @@ export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = f
     }
     for (let x = a + 1; x < b; x++)
       if (level.tiles[f * level.w + x] !== TILE.DOOR) level.meta[f * level.w + x] = SHOPFRONT | (style << 2);
-    style = (style + 1) % 4;
+    style = ORDER[(ORDER.indexOf(style) + 1) % ORDER.length];
     a = b + 2;
   }
   return { doors, list };

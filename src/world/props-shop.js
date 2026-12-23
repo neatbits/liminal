@@ -18,8 +18,27 @@ export function shelf() {
   ]);
 }
 
+// Skranken i butikkene i kjøpesenteret per profil (core/shopfronts.js): kroppen, fyllingene, lista og plata.
+const COUNTERS = [
+  ['#6d9594', '#e6dcc6', '#b08d4e', '#efe6d2'], ['#66757f', '#8b9aa3', '#9fd6da', '#3c444b'], ['#2f2a42', '#4a3f6b', '#e05fa8', '#24252c'], ['#a5707a', '#f3e8d2', '#c9a05a', '#8b6544'],
+  ['#f6e8e3', '#f2cdd5', '#c99f6c', '#fdf6f1'], ['#8db5da', '#f3cb70', '#f7f2e4', '#de6f65'], ['#7a5437', '#8d6646', '#c9a05a', '#5c3d27'], ['#fbf7ef', '#bfe5d8', '#e8717e', '#fdfaf4'],
+  ['#382620', '#c86d42', '#d89b44', '#efe3cb'], ['#1f2d4d', '#d8b45c', '#eed284', '#f3eee2'],
+];
+
+/** Skranken med tre fyllinger i fronten, list under plata og sokkel. */
+function shopCounter(body, panel, trim, top) {
+  return parts([
+    { color: body, geoms: [box(1.8, 0.95, 0.62, 0, 0.475, 0)] },
+    { color: panel, geoms: [-0.58, 0, 0.58].map((x) => box(0.5, 0.62, 0.02, x, 0.5, 0.312)) },
+    { color: trim, geoms: [box(1.8, 0.03, 0.02, 0, 0.9, 0.316), box(1.8, 0.03, 0.02, 0, 0.125, 0.316), ...[-0.29, 0.29].map((x) => box(0.02, 0.62, 0.014, x, 0.5, 0.313))] },
+    { color: top, geoms: [box(1.86, 0.05, 0.72, 0, 0.975, 0)] },
+  ]);
+}
+
 /** Butikkskranke, 1,8 × 0,7 m: disk med lys front og benkeplate (kasseapparatet er en egen modell). */
-export function counter() {
+export function counter(key) {
+  const style = +(key?.split(':')[1] ?? -1);
+  if (style >= 0) return shopCounter(...COUNTERS[style % COUNTERS.length]);
   const tex = propTextures();
   return parts([
     { color: '#e8e2d2', map: tex.vinylPad, geoms: [box(1.8, 0.95, 0.66, 0, 0.475, 0)] },

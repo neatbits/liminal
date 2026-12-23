@@ -80,11 +80,12 @@ export class PlayerBody {
     this.t = 0;
     this.lightT = 0;
     this.ready = null; // lastes første gang man går (load)
+    this.whenLoaded = null; // kompileres da (view3d/compile.js)
   }
 
   /** Henter modellen (én gang): først når den trengs, så editoren ikke laster den. */
   load() {
-    this.ready ??= modelLoader.loadAsync(MODEL_URLS[BODY.file]).then((gltf) => this._setup(gltf.scene)).then(() => this._loadPack()).catch((e) => console.warn(e));
+    this.ready ??= modelLoader.loadAsync(MODEL_URLS[BODY.file]).then((gltf) => this._setup(gltf.scene)).then(() => this._loadPack()).then(() => this.whenLoaded?.()).catch((e) => console.warn(e));
     return this.ready;
   }
 
@@ -161,16 +162,28 @@ export class PlayerBody {
    * Stillingen: { speed (m/s), down (på huk), seated } og tiden. Gangsteget følger tilbakelagt vei, så føttene ikke sklir.
    * Returnerer hvor mye hoftene er senket (m).
    */
-  pose(dt, { speed = 0, down = false, seated = false, flash = 0, pitch = 0, helm = false } = {}) {
+  pose(dt, { speed = 0, down = false, seated = false, piloting = false, flash = 0, pitch = 0, helm = false } = {}) {
     const hold = (swing, elbow) => this._rightArm(swing, elbow, flash, pitch);
     this.t += dt;
     this.phase += (speed * dt * Math.PI * 2) / BODY.stride;
     const k = Math.min(1, speed / BODY.walk);
     const p = this.phase;
     const breathe = Math.sin(this.t * 1.7) * 0.02 * (1 - k);
+    this._bend('spine', AXES.leg, piloting ? -0.14 : 0);
     this._bend('chest', AXES.leg, breathe);
     this._bend('lArm', AXES.armDown, POSE.armDown);
     this._bend('rArm', AXES.armDown, POSE.armDown);
+    if (piloting) {
+      // Sitter i det åpne mikroflyet: lett bakoverlent i ryggstøet, føttene fram på fotstøtten og høyre hånd på stikka.
+      for (const s of ['l', 'r']) {
+        this._bend(`${s}Up`, AXES.leg, 1.42);
+        this._bend(`${s}Leg`, AXES.leg, -1.02);
+      }
+      this.bones.lArm?.quaternion.multiply(q.setFromAxisAngle(AXES.armSwing, 0.52));
+      this._bend('lFore', AXES.elbow, -0.82 * ELBOW.l);
+      hold(-0.98, 0.45);
+      return BODY.sit;
+    }
     if (seated) {
       for (const s of ['l', 'r']) {
         this._bend(`${s}Up`, AXES.leg, POSE.sitLeg);
@@ -222,7 +235,7 @@ export class PlayerBody {
     this.load();
     const speed = Math.hypot(walker.vx ?? 0, walker.vz ?? 0);
     this.flash += (flash - this.flash) * Math.min(1, dt * 6); // armen løftes og senkes over et par tideler (lykten slår seg på med en gang)
-    const drop = this.pose(dt, { speed: walker.seated ? 0 : speed, down: walker.down, seated: walker.seated, flash: this.flash, pitch: walker.pitch ?? 0, helm: !!walker.atHelm });
+    const drop = this.pose(dt, { speed: walker.seated ? 0 : speed, down: walker.down, seated: walker.seated, piloting: !!walker.piloting, flash: this.flash, pitch: walker.pitch ?? 0, helm: !!walker.atHelm });
     const size = walker.scale ?? 1; // liten i Noclip (gen/noclip-scale.js)
     this.group.scale.setScalar(walker.onGround ? 1e-4 : size); // sitter eller ligger på bakken i leiren (view3d/camp-rest.js): ingen kropp
     this.group.position.set(walker.x, walker.floorY + base - drop * size, walker.z);
@@ -235,8 +248,9 @@ export class PlayerBody {
       this.lightT = 0.25;
       const s = field.sample(walker.x, walker.floorY + 1.2, walker.z, 0, 1, 0);
       const glow = (s[3] + s[4] + s[5] + s[6]) * 0.25;
+      const minSky = walker.piloting ? 0.72 : 0; // ute over byen i flyturen: dagslys som på selve flyet
       for (const m of this.materials) {
-        m.color.setRGB(Math.min(1.5, s[0] + glow), Math.min(1.5, s[1] + glow), Math.min(1.5, s[2] + glow));
+        m.color.setRGB(Math.min(1.5, Math.max(minSky, s[0] + glow)), Math.min(1.5, Math.max(minSky, s[1] + glow)), Math.min(1.5, Math.max(minSky, s[2] + glow)));
         if (m.userData.base) m.color.multiply(m.userData.base);
       }
     }

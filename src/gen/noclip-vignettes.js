@@ -13,7 +13,6 @@ import { SEAM } from './zone-corridor.js';
  * 68/69/87, brev-scenene (gen/noclip-scenes.js), byen eller mezzaninen. Craft-rommene (gen/noclip-craft.js) kan ha en.
  */
 export const VIGNETTE_PLAN = Object.freeze({
-  3: 'checkout',
   10: 'waitingisland',
   11: 'duckring', // flyttet hit (før 5)
   13: 'livingroom',

@@ -17,7 +17,7 @@ describe('kjøpesenteret og skolen: varianter', () => {
   it('etter stengetid er de fleste butikkene stengt (bare en dør), på åpningsdagen nesten ingen', () => {
     const [late, open] = ['afterhours', 'opening'].map((v) => make('mall', v, 5, 'promenade'));
     expect(doors(late)).toBeGreaterThan(doors(open) * 3);
-    expect(late.objects.length).toBeLessThan(open.objects.length / 2); // stengte butikker står tomme
+    expect(late.objects.length).toBeLessThan(open.objects.length); // noen stengte butikker er tømt, resten står innredet bak glasset
     expect(late.sky).toBe('night');
     expect(open.bright).toBeGreaterThan(late.bright * 2);
   });

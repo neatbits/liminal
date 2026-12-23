@@ -176,12 +176,16 @@ function pushFromSlides(level, x, z, r, base, body) {
  * @param climb true: man kommer ikke opp på kanter høyere enn STEP_UP (bare via trapper)
  * @param y høyden man står i (etasjen der det er dekke)
  * @param body kroppshøyden (se resolveCircle)
+ * @param carry (x, z) → gulvet som bærer en der, eller null (walker.carry)
  */
-export function moveCircle(level, x, z, dx, dz, r, climb = false, y = null, body = BODY) {
+export function moveCircle(level, x, z, dx, dz, r, climb = false, y = null, body = BODY, carry = null) {
   const len = Math.hypot(dx, dz);
   const steps = Math.max(1, Math.ceil(len / (r * 0.5)));
   for (let i = 0; i < steps; i++) {
-    const base = climb ? climbBase(level, x, z, r, y) : null;
+    let base = climb ? climbBase(level, x, z, r, y) : null;
+    // Står man på et gulv som bærer en (vogna i T-banen, view3d/metro-ride.js), klatrer man derfra: ut på perrongen i samme høyde.
+    const held = base !== null && carry ? carry(x, z) : null;
+    if (held != null) base = Math.max(base, held);
     [x, z] = resolveCircle(level, x + dx / steps, z + dz / steps, r, base, body);
   }
   return [x, z];

@@ -20,7 +20,7 @@ describe('mall display windows and identities', () => {
       const l = generateLevel({ theme: 'mall', w: 56, h: 40, seed, layout: 'classic' });
       const fronts = shopfronts(l);
       expect(fronts.length).toBeGreaterThan(4);
-      expect(new Set(fronts.map(s => s.style)).size).toBe(4);
+      expect(new Set(fronts.map(s => s.style)).size).toBeGreaterThan(3);
       for (const s of fronts) {
         expect(SHOP_PROFILES[s.style]).toBeTruthy();
         const cells = Array.from({ length: s.x1 - s.x0 + 1 }, (_, i) => (s.z * l.w + s.x0 + i));

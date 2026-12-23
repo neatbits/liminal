@@ -91,15 +91,23 @@ export function applyLook(viewer) {
   world.water?.setMirror(walking);
   world.floorReflection?.setEnabled(walking && settings.effects !== 'reduced');
   world.mirrors?.setEnabled(walking && settings.effects !== 'reduced'); // speilene over vaskene (world/mirrors.js)
+  viewer.postfx.setPortalRender(walking ? (r, s, c, target) => {
+    const z = viewer.explorer?.noclip?.zones;
+    return !!z?.active && z.portals.render(r, s, c, target, z);
+  } : null);
   viewer.postfx.setBeforeRender(() => {
+    const sights = walking ? viewer.explorer?.noclip?.zones?.sights : null; // Noclip: naboene bak veggene tegnes ikke (view3d/zone-sight.js)
+    sights?.hide();
     world.floorReflection?.render(renderer, scene, camera);
+    sights?.show(); // speilene og proben ser andre veier
     world.mirrors?.render(renderer, scene, camera);
     if (viewer.zoneProbe?.enabled) {
       const p = camera.position;
       const y0 = Math.floor(p.y / 4) * 4;
       viewer.zoneProbe.capture(renderer, scene, { x0: p.x - 18, x1: p.x + 18, y0, y1: y0 + 6, z0: p.z - 18, z1: p.z + 18 }, [viewer.body?.group]);
     }
-  });
+    sights?.hide();
+  }, () => viewer.explorer?.noclip?.zones?.sights?.show());
   // Eksponeringen og sluttpasset: glir over når man krysser en skjøt i Noclip (view3d/look-ease.js).
   viewer.lookEase.setOverride(walking ? settings.visualLook ?? null : null);
   viewer.lookEase.set({

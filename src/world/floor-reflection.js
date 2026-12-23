@@ -60,7 +60,6 @@ export function createFloorReflection(level, shared) {
       if (!enabled || !group) return;
       // Rommet kan være flyttet (områdene i Noclip): gulvet slås opp lokalt, men speilet står i verden. Med speilet på feil
       // sted gled speilbildene av bordene over gulvet mye fortere enn man gikk, som mørke skygger.
-      scene.updateMatrixWorld(true);
       group.getWorldPosition(origin);
       const c = camera.position;
       const floor = groundAt(level, c.x - origin.x, c.z - origin.z, c.y - origin.y);

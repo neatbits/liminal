@@ -7,7 +7,8 @@ import * as THREE from 'three';
 function dummyCube() {
   const c = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   c.needsUpdate = true;
-  const cube = new THREE.CubeTexture([c.image, c.image, c.image, c.image, c.image, c.image]);
+  // Sidene som DataTexture (ikke c.image): da leser three.js pikslene derfra – et rått bildeobjekt ga TypeError ved opplastingen.
+  const cube = new THREE.CubeTexture([c, c, c, c, c, c]);
   cube.needsUpdate = true;
   return cube;
 }

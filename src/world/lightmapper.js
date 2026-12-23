@@ -1,17 +1,18 @@
 // Lyskartene for en verden (grafikkinnstillingen Lighting detail, world/lightmap.js). Verdenen bygges som før med lyset
-// i hjørnene; lyskartet regnes etterpå litt om gangen i det felles tidsbudsjettet per bilde (world/frame-budget.js), så
+// i hjørnene; lyskartet regnes etterpå i en bakgrunnstråd (world/bake-remote.js; ellers litt om gangen, world/frame-budget.js), så
 // verken editoren eller overgangene i Noclip hakker, og byttes inn når det er ferdig. Bare de store flatene (gulv, tak,
 // vegger, bassengbunn, fliser og butikkenes egne flater); dører, rekkverk og gjenstander har fortsatt lyset i hjørnene.
 // Lyskartmaterialene bruker de samme uniformene som de vanlige (strøm, blinking, lysfarge, lommelykt følger med) og den
 // samme, eventuelt klippede, skyggeleggeren (world/clip.js). Av igjen: de vanlige materialene settes tilbake.
 import * as THREE from 'three';
 import { inBudget } from './frame-budget.js';
-import { corners, planAtlas, rectUv, bakeQuad } from './lightmap.js';
+import { lightmapBaker } from './lightmap-bake.js';
+import { bakeLightmapRemote } from './bake-remote.js';
 
 const KEYS = /^(floor|ceiling|wall|tileFloor|finishFloor_\d+|tileWall|basin|house(Floor|Wall|Ceiling)|shop(Floor|Wall|Ceiling)_\d+)$/;
 const worlds = new Set(); // alle levende verdener (etasjer, Noclip-områder): valget gjelder alle
 let wanted = false;
-let gpu = null; // { compile(object) → Promise, upload(texture) } fra visningen: forbereder byttet uten hakk
+let gpu = null; // { compile(object) → Promise, upload(texture) → Promise } fra visningen: forbereder byttet uten hakk
 /** Sekunder lyskartet glir inn over lyset i hjørnene når det er ferdig: et brått bytte synes på gulvet mens man går (Noclip). */
 export const FADE = 2.5;
 
@@ -76,72 +77,77 @@ export function createLightmapper(group, field) {
     }
   }
 
+  let job = null; // i bakgrunnstråden
   let run = 0; // øker når en utregning avbrytes (valget slått av), så den gamle stopper selv om en ny starter
 
-  function bake() {
+  /** Hjørnene i alle firkantene, i rekkefølgen flatene kommer (12 tall per firkant). */
+  function allQuads() {
+    const pos = new Float32Array(meshes.reduce((n, m) => n + Math.floor(m.geometry.attributes.position.array.length / 12) * 12, 0));
+    let at = 0;
+    for (const { geometry } of meshes) {
+      const { array } = geometry.attributes.position;
+      const length = Math.floor(array.length / 12) * 12;
+      pos.set(array.length === length ? array : array.subarray(0, length), at);
+      at += length;
+    }
+    return pos;
+  }
+
+  async function bake() {
     state = 'baking';
     const mine = ++run;
     const live = () => mine === run && state === 'baking';
-    let quads = null, plan = null, A = null, B = null, k = 0;
     const started = performance.now();
-    inBudget((ms) => {
-      if (!live()) return true; // avbrutt: gir tidsbudsjettet tilbake til gjenstandene med en gang
-      if (!plan) { // utsetter quad-innsamling og atlas-planlegging ut av buildWorld()
-        quads = [];
-        for (const mesh of meshes) {
-          const pos = mesh.geometry.attributes.position.array;
-          for (let q = 0; q < pos.length / 12; q++) quads.push(corners(pos, q));
-        }
-        plan = planAtlas(quads);
-        if (!plan) { state = 'none'; finished(); return true; }
-        [A, B] = [new Uint8Array(plan.width * plan.height * 4), new Uint8Array(plan.width * plan.height * 4)];
-        return false;
-      }
-      const end = performance.now() + ms;
-      while (k < quads.length && performance.now() < end) {
-        bakeQuad(A, B, plan.width, plan.rects[k], plan.sizes[k], quads[k], field.sampleFresh);
-        k++;
-      }
-      return k >= quads.length;
-    }, live, { wait: true }).then(() => { // gjenstandene går foran (world/frame-budget.js)
-      if (!live() || !plan) return;
-      textures = [A, B].map((data) => {
-        const t = new THREE.DataTexture(data, plan.width, plan.height, THREE.RGBAFormat);
-        t.magFilter = t.minFilter = THREE.LinearFilter;
-        t.generateMipmaps = false;
-        t.needsUpdate = true;
-        return t;
-      });
-      let q = 0;
-      for (const mesh of meshes) {
-        const count = mesh.geometry.attributes.position.count / 4;
-        const uv = new Float32Array(count * 8);
-        for (let i = 0; i < count; i++, q++) {
-          rectUv(plan.rects[q], plan.sizes[q], plan.width, plan.height).forEach(([u, v], c) => uv.set([u, v], (i * 4 + c) * 2));
-        }
-        mesh.geometry.setAttribute('aLmUv', new THREE.BufferAttribute(uv, 2));
-      }
-      api.stats = { texels: plan.width * plan.height, quads: quads.length, density: plan.density, ms: Math.round(performance.now() - started) };
-      return prepare();
-    }).then(() => {
+    await null; // buildWorld() ferdig først
+    if (!live()) return;
+    const pos = allQuads();
+    job = bakeLightmapRemote(field, pos); // i en bakgrunnstråd …
+    let out = (await job)?.out;
+    if (!live()) return;
+    if (out === undefined) { // … eller her, i tidsbudsjettet; gjenstandene går foran (world/frame-budget.js)
+      const baker = lightmapBaker(pos, field);
+      await inBudget((ms) => !live() || baker.run(ms), live, { wait: true });
       if (!live()) return;
-      state = 'ready';
-      if (enabled) swap(true, true); // ferdig mens man går: glir inn, ikke et brått bytte
-      finished();
+      out = baker.out;
+    }
+    if (!out) { state = 'none'; return void finished(); } // ingenting å regne, eller for stort
+    textures = [out.A, out.B].map((data) => {
+      const t = new THREE.DataTexture(data, out.width, out.height, THREE.RGBAFormat);
+      t.magFilter = t.minFilter = THREE.LinearFilter;
+      t.generateMipmaps = false;
+      t.needsUpdate = true;
+      return t;
     });
+    let at = 0;
+    for (const { geometry } of meshes) {
+      const length = Math.floor(geometry.attributes.position.count / 4) * 8;
+      geometry.setAttribute('aLmUv', new THREE.BufferAttribute(out.uv.slice(at, at + length), 2));
+      at += length;
+    }
+    api.stats = { texels: out.width * out.height, quads: pos.length / 12, density: out.density, ms: Math.round(performance.now() - started) };
+    await prepare();
+    if (!live()) return;
+    state = 'ready';
+    if (enabled) swap(true, true); // ferdig mens man går: glir inn, ikke et brått bytte
+    finished();
   }
 
   /** Kompilerer lyskartmaterialene i bakgrunnen og laster opp atlaset før byttet (ellers et hakk første gang). */
   async function prepare() {
     if (!gpu) return;
     try {
-      textures.forEach((t) => gpu.upload(t));
+      for (const t of textures) await gpu.upload(t); // i striper, én om gangen (world/texture-strips.js)
       const probe = new THREE.Group();
       for (const mesh of meshes) probe.add(new THREE.Mesh(mesh.geometry, litFor(mesh.userData.vertexMaterial ?? mesh.material)));
       await gpu.compile(probe);
     } catch (error) {
       console.warn('Lightmap shaders were not prepared in advance', error);
     }
+  }
+
+  function cancel(next) {
+    [run, state] = [run + 1, next];
+    job?.cancel?.();
   }
 
   const api = {
@@ -151,11 +157,12 @@ export function createLightmapper(group, field) {
     enable(on) {
       enabled = on;
       if (on && state === 'idle') bake();
-      else if (!on && state === 'baking') [run, state] = [run + 1, 'idle']; // avbryt: regnes ut på nytt om det slås på igjen
+      else if (!on && state === 'baking') cancel('idle'); // avbryt: regnes ut på nytt om det slås på igjen
       else if (state === 'ready') swap(on);
     },
     dispose() {
       if (state === 'baking' || state === 'idle') finished();
+      if (state === 'baking') cancel('disposed');
       state = 'disposed';
       worlds.delete(api);
       textures?.forEach((t) => t.dispose());

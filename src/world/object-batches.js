@@ -15,7 +15,12 @@ import { SURFACE_CHUNK } from './chunks.js';
  * @param orderFree materialer der tegnerekkefølgen ikke betyr noe (gjennomsiktige ellers holdes utenfor)
  * @returns {THREE.Mesh[]} de samlede meshene
  */
-export function batchMeshes(meshes, parent, { orderFree = [], size = SURFACE_CHUNK } = {}) {
+export function batchMeshes(meshes, parent, options) {
+  return batchJobs(meshes, parent, options).map((merge) => merge());
+}
+
+/** Som batchMeshes, men som en liste med sammenslåinger som kan gjøres én om gangen (hver gir den samlede meshen). */
+export function batchJobs(meshes, parent, { orderFree = [], size = SURFACE_CHUNK } = {}) {
   parent.updateMatrixWorld(true);
   const toParent = parent.matrixWorld.clone().invert();
   const groups = new Map();
@@ -30,9 +35,27 @@ export function batchMeshes(meshes, parent, { orderFree = [], size = SURFACE_CHU
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ mesh, matrix });
   }
-  const out = [];
-  for (const list of groups.values()) if (list.length > 1) out.push(merge(list, parent));
-  return out;
+  return [...groups.values()].filter((list) => list.length > 1).map((list) => () => merge(list, parent));
+}
+
+/** Punktene med plasseringen e (Matrix4), rett i arrayet: hundretusener av hjørner i et langt bilde ellers. */
+function transform(a, base, count, e) {
+  for (let i = base * 3, end = i + count * 3; i < end; i += 3) {
+    const x = a[i], y = a[i + 1], z = a[i + 2];
+    a[i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+    a[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+    a[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+  }
+}
+
+/** Normalene med normalmatrisen e (Matrix3), i lengde 1. */
+function turn(a, base, count, e) {
+  for (let i = base * 3, end = i + count * 3; i < end; i += 3) {
+    const x = a[i], y = a[i + 1], z = a[i + 2];
+    const nx = e[0] * x + e[3] * y + e[6] * z, ny = e[1] * x + e[4] * y + e[7] * z, nz = e[2] * x + e[5] * y + e[8] * z;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    a[i] = nx / l; a[i + 1] = ny / l; a[i + 2] = nz / l;
+  }
 }
 
 function merge(list, parent) {
@@ -45,18 +68,17 @@ function merge(list, parent) {
   }
   const arrays = Object.fromEntries(names.map((n) => [n, new Float32Array(vertices * first.attributes[n].itemSize)]));
   const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
-  const v = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
+  const normalMatrix = new THREE.Matrix3();
   const ranges = [];
   let base = 0, at = 0;
   for (const { mesh, matrix } of list) {
     const g = mesh.geometry, count = g.attributes.position.count;
     for (const n of names) arrays[n].set(g.attributes[n].array.subarray(0, count * g.attributes[n].itemSize), base * g.attributes[n].itemSize);
     normalMatrix.getNormalMatrix(matrix);
-    for (let i = base; i < base + count; i++) {
-      v.fromArray(arrays.position, i * 3).applyMatrix4(matrix).toArray(arrays.position, i * 3);
-      if (arrays.normal) v.fromArray(arrays.normal, i * 3).applyMatrix3(normalMatrix).normalize().toArray(arrays.normal, i * 3);
-    }
-    for (let i = 0; i < g.index.count; i++) index[at + i] = g.index.getX(i) + base;
+    transform(arrays.position, base, count, matrix.elements);
+    if (arrays.normal) turn(arrays.normal, base, count, normalMatrix.elements);
+    const own = g.index.array;
+    for (let i = 0; i < g.index.count; i++) index[at + i] = own[i] + base;
     ranges.push([base, count]);
     base += count;
     at += g.index.count;

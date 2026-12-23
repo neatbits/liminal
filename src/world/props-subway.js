@@ -2,6 +2,8 @@
 // gul taktil sikkerhetsstripe, sperreporter og hengende stasjonsskilt. Forsiden mot +z, bunnen i y = 0.
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
+import { rod } from './props-seam-kit.js';
+import { propTextures } from './prop-textures.js';
 import { canvasTexture } from './props-story.js';
 import { trackTextures } from './track-textures.js';
 
@@ -92,19 +94,61 @@ export function subwayedge() {
   ]);
 }
 
-/** SKETCHFAB-PLACEHOLDER: T-bane-sperreport i børstet stål med kortleser, statuslys og tre metallarmer. */
+/** T-bane-sperreport i børstet stål med forkrommede rør-armer, kortleser og opplyste statussymboler (grønn pil / rødt kryss). */
 export function turnstile() {
+  const tex = propTextures();
+  const statusIcon = (ok) => canvasTexture(0.14, 0.14, (g, W, H) => {
+    g.fillStyle = '#0c1012';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = ok ? '#42e884' : '#ff4848';
+    g.fillStyle = g.strokeStyle;
+    g.lineWidth = 10;
+    g.lineCap = 'round';
+    if (ok) {
+      g.beginPath(); g.moveTo(W * 0.5, H * 0.2); g.lineTo(W * 0.5, H * 0.78);
+      g.moveTo(W * 0.26, H * 0.54); g.lineTo(W * 0.5, H * 0.78); g.lineTo(W * 0.74, H * 0.54); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(W * 0.26, H * 0.26); g.lineTo(W * 0.74, H * 0.74);
+      g.moveTo(W * 0.74, H * 0.26); g.lineTo(W * 0.26, H * 0.74); g.stroke();
+    }
+  });
+  const reader = canvasTexture(0.18, 0.22, (g, W, H) => {
+    g.fillStyle = '#121820';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#5ac8f0';
+    g.lineWidth = 5;
+    for (const r of [18, 32, 46]) { g.beginPath(); g.arc(W * 0.5, H * 0.55, r, -Math.PI * 0.75, -Math.PI * 0.25); g.stroke(); }
+    g.fillStyle = '#d8e4ec';
+    g.fillRect(W * 0.34, H * 0.62, W * 0.32, H * 0.22);
+  });
   const arms = [
-    box(0.55, 0.035, 0.035, 0.32, 0.78, 0.02),
-    box(0.45, 0.035, 0.035, 0.26, 0.56, 0.14, 0.35),
-    box(0.45, 0.035, 0.035, 0.26, 0.56, -0.14, -0.35),
+    rod(0.019, [-0.14, 0.78, 0.02], [0.42, 0.78, 0.02], 10),
+    rod(0.019, [-0.14, 0.74, 0.02], [0.24, 0.44, 0.26], 10),
+    rod(0.019, [-0.14, 0.74, 0.02], [0.24, 0.44, -0.22], 10),
   ];
-  return parts([
-    { color: STEEL, geoms: [box(0.32, 0.94, 0.88, -0.34, 0.47, 0), box(0.36, 0.06, 0.92, -0.34, 0.96, 0), ...arms] },
-    { color: DARK, geoms: [box(0.22, 0.04, 0.26, -0.34, 1.0, 0.15), box(0.28, 0.14, 0.03, -0.34, 0.72, 0.445)] },
-    { color: '#39d878', unlit: true, geoms: [box(0.08, 0.08, 0.02, -0.34, 0.82, 0.45)] },
-    { color: '#ff4242', unlit: true, geoms: [box(0.08, 0.08, 0.02, -0.34, 0.82, -0.45)] },
-  ]);
+  return [
+    ...parts([
+      { color: '#b4bcc0', map: tex.brushedSteel, finish: 'steel', geoms: [
+        box(0.32, 0.88, 0.88, -0.34, 0.5, 0),
+        box(0.36, 0.06, 0.94, -0.34, 0.96, 0),
+      ] },
+      { color: '#d8dfe4', finish: 'chrome', geoms: [
+        cylinder(0.075, 0.07, 0, 0, 0, 16).rotateZ(Math.PI / 2).translate(-0.15, 0.75, 0.02),
+        ...arms,
+      ] },
+      { color: DARK, finish: 'steel', geoms: [
+        box(0.28, 0.06, 0.82, -0.34, 0.03, 0),
+        box(0.22, 0.035, 0.26, -0.34, 1.0, 0.16),
+        box(0.2, 0.2, 0.03, -0.34, 0.78, 0.442),
+        box(0.2, 0.2, 0.03, -0.34, 0.78, -0.442),
+      ] },
+    ]),
+    ...parts([
+      { color: '#ffffff', map: statusIcon(true), unlit: true, geoms: [new THREE.PlaneGeometry(0.14, 0.14).translate(-0.34, 0.78, 0.46)] },
+      { color: '#ffffff', map: statusIcon(false), unlit: true, geoms: [new THREE.PlaneGeometry(0.14, 0.14).rotateY(Math.PI).translate(-0.34, 0.78, -0.46)] },
+      { color: '#ffffff', map: reader, unlit: true, geoms: [new THREE.PlaneGeometry(0.18, 0.22).rotateX(-Math.PI / 2).translate(-0.34, 1.02, 0.16)] },
+    ]),
+  ];
 }
 
 const SUBWAY_SIGNS = [

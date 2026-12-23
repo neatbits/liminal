@@ -24,3 +24,17 @@ export function bloomOffscreenZero(bloom) {
     m.needsUpdate = true;
   }
 }
+
+/**
+ * Bloomen regnes som før, men blandes ikke inn i scenebufferet til slutt: sluttpasset legger den til (tBloom, view3d/film-shader.js).
+ * Blandingen gikk ellers i et MSAA-buffer, som så måtte løses opp på nytt – farge og dybde, i full oppløsning.
+ */
+export function bloomWithoutBlend(bloom) {
+  const quad = bloom._fsQuad;
+  if (!quad?.render || !bloom.blendMaterial || !bloom.renderTargetsHorizontal) throw new Error('bloom-edge: UnrealBloomPass changed; update bloomWithoutBlend');
+  const { render } = quad;
+  quad.render = (renderer) => { if (quad.material !== bloom.blendMaterial) render.call(quad, renderer); };
+}
+
+/** Den ferdige gløden (alle trinnene lagt sammen), i halv oppløsning. */
+export const bloomTexture = (bloom) => bloom.renderTargetsHorizontal[0].texture;

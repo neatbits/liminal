@@ -15,6 +15,8 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D tDiffuse;
+  uniform sampler2D tBloom; // gløden (view3d/bloom-edge.js), i halv oppløsning
+  uniform float uBloomOn;
   uniform float uTime, uGrain, uVignette, uAberration, uVhs, uSat, uContrast, uExposure, uCurve, uFilmGain, uFilmS;
   uniform vec3 uLift, uGain;
   uniform vec2 uRes;
@@ -71,7 +73,7 @@ const fragmentShader = /* glsl */ `
 
   // Lineært HDR inn, ferdig fargebehandlet sRGB ut (0–1). Kontaktskyggen (view3d/ao-pass.js) og solstråler før tonekurven.
   vec3 graded(vec2 uv) {
-    vec3 c = max(texture2D(tDiffuse, uv).rgb, 0.0) * uExposure;
+    vec3 c = max(texture2D(tDiffuse, uv).rgb + texture2D(tBloom, uv).rgb * uBloomOn, 0.0) * uExposure;
     #ifdef AO
     c *= multiBounceAO(aoAt(uv), c);
     #endif
@@ -130,6 +132,8 @@ const fragmentShader = /* glsl */ `
 export function filmUniforms() {
   return {
     tDiffuse: { value: null },
+    tBloom: { value: null },
+    uBloomOn: { value: 0 },
     uTime: { value: 0 },
     uRes: { value: new THREE.Vector2(1, 1) },
     uExposure: { value: 1 },

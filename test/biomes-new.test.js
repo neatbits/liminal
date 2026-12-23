@@ -89,11 +89,11 @@ describe('to nye sjeldne biomer: conservatory og cinema', () => {
 describe('de fem nye biomene i Noclip', () => {
   it('ligger på sine faste nivåer med alle varianter og planløsninger, og fungerer i makeZone', () => {
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'subway').map((l) => [l.depth, l.variant, l.layout]))
-      .toEqual([[10, 'classic', 'platforms'], [34, 'transfer', 'ticketHall'], [76, 'lasttrain', 'scene-bell']]); // scenene fra brevene (gen/noclip-scenes.js) på 9, 76 og 99
+      .toEqual([[3, 'classic', null], [10, 'classic', 'platforms'], [34, 'transfer', 'ticketHall'], [76, 'lasttrain', 'scene-bell']]); // scenene fra brevene (gen/noclip-scenes.js) på 9, 76 og 99; 3: T-banen inn til byen (gen/city-metro.js)
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'arcade').map((l) => [l.depth, l.variant, l.layout]))
       .toEqual([[9, 'classic', 'scene-song'], [60, 'retro', 'lanes'], [73, 'afterhours', 'backroom']]);
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'supermarket').map((l) => [l.depth, l.variant, l.layout]))
-      .toEqual([[3, 'classic', 'aisles'], [51, 'wholesale', 'warehouse'], [99, 'nightstock', 'scene-lamps']]);
+      .toEqual([[51, 'wholesale', 'warehouse'], [99, 'nightstock', 'scene-lamps']]); // 3 ble T-banen inn til byen
     expect(noclipLevel(28)).toMatchObject({ theme: 'cinema', layout: null });
     expect(noclipLevel(61)).toMatchObject({ theme: 'conservatory', layout: null });
     for (const d of [3, 9, 10, 28, 61]) {

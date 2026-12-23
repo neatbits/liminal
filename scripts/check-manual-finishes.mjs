@@ -29,7 +29,7 @@ export async function checkManualFinishes(browser, origin) {
     await call('Input.dispatchMouseEvent', { type:'mouseReleased', ...points[1], button, buttons:0, clickCount:1 });
   };
   const rooms = [[[1,1],[10,8]],[[12,1],[22,8]],[[1,10],[10,18]],[[12,10],[22,18]]];
-  for (const f of FINISHES.filter(f => f.style !== undefined)) {
+  for (const f of FINISHES.filter(f => f.style !== undefined && rooms[f.style])) { // ett rom hver for de fire første; resten i test/manual-finishes.test.js
     await evaluate(`(() => {const s=document.querySelector('[aria-label="Floor finish"]');s.value='${f.value}';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     assert.equal(await evaluate('liminal.editor.activeTool.value'), f.value);
     await drag(...rooms[f.style]);

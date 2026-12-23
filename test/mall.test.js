@@ -99,7 +99,7 @@ describe('kjøpesenteret – butikkene', () => {
     expect(carpet).toBeGreaterThan(250); // return arcades and cross-courts use part of the old shop area
     const ids = level.objects.map((o) => o.id);
     expect(ids).toContain('counter');
-    expect(ids.filter((id) => ['shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf'].includes(id)).length).toBeGreaterThan(3);
+    expect(ids.filter((id) => ['cosmeticsshelf', 'pharmacyshelf', 'handbagwall', 'perfumewall', 'toywall', 'suitrail', 'sweetwall'].includes(id)).length).toBeGreaterThan(3);
     expect(ids).toContain('cosmeticsshelf');
     expect(ids).toContain('pharmacyshelf');
     for (const o of level.objects) {

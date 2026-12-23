@@ -3,7 +3,8 @@
 // med midtstriper som går videre inn i bordet ved siden av (halve gater langs kanten). o.v velger biten (frø); v ≥ 1000: tomta midt på
 // bordet står tom, bare omrisset av tårnet som mangler. Bygget av enkle former; vinduene er en tegnet tekstur med UV i meter.
 import * as THREE from 'three';
-import { box, parts } from './props-geo.js';
+import { box, cylinder, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 import { canvasTexture, rng } from './props-kiosk-wear.js';
 
 export const MODEL_TABLE = Object.freeze({
@@ -15,20 +16,28 @@ export const MODEL_TABLE = Object.freeze({
   TALL: 1.25, // m: det høyeste tårnet over plata
 });
 
-/** Fasaden: lys betong med fire rader vinduer, de fleste mørke og noen få tent. */
+/** Fasaden: skarp 256 px betongfasade med panelfuger, innfelte vindusrammer og enkelte opplyste kontorvinduer. */
 function facadeTexture(seed) {
   const rand = rng(seed);
-  const t = canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#d2cdc3';
+  const t = canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#d4cfc5';
     ctx.fillRect(0, 0, w, h);
     const n = 4, cw = w / n, ch = h / n;
     for (let j = 0; j < n; j++) {
-      ctx.fillStyle = 'rgba(90,86,80,0.35)'; // gesimsen under hver etasje
-      ctx.fillRect(0, j * ch + ch - 3, w, 2);
+      ctx.fillStyle = 'rgba(84,80,74,0.38)';
+      ctx.fillRect(0, j * ch + ch - 4, w, 3);
+      ctx.fillStyle = 'rgba(255,252,245,0.28)';
+      ctx.fillRect(0, j * ch + 1, w, 2);
       for (let i = 0; i < n; i++) {
-        const lit = rand() < 0.06;
-        ctx.fillStyle = lit ? '#d9a35a' : rand() < 0.5 ? '#3a3e43' : '#2f3337';
-        ctx.fillRect(i * cw + cw * 0.18, j * ch + ch * 0.22, cw * 0.64, ch * 0.46);
+        ctx.fillStyle = 'rgba(70,66,60,0.16)';
+        ctx.fillRect(i * cw, j * ch, 1, ch);
+        const lit = rand() < 0.07;
+        const wx = i * cw + cw * 0.16, wy = j * ch + ch * 0.2, ww = cw * 0.68, wh = ch * 0.48;
+        ctx.fillStyle = '#5c5a54';
+        ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+        ctx.fillStyle = lit ? '#e5b162' : rand() < 0.5 ? '#353b42' : '#292f35';
+        ctx.fillRect(wx, wy, ww, wh);
+        if (!lit) { ctx.fillStyle = 'rgba(200,218,232,0.14)'; ctx.fillRect(wx, wy, ww, wh * 0.42); }
       }
     }
   });
@@ -54,10 +63,11 @@ function fine(w, h, d, x, y, z) {
   return new THREE.BoxGeometry(w, h, d, seg(w), seg(h), seg(d)).translate(x, y, z);
 }
 
-function tree(out, x, y, z, r) {
-  const g = new THREE.SphereGeometry(r, 7, 5);
-  g.translate(x, y + r * 1.4, z);
-  out.push(g);
+function tree(o, x, y, z, r) {
+  o.trunks.push(cylinder(r * 0.16, r * 1.1, x, y + r * 0.55, z, 6));
+  const g = new THREE.SphereGeometry(r, 8, 6);
+  g.translate(x, y + r * 1.45, z);
+  o.trees.push(g);
 }
 
 /** Ett kvartal (midt i x, z, sidene b) etter typen: tårn, to tårn, gårdsrom, park eller kjøletårn. */
@@ -83,10 +93,10 @@ function block(o, x, z, b, top, rand) {
       o.roofs.push(box(b * 0.9 + 0.01, 0.01, th + 0.01, x, top + h + 0.005, z + s * (b * 0.45 - th / 2)));
       o.roofs.push(box(th + 0.01, 0.01, b * 0.9 - 2 * th, x + s * (b * 0.45 - th / 2), top + h + 0.005, z));
     }
-    tree(o.trees, x, top, z, 0.07);
+    tree(o, x, top, z, 0.07);
   } else if (t < 0.9) { // en park: plen og trær
     o.lawn.push(box(b * 0.92, 0.008, b * 0.92, x, top + 0.004, z));
-    for (let i = 0; i < 5; i++) tree(o.trees, x + (rand() - 0.5) * b * 0.7, top, z + (rand() - 0.5) * b * 0.7, 0.04 + rand() * 0.03);
+    for (let i = 0; i < 5; i++) tree(o, x + (rand() - 0.5) * b * 0.7, top, z + (rand() - 0.5) * b * 0.7, 0.04 + rand() * 0.03);
   } else { // et lite kjøletårn
     const g = new THREE.CylinderGeometry(b * 0.22, b * 0.34, 0.55 + rand() * 0.2, 24, 1, true);
     g.translate(x, top + g.parameters.height / 2, z);
@@ -101,7 +111,7 @@ export function citymodel(key) {
   const rand = rng((v % 1000) * 7919 + 13);
   const { SIZE, HEIGHT, BLOCKS, STREET } = MODEL_TABLE;
   const half = SIZE / 2, top = HEIGHT + 0.02, b = (SIZE - STREET * BLOCKS) / BLOCKS;
-  const o = { walls: [], roofs: [], trees: [], lawn: [], cool: [], pads: [], marks: [], gone: [] };
+  const o = { walls: [], roofs: [], trees: [], trunks: [], lawn: [], cool: [], pads: [], marks: [], gone: [] };
   for (let j = 0; j < BLOCKS; j++) for (let i = 0; i < BLOCKS; i++) {
     const [x, z] = [-half + STREET / 2 + b / 2 + i * (b + STREET), -half + STREET / 2 + b / 2 + j * (b + STREET)];
     o.pads.push(box(b + 0.04, 0.012, b + 0.04, x, top + 0.006, z)); // fortauet rundt kvartalet
@@ -117,18 +127,21 @@ export function citymodel(key) {
     for (let s = -half + 0.1; s < half - 0.05; s += 0.16) {
       o.marks.push(box(0.07, 0.003, 0.008, s, top + 0.002, c), box(0.008, 0.003, 0.07, c, top + 0.002, s));
     }
-    if (rand() < 0.5) for (let s = -half + 0.3; s < half; s += 0.45) tree(o.trees, s, top, c + STREET * 0.36, 0.03);
+    if (rand() < 0.5) for (let s = -half + 0.3; s < half; s += 0.45) tree(o, s, top, c + STREET * 0.36, 0.03);
   }
+  const tex = propTextures();
   return parts([
-    { color: '#efebe4', geoms: [fine(SIZE, HEIGHT - 0.08, SIZE, 0, 0.08 + (HEIGHT - 0.08) / 2, 0)] }, // sokkelen, hvit
+    { color: '#efebe4', finish: 'paint', geoms: [fine(SIZE, HEIGHT - 0.08, SIZE, 0, 0.08 + (HEIGHT - 0.08) / 2, 0)] }, // utstillingssokkel
     { color: '#2b2a28', geoms: [box(SIZE - 0.12, 0.08, SIZE - 0.12, 0, 0.04, 0)] }, // sparkelisten, mørk
-    { color: '#4f5254', geoms: [fine(SIZE, 0.02, SIZE, 0, HEIGHT + 0.01, 0)] }, // asfalten
+    { color: '#b49450', finish: 'brass', geoms: [box(SIZE + 0.015, 0.025, SIZE + 0.015, 0, HEIGHT - 0.005, 0)] }, // messinglist rundt bordkanten
+    { color: '#585c60', map: tex.gripTop, geoms: [fine(SIZE, 0.02, SIZE, 0, HEIGHT + 0.01, 0)] }, // kornete asfaltplate
     { color: '#b4b0a7', geoms: o.pads },
     { color: '#8d8a84', geoms: o.gone.length ? o.gone : [box(0.001, 0.001, 0.001, 0, top, 0)] },
     { color: '#ffffff', map: facadeTexture(v), geoms: o.walls },
     { color: '#c4bfb5', geoms: o.roofs },
     { color: '#d5d0c6', geoms: o.cool.length ? o.cool : [box(0.001, 0.001, 0.001, 0, top, 0)] },
     { color: '#6e8a58', geoms: o.trees.length ? o.trees : [box(0.001, 0.001, 0.001, 0, top, 0)] },
+    { color: '#644a34', geoms: o.trunks.length ? o.trunks : [box(0.001, 0.001, 0.001, 0, top, 0)] },
     { color: '#7e9a64', geoms: o.lawn.length ? o.lawn : [box(0.001, 0.001, 0.001, 0, top, 0)] },
     { color: '#e9e7e0', geoms: o.marks },
   ]);

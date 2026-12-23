@@ -4,9 +4,9 @@
 // Lagt inn for hånd etterpå: de nyere lekeromsvariantene (candy 20, pickup 55, jungle 84, blank 94) og trampolineparkene (glowpark 46, bounce 77) i
 // stedet for seks av de 22 Level 0-nivåene. Glassgården (24) og parkeringsplassen (49) står der de to Yellow Maze-nivåene var, og
 // snøfeltet (96) der et sykehusnivå var (REPLACE i skriptet). Havet (78) står der et sykehusnivå var (gen/noclip-levels.js SEA_WAS). Biblioteket (21, 30, 93) står der to kontornivåer og et hotellnivå var
-// (gen/noclip-levels.js LIBRARY_LEVELS: rundgangen regnes som før), og bokgangen (50) der et kjellernivå var. Kjøpesenteret og skolen fikk varianter senere: én per nivå, lagt inn for hånd. Kjøres skriptet på nytt, må de legges inn igjen (COUNT der er oppdatert).
+// (gen/noclip-levels.js LIBRARY_LEVELS: rundgangen regnes som før), og bokgangen (50) der et kjellernivå var. T-banen inn til byen (3, gen/city-metro.js) står der supermarkedet var. Kjøpesenteret og skolen fikk varianter senere: én per nivå, lagt inn for hånd. Kjøres skriptet på nytt, må de legges inn igjen (COUNT der er oppdatert).
 export const PLAN = [
-  'backrooms:classic', 'office:classic', 'supermarket:classic', 'garage:classic', 'playroom:classic', // 1 gult og summende · 3 supermarkedet
+  'backrooms:classic', 'office:classic', 'subway:classic', 'garage:classic', 'playroom:classic', // 1 gult og summende · 3 T-banen inn til byen
   'backrooms:harsh', 'office:cubicles', 'mall:classic', 'arcade:classic', 'subway:classic', // 9 arkadehallen · 10 T-banen
   'pool:classic', 'meadow', 'backrooms:damp', 'office:daylight', 'playroom:tunnels', // 11 det første bassenget
   'hotel:classic', 'backrooms:vast', 'pool:lido', 'mall:golden', 'playroom:candy', // 16 hotellet med bjella · 18 The Lido

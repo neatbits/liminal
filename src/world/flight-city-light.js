@@ -100,6 +100,10 @@ function boxCamera(lo, hi, dir, up) {
   return cam;
 }
 
+// Kartene tegnes med ett felles materiale som aldri kastes: med et nytt for hver by (hvert Noclip-område med byen rundt) ble
+// programmet laget på nytt hver gang, opptil 0,1 s midt i et bilde.
+let depthOnly = null;
+
 function depthTarget(size) {
   const t = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthBuffer: true });
   t.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
@@ -129,7 +133,7 @@ export function createCityLight(geometry, { centre, top, ground, sun }) {
     uHaze: { value: new THREE.Vector4(ground + haze, thick, glow, ground) },
     uLightOn: { value: 0 },
   };
-  const material = new THREE.MeshBasicMaterial({ colorWrite: false });
+  const material = depthOnly ??= new THREE.MeshBasicMaterial({ colorWrite: false }); // felles: programmet lever videre mellom byene
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   const scene = new THREE.Scene();
@@ -161,7 +165,6 @@ export function createCityLight(geometry, { centre, top, ground, sun }) {
       topTarget.depthTexture.dispose();
       sunTarget.dispose();
       topTarget.dispose();
-      material.dispose();
     },
   };
 }

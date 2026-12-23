@@ -30,6 +30,38 @@ vec3 cityConcrete(vec2 uv, vec3 normal, float id, float row) {
   return cityStone(uv, id, row) * cityLight(normal);
 }
 ${CITY_WINDOWS}
+// The window in this point, if any. cityFacade and cityDrum only describe it (cityOpening), and the caller shades it once with
+// cityGlazing afterwards: D3D inlines every call, and with cityWindow called from both (and cityFacade from two places) the
+// shader took up to 18 s to compile – a frozen frame when the city came into view.
+float cityPane = 0.0, cityPaneHash, cityPaneId, cityPanePhase;
+vec2 cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell;
+vec3 cityPaneT, cityPaneStone;
+void cityOpening(float pane, vec2 q, vec2 S, vec2 off, vec2 cell, vec3 T, vec3 stone, float hl, float id, float phase) {
+  cityPane = pane; cityPaneQ = q; cityPaneS = S; cityPaneOff = off; cityPaneCell = cell;
+  cityPaneT = T; cityPaneStone = stone; cityPaneHash = hl; cityPaneId = id; cityPanePhase = phase;
+}
+vec3 cityGlazing(vec3 col, vec3 normal, vec3 rd) {
+  if (cityPane <= 0.001) return col;
+  vec3 T = cityPaneT;
+  float hl = cityPaneHash;
+  vec3 v = vec3(dot(rd, T), rd.y, dot(rd, normal));
+  vec3 sunF = vec3(dot(uSun, T), uSun.y, dot(uSun, normal));
+  float on = step(hl, mix(0.004, uAtmosphere.z, uNight));
+  float blink = step(hl, 0.006) * step(0.35, sin(CITY_TIME * (0.05 + 0.06 * fract(hl * 97.0)) + hl * cityPanePhase));
+  float litW = max(on, blink);
+  #ifdef CITY_EVENT_WIN
+  float evHit = step(length(vPos - uEventWin.xyz), 2.1);
+  if (evHit > 0.5 && uEventWin.w < -0.5) litW = 0.0;
+  else if (evHit > 0.5 && uEventWin.w > 0.1 && uEventWin.w < 1.5) litW = 1.0;
+  #endif
+  vec3 before = cityEmit;
+  vec3 glass = cityWindow(cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell, v, sunF, T, normal, cityPaneStone, hl * 113.0 + cityPaneId, litW);
+  #ifdef CITY_EVENT_WIN
+  if (evHit > 0.5 && uEventWin.w > 1.5) cityEmit += vec3(0.55, 0.78, 1.15) * (uEventWin.w - 2.0) * 0.9;
+  #endif
+  cityEmit = mix(before, cityEmit, cityPane);
+  return mix(col, glass, cityPane);
+}
 // The ground storey (brutalist): set back behind square concrete columns under a heavy beam; dark glass deep in the shade, empty.
 // u runs along the wall, hs is the height above the street.
 vec3 cityRecess(float u, float hs, vec3 normal, vec3 rd, vec3 concrete) {
@@ -86,7 +118,7 @@ vec3 cityFacade(vec3 p, vec3 size, vec3 normal, float id, float row, float part,
   vec2 uv = vec2(abs(normal.x) > 0.5 ? p.z : p.x, p.y + size.y);
   if (part > 4.5) return cityMachine(p, size, normal, uv, id);
   vec3 stone = cityStone(uv, id, row);
-  vec3 col = stone * cityLight(normal), concrete = col, emit0 = cityEmit;
+  vec3 col = stone * cityLight(normal), concrete = col;
   if (normal.y > 0.5) { // the roof: gravel, slab seams, a pale coping round the edge, stains where water stands
     float seam = max(lineAt(abs(mod(p.x, 3.5) - 1.75), 0.025), lineAt(abs(mod(p.z, 3.5) - 1.75), 0.025));
     float edge = max(abs(p.x) - size.x, abs(p.z) - size.z);
@@ -114,29 +146,9 @@ vec3 cityFacade(vec3 p, vec3 size, vec3 normal, float id, float row, float part,
   col = mix(col, concrete * 1.08, blank * lineAt(abs(f.y - a.y + 0.012), 0.012) * step(a.x - 0.03, f.x) * step(f.x, b.x + 0.03)); // sill
   col = mix(col, concrete * 1.1, step(top - 0.6, h)); // coping
   col = mix(col, concrete * 0.55, lineAt(abs(h - (top - 0.62)), 0.03)); // its shadow
-  if (pane > 0.001) {
-    vec3 v = vec3(dot(rd, T), rd.y, dot(rd, normal));
-    vec3 sunF = vec3(dot(uSun, T), uSun.y, dot(uSun, normal));
-    vec2 S = (b - a) * cell, off = a * cell, q = (f - a) * cell;
-    float hl = hash(floor(grid) + vec2(id, row + 37.0));
-    float on = step(hl, mix(0.004, uAtmosphere.z, uNight));
-    float blink = step(hl, 0.006) * step(0.35, sin(CITY_TIME * (0.05 + 0.06 * fract(hl * 97.0)) + hl * 731.0));
-    float litW = max(on, blink);
-    #ifdef CITY_EVENT_WIN
-    float evHit = step(length(vPos - uEventWin.xyz), 2.1);
-    if (evHit > 0.5 && uEventWin.w < -0.5) litW = 0.0;
-    else if (evHit > 0.5 && uEventWin.w > 0.1 && uEventWin.w < 1.5) litW = 1.0;
-    #endif
-    vec3 before = cityEmit;
-    vec3 glass = cityWindow(q, S, off, cell, v, sunF, T, normal, stone, hl * 113.0 + id, litW);
-    #ifdef CITY_EVENT_WIN
-    if (evHit > 0.5 && uEventWin.w > 1.5) cityEmit += vec3(0.55, 0.78, 1.15) * (uEventWin.w - 2.0) * 0.9;
-    #endif
-    cityEmit = mix(before, cityEmit, pane);
-    col = mix(col, glass, pane);
-  }
+  cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 37.0)), id, 731.0);
   if (cityStreet < 4.4 && part < 1.5) {
-    cityEmit = emit0;
+    cityPane = 0.0;
     col = cityRecess(uv.x, cityStreet, normal, rd, concrete);
   }
   if (part > 1.5) col *= 0.83;
@@ -163,7 +175,6 @@ float drumHit(vec3 ro, vec3 rd, vec3 c, float r, float y0, float y1, out vec3 no
 // p relative to the tower's foot; a whole number of window bays around, so the seam never shows.
 vec3 cityDrum(vec3 p, float r, vec3 normal, float id, float row, vec3 rd) {
   float circ = 6.2832 * r, around = atan(p.z, p.x) / 6.2832 + 0.5, bays = max(6.0, floor(circ / 2.5));
-  vec3 emit0 = cityEmit;
   if (normal.y > 0.5) {
     vec3 roof = cityConcrete(p.xz, normal, id, row);
     return mix(roof * 0.7, roof * 0.88, step(r - 0.45, length(p.xz))); // flat roof with pale coping
@@ -183,30 +194,10 @@ vec3 cityDrum(vec3 p, float r, vec3 normal, float id, float row, vec3 rd) {
   col = mix(col, concrete * 0.5, lineAt(abs(f.y - (b.y + 0.012)), 0.016)); // shadow under the spandrel lip
   col = mix(col, concrete * 1.08, lineAt(abs(f.y - 0.97), 0.014)); // pale parapet edge
   col *= 1.0 - 0.2 * (1.0 - smoothstep(1.0, 4.0, p.y)); // damp base
-  if (pane > 0.001) {
-    vec3 T = normalize(vec3(-normal.z, 0.0, normal.x));
-    vec3 v = vec3(dot(rd, T), rd.y, dot(rd, normal));
-    vec3 sunF = vec3(dot(uSun, T), uSun.y, dot(uSun, normal));
-    vec2 S = (b - a) * cell, off = a * cell, q = (f - a) * cell;
-    float hl = hash(floor(grid) + vec2(id, row + 53.0));
-    float on = step(hl, mix(0.004, uAtmosphere.z, uNight));
-    float blink = step(hl, 0.006) * step(0.35, sin(CITY_TIME * (0.05 + 0.06 * fract(hl * 97.0)) + hl * 517.0));
-    float litW = max(on, blink);
-    #ifdef CITY_EVENT_WIN
-    float evHit = step(length(vPos - uEventWin.xyz), 2.1);
-    if (evHit > 0.5 && uEventWin.w < -0.5) litW = 0.0;
-    else if (evHit > 0.5 && uEventWin.w > 0.1 && uEventWin.w < 1.5) litW = 1.0;
-    #endif
-    vec3 before = cityEmit;
-    vec3 glass = cityWindow(q, S, off, cell, v, sunF, T, normal, stone, hl * 113.0 + id, litW);
-    #ifdef CITY_EVENT_WIN
-    if (evHit > 0.5 && uEventWin.w > 1.5) cityEmit += vec3(0.55, 0.78, 1.15) * (uEventWin.w - 2.0) * 0.9;
-    #endif
-    cityEmit = mix(before, cityEmit, pane);
-    col = mix(col, glass, pane);
-  }
+  vec3 T = normalize(vec3(-normal.z, 0.0, normal.x));
+  cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 53.0)), id, 517.0);
   if (cityStreet < 4.4) {
-    cityEmit = emit0;
+    cityPane = 0.0;
     col = cityRecess(around * circ, cityStreet, normal, rd, concrete);
   }
   return col;

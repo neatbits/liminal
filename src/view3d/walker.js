@@ -228,13 +228,13 @@ export class Walker {
     const px = this.x;
     const pz = this.z;
     // Den som sitter (en stol, roret, Night Shift), flyttes ikke – heller ikke ut av stolen av kollisjonen, som ellers ga fottrinn hver ramme.
-    if (!this.seated) [this.x, this.z] = moveCircle(level, this.x, this.z, this.vx * dt, this.vz * dt, this.radius, true, this.floorY, body);
+    if (!this.seated) [this.x, this.z] = moveCircle(level, this.x, this.z, this.vx * dt, this.vz * dt, this.radius, true, this.floorY, body, this.carry);
     const moved = Math.hypot(this.x - px, this.z - pz);
     this.distance += moved;
 
     const [ex, ez] = escalatorVelocity(level, this.x, this.z, this.floorY, this.vy);
     // Transport gir verken fottrinn eller hodevugging; kollisjon og vern gjelder fortsatt.
-    if (ex || ez) [this.x, this.z] = moveCircle(level, this.x, this.z, ex * dt, ez * dt, this.radius, true, this.floorY, body);
+    if (ex || ez) [this.x, this.z] = moveCircle(level, this.x, this.z, ex * dt, ez * dt, this.radius, true, this.floorY, body, this.carry);
 
     const here = inWater(level, this.x, this.z) ? TILE.WATER : getTile(level, Math.floor(this.x), Math.floor(this.z));
     // Etter dekket man står på; går man utfor kanten, faller man ned i etasjen under.
