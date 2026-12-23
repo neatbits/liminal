@@ -69,6 +69,7 @@ uniform sampler2D uFeed; // et kamerabilde i stedet for sne-støyen (uFeedOn: Ni
 uniform float uFeedOn;
 uniform float uUnlit;
 uniform float uDetail;
+uniform float uTexAlpha;
 #ifdef PHOTO
 uniform sampler2D uPhoto; // bildet i en ramme (Noclip, view3d/noclip-photos.js): grunnfargen, lyst av rommet som papir
 uniform float uPhotoOn;
@@ -162,7 +163,7 @@ void main() {
     }
     col = mix(col, noise, edge);
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, uTexAlpha > 0.5 ? tex.a : 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   ${HEIGHT_FOG_FRAG}

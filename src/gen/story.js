@@ -193,24 +193,24 @@ function placeTall(level, item, start, floorX) {
 
 function placeTallUnder(level, item, start, floorX, room) {
   const d = ([x, z]) => Math.hypot(x - start[0], z - start[1]);
-  // Alt man når (også gjennom åpninger, som around ikke går gjennom): i de lave variantene er det bare noen få høye partier.
   const reach = reachableCells(level, start[0] + 0.5, start[1] + 0.5);
-  const cells = [];
+  const unreachable = [];
+  const reachable = [];
   for (let i = 0; i < reach.length; i++) {
     const [x, z] = [i % level.w, Math.floor(i / level.w)];
-    // Ikke i gangene (de er like brede i begge ender, floorX): den i øst klippes bort bak skjøten.
-    if (reach[i] && getTile(level, x, z) === TILE.FLOOR && x >= floorX && x < level.w - floorX && ceilingAt(level, x, z) >= room) cells.push([x, z]);
+    if (getTile(level, x, z) !== TILE.FLOOR || x < floorX || x >= level.w - floorX || ceilingAt(level, x, z) < room) continue;
+    (reach[i] ? reachable : unreachable).push([x, z]);
   }
-  // Bak: til siden for inngangen, de nærmeste først – og ellers de nærmeste et stykke unna, i hvilken som helst retning.
-  const near = (keep) => cells.filter(keep).sort((a, b) => d(a) - d(b));
-  const list = item.behind
-    ? [...near(([x, z]) => x <= floorX + 6 && Math.abs(z - start[1]) >= BEHIND), ...near((c) => d(c) >= BEHIND * 1.5)]
-    : cells.sort((a, b) => d(b) - d(a));
+  const near = (pool, keep) => pool.filter(keep).sort((a, b) => d(a) - d(b));
+  // Foretrekk alltid en utilgjengelig rute (bak rekkverk, på mezzanin/avsats eller i et lukket rom) så spilleren ikke kan gå bort til ham.
+  const orderPool = (pool) => (item.behind
+    ? [...near(pool, ([x, z]) => x <= floorX + 6 && Math.abs(z - start[1]) >= BEHIND), ...near(pool, (c) => d(c) >= BEHIND * 1.5)]
+    : pool.sort((a, b) => d(b) - d(a)));
+  const list = [...orderPool(unreachable), ...orderPool(reachable)];
   for (const [x, z] of list) {
     if (objectsAt(level, x, z).length) continue;
-    // Forsiden mot inngangen: den av de fire retningene som peker mest mot den.
     const rot = FACE.map(([fx, fz], r) => [r, fx * (start[0] - x) + fz * (start[1] - z)]).sort((a, b) => b[1] - a[1])[0][0];
-    const fit = Math.min(1, Math.round(((ceilingAt(level, x, z) - 0.1) / TALL) * 100) / 100); // under et lavt tak: litt mindre
+    const fit = Math.min(1, Math.round(((ceilingAt(level, x, z) - 0.1) / TALL) * 100) / 100);
     const o = { id: item.id, x, z, rot, vanish: true, ...(fit < 1 ? { scale: fit } : {}) };
     if (inPassage(level, o)) continue;
     const placed = put(level, o, start);

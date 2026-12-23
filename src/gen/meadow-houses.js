@@ -164,7 +164,7 @@ function walkway(level, house, yards) {
   for (let i = goal; i >= 0 && i !== startI; i = prev[i]) level.finish[i] = FINISH.TILES;
 }
 
-/** Vinduer i veggene (ikke i hjørnene eller ved dørene), med et vindu som gjenstand på utsiden. */
+/** Ekte, gjennomsiktige vinduer i husveggene (ikke i hjørnene eller ved dørene; through i core/windows.js). */
 function windowsAround(level, rand, house) {
   const { w } = level;
   const { x0, z0, x1, z1 } = house;
@@ -176,8 +176,7 @@ function windowsAround(level, rand, house) {
     if ((x + z) % 2 || rand() < 0.3 || nearDoor(x, z)) continue;
     // Ikke der skilleveggen møter ytterveggen (veggen inne fortsetter rett bak).
     if (level.tiles[(z - oz) * w + x - ox] !== TILE.FLOOR) continue;
-    if (!paintWindows(level, [[x, z]], true) || !windowInfo(level, x, z)) continue;
-    tryPlace(level, { id: 'housewindow', x: x + ox, z: z + oz, rot: facingIndex(ox, oz) });
+    paintWindows(level, [[x, z]], true);
   }
 }
 

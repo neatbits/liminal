@@ -16,7 +16,7 @@ import { DEFAULT_DOOR } from '../src/world/world-meshes.js';
 import { leafMatrix } from '../src/world/door-models.js';
 
 // Modellene brukeren fant til gjenstandene som var bygget av enkle former (og tre nye), og dørbladene.
-const SWAPPED = ['radio', 'key', 'lotlamp', 'coveredcar', 'peachtin', 'busshelter', 'picketfence'];
+const SWAPPED = ['radio', 'key', 'lotlamp', 'coveredcar', 'peachtin', 'busshelter'];
 const ADDED = ['oldmetrocar', 'departureboard', 'metaldetector'];
 // I overgangene (core/object-catalog-seam.js): ikke i objektvelgeren.
 const SEAM = ['traincar', 'xraybelt', 'detector', 'cablecab'];

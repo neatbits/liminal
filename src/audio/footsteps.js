@@ -7,6 +7,11 @@ const PROFILES = {
   foam: { peak: 0.42, gain: 0.18, variation: 0.05, wet: 0.16 },
   tile: { peak: 0.52, gain: 0.22, variation: 0.08, wet: 0.3 },
   concrete: { peak: 0.52, gain: 0.26, variation: 0.09, wet: 0.3 },
+  wood: { peak: 0.5, gain: 0.24, variation: 0.08, wet: 0.24 },
+  metal: { peak: 0.54, gain: 0.25, variation: 0.08, wet: 0.34 },
+  grass: { peak: 0.4, gain: 0.17, variation: 0.05, wet: 0.05 },
+  snow: { peak: 0.46, gain: 0.21, variation: 0.06, wet: 0.04 },
+  sand: { peak: 0.42, gain: 0.18, variation: 0.05, wet: 0.06 },
   water: { peak: 0.46, gain: 0.2, variation: 0.05, wet: 0.28 },
   balls: { peak: 0.46, gain: 0.22, variation: 0.08 },
 };
@@ -38,6 +43,35 @@ const SHAPES = {
     s.lp3 += s.stone * (s.lp - s.lp2 - s.lp3);
     return s.lp3 * env(t, 0.02, 0.032) * 2
       + Math.sin(2 * Math.PI * 85 * t) * env(t, 0.018, 0.035) * 0.22;
+  },
+  wood(t, n, s) {
+    s.lp += s.stone * (n - s.lp);
+    s.lp2 += s.body * (n - s.lp2);
+    const hollow = Math.sin(2 * Math.PI * 130 * t) * 0.32 + Math.sin(2 * Math.PI * 285 * t) * 0.14;
+    return (s.lp - s.lp2) * env(t, 0.014, 0.028) * 1.4 + hollow * env(t, 0.012, 0.042);
+  },
+  metal(t, n, s) {
+    s.lp += s.plastic * (n - s.lp);
+    s.lp2 += s.stone * (n - s.lp2);
+    const ring = Math.sin(2 * Math.PI * 420 * t) * 0.18 + Math.sin(2 * Math.PI * 1160 * t) * 0.08;
+    return (s.lp - s.lp2) * env(t, 0.008, 0.025) * 1.1 + ring * env(t, 0.006, 0.065);
+  },
+  grass(t, n, s) {
+    s.lp += s.rustle * (n - s.lp);
+    s.lp2 += s.soft * (n - s.lp2);
+    const swish = (n - s.lp) * env(t, 0.035, 0.075) * 0.45;
+    return s.lp2 * env(t, 0.028, 0.055) * 1.6 + swish;
+  },
+  snow(t, n, s) {
+    s.lp += s.plastic * (n - s.lp);
+    s.lp2 += s.soft * (n - s.lp2);
+    const crunch = (Math.random() < 0.22 ? (s.lp - s.lp2) * 1.8 : (s.lp - s.lp2) * 0.65);
+    return crunch * env(t, 0.03, 0.085) + s.lp2 * env(t, 0.025, 0.05) * 1.1;
+  },
+  sand(t, n, s) {
+    s.lp += s.plastic * (n - s.lp);
+    s.lp2 += s.rustle * (n - s.lp2);
+    return (s.lp - s.lp2) * env(t, 0.04, 0.095) * 1.35 + s.lp2 * env(t, 0.03, 0.06) * 0.7;
   },
   balls(t, n, s) {
     const click = Math.random() < 0.02 * Math.exp(-t / 0.12) ? n : 0;

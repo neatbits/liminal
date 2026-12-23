@@ -74,7 +74,7 @@ describe('landskapet (gen/meadow.js)', () => {
         expect(shut, `${label}: stengt inne i huset ved ${house.x0},${house.z0}`).toBe(0);
       }
       expect(windows(level).length, label).toBeGreaterThanOrEqual(list.length);
-      expect(level.objects.some((o) => o.id === 'housewindow'), label).toBe(true);
+      expect(windows(level).every((w) => w.through), label).toBe(true);
     }
   });
 

@@ -1,6 +1,7 @@
-// Kikkert som standardutstyr i Noclip: høyreklikk tar den opp (raskt klikk slår den av/på, eller hold
+// Kikkert som standardutstyr i alle gåmoduser: høyreklikk tar den opp (raskt klikk slår den av/på, eller hold
 // høyreklikk nede for å kikke og slipp for å ta den ned) og rullehjulet zoomer mellom 2× og 12×.
 // Musefølsomheten dempes i takt med zoomen så man kan studere fjerne tårn og vinduer rolig.
+import { binoClick } from '../audio/handling.js';
 
 const MIN_ZOOM = 2.0;
 const MAX_ZOOM = 12.0;
@@ -48,16 +49,17 @@ export class Binoculars {
     this.zoom = START_ZOOM;
     this.targetZoom = START_ZOOM;
     this._lastFov = null;
+    this._wasOpen = false;
+    this._swayT = 0;
 
     this._bind();
   }
 
-  /** Kan kikkerten brukes akkurat nå? (Standard i Noclip, ikke over stort kart/fly/båt/sklie/pause.) */
+  /** Kan kikkerten brukes akkurat nå? (Tilgjengelig i alle gåmoduser, ikke over stort kart/fly/båt/sklie/pause.) */
   get allowed() {
     const v = this.v;
-    const noclip = v.explorer?.noclip;
-    if (v.mode !== 'walk' || !noclip?.active || v.walk.paused || v._photoOpen) return false;
-    if (noclip.minimap?.big) return false;
+    if (v.mode !== 'walk' || v.walk.paused || v._photoOpen) return false;
+    if (v.explorer?.noclip?.minimap?.big) return false;
     if (v.walk.rider.active || v.walk.plane?.active || v.walk.sea?.active) return false;
     return true;
   }
@@ -119,6 +121,10 @@ export class Binoculars {
     }
     this.el.classList.toggle('open', on);
     this.v.hud.root.classList.toggle('bino-open', on);
+    if (on !== this._wasOpen) {
+      this._wasOpen = on;
+      if (this.v.walk.sound) binoClick(this.v.audio, on);
+    }
 
     const k = 1 - Math.exp(-14 * dt);
     this.blend += ((on ? 1 : 0) - this.blend) * k;
@@ -136,8 +142,14 @@ export class Binoculars {
       this.v.camera.updateProjectionMatrix();
       this._lastFov = fov;
     }
-    // Dempet musefølsomhet i takt med forstørrelsen for stødig sikting, pluss subtil optisk dybdeskarphet.
+    // Dempet musefølsomhet i takt med forstørrelsen for stødig sikting, pluss subtil optisk dybdeskarphet og håndpust på høy zoom.
     this.v.walk.walker.sensitivity = this.v.settings.sensitivity * (fov / baseFov);
+    this._swayT += dt;
+    const sway = this.blend * Math.max(0, (this.zoom - 2.2) / 10) * 0.0024;
+    if (sway > 0.0001) {
+      this.v.camera.rotation.x += Math.sin(this._swayT * 1.45) * sway;
+      this.v.camera.rotation.y += Math.cos(this._swayT * 0.95) * sway * 0.7;
+    }
     if (!this.v._photoOpen) {
       const dofAmp = this.v.settings.effects === 'reduced' ? 0 : 0.0042 * this.blend * Math.min(1.6, this.zoom / 3.5);
       this.v.postfx.setDof(dofAmp, 0);

@@ -18,7 +18,7 @@ const KINDS = [
 ];
 
 function kindOf(rand, closed) {
-  if (closed) return rand() < 0.5 ? 'empty' : 'bare';
+  if (closed) return rand() < 0.45 ? 'boutique' : rand() < 0.5 ? 'empty' : 'bare';
   let r = rand();
   for (const [k, p] of KINDS) if ((r -= p) < 0) return k;
   return 'bare';
@@ -49,12 +49,18 @@ export function furnishShops(level, rand, shops) {
     if (kind === 'tv') {
       electronicsShop(level, s, back, toFront);
     }
-    if (kind === 'shelves') {
+    if (kind === 'shelves' || kind === 'boutique') {
       // Bred kosmetikkreol og smalere apotek-/veggreoler langs bakveggen.
       const wide = s.x1 - s.x0 >= 4 && put(level, 'cosmeticsshelf', s.x0 + 2, back, toFront);
       for (let x = s.x0 + (wide ? 5 : 1), k = 0; x <= s.x1 - 1; x += 2, k++) {
         put(level, k % 2 === 0 ? 'pharmacyshelf' : 'wallshelf', x, back, toFront);
       }
+    }
+    if (kind === 'boutique') {
+      // Stengt utstillingsbutikk: utstillingsbord, pappesker og et par stoler i skyggen bak glasset.
+      put(level, 'displaytable', s.x0 + 1, frontRow + d, toFront);
+      if (s.x1 - s.x0 >= 4) put(level, 'box', s.x0 + 2, frontRow + d * 2, 0);
+      if (s.x1 - s.x0 >= 5) put(level, 'cafechair', s.x0 + 4, frontRow + d * 2, toFront);
     }
     if (kind === 'arcade') {
       // Spillehall: arkademaskiner side om side langs bakveggen, og en brusautomat i hjørnet.

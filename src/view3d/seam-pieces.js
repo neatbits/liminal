@@ -32,6 +32,15 @@ export class SeamPieces {
 
   stop() {
     this.state.clear();
+    this.lift.active = null;
+  }
+
+  prompt() {
+    return this.lift.prompt();
+  }
+
+  use() {
+    return this.lift.use();
   }
 
   /** Hvor man står: overgangen t og (u, v) i gangens mål, eller null utenfor gangene. */

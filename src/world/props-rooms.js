@@ -1,6 +1,7 @@
 // Innredning av enkle former (core/object-catalog-rooms.js), forsiden mot +z og bunnen i y = 0:
 // speil, arkivhyller, heisdører og rammen til glassvegger (nattbordet og kopimaskinen er modeller).
 import { box, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 import { HALF_WALL, GLASS_WALL } from '../core/half-walls.js';
 
 const DARK = '#2c2e31';
@@ -70,10 +71,9 @@ export function darkwindow() {
 
 /** Ventil i gulvet: en flat, mørk rist. */
 export function floorvent() {
-  const slats = Array.from({ length: 5 }, (_, k) => box(0.26, 0.006, 0.012, 0, 0.009, -0.05 + k * 0.025));
+  const tex = propTextures();
   return parts([
-    { color: '#3a3833', geoms: [box(0.3, 0.006, 0.14, 0, 0.003, 0)] },
-    { color: '#6a665c', geoms: slats },
+    { color: '#ffffff', map: tex.floorGrate, arm: tex.steelArm, geoms: [box(0.3, 0.008, 0.14, 0, 0.004, 0)] },
   ]);
 }
 
@@ -96,19 +96,21 @@ export function archiveshelf() {
       cardboard[(k + i) % 2].push(box(0.32, 0.26 + lean, 0.36, -0.72 + i * 0.36, y + 0.15 + lean / 2, 0));
     }
   });
+  const tex = propTextures();
   return parts([
-    { color: '#5d6266', geoms: [...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.04, h, 0.04, x * (w / 2 - 0.02), h / 2, z * (d / 2 - 0.02)))),
+    { color: '#686e72', map: tex.brushedSteel, arm: tex.steelArm, geoms: [...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.04, h, 0.04, x * (w / 2 - 0.02), h / 2, z * (d / 2 - 0.02)))),
       ...levels.map((y) => box(w, 0.025, d, 0, y, 0))] },
-    { color: '#a58a60', geoms: cardboard[0] },
-    { color: '#8f7650', geoms: cardboard[1] },
+    { color: '#e6d8c0', map: tex.cardboard, geoms: cardboard[0] },
+    { color: '#cbb99e', map: tex.cardboard, geoms: cardboard[1] },
   ]);
 }
 
 export function elevator() {
+  const tex = propTextures();
   const [w, h] = [1.7, 2.22];
   return parts([
-    { color: '#6e7377', geoms: [box(0.12, h, 0.08, -w / 2 + 0.06, h / 2, 0), box(0.12, h, 0.08, w / 2 - 0.06, h / 2, 0), box(w, 0.14, 0.08, 0, h - 0.07, 0)] },
-    { color: '#a5abae', geoms: [box(0.72, 2.06, 0.03, -0.365, 1.03, 0.005), box(0.72, 2.06, 0.03, 0.365, 1.03, 0.005)] },
+    { color: '#6e7377', map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(0.12, h, 0.08, -w / 2 + 0.06, h / 2, 0), box(0.12, h, 0.08, w / 2 - 0.06, h / 2, 0), box(w, 0.14, 0.08, 0, h - 0.07, 0)] },
+    { color: '#b4babc', map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(0.72, 2.06, 0.03, -0.365, 1.03, 0.005), box(0.72, 2.06, 0.03, 0.365, 1.03, 0.005)] },
     { color: DARK, geoms: [box(0.012, 2.06, 0.034, 0, 1.03, 0.006), box(w - 0.24, 0.02, 0.09, 0, 0.01, 0.01)] },
     { color: '#ffb35a', unlit: true, geoms: [box(0.2, 0.05, 0.005, 0, h - 0.07, 0.042)] },
   ]);

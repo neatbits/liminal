@@ -26,7 +26,7 @@ describe('mall display windows and identities', () => {
         const cells = Array.from({ length: s.x1 - s.x0 + 1 }, (_, i) => (s.z * l.w + s.x0 + i));
         const entrances = cells.filter(i => l.tiles[i] === TILE.FLOOR);
         if (entrances.length) expect(entrances.length).toBe(2);
-        else expect(cells.some(i => l.tiles[i] === TILE.DOOR)).toBe(true);
+        else expect(cells.every(i => l.tiles[i] === TILE.WALL || l.tiles[i] === TILE.DOOR)).toBe(true);
         expect(cells.some(i => l.tiles[i] === TILE.WALL)).toBe(true);
         expect(cells.every(i => !l.corners[i])).toBe(true);
       }
@@ -64,7 +64,7 @@ describe('mall display windows and identities', () => {
   });
 
   it('no window end lies in the same plane as the fascia or frame beside a door or open entrance (they flickered)', () => {
-    for (const l of [generateLevel({ theme: 'mall', seed: 3, layout: 'classic' }), presetById('mall').make({ seed: 7, layout: 'gallery' })]) {
+    for (const l of [generateLevel({ theme: 'mall', seed: 3, layout: 'classic', traits: { closed: 0.2 } }), generateLevel({ theme: 'mall', seed: 7, layout: 'gallery', traits: { closed: 0.2 } })]) {
       const openings = shopfronts(l).flatMap((s) => Array.from({ length: s.x1 - s.x0 + 1 }, (_, i) => s.x0 + i)
         .filter((x) => [TILE.DOOR, TILE.FLOOR].includes(l.tiles[s.z * l.w + x])).map((x) => [x, s.z]));
       expect(openings.length).toBeGreaterThan(0);

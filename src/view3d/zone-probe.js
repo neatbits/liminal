@@ -37,6 +37,8 @@ vec3 sampleZoneEnv(vec3 wp, vec3 R) {
   return textureCube(uEnvCube, dir).rgb;
 }`;
 
+const TMP_POS = new THREE.Vector3();
+
 export class ZoneProbe {
   constructor() {
     this.target = new THREE.WebGLCubeRenderTarget(128, {
@@ -48,21 +50,31 @@ export class ZoneProbe {
     this.camera = new THREE.CubeCamera(0.2, 120, this.target);
     this.enabled = false;
     this.dirty = true;
+    this._face = -1; // 0..5 under pågående tidsdelt fangst (1 side per ramme)
+    this._wait = 0; // hopp over selve overgangsrammen før fangst starter
+    this._pending = null;
     this._lastCenter = new THREE.Vector3(Infinity, Infinity, Infinity);
   }
 
   setEnabled(on) {
-    this.enabled = !!on;
-    if (!this.enabled) ZONE_ENV.uEnvOn.value = 0;
-    else this.dirty = true;
+    const next = !!on;
+    if (next === this.enabled) return;
+    this.enabled = next;
+    if (!this.enabled) {
+      this._face = -1;
+      ZONE_ENV.uEnvOn.value = 0;
+    } else this.dirty = true;
   }
 
   invalidate() {
     this.dirty = true;
+    this._face = -1;
+    this._wait = 2;
   }
 
   /**
-   * Fanger sone-kuben én gang når sonen er ny eller spilleren har beveget seg langt (f.eks. ny Noclip-sone).
+   * Fanger sone-kuben fordelt over 6 rammer (1 kube-side per ramme) så nivåoverganger i Noclip
+   * aldri hakker av 6 fulle scene-tegninger på én gang.
    * @param bounds { x0, z0, x1, z1, y0?, y1? } i verdenskoordinater
    * @param hide valgfrie objekter som skjules under fangsten (f.eks. spillerkroppen)
    */
@@ -76,21 +88,50 @@ export class ZoneProbe {
     const y0 = bounds.y0 ?? 0;
     const y1 = bounds.y1 ?? y0 + 6;
     const cy = Math.min(y0 + 1.65, (y0 + y1) * 0.5);
-    if (!this.dirty && this._lastCenter.distanceToSquared(new THREE.Vector3(cx, cy, cz)) < 144) return;
 
-    this._lastCenter.set(cx, cy, cz);
-    this.dirty = false;
+    if (this._face < 0) {
+      if (!this.dirty && this._lastCenter.distanceToSquared(TMP_POS.set(cx, cy, cz)) < 144) return;
+      if (this._wait > 0) { this._wait--; return; }
+      this._lastCenter.set(cx, cy, cz);
+      this.dirty = false;
+      this._face = 0;
+      this._pending = { cx, cy, cz, x0: bounds.x0, y0, z0: bounds.z0, x1: bounds.x1, y1, z1: bounds.z1 };
+      this.camera.position.set(cx, cy, cz);
+      if (this.camera.coordinateSystem !== renderer.coordinateSystem) {
+        this.camera.coordinateSystem = renderer.coordinateSystem;
+        this.camera.updateCoordinateSystem();
+      }
+      this.camera.updateMatrixWorld();
+    }
+
+    const face = this._face;
     const prevVis = hide.map((o) => (o ? o.visible : false));
     for (const o of hide) if (o) o.visible = false;
-    ZONE_ENV.uEnvOn.value = 0; // ingen tilbakekobling mens vi fanger selve kuben
-    this.camera.position.set(cx, cy, cz);
-    this.camera.update(renderer, scene);
+    const prevEnv = ZONE_ENV.uEnvOn.value;
+    ZONE_ENV.uEnvOn.value = 0;
+    const prevRT = renderer.getRenderTarget();
+    const prevFace = renderer.getActiveCubeFace();
+    const prevMip = renderer.getActiveMipmapLevel();
+    const prevXr = renderer.xr.enabled;
+    renderer.xr.enabled = false;
+    this.target.texture.generateMipmaps = face === 5;
+    renderer.setRenderTarget(this.target, face, 0);
+    renderer.render(scene, this.camera.children[face]);
+    renderer.setRenderTarget(prevRT, prevFace, prevMip);
+    renderer.xr.enabled = prevXr;
     for (let i = 0; i < hide.length; i++) if (hide[i]) hide[i].visible = prevVis[i];
 
+    this._face = face + 1;
+    if (this._face < 6) {
+      ZONE_ENV.uEnvOn.value = prevEnv;
+      return;
+    }
+    this._face = -1;
+    const b = this._pending;
     ZONE_ENV.uEnvCube.value = this.target.texture;
-    ZONE_ENV.uEnvPos.value.set(cx, cy, cz);
-    ZONE_ENV.uEnvMin.value.set(bounds.x0, y0, bounds.z0);
-    ZONE_ENV.uEnvMax.value.set(bounds.x1, y1, bounds.z1);
+    ZONE_ENV.uEnvPos.value.set(b.cx, b.cy, b.cz);
+    ZONE_ENV.uEnvMin.value.set(b.x0, b.y0, b.z0);
+    ZONE_ENV.uEnvMax.value.set(b.x1, b.y1, b.z1);
     ZONE_ENV.uEnvOn.value = 1;
   }
 

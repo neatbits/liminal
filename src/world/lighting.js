@@ -114,7 +114,7 @@ export function collectLights(level) {
     const rgb = hexToLinear(level.poolGlow);
     for (let z = 2; z < level.h; z += POOL_GLOW_STEP) for (let x = 2; x < level.w; x += POOL_GLOW_STEP) {
       if (getTile(level, x, z) !== TILE.WATER) continue;
-      out.push({ cx: x, cz: z, x: x + 0.5, z: z + 0.5, y: WATER_SURFACE - 0.3, ceil: WATER_SURFACE - 0.3, state: LIGHT.ON, group: 0, object: true, power: POOL_GLOW_POWER, rgb });
+      out.push({ cx: x, cz: z, x: x + 0.5, z: z + 0.5, y: WATER_SURFACE - 0.3, ceil: WATER_SURFACE - 0.3, state: LIGHT.ON, group: 0, object: true, power: POOL_GLOW_POWER, rgb, lobe: LOBES.pool });
     }
   }
   return out;

@@ -101,7 +101,7 @@ export function addCaps(level, out) {
   for (let z = 0; z < h; z++) {
     for (let x = 0; x < w; x++) {
       const shape = level.tiles[z * w + x] === TILE.FLOOR ? cornerShape(level, x, z) : null;
-      if (shape) cornerCap(out.caps, shape, shape.cy);
+      if (shape && !shape.water) cornerCap(out.caps, shape, shape.cy);
     }
   }
   // Den usynlige kanten i landskapet (core/houses.js ghostWalls) har ingen topp: ellers lå den som en strek langs kanten.

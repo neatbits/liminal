@@ -17,7 +17,7 @@ export const CRAFT_B = {
       const a = (k / 10) * Math.PI * 2;
       const x = Math.round(cx + Math.cos(a) * 5.5);
       const z = Math.round(cz + Math.sin(a) * 4.5);
-      put(level, { id: 'plasticchair', x, z, rot: face(cx - x, cz - z) });
+      put(level, { id: 'foldingchair', x, z, rot: face(cx - x, cz - z) });
     }
     put(level, { id: 'trampoline', x: x0 + 6, z: 6, rot: 0 });
     put(level, { id: 'trampoline', x: x1 - 6, z: level.h - 7, rot: 0 });
@@ -34,7 +34,6 @@ export const CRAFT_B = {
     pillars(level, xs, [8, level.h - 9]);
     const cx = level.w >> 1;
     put(level, { id: 'double_bed', x: cx, z: cz + 4, rot: 2 });
-    put(level, { id: 'conservatoryarch', x: cx, z: cz - 5, rot: 0 });
     for (const [dx, dz] of [[-9, -5], [9, -5], [-9, 5], [9, 5]]) {
       put(level, { id: 'gardenlamp', x: cx + dx, z: cz + dz, rot: 0 });
       put(level, { id: 'gardenbench', x: cx + dx, z: cz + dz + (dz < 0 ? 3 : -3), rot: dz < 0 ? 0 : 2 });
@@ -103,7 +102,6 @@ export const CRAFT_B = {
     carve(level, [x0, cz - 2, x1, cz + 2], { ceil: 85, finish: FINISH.TILES, lamp: 0 }); // flislagt hagesti tvers over
     const cx = level.w >> 1;
     put(level, { id: 'fountain', x: cx - 7, z: cz + 7, rot: 0 });
-    put(level, { id: 'conservatoryarch', x: cx + 7, z: cz - 7, rot: 0 });
     for (const [x, z] of [
       [x0 + 7, cz - 8], [x0 + 14, cz + 9], [cx - 12, cz - 9], [cx, cz - 10],
       [cx + 12, cz + 9], [x1 - 14, cz - 9], [x1 - 7, cz + 8],
@@ -124,8 +122,6 @@ export const CRAFT_B = {
     for (let x = x0 + 8; x <= x1 - 10; x += 7) {
       for (const z of [cz - 7, cz + 7]) {
         put(level, { id: 'cafeteriatable', x, z, rot: 0 });
-        put(level, { id: 'plasticchair', x, z: z - 2, rot: 0 });
-        put(level, { id: 'plasticchair', x, z: z + 2, rot: 2 });
       }
     }
     put(level, { id: 'counter', x: x1 - 6, z: cz - 5, rot: 3 });

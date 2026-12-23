@@ -63,7 +63,7 @@ export function nurseryLevel(rand, name, { margin = 8 } = {}) {
   level.lights[cz * level.w + cx] = LIGHT.ON;
   // Noen få myke klosser og stoler spredt i det stille rommet rundt boksen.
   for (const [x, z, rot] of [[x0 + 5, z0 + 3, 0], [x1 - 5, z0 + 4, 1], [x0 + 6, z1 - 4, 2], [x1 - 6, z1 - 3, 3]]) {
-    put(level, 'plasticchair', x, z, rot);
+    put(level, 'foldingchair', x, z, rot);
   }
   lightGrid(level, [x0, z0, x1, z1], [7, 6], [2, 2]);
   // Bare midtlyset inne i boksen.

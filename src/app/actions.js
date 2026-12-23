@@ -81,9 +81,16 @@ function startedGame(app, started, back) {
 export function playGame(app, mode = 'tapes', { back } = {}) {
   gameModeDialog({
     mood: app.settings.mood,
+    levelSize: app.settings.levelSize,
     mode,
     onBack: back,
-    onStart: (mood) => startedGame(app, startGame(app.viewer, mood, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), mode), back),
+    onStart: (mood, levelSize) => {
+      if (levelSize && levelSize !== app.settings.levelSize) {
+        app.settings.levelSize = levelSize;
+        saveSettings(app.settings);
+      }
+      startedGame(app, startGame(app.viewer, mood, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), mode), back);
+    },
   });
 }
 
@@ -101,13 +108,20 @@ export function playRun(app, run, { back, jump = null } = {}) {
   dialog({
     records: loadRuns()[run],
     mood: app.settings.noclipMood, // Noclip: den verste stemningen, sist valgt
+    levelSize: app.settings.levelSize, // The Descent: størrelsen på nivåene
     jump,
     onBack: back,
     onStart: (options) => {
+      let save = false;
       if (options?.mood && options.mood !== app.settings.noclipMood) {
         app.settings.noclipMood = options.mood;
-        saveSettings(app.settings);
+        save = true;
       }
+      if (options?.levelSize && options.levelSize !== app.settings.levelSize) {
+        app.settings.levelSize = options.levelSize;
+        save = true;
+      }
+      if (save) saveSettings(app.settings);
       startedGame(app, startRun(app.viewer, run, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), options), back);
     },
   });

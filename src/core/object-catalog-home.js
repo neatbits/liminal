@@ -9,7 +9,7 @@ const park = (label, file, scale, size, extra = {}) => ({ label, file, ...(scale
 
 export const HOME_OBJECTS = {
   fusebox: park('Fuse box', 'fuse_box', 1, [0.431, 0.787, 0.283], { mount: 'wall', lift: 1.1 }),
-  alarmclock: park('Alarm clock', 'alarm_clock', 0.5, [0.107, 0.146, 0.057]),
+  alarmclock: { ...park('Alarm clock', 'alarm_clock', 0.5, [0.107, 0.146, 0.057]), live: { cover: true, radius: 0.36, cy: 0.42 } },
   kettle: park('Kettle', 'kettle', 0.6, [0.197, 0.196, 0.214]),
   // Komfyren, kjøleskapet og stolene vender mot ±x i kildefilen.
   stove: park('Stove', 'stove', 0.75, [0.461, 0.902, 0.507], { turn: Math.PI / 2, surface: 0.902 }),

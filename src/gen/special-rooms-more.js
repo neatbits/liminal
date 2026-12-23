@@ -59,7 +59,7 @@ export const MORE_SPECIALS = [
   // Stoler i en lukket ring vendt inn mot et tomt midtpunkt.
   { id: 'chaircircle', not: ['pool'], fits: area(30), apply(level, rand, r) {
     const [cx, cz] = centre(r);
-    const id = level.theme === 'office' ? 'officechair' : level.theme === 'hotel' || level.theme === 'backrooms' ? 'woodenchair' : 'plasticchair';
+    const id = level.theme === 'office' ? 'officechair' : level.theme === 'hotel' || level.theme === 'backrooms' ? 'woodenchair' : level.theme === 'pool' ? 'plasticchair' : 'foldingchair';
     const ring = [[0, -2], [2, -2], [2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2]];
     const skip = Math.floor(rand() * ring.length);
     let n = 0;

@@ -55,7 +55,7 @@ describe('de nyeste scenene fra brevene', () => {
     expect(token(level).id).toBe('corkboard');
     expect(OBJECTS.schoolclock.live).toBe(true);
     expect(of(level, 'schoolclock').length).toBeGreaterThanOrEqual(8);
-    expect(of(level, 'plasticchair').some((c) => c.off && c.rot === 2)).toBe(true);
+    expect(of(level, 'foldingchair').some((c) => c.off && c.rot === 2)).toBe(true);
     expect(level.meta.some((m, i) => level.tiles[i] === TILE.WALL && m & 1)).toBe(true); // vinduer ut
     // Viserne: kl. 3:00:00 står timeviseren en kvart omgang ut, minutt- og sekundviseren rett opp.
     const [h, m, s] = handAngles(new Date(2026, 0, 1, 15, 0, 0));
@@ -112,8 +112,9 @@ describe('de nyeste scenene fra brevene', () => {
 
   it('74: møblene under laken i det nesten mørke badet, og lenestolen ved bassenget', () => {
     const level = zone(74);
-    expect(token(level).id).toBe('sheetarmchair');
-    expect(level.objects.filter((o) => o.id.startsWith('sheet')).length).toBeGreaterThanOrEqual(20);
+    expect(token(level).id).toBe('classicarmchair');
+    expect(level.objects.length).toBeGreaterThanOrEqual(25);
+    expect(level.objects.some((o) => o.id.startsWith('sheet'))).toBe(false);
     expect(lightsIn(level, [0, 0, level.w - 1, level.h - 1])).toBeLessThanOrEqual(8);
     expect(level.tiles.some((t) => t === TILE.WATER)).toBe(true);
   }, 60000);

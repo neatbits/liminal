@@ -84,6 +84,16 @@ export function mall(level, rand, { layout } = {}) {
   placeEscalator(level, [atrium.x1 - len + 1, sz], [atrium.x1, sz], 2, true);
 
   autoLights(level, { spacing: getTheme(level.theme).lightSpacing, rand, flicker: 0.03, broken: 0.04 });
+  // Stengte butikker dempes ned (kun 1 ensom lampe dypt inne) så refleksjonene i butikkvinduene trer tydelig frem.
+  for (const s of rows.flatMap((r) => r.list)) {
+    if (!s.closed) continue;
+    let kept = false;
+    for (const i of rectIndices(level, s)) {
+      if (!level.lights[i]) continue;
+      if (!kept && rand() < 0.35) kept = true;
+      else level.lights[i] = 0;
+    }
+  }
   for (const z of [Math.floor(h / 2) - 1]) {
     setDoor(level, 1, z, DOOR.CLOSED);
     setDoor(level, w - 2, z, DOOR.CLOSED);

@@ -9,6 +9,8 @@ import { EeriePool } from './eerie-pool.js';
 import { slideRush, splash, door, shutter, staticHiss, power, pickup } from './effects.js';
 import { createStepBuses, playStep } from './footsteps.js';
 import { PlacedAudio } from './placed-audio.js';
+import { HarmonicMusic } from './harmonic-synth.js';
+import { TakeBank, syncListener } from './spatial.js';
 
 const HUM_SCALE = 0.35; // lysrørsurret samlet (temaenes hum ganges med dette)
 /** Overgangen mellom to temaers lydbilder (s): det gamle tones ut, det nye inn (en skjøt i Noclip). */
@@ -22,6 +24,7 @@ export class AudioEngine {
     this.themeId = null;
     this.volume = 0.8;
     this.enabled = true;
+    this.musicState = { on: false, volume: 0.8, family: null };
     this.playing = false;
     this.steps = {};
     this.eventIn = 20;
@@ -42,8 +45,12 @@ export class AudioEngine {
     this.white = noiseBuffer(this.ctx, 3, 'white');
     this.brown = noiseBuffer(this.ctx, 4, 'brown');
     this.buzz = buzzBuffer(this.ctx);
-    this.drip = dripBuffer(this.ctx);
-    this.thump = thumpBuffer(this.ctx);
+    this.drips = new TakeBank(() => dripBuffer(this.ctx), 6);
+    this.thumps = new TakeBank(() => thumpBuffer(this.ctx), 6);
+    this.drip = this.drips.next();
+    this.thump = this.thumps.next();
+    this.harmonic = new HarmonicMusic(this.ctx, this.master);
+    this.harmonic.setState(this.musicState.on, this.musicState.volume, this.musicState.family);
     this.eerie = new EeriePool(this.ctx); // de skumle lydene, laget i bakgrunnen
     return true;
   }
@@ -91,6 +98,11 @@ export class AudioEngine {
   setEnabled(on) {
     this.enabled = on;
     if (!on) this.stop();
+  }
+
+  setMusic(on, volume = 0.8, family = null) {
+    this.musicState = { on: !!on, volume, family };
+    this.harmonic?.setState(this.musicState.on, this.musicState.volume, this.musicState.family);
   }
 
   _loop(buffer, destination) {
@@ -247,6 +259,8 @@ export class AudioEngine {
     if (!this.graph || !this.enabled || !this.playing) return;
     const { sound, hum, room, ambient } = this.graph;
     const silent = Boolean(this.listener?.level?.silentRoom);
+    syncListener(this.ctx, this.listener);
+    this.harmonic?.update(this.themeId, silent);
     ambient.update(dt, this.listener);
     const quiet = silent ? 0 : ambient.level; // 0 i dødsstille Noclip-nivåer, ellers < 1 i de stille periodene
     this.graph.placed.update(dt, this.listener, ambient.level);
@@ -267,13 +281,13 @@ export class AudioEngine {
     if (this.burst > 0 || Math.random() < 0.45) {
       const name = pickEerie(sound.eerie, this.eerieExtra); // eerieExtra: stemningens egne (look.js)
       const buf = this.eerie ? this.eerie.take(name) : eerieBuffer(this.ctx, name); // laget i bakgrunnen (audio/eerie-pool.js); ikke klar: hoppes over
-      if (buf) playAround(this.ctx, buf, this.graph.stepBus, sound.eerieGain ?? 0.5);
+      if (buf) playAround(this.ctx, buf, this.graph.stepBus, sound.eerieGain ?? 0.5, this.listener);
       if (this.burst > 0) this.burst--;
       else if (Math.random() < 0.3) this.burst = 1 + Math.floor(Math.random() * 2);
     } else if (sound.drips) {
-      this._oneShot(this.drip, 0.5, 0.8 + Math.random() * 0.5);
+      this._oneShot(this.drips.next(), 0.5, 0.85 + Math.random() * 0.35);
     } else {
-      this._oneShot(this.thump, 0.25, 0.7 + Math.random() * 0.3);
+      this._oneShot(this.thumps.next(), 0.25, 0.75 + Math.random() * 0.25);
     }
     // eerieScale < 1 i Scary mode: de skumle lydene kommer oftere.
     this.eventIn = (this.burst > 0 ? 2.5 + Math.random() * 5 : 12 + Math.random() * 40) * (this.eerieScale ?? 1);

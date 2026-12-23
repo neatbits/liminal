@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createLevel, TILE } from '../src/core/level.js';
-import { ballLayout, BALL_RADIUS, WAKE_POINTS } from '../src/world/ball-layout.js';
+import { ballLayout, BALL_RADIUS, WAKE_POINTS, WAKE_PUSH } from '../src/world/ball-layout.js';
 import { createBalls } from '../src/world/balls.js';
 import { getTheme } from '../src/core/themes.js';
 
@@ -33,7 +33,7 @@ describe('instansgrupper for baller', () => {
         for (let i = 0; i < part.count; i++) {
           part.getMatrixAt(i, matrix); position.setFromMatrixPosition(matrix);
           positions.push(position.toArray().map((v) => v.toFixed(5)).join(','));
-          const maxShift = Math.hypot(WAKE_POINTS * 1.5 * 0.12, WAKE_POINTS * 1.5 * 0.06);
+          const maxShift = Math.hypot(WAKE_POINTS * 1.5 * WAKE_PUSH.XZ, WAKE_POINTS * 1.5 * WAKE_PUSH.Y);
           expect(position.distanceTo(part.boundingSphere.center) + BALL_RADIUS + maxShift).toBeLessThanOrEqual(part.boundingSphere.radius + 0.001);
         }
       }
@@ -61,7 +61,7 @@ describe('instansgrupper for baller', () => {
       balls.update(0, camera);
       expect([near.geometry, near.material]).toEqual([fine, sphere]);
       expect(far.geometry.index.count / 3).toBe(2);
-      expect(fine.attributes.position.count / 3).toBe(80);
+      expect(fine.attributes.position.count / 3).toBe(180);
       expect(far.material).not.toBe(sphere);
       expect(far.material.uniforms).toBe(sphere.uniforms); // samme kjølvann og lys
       expect(far.material.uniforms.uRadius.value).toBe(BALL_RADIUS);

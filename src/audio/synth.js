@@ -1,4 +1,5 @@
 // Prosedyrell lyd: lager AudioBuffers for støy, romklang, fottrinn og små hendelser.
+import { lpCoeff, seamlessLoop } from './buffers.js';
 export { footstepBuffers } from './footsteps.js';
 
 function buffer(ctx, seconds, channels = 1) {
@@ -12,37 +13,39 @@ function normalize(data, peak) {
 }
 
 export function noiseBuffer(ctx, seconds, kind = 'white') {
-  const b = buffer(ctx, seconds);
-  const d = b.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < d.length; i++) {
-    const white = Math.random() * 2 - 1;
-    if (kind === 'brown') {
-      last = (last + 0.02 * white) / 1.02;
-      d[i] = last * 3.5;
-    } else {
-      d[i] = white;
-    }
+  if (kind !== 'brown') {
+    const b = buffer(ctx, seconds);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
   }
-  return b;
+  let last = 0;
+  const a = lpCoeff(140, ctx.sampleRate);
+  return seamlessLoop(ctx, seconds, () => {
+    last += a * (Math.random() * 2 - 1 - last);
+    return last * 3.5;
+  });
 }
 
-/** Stereo impulsrespons: tidlige refleksjoner + eksponentielt hale. */
+/** Stereo impulsrespons: dekorelerte tidlige refleksjoner + eksponentiell hale der diskanten dør raskere enn bassen. */
 export function impulseResponse(ctx, seconds, brightness = 0.5) {
   const b = buffer(ctx, seconds, 2);
   const sr = ctx.sampleRate;
+  const earlyHz = 1800 + brightness * 5200;
+  const lateHz = 380 + brightness * 900;
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c);
     let lp = 0;
-    const a = 0.08 + brightness * 0.6;
     for (let i = 0; i < d.length; i++) {
       const t = i / sr;
+      const frac = Math.min(1, t / Math.max(0.2, seconds));
+      const a = lpCoeff(earlyHz + (lateHz - earlyHz) * Math.sqrt(frac), sr);
       lp += a * (Math.random() * 2 - 1 - lp);
       d[i] = lp * Math.exp((-t * 6.9) / seconds);
     }
-    for (let k = 0; k < 6; k++) {
-      const at = Math.floor((0.008 + Math.random() * 0.06) * sr);
-      if (at < d.length) d[at] += (Math.random() < 0.5 ? -1 : 1) * (0.5 - k * 0.06);
+    for (let k = 0; k < 10; k++) {
+      const at = Math.floor((0.006 + (k * 0.0055 + Math.random() * 0.004) + c * 0.0017) * sr);
+      if (at < d.length) d[at] += (Math.random() < 0.5 ? -1 : 1) * (0.45 - k * 0.036);
     }
   }
   return b;
@@ -52,28 +55,36 @@ function env(t, attack, tau) {
   return t < attack ? t / attack : Math.exp(-(t - attack) / tau);
 }
 
-/** Kort elektrisk knitring når et lysrør blinker. */
+/** Kort elektrisk knitring når et lysrør blinker (båndbegrenset 50 Hz-ballast + filtrert gnist). */
 export function buzzBuffer(ctx) {
+  const sr = ctx.sampleRate;
   const b = buffer(ctx, 0.12);
   const d = b.getChannelData(0);
+  const a = lpCoeff(3600, sr);
+  let lp = 0;
   for (let i = 0; i < d.length; i++) {
-    const t = i / ctx.sampleRate;
-    const saw = ((t * 100) % 1) * 2 - 1;
-    d[i] = (saw * 0.6 + (Math.random() * 2 - 1) * 0.5) * env(t, 0.002, 0.03);
+    const t = i / sr;
+    const hum = Math.sin(2 * Math.PI * 100 * t) * 0.55 + Math.sin(2 * Math.PI * 200 * t) * 0.3
+      + Math.sin(2 * Math.PI * 300 * t) * 0.18 + Math.sin(2 * Math.PI * 500 * t) * 0.1;
+    lp += a * (Math.random() * 2 - 1 - lp);
+    d[i] = (hum * 0.65 + lp * 0.45) * env(t, 0.002, 0.03);
   }
   normalize(d, 0.5);
   return b;
 }
 
-/** Vanndråpe: rask tonefall-sinus. */
+/** Vanndråpe: fysisk Minnaert-bobleresonans som stiger raskt i tonehøyde etter et lite overflateplopp. */
 export function dripBuffer(ctx) {
-  const b = buffer(ctx, 0.15);
+  const sr = ctx.sampleRate;
+  const b = buffer(ctx, 0.14);
   const d = b.getChannelData(0);
   let phase = 0;
   for (let i = 0; i < d.length; i++) {
-    const t = i / ctx.sampleRate;
-    phase += (2 * Math.PI * (1800 - t * 9000)) / ctx.sampleRate;
-    d[i] = Math.sin(phase) * env(t, 0.001, 0.025);
+    const t = i / sr;
+    const f = 780 + 1380 * (1 - Math.exp(-t * 55));
+    phase += (2 * Math.PI * f) / sr;
+    const pop = Math.sin(2 * Math.PI * 280 * t) * env(t, 0.001, 0.005) * 0.35;
+    d[i] = Math.sin(phase) * env(t, 0.0015, 0.024) + pop;
   }
   normalize(d, 0.4);
   return b;
@@ -81,12 +92,14 @@ export function dripBuffer(ctx) {
 
 /** Fjernt dunk – noe tungt et sted i bygningen. */
 export function thumpBuffer(ctx) {
+  const sr = ctx.sampleRate;
   const b = buffer(ctx, 0.6);
   const d = b.getChannelData(0);
+  const a = lpCoeff(75, sr);
   let lp = 0;
   for (let i = 0; i < d.length; i++) {
-    const t = i / ctx.sampleRate;
-    lp += 0.01 * (Math.random() * 2 - 1 - lp);
+    const t = i / sr;
+    lp += a * (Math.random() * 2 - 1 - lp);
     d[i] = (lp * 6 + Math.sin(2 * Math.PI * 45 * t) * 0.6) * env(t, 0.004, 0.12);
   }
   normalize(d, 0.6);

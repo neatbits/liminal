@@ -33,8 +33,8 @@ export function collageLevel(rand, name, { margin = 8 } = {}) {
   fillRect(level, cx0, cz0, cx1, cz1, TILE.FLOOR);
   for (let z = z0; z <= z1; z++) for (let x = x0; x <= cx1; x++) if (level.tiles[z * w + x] === TILE.FLOOR) level.ceilings[z * w + x] = CORRIDOR_CEIL;
   put(level, 'bellstand', x0 + 1, zc, 3); // resepsjonsbjella i lobbyen, mot gangen
-  // Bilen: inntil sørveggen i gangen, på langs (rot 1), så det er to ruter igjen å gå forbi den på.
-  const car = put(level, 'sedan', cx0 + CAR, cz1 - 1, 1, { gateSpot: true });
+  // Bilen: inntil sørveggen i gangen, på langs (rot 1), med gjennomsiktige ruter og modellert interiør.
+  const car = put(level, 'smallcar', cx0 + CAR, cz1 - 1, 1, { gateSpot: true });
   const carSpan = [car.x - 3, car.x + 3];
   // Dørene på begge sider (de går ingen steder), ikke der bilen står.
   for (let x = cx0 + 1; x <= cx1 - 1; x += DOORS) {
@@ -55,7 +55,7 @@ export function collageLevel(rand, name, { margin = 8 } = {}) {
   for (let x = hx0 + POOL + 1; x + 1 <= hx1 - POOL - 1; x += 3) if ((x - hx0) % 9 !== 2) put(level, 'airportseats', x, z1 - 1, 2);
   for (const dx of [2, 4]) {
     put(level, 'desk2', hx0 + dx, z0 + 1, 0);
-    put(level, 'plasticchair', hx0 + dx, z0 + 2, 2);
+    put(level, 'foldingchair', hx0 + dx, z0 + 2, 2);
   }
   put(level, 'hospitalbed', hx1 - 2, z0 + 1, 0);
   put(level, 'luggagecart', hx0 + 1, z1 - 2, 1);

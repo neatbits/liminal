@@ -4,6 +4,7 @@
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { MOODS } from '../gen/moods.js';
+import { LEVEL_SIZES, DEFAULT_LEVEL_SIZE } from '../gen/sizes.js';
 import { t } from '../core/i18n.js';
 
 const MODES = {
@@ -75,18 +76,46 @@ export function moodCards(first, ids = Object.keys(MOODS), hints = {}) {
   return { list, value: () => chosen };
 }
 
-/** @param o { mood, mode ('tapes' | 'lights'), onStart(mood), onBack } */
-export function gameModeDialog({ mood, mode = 'tapes', onStart, onBack }) {
+/** Nivåstørrelsen (Small … Huge) som fire kompakte knapper på rekke. Returnerer { list, value() }. */
+export function sizeCards(first = DEFAULT_LEVEL_SIZE) {
+  let chosen = LEVEL_SIZES[first] ? first : DEFAULT_LEVEL_SIZE;
+  const list = h('div', { class: 'size-row' });
+  for (const [id, { label }] of Object.entries(LEVEL_SIZES)) {
+    list.append(h(
+      'button',
+      {
+        type: 'button',
+        class: id === chosen ? 'card size-card selected' : 'card size-card',
+        'aria-pressed': String(id === chosen),
+        text: t(label),
+        onclick: (e) => {
+          chosen = id;
+          for (const c of list.children) {
+            c.classList.toggle('selected', c === e.currentTarget);
+            c.setAttribute('aria-pressed', String(c === e.currentTarget));
+          }
+        },
+      },
+    ));
+  }
+  return { list, value: () => chosen };
+}
+
+/** @param o { mood, levelSize, mode ('tapes' | 'lights'), onStart(mood, levelSize), onBack } */
+export function gameModeDialog({ mood, levelSize, mode = 'tapes', onStart, onBack }) {
   const [title, text] = MODES[mode] ?? MODES.tapes;
   const moods = moodCards(MOODS[mood] ? mood : 'liminal');
+  const sizes = sizeCards(levelSize);
   const body = h(
     'div',
     { class: 'start-body' },
     h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }),
     h('h1', { class: 'start-title', text: t(title) }),
     h('p', { class: 'start-lead', text: t(text) }),
+    h('div', { class: 'side-label', text: t('Level size') }),
+    sizes.list,
     h('div', { class: 'side-label', text: t('Mood') }),
     moods.list,
   );
-  startPage({ title: 'Game mode', body, start: 'Start', onStart: () => onStart(moods.value()), onBack });
+  startPage({ title: 'Game mode', body, start: 'Start', onStart: () => onStart(moods.value(), sizes.value()), onBack });
 }

@@ -52,7 +52,7 @@ describe('de nyere sjeldne nivåene', () => {
       expect(houses(l)).toHaveLength(1);
       expect(store.rise).toBeLessThan(1.6);
       expect(windows(l).length).toBeGreaterThan(10);
-      expect(count(l, 'litwindow')).toBe(windows(l).length); // utenfra: et opplyst vindu foran hvert
+      expect(windows(l).every((w) => w.through)).toBe(true); // ekte gjennomsiktige butikkvinduer mot plassen
       expect(exits(l).length).toBeGreaterThanOrEqual(2);
       expect(reachable(l)).toBe(true);
       for (const o of l.objects) expect(objectFits(l, o), o.id).toBe(true);

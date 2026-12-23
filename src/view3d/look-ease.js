@@ -2,6 +2,7 @@
 // bytter temaet dem – før i ett bilde, så alt blinket. Mens `easing` er på (view3d/zones.js _cross), glir de over i stedet;
 // alt annet (og ellers alltid) settes med en gang.
 import { NEUTRAL } from '../core/grades.js';
+import { applyLookDeltas } from '../core/look-deltas.js';
 import { AutoExposure } from './auto-exposure.js';
 
 const TAU = 0.45; // s: tidskonstanten – nesten fremme etter tre ganger så lang tid
@@ -15,7 +16,14 @@ export class LookEase {
     this.easing = false;
     this.cur = null;
     this.target = null;
+    this.override = null;
     this.autoExp = new AutoExposure();
+  }
+
+  /** Live delta-overstyring fra LookTuner (F8): null = nøytral. */
+  setOverride(deltas) {
+    this.override = deltas;
+    if (this.cur) this._apply();
   }
 
   /** Nytt utseende: { exposure, fog (tetthet), bloom, grade, … } – resten som postfx.setLook tar. Glir bare om easing er på. */
@@ -54,13 +62,15 @@ export class LookEase {
       }
       this._apply(gain);
     } else if (this.cur && this.autoExp.enabled) {
-      this.v.renderer.toneMappingExposure = this.cur.exposure * gain;
+      const shown = applyLookDeltas(this.cur, this.override);
+      this.v.renderer.toneMappingExposure = shown.exposure * gain;
     }
   }
 
   _apply(gain = this.autoExp.gain) {
-    this.v.renderer.toneMappingExposure = this.cur.exposure * gain;
-    this.v.scene.fog.density = this.cur.fog;
-    this.v.postfx.setLook(this.cur);
+    const shown = applyLookDeltas(this.cur, this.override);
+    this.v.renderer.toneMappingExposure = shown.exposure * gain;
+    this.v.scene.fog.density = shown.fog;
+    this.v.postfx.setLook(shown);
   }
 }

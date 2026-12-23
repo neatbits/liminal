@@ -14,7 +14,7 @@ import { SHOPFRONT } from '../core/shopfronts.js';
 import { doorFrontCells } from './door-space.js';
 import { DIRS, pick, kept, cellsOf, floorCells } from './wrong-cells.js';
 
-const CHAIRS = ['woodenchair', 'plasticchair', 'officechair', 'dinerchair'];
+const CHAIRS = ['woodenchair', 'foldingchair', 'officechair', 'dinerchair'];
 const MAX_SIZE = 2.2; // m: større gjenstander flyttes og dobles ikke
 const ROW = 8; // m: så nær må en annen søyle stå i samme rad
 const MAX_FINISH = 60; // ruter: bare små flislagte rom (bad), ikke korridorer

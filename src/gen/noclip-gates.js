@@ -191,7 +191,7 @@ function stageGate(level, o, depth) {
   }
   if (depth >= 11 && depth % 5 === 2) {
     // Opptil tre stoler 2 m unna, vendt inn mot tingen (aldri foran en dør eller i gangene).
-    const id = level.theme === 'office' ? 'officechair' : level.theme === 'backrooms' || level.theme === 'hotel' ? 'woodenchair' : 'plasticchair';
+    const id = level.theme === 'office' ? 'officechair' : level.theme === 'backrooms' || level.theme === 'hotel' ? 'woodenchair' : level.theme === 'pool' ? 'plasticchair' : 'foldingchair';
     const spots = [[0, -2, 0], [2, 0, 1], [0, 2, 2], [-2, 0, 3]];
     let n = 0;
     for (const [dx, dz, rot] of spots) {

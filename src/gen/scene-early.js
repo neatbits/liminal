@@ -11,48 +11,87 @@
 import { TILE, LIGHT } from '../core/level.js';
 import { DOOR } from '../core/doors.js';
 import { fillRect } from './util.js';
-import { hall, lightGrid, windowRow, put, door, lamp } from './scene-kit.js';
+import { hall, lightGrid, windowRow, put, fit, door, lamp, slab } from './scene-kit.js';
 
-export const SONG = { SIZE: [64, 32], HEIGHT: 3.2, STAFF: 5, ROOM: 15, ROWS: [10, 16, 22], GAP: 9, MUSIC: 1 };
+export const SONG = { SIZE: [64, 34], HEIGHT: 4.4, STAFF: 6, ROOM: 15, ROWS: [12, 18, 24], GAP: 8, MUSIC: 1 };
 
-/** 9: spillehallen, og personalrommet bak bakveggen der sangen spilles. */
+/** 9: 90-talls neonlyst spillehall med premiedisk, kafékrok, søyler, flipperspill-nisje og personalrommet bak veggen. */
 export function songLevel(rand, name, { margin = 8 } = {}) {
   const { SIZE, HEIGHT, STAFF, ROOM, ROWS, GAP, MUSIC } = SONG;
   const { level, x0, x1, z0, z1 } = hall('arcade', SIZE, HEIGHT, name, margin);
-  level.seamBand = [z0 + STAFF + 3, level.h - 3]; // gangene inn og ut kommer i hallen, ikke gjennom personalrommet (gen/zones.js addSeams)
-  // Bakveggen: en rad med vegg ved z0 + STAFF, og bak den, helt i øst, personalrommet. Resten bak veggen er massivt.
+  level.seamBand = [z0 + STAFF + 4, level.h - 4]; // gangene inn og ut kommer i hallen, ikke gjennom personalrommet
   const wall = z0 + STAFF;
   const [sx0, sx1] = [x1 - ROOM - 2, x1 - 2];
   fillRect(level, x0, z0, x1, wall, TILE.WALL);
-  fillRect(level, sx0, z0, sx1, wall - 1, TILE.FLOOR);
+  // Personalrommet bak bakveggen (lavere tak 3,0 m) og premie-/teknikknisje i nordvest.
+  slab(level, sx0, z0, sx1, wall - 1, TILE.FLOOR, 0, 30);
   const dx = sx0 + 2;
-  door(level, dx, wall, DOOR.CLOSED); // døren inn er lukket: sangen høres gjennom den
-  // Personalrommet: skap langs bakveggen, et bord med to stoler, kjøleskapet og kaffetrakteren på disken.
-  for (let x = sx0 + 5; x <= sx1 - 1; x++) put(level, 'schoolcabinet', x, z0, 0);
+  door(level, dx, wall, DOOR.CLOSED); // døren inn er lukket: sangen høres dempet gjennom den
+  fit(level, 'exitsign', dx + 1, wall + 1, 0);
+  // Personalrommet: skap, oppslagstavle, klokke, bord med kassettspiller, kjøleskap, kaffedisk, sofa og delekasser.
+  for (let x = sx0 + 4; x <= sx1 - 2; x += 2) fit(level, 'schoolcabinet', x, z0, 0);
+  fit(level, 'corkboard', sx0 + 1, z0, 0);
+  fit(level, 'clock', sx1, z0 + 1, 1);
   const mid = Math.floor((z0 + wall - 1) / 2) + 1;
   const tx = sx0 + 8;
   put(level, 'table', tx, mid, 0);
   const box = put(level, 'boombox', tx, mid, 0, { gateSpot: true });
-  put(level, 'woodenchair', tx - 1, mid + 1, 2);
-  put(level, 'woodenchair', tx + 1, mid - 1, 0);
-  put(level, 'minifridge', sx1, wall - 1, 1);
-  put(level, 'counter', sx1 - 2, wall - 1, 2);
-  put(level, 'coffeebrewer', sx1 - 2, wall - 1, 2);
+  fit(level, 'woodenchair', tx - 1, mid + 1, 2);
+  fit(level, 'woodenchair', tx + 1, mid - 1, 0);
+  fit(level, 'sofa', sx0 + 1, wall - 2, 3);
+  fit(level, 'minifridge', sx1, wall - 1, 1);
+  if (fit(level, 'counter', sx1 - 2, wall - 1, 2)) fit(level, 'coffeebrewer', sx1 - 2, wall - 1, 2);
+  fit(level, 'cardbox', sx0 + 1, z0 + 1, 0);
+  fit(level, 'cardboxbig', sx1, z0 + 2, 0);
   lamp(level, tx, mid, LIGHT.FLICKER);
-  // Sangen der spilleren står: dempet gjennom veggen ute i hallen (audio/placed-sources.js); hush: E slår den av.
   level.soundSpots = [{ kind: 'mallmuzak', x: box.x + 0.5, y: 1.1, z: box.z + 0.5, level: MUSIC, hush: true }];
-  // Hallen: maskinene rygg mot rygg i lange rader på tvers, med ganger mellom og en åpning for hver GAP. rute.
+
+  // Hevet midtfelt i taket (5,4 m) + søyler som deler spillehallen i lune soner.
+  slab(level, x0 + 9, wall + 4, x1 - 9, z1 - 4, TILE.FLOOR, 0, 54);
+  for (const px of [x0 + 10, x0 + 22, x0 + 34, x1 - 10]) {
+    for (const pz of [wall + 3, z1 - 3]) level.tiles[pz * level.w + px] = TILE.PILLAR;
+  }
+
+  // Premie- og billettdisk langs nordveggen vest for personalrommet: disker, popkornmaskin, kloautomater og brus.
+  for (let x = x0 + 5; x <= x0 + 13; x += 2) {
+    if (fit(level, 'counter', x, wall + 2, 0) && x === x0 + 9) fit(level, 'register', x, wall + 2, 0);
+  }
+  fit(level, 'popcorn', x0 + 15, wall + 1, 0);
+  fit(level, 'soda', x0 + 17, wall + 1, 0);
+  fit(level, 'soda', x0 + 19, wall + 1, 0);
+  for (let x = x0 + 22; x <= sx0 - 3; x += 2) fit(level, 'clawmachine', x, wall + 1, 0);
+  fit(level, 'pottedpalm', x0 + 3, wall + 1, 0);
+  fit(level, 'pottedpalm', sx0 - 1, wall + 1, 0);
+
+  // Kafé- og sittekrok langs sørvestveggen: båser, småbord, TV og søppelbøtte.
+  for (let x = x0 + 5; x <= x0 + 15; x += 5) fit(level, 'dinerset', x, z1 - 1, 2);
+  fit(level, 'tvbench', x0 + 20, z1, 2);
+  fit(level, 'tv', x0 + 20, z1, 2);
+  fit(level, 'watercooler', x0 + 23, z1, 2);
+  fit(level, 'trashcan', x0 + 25, z1, 2);
+
+  // Arkaderadene: rygg mot rygg med tverrganger, ispedd kloautomater og flipperspill langs sørøstveggen.
   ROWS.forEach((z, r) => {
-    for (let x = x0 + 5; x <= x1 - 5; x++) {
+    for (let x = x0 + 6; x <= x1 - 6; x++) {
       if ((x - x0 + r * 3) % GAP === 0) continue;
-      const id = (x + r) % 7 === 3 ? 'clawmachine' : 'arcade2';
-      put(level, id, x, z, 2);
-      put(level, id === 'clawmachine' ? 'arcade2' : id, x, z + 1, 0);
+      if (r === 0 && x < x0 + 16) continue; // åpent foran premiedisken
+      if (r === 2 && x < x0 + 20) continue; // åpent ved kafékroken
+      const id = (x + r) % 8 === 3 ? 'clawmachine' : 'arcade2';
+      fit(level, id, x, z, 2);
+      fit(level, id === 'clawmachine' ? 'arcade2' : id, x, z + 1, 0);
     }
   });
-  for (let x = x0 + 6; x <= x1 - 6; x += 3) put(level, 'pinball', x, z1, 2);
-  lightGrid(level, [x0, wall + 1, x1, z1], [6, 6], [3, 2]);
-  level.bright = 0.86;
+  for (let x = x0 + 27; x <= x1 - 6; x += 3) fit(level, 'pinball', x, z1, 2);
+
+  // Neonlys-glød (rosa, teal, lilla, blå) langs ytterveggene for ekte 90-talls arkadestemning.
+  const neon = [1, 2, 5, 4];
+  for (let x = x0; x <= x1; x++) {
+    const col = neon[Math.floor((x - x0) / 8) % neon.length];
+    if (level.tiles[wall * level.w + x] === TILE.WALL) level.leds[wall * level.w + x] = col;
+    if (level.tiles[(z1 + 1) * level.w + x] === TILE.WALL) level.leds[(z1 + 1) * level.w + x] = neon[(Math.floor((x - x0) / 8) + 2) % neon.length];
+  }
+  lightGrid(level, [x0, wall + 1, x1, z1], [7, 7], [3, 2]);
+  level.bright = 0.74;
   return level;
 }
 
@@ -112,13 +151,13 @@ function classroom(level, wx, zEdge, dir, last) {
     if (Math.abs(z - zEdge) > 8) continue;
     for (const cx of [wx + 3, wx + 5]) {
       put(level, 'desk2', cx, z, 1);
-      put(level, 'plasticchair', cx - 1, z, 3);
+      put(level, 'foldingchair', cx - 1, z, 3);
     }
   }
   for (let z = Math.min(zEdge, zEdge + dir * 8); z <= Math.max(zEdge, zEdge + dir * 8); z += 4) lamp(level, wx + 5, z);
   if (!last) return;
   // Bakerst: én stol dratt ut og snudd (brevet: «I sat in the back row»), og oppslagstavla på bakveggen bak den.
-  const back = level.objects.filter((o) => o.id === 'plasticchair' && o.x === wx + 2).sort((a, b) => Math.abs(a.z - zm) - Math.abs(b.z - zm))[0];
+  const back = level.objects.filter((o) => o.id === 'foldingchair' && o.x === wx + 2).sort((a, b) => Math.abs(a.z - zm) - Math.abs(b.z - zm))[0];
   Object.assign(back, { rot: 2, off: [-0.2, 0.25] });
   put(level, 'corkboard', wx + 1, zm + dir * 2, 3, { gateSpot: true });
 }

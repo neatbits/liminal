@@ -16,16 +16,27 @@ export const SHEETS = {
   POOL: [24, 12, 37, 18], // det grunne, varme bassenget midt i
   DEPTH: 6,
   BRIGHT: 0.72,
-  // Møblene under laken: [id, x, z, rot], gruppert slik de ble satt bort.
+  // Ekte møbelmodeller gruppert rundt i det mørke, dampende badet («The dark here isn't empty. It's furnished.»).
   FURNITURE: [
-    ['sheetsofa', 15, 5, 0], ['sheetarmchair', 12, 8, 3], ['sheetarmchair', 18, 8, 1], ['sheetlamp', 20, 4, 0],
-    ['sheetchair', 12, 23, 0], ['sheetchair', 13, 23, 0], ['sheetchair', 14, 24, 1], ['sheetchair', 12, 25, 2], ['sheetchair', 14, 26, 3],
-    ['sheetwardrobe', 27, 1, 0], ['sheetwardrobe', 29, 1, 0], ['sheetwardrobe', 32, 1, 0], ['sheetlamp', 35, 2, 0],
-    ['sheetpiano', 30, 21, 2], ['sheetchair', 28, 22, 1],
-    ['sheetsofa', 44, 26, 2], ['sheetarmchair', 41, 24, 3], ['sheetlamp', 47, 27, 0], ['sheetchair', 40, 28, 2],
-    ['sheetwardrobe', 50, 1, 0], ['sheetarmchair', 46, 6, 1], ['sheetchair', 43, 8, 2], ['sheetchair', 22, 28, 1],
+    // Stuekrok (NV)
+    ['classicsofa', 15, 5, 0], ['classictable', 15, 7, 0], ['classicarmchair', 12, 7, 3], ['classicarmchair', 18, 7, 1],
+    ['nightstand', 20, 4, 0], ['tablelamp', 20, 4, 0], ['pottedtree', 11, 4, 0],
+    // Spisegruppe (SV)
+    ['table', 13, 24, 0], ['vase', 13, 24, 0],
+    ['woodenchair', 12, 23, 0], ['woodenchair', 14, 23, 0], ['woodenchair', 12, 25, 2], ['woodenchair', 14, 25, 2],
+    // Bokhyller og skrivebord langs nordveggen
+    ['bookshelf', 27, 1, 0], ['bookshelf', 30, 1, 0], ['bookshelf', 33, 1, 0],
+    ['desk2', 37, 2, 0], ['desklamp', 37, 2, 0], ['officechair', 37, 3, 2],
+    // Stue-/TV-benk sør for bassenget
+    ['tvbench', 30, 21, 2], ['tv', 30, 21, 2], ['boombox', 33, 22, 2], ['woodenchair', 28, 22, 1],
+    // Sørøstlig salong
+    ['sofa', 44, 26, 2], ['table', 44, 24, 0], ['classicarmchair', 41, 24, 3], ['tubchair', 47, 24, 1],
+    ['nightstand', 47, 27, 0], ['tablelamp', 47, 27, 0], ['woodenchair', 40, 28, 2],
+    // Nordøstlig soveromshjørne og planter
+    ['double_bed', 50, 2, 0], ['nightstand', 48, 1, 0], ['alarmclock', 48, 1, 0],
+    ['tubchair', 46, 6, 1], ['woodenchair', 43, 8, 2], ['pottedtree', 22, 28, 1],
   ],
-  GATE: ['sheetarmchair', 31, 10, 0], // ved bassenget, vendt mot vannet
+  GATE: ['classicarmchair', 31, 10, 0], // ved bassenget, vendt mot vannet
 };
 
 /** 74: badet med det grunne bassenget, og møblene under laken rundt i mørket. */

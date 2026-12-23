@@ -8,6 +8,10 @@ import { MeshData, faceQuad, orientedBox } from './mesher.js';
 export function buildShopfronts(level, field) {
   const out = Object.fromEntries(['shopGlass', 'shopFrame', 'shopSigns', 'shopFascia', 'shopFloor', 'shopCeiling', 'shopReveal'].map(k => [k, new MeshData(field)]));
   for (const s of shopfronts(level)) {
+    // Stengt butikkfront (ingen åpen dør eller gang i fasaden): får en låst glassdør med dørhåndtak på nest siste felt.
+    let hasOpening = false;
+    for (let x = s.x0; x <= s.x1; x++) if (getTile(level, x, s.z) !== TILE.WALL) hasOpening = true;
+    const lockedDoorX = !hasOpening && s.x1 - s.x0 >= 2 ? (s.x1 - s.x0 >= 4 ? s.x0 + 1 : s.x1 - 1) : -1;
     for (let x = s.x0; x <= s.x1; x++) {
       const z = s.z, fz = z + 0.5 + s.n * 0.48;
       const wall = getTile(level, x, z) === TILE.WALL;
@@ -65,7 +69,27 @@ export function buildShopfronts(level, field) {
         box(out.shopFrame, x, x + 1, fz - 0.04, fz + 0.04, sp.lo, sp.lo + 0.1);
         box(out.shopFrame, x, x + 0.035, fz - 0.04, fz + 0.04, sp.lo + 0.1, head);
         box(out.shopFrame, x + 0.965, x + 1, fz - 0.04, fz + 0.04, sp.lo + 0.1, head);
-        faceQuad(out.shopGlass, [[x + 0.035, sp.lo + 0.1, fz], [x + 0.965, sp.lo + 0.1, fz], [x + 0.965, head, fz], [x + 0.035, head, fz]], [0, 0, s.n]);
+        // Horisontal tverrpost (transom) øverst på butikkvinduet, som deler glasset i hovedrute og overlys.
+        const transom = head - 0.55;
+        if (transom > sp.lo + 1.5) {
+          box(out.shopFrame, x + 0.035, x + 0.965, fz - 0.036, fz + 0.036, transom - 0.028, transom + 0.028);
+        }
+        // Låst glassdør med innvendig dørramme og vertikalt håndtak på stengte butikkfronter.
+        if (x === lockedDoorX && transom > sp.lo + 1.5) {
+          const [d0, d1] = [sp.lo + 0.105, transom - 0.032];
+          box(out.shopFrame, x + 0.045, x + 0.105, fz - 0.032, fz + 0.032, d0, d1);
+          box(out.shopFrame, x + 0.895, x + 0.955, fz - 0.032, fz + 0.032, d0, d1);
+          box(out.shopFrame, x + 0.105, x + 0.895, fz - 0.032, fz + 0.032, d0, d0 + 0.065);
+          box(out.shopFrame, x + 0.105, x + 0.895, fz - 0.032, fz + 0.032, d1 - 0.055, d1);
+          // Vertikalt dørhåndtak på korridorsiden med to fester.
+          const hz = fz + s.n * 0.065;
+          const hx = x + 0.145;
+          box(out.shopFrame, hx - 0.012, hx + 0.012, hz - 0.012, hz + 0.012, sp.lo + 0.86, sp.lo + 1.38);
+          const [bz0, bz1] = s.n > 0 ? [fz + 0.032, hz - 0.012] : [hz + 0.012, fz - 0.032];
+          box(out.shopFrame, hx - 0.01, hx + 0.01, bz0, bz1, sp.lo + 0.90, sp.lo + 0.925);
+          box(out.shopFrame, hx - 0.01, hx + 0.01, bz0, bz1, sp.lo + 1.315, sp.lo + 1.34);
+        }
+        faceQuad(out.shopGlass, [[x + 0.035, sp.lo + 0.1, fz], [x + 0.965, sp.lo + 0.1, fz], [x + 0.965, head, fz], [x + 0.035, head, fz]], [0, 0, s.n], [[0, 0], [1, 0], [1, 1], [0, 1]]);
       }
     }
     const mid = (s.x0 + s.x1 + 1) / 2;

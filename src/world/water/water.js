@@ -139,8 +139,10 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
       const f = fine ? 1 : 0.5;
       const tw = Math.max(64, Math.round(w * f));
       const th = Math.max(64, Math.round(h * f));
-      reflector.getRenderTarget().setSize(tw, th);
-      refractor.getRenderTarget().setSize(tw, th);
+      const rRt = reflector.getRenderTarget();
+      const fRt = refractor.getRenderTarget();
+      if (rRt.width !== tw || rRt.height !== th) rRt.setSize(tw, th);
+      if (fRt.width !== tw || fRt.height !== th) fRt.setSize(tw, th);
     },
     /** Speiling av/på (av i oversikten, der taket ellers ville speilet seg i bassenget). */
     setMirror(on) {

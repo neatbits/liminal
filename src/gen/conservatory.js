@@ -52,11 +52,6 @@ export function conservatoryLevel(rand, name, scale = 1, { margin = 0 } = {}) {
   const glass = [];
   for (let x = x0 + 2; x <= x1 - 2; x++) if ((x - x0) % 5 !== 0) glass.push([x, 0], [x, h - 1]);
   paintWindows(level, glass, true);
-  // Viktorianske smijernsbuer i taket på tvers av hele hallen.
-  const archSpan = Math.min(20, h - 6);
-  for (let x = x0 + 4; x <= x1 - 4; x += 6) {
-    if (level.tiles[cz * w + x] === TILE.FLOOR) put(level, { id: 'conservatoryarch', x, z: cz, rot: 1, v: archSpan });
-  }
   autoLights(level, { spacing: getTheme(CONSERVATORY_THEME).lightSpacing, rand, broken: 0.04 });
   for (let i = 0; i < level.tiles.length; i++) if (level.tiles[i] === TILE.PILLAR || level.tiles[i] === TILE.WATER) level.lights[i] = LIGHT.NONE;
   // Sentral paviljong midt i speildammen og to mosegrodde steinfontener i sidebassengene (inWater: true).

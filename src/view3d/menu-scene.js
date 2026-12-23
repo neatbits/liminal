@@ -6,6 +6,8 @@ import { menuRoom, menuShot } from '../gen/menu-room.js';
 import { createPostFX } from './postfx.js';
 import { FlickerController } from './flicker.js';
 import { frameDue } from './display.js';
+import { CLOUDS } from '../world/cloud-baker.js';
+import { CITY_HAZE } from '../world/flight-city.js';
 
 const FOLLOW = 2.5; // hvor raskt kameraet følger musa og undermenyene
 
@@ -25,16 +27,18 @@ export class MenuScene {
     renderer.domElement.addEventListener('webglcontextlost', this._lost);
 
     this.world = buildWorld(menuRoom(), { anisotropy: Math.min(4, renderer.capabilities.getMaxAnisotropy()), waterQuality: false });
+    this.world.setOutdoorView?.(true);
     const { theme, group } = this.world;
     renderer.toneMappingExposure = theme.exposure;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(theme.fog.color, theme.fog.density * 0.8);
-    this.scene.background = new THREE.Color(theme.fog.color);
+    const fogCol = this.world.fogSky ? CITY_HAZE : theme.fog.color;
+    this.scene.fog = new THREE.FogExp2(fogCol, theme.fog.density * 0.36);
+    this.scene.background = new THREE.Color(fogCol);
     this.scene.add(group);
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.05, 200);
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.05, 500);
     this.camera.rotation.order = 'YXZ';
     this.postfx = createPostFX(renderer, this.scene, this.camera);
-    this.postfx.setLook({ bloom: theme.bloom, grain: this.still ? 0 : 0.055, vignette: 0.7, aberration: 0.0025, vhs: !this.still });
+    this.postfx.setLook({ bloom: theme.bloom, grain: this.still ? 0 : 0.04, vignette: 0.55, aberration: 0.002, vhs: !this.still && !!this.quality.vhs });
     this.flicker = new FlickerController();
 
     this.time = 0;
@@ -72,6 +76,7 @@ export class MenuScene {
     if (full !== this.full) this.postfx.setQuality((this.full = full));
     if (!this.still) {
       this.time += dt;
+      CLOUDS.uCloudTime.value = this.time;
       this.flicker.update(dt);
     }
     const ease = Math.min(1, dt * FOLLOW);

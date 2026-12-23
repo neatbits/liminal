@@ -5,6 +5,7 @@
 // veggen, y opp, z ut fra glasset.
 import { LANDSCAPE_SHAPES } from './landscape-shapes.js';
 import { ALPINE_LIFE } from './alpine-life.js';
+import { WINDOW_REFL_PARS } from './window-glass.js';
 
 /** Bakken utenfor (m): ved veggen, hvor den begynner å stige, stigningen og hvor høyt ryggen ligger. */
 /** Kortene med furuene (world/alpine-pines.js): bredde over høyde, som rutene i bildet. */
@@ -19,7 +20,9 @@ uniform float uGain, uSkyMix, uNight, uCabins;
 uniform float uSnow, uWind, uSnowHaze, uTime; // snøværet (kontrollbordet i Pool Day): tetthet, vind, dis, tid
 uniform sampler2D uPines; // furuene sett fra siden, tre ruter (world/alpine-pines.js)
 uniform float uPinesOn; // 1 når bildet er klart: kort i stedet for kjegler
-varying vec3 vWorld;
+varying vec3 vLocal, vWorld;
+varying vec2 vUv;
+${WINDOW_REFL_PARS}
 ${LANDSCAPE_SHAPES}
 const float GROUND = ${ALPINE.GROUND.toFixed(2)}, RISE = ${ALPINE.RISE.toFixed(1)}, SLOPE = ${ALPINE.SLOPE.toFixed(3)}, RIDGE = ${ALPINE.RIDGE.toFixed(1)};
 const float TOP = RISE + RIDGE / SLOPE; // ryggen
@@ -236,5 +239,6 @@ void main() {
   vec3 snowLight = vec3(0.92, 0.94, 0.97) * (uLight * 0.85 + 0.08);
   col = mix(col, snowLight * 0.9, uSnowHaze * (surface == 0 ? 0.55 : 0.25)); // i storm: grått, fjellene blir borte
   col = mix(col, snowLight, flakes(ro, rd, hit));
-  gl_FragColor = vec4(col * uGain, 1.0);
+  vec4 glass = wgGlass(vLocal, vWorld, n, vUv, uSkyBottom, uNight);
+  gl_FragColor = vec4(mix(col * uGain, glass.rgb, glass.a), 1.0);
 }`;

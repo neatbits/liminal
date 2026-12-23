@@ -21,10 +21,10 @@ export function meadowCover(level, field) {
   const { w, h } = level;
   const at = (x, z) => z * w + x;
   const terrain = (x, z) => x >= 0 && z >= 0 && x < w && z < h && mask[at(x, z)] === 1 && level.tiles[at(x, z)] === TILE.FLOOR && !level.decks[at(x, z)];
-  const path = (x, z) => level.finish[at(x, z)] === FINISH.TILES;
+  const path = (x, z) => x >= 0 && z >= 0 && x < w && z < h && ((terrain(x, z) && level.finish[at(x, z)] === FINISH.TILES) || level.tiles[at(x, z)] === TILE.DOOR);
   // Stiverdien midt i hver rute; det som ikke er terreng (vegger, hus, vann), regnes som sti: ikke noe gress.
   const pv = new Float32Array(w * h);
-  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) pv[at(x, z)] = terrain(x, z) ? pathValue((a, b) => (terrain(a, b) && path(a, b) ? 1 : 0), x, z) : 1;
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) pv[at(x, z)] = terrain(x, z) ? pathValue((a, b) => (path(a, b) ? 1 : 0), x, z) : 1;
   const pvAt = (x, z) => pv[at(Math.min(w - 1, Math.max(0, x)), Math.min(h - 1, Math.max(0, z)))];
   const [W, H] = [w * COVER_RES, h * COVER_RES];
   const ground = new Float32Array(W * H * 4);

@@ -3,6 +3,7 @@
 import { TILE, getTile } from '../core/level.js';
 import { groundAt } from '../core/heights.js';
 import { isEscalator } from '../core/escalators.js';
+import { isRamp } from '../core/ramps.js';
 import { railSides, RAIL_HEIGHT } from '../core/railings.js';
 import { MeshData, faceQuad } from './mesher.js';
 import { stepProfile, surfaceHeight } from './stairs.js';
@@ -16,8 +17,11 @@ const WALL_GAP = 0.07; // håndlist på vegg: avstand fra veggen
 const RAIL_R = 0.025; // håndlisten (rund, 50 mm)
 const WALL_R = 0.021; // håndlisten på veggen
 const BAR_R = 0.009; // spilene
+const FLANGE_R = BAR_R * 2.1; // fotrosett der en trappespile er montert i trinnet
+const FLANGE_H = 0.01;
 const POST_R = 0.032; // stolpene der vernet slutter
-const LOW_RAIL = 0.1; // den nedre listen over gulvet
+const POST_END = 0.06; // innrykk for frittstående trappestolpe så fotplaten hviler flatt på trinnet
+const LOW_RAIL = 0.1; // den nedre listen over gulvet (flate gulv og ramper)
 const PARAPET = 0.16; // tykkelsen på en massiv brystning (temaets railing.solid)
 const SINK = 0.003; // brystningen trekkes så langt inn fra kanten og fra en vegg den stopper mot (z-fighting)
 
@@ -85,18 +89,25 @@ function railing(out, level, x, z, side) {
   }
   if (level.railing?.solid ?? getTheme(level.theme).railing?.solid) return parapet(out.rail, level, x, z, side, E0, E1, foot, g);
   // I et hjørne av ruten (vern på to sider som møtes) går begge listene helt inn til hjørnepunktet, og stolpen står der én gang.
-  const turns = [0, 1].map((end) => !goes[end] && turnsAt(level, x, z, side, end));
-  const ends = [at(turns[0] ? INSET : 0), at(turns[1] ? 1 - INSET : 1)];
-  tube(out.rail, top(ends[0], RAIL_HEIGHT), top(ends[1], RAIL_HEIGHT), RAIL_R, 12);
   const stairs = getTile(level, x, z) === TILE.STAIRS ? stepProfile(level, x, z) : null;
+  const stepped = Boolean(stairs && !isRamp(level, x, z));
+  const turns = [0, 1].map((end) => !goes[end] && turnsAt(level, x, z, side, end));
+  const inset = (end) => (turns[end] ? INSET : stepped && !goes[end] ? POST_END : 0);
+  const endF = [inset(0), 1 - inset(1)];
+  const ends = endF.map(at);
+  tube(out.rail, top(ends[0], RAIL_HEIGHT), top(ends[1], RAIL_HEIGHT), RAIL_R, 12);
   const count = stairs ? 2 * stairs.n : 4;
   if (hasAtrium(level) && side.kind === 'guard' && !stairs) {
     faceQuad(out.railGlass, [top(ends[0], 0.1), top(ends[1], 0.1), top(ends[1], RAIL_HEIGHT - RAIL_R), top(ends[0], RAIL_HEIGHT - RAIL_R)], [side.dx, 0, side.dz]);
   } else {
-    tube(out.rail, top(ends[0], LOW_RAIL), top(ends[1], LOW_RAIL), BAR_R * 1.15, 8); // den nedre listen
+    if (!stepped) tube(out.rail, top(ends[0], LOW_RAIL), top(ends[1], LOW_RAIL), BAR_R * 1.15, 8); // den nedre listen
     for (let k = 0; k < count; k++) {
-      const p = at((k + 0.5) / count);
-      tube(out.bars, [p[0], foot(p), p[1]], [p[0], g(p) + RAIL_HEIGHT - RAIL_R * 0.5, p[1]], BAR_R, 6);
+      const f = (k + 0.5) / count;
+      if (stepped && [0, 1].some((e) => !goes[e] && Math.abs(f - endF[e]) < POST_R * 2)) continue; // erstattet av endestolpen
+      const p = at(f);
+      const y0 = foot(p);
+      tube(out.bars, [p[0], y0, p[1]], [p[0], g(p) + RAIL_HEIGHT - RAIL_R * 0.5, p[1]], BAR_R, 6);
+      if (stepped) tube(out.rail, [p[0], y0, p[1]], [p[0], y0 + FLANGE_H, p[1]], FLANGE_R, 8, [false, true]); // fotrosett i trinnet
     }
   }
   ends.forEach((p, end) => {

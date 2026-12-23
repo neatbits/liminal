@@ -3,6 +3,7 @@
 // med fysikk (softplay.js). Flytter gjenstandenes 3D-grupper; rommet endres ikke.
 import { WATER_SURFACE } from '../core/level.js';
 import { waterCell } from '../core/pillar-water.js';
+import { inWater } from '../core/corners.js';
 import { Floaters } from '../world/floaters.js';
 import { Ripples } from '../world/ripples.js';
 import { SoftPlay } from './softplay.js';
@@ -30,6 +31,7 @@ export class WaterPlay {
     this.floaters = null;
     this.water = null;
     this.ripples = new Ripples();
+    this._clatterIn = 0;
   }
 
   /** @param objects createObjects-resultatet (items), balls createBalls-resultatet eller null, water vannflaten */
@@ -48,6 +50,7 @@ export class WaterPlay {
     if (!this.level) return;
     this.soft.reset();
     this.hands.reset(this.level);
+    this.balls?.reset?.();
     this.ripples = new Ripples();
     this.water?.setRipples(this.ripples.values());
     this.floaters = new Floaters(this.level);
@@ -71,11 +74,19 @@ export class WaterPlay {
       this.floaters.step(dt, player);
       this._apply();
     }
-    const inWater = player && waterCell(this.level, Math.floor(walker.x), Math.floor(walker.z));
-    if (this.balls && inWater) this.balls.touch(walker.x, walker.z, 1);
+    const inPool = player && inWater(this.level, walker.x, walker.z);
+    if (this.balls && player) {
+      this.balls.pushPlayer?.(walker.x, walker.floorY, walker.z, walker.vx, walker.vy, walker.vz, BODY_RADIUS + 0.04);
+      this._clatterIn = Math.max(0, this._clatterIn - dt);
+      const clatter = this.balls.sim?.clatter ?? 0;
+      if (clatter > 0.28 && this._clatterIn <= 0 && this.walk.sound) {
+        this.walk.audio.step('balls', Math.min(0.65, clatter * 0.6));
+        this._clatterIn = 0.11;
+      }
+    }
     if (this.water) {
       // Ringer der man vasser eller svømmer (ikke oppe på stupebrettet eller i lufta over vannet).
-      if (inWater && walker.floorY < WATER_SURFACE && !walker.vy) this.ripples.wade(walker.x, walker.z, Math.hypot(walker.vx, walker.vz));
+      if (inPool && walker.floorY < WATER_SURFACE && !walker.vy) this.ripples.wade(walker.x, walker.z, Math.hypot(walker.vx, walker.vz));
       this.ripples.step(dt);
       this.water.setRipples(this.ripples.values());
     }

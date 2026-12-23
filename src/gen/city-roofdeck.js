@@ -104,8 +104,7 @@ export function roofdeckLevel(rand, name) {
   level.lights[(WEST[1] + 10) * W + WEST[0] + 5] = LIGHT.FLICKER;
   opening(level, [WEST[2], 26, WEST[2], 32], FLOOR, ROOF - 8);
   opening(level, [EAST[0], 26, EAST[0], 32], FLOOR, ROOF - 8);
-  deck(level, DECK, FLOOR);
-  each(level, DECK, (x, z, i) => { level.finish[i] = FINISH.COURT; });
+  deck(level, DECK, FLOOR); // beholder garage-temaets betonggulv på parkeringsdekket
   // Hevet midtrabatt (0,2 m fortauskant) med betongheller.
   each(level, ISLAND, (x, z, i) => {
     level.floors[i] = FLOOR + 2;

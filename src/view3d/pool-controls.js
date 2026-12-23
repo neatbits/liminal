@@ -82,8 +82,12 @@ export class PoolControls {
       { title: 'Race', show: () => this.run.race.show(), hint: () => this.run.race.hint(), press: () => this.run.race.press() }, // view3d/pool-race.js
       {
         title: 'Music',
-        show: () => ({ main: this.v.music?.on ? (this.v.music.title || 'Playing') : 'Off', sub: this.v.music?.on ? 'next track' : 'hall radio', n: 0 }),
-        hint: () => (this.v.music?.on ? 'music: next track / off' : 'music: turn on'),
+        show: () => {
+          const m = this.v.music;
+          const on = Boolean(m?.on);
+          return { main: on ? (m.title || 'Auto') : 'Off', sub: on ? 'next mood' : 'hall ambient', k: on ? Math.max(0, m.pos + 1) : 0, n: on ? TRACKS.length + 1 : 0 };
+        },
+        hint: () => (this.v.music?.on ? 'music: next mood / off' : 'music: turn on'),
         press: () => {
           const m = this.v.music;
           if (!m || !TRACKS.length) return void this.v.hud.flash('Music: quiet hall', 2000);
@@ -91,7 +95,7 @@ export class PoolControls {
             this._musicSteps = 0;
             this.v.toggle('music');
             this.v.hud.flash(`Music: ${m.title}`, 2400);
-          } else if ((this._musicSteps = (this._musicSteps ?? 0) + 1) >= TRACKS.length) {
+          } else if ((this._musicSteps = (this._musicSteps ?? 0) + 1) > TRACKS.length) {
             this._musicSteps = 0;
             this.v.toggle('music');
             this.v.hud.flash('Music: Off', 2000);

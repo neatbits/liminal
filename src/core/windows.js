@@ -96,7 +96,10 @@ function basicWindow(level, x, z) {
   const sill = floor + (style?.sill ?? SILL);
   const head = Math.min(floor + (style?.head ?? HEAD), ceilingAt(level, x + n[0], z + n[1]) - 0.25);
   if (head - sill < 0.4) return null;
-  const through = skyCell(level, (z - n[1]) * level.w + x - n[0]) && getTile(level, x - n[0], z - n[1]) !== TILE.WALL;
+  const mask = outdoorMask(level);
+  const outIdx = (z - n[1]) * level.w + x - n[0];
+  const outside = mask ? mask[outIdx] : skyCell(level, outIdx);
+  const through = !!outside && getTile(level, x - n[0], z - n[1]) !== TILE.WALL;
   return { x, z, n, floor, sill, head, through };
 }
 

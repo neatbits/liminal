@@ -82,18 +82,21 @@ export function createLightmapper(group, field) {
     state = 'baking';
     const mine = ++run;
     const live = () => mine === run && state === 'baking';
-    const quads = [];
-    for (const mesh of meshes) {
-      const pos = mesh.geometry.attributes.position.array;
-      for (let q = 0; q < pos.length / 12; q++) quads.push(corners(pos, q));
-    }
-    const plan = planAtlas(quads);
-    if (!plan) return void ((state = 'none'), finished());
-    const [A, B] = [new Uint8Array(plan.width * plan.height * 4), new Uint8Array(plan.width * plan.height * 4)];
-    let k = 0;
+    let quads = null, plan = null, A = null, B = null, k = 0;
     const started = performance.now();
     inBudget((ms) => {
       if (!live()) return true; // avbrutt: gir tidsbudsjettet tilbake til gjenstandene med en gang
+      if (!plan) { // utsetter quad-innsamling og atlas-planlegging ut av buildWorld()
+        quads = [];
+        for (const mesh of meshes) {
+          const pos = mesh.geometry.attributes.position.array;
+          for (let q = 0; q < pos.length / 12; q++) quads.push(corners(pos, q));
+        }
+        plan = planAtlas(quads);
+        if (!plan) { state = 'none'; finished(); return true; }
+        [A, B] = [new Uint8Array(plan.width * plan.height * 4), new Uint8Array(plan.width * plan.height * 4)];
+        return false;
+      }
       const end = performance.now() + ms;
       while (k < quads.length && performance.now() < end) {
         bakeQuad(A, B, plan.width, plan.rects[k], plan.sizes[k], quads[k], field.sampleFresh);
@@ -101,7 +104,7 @@ export function createLightmapper(group, field) {
       }
       return k >= quads.length;
     }, live, { wait: true }).then(() => { // gjenstandene går foran (world/frame-budget.js)
-      if (!live()) return;
+      if (!live() || !plan) return;
       textures = [A, B].map((data) => {
         const t = new THREE.DataTexture(data, plan.width, plan.height, THREE.RGBAFormat);
         t.magFilter = t.minFilter = THREE.LinearFilter;

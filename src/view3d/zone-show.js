@@ -5,7 +5,7 @@
 import { boostBudget } from '../world/frame-budget.js';
 import { SEAM } from '../gen/zones.js';
 
-const REVEAL = 30000; // hjørner som legges inn per bilde
+const REVEAL = 25000; // hjørner som legges inn per bilde (jevnt fordelt over noen få bilder uten hakk)
 
 /** Avstanden fra delen til nærmeste skjøt (gangen inn i vest, ut i øst), i områdets egne koordinater. */
 function fromSeams(zone, o) {
@@ -60,7 +60,11 @@ function reveal(viewer, zone) {
       o.visible = true;
       if (o.frustumCulled) { o.frustumCulled = false; shown.push(o); }
     }
-    requestAnimationFrame(() => { for (const o of shown) o.frustumCulled = true; if (k < hidden.length) step(); });
+    requestAnimationFrame(() => {
+      for (const o of shown) o.frustumCulled = true;
+      if (k < hidden.length) step();
+      else if (zone.world === world) zone.reveal = null;
+    });
   };
   zone.reveal = () => step(true);
   step();
@@ -73,7 +77,8 @@ function reveal(viewer, zone) {
 export function showZone(viewer, zone, now) {
   const world = zone.world;
   if (now || !viewer.renderer.compileAsync) return void viewer.scene.add(world.group);
-  world.objects.ready.then(() => compile(viewer, world.group)).catch(() => {}).finally(() => {
+  // Ikke vent på alle 3D-gjenstander før arkitekturen vises — da blir det ikke tomrom gjennom døra mens GLB-modeller lastes.
+  compile(viewer, world.group).catch(() => {}).finally(() => {
     if (zone.world === world && !world.group.parent) reveal(viewer, zone);
   });
 }

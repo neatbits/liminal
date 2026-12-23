@@ -18,6 +18,7 @@ import { campSound } from '../audio/camp-sounds.js';
 import { CampEyes } from './camp-eyes.js';
 import { CampRest } from './camp-rest.js';
 import { CampSpot } from './camp-spot.js';
+import { setClockOffset } from '../world/live-clocks.js';
 
 const LINES = {
   kit: 'A camping kit: a tent, a gas lantern and an air mattress. Better take it with you.',
@@ -71,6 +72,7 @@ export class NoclipCamp {
     this.zone = null;
     this.eyes ??= new CampEyes(this.v.hud);
     this.noclip.zones.campFor = (i) => (this.state.site?.zone === i ? this.state.site : null);
+    setClockOffset(this.state.clockMs ?? 0);
     [this.lamps, this.flame, this.to] = [CAMP.LOW, 1, { lamps: CAMP.LOW, flame: 1 }]; // en leir som står ute, er tent
     window.addEventListener('keydown', this._onKey);
   }
@@ -85,6 +87,7 @@ export class NoclipCamp {
     this.spot.dispose();
     this.v.walk.walker.weary = 1;
     this.v.walk.walker.pack = false;
+    setClockOffset(0);
   }
 
   /** Lagres med turen (view3d/noclip.js _save) og når noe skjer i leiren. Testturer lagrer ingenting. */
@@ -103,7 +106,7 @@ export class NoclipCamp {
 
   /** Den som faktisk lyser: kanalene i verdenen med leiren (world/build.js flickerOverride). */
   _flicker(values) {
-    return campFlicker(values, { lamps: this.lamps, fire: lanternFlicker(this.v.time, this.flame) });
+    return campFlicker(values, { lamps: this.lamps, fire: lanternFlicker(this.v.time, this.flame) * 1.45 });
   }
 
   update(dt) {
@@ -158,9 +161,19 @@ export class NoclipCamp {
     if (site && this.zone === site.zone && c !== site.zone) this.v.hud.flash(LINES.left(site.zone + 1), 4500);
     this.zone = c;
     this.spot.reset();
+    if (this.state.sky) this.applySky(this.state.sky);
   }
 
-  /** Verdenene med leir: blinkeverdiene (lampene og lykta) og gløden i lykta. */
+  /** Setter døgn-tidspunktet (day/golden/dusk/night) på aktiv verden og oppdaterer himmel, tåke og solstråler. */
+  applySky(sky) {
+    const zone = this.noclip.zones.zone;
+    if (!zone?.world) return;
+    zone.level.sky = sky;
+    zone.world.setTime?.(sky, 1);
+    this.v._applyLook();
+  }
+
+  /** Verdenene med leir: slukker alle lamper rundt teltet så kun lykta lyser, og oppdaterer gløden. */
   _worlds(dt) {
     const zones = this.noclip.zones;
     const site = this.state.site;
@@ -287,9 +300,11 @@ export class NoclipCamp {
     }
   }
 
-  /** F8: trøtt med en gang – og videre helt utslitt, så uthvilt igjen. Gir sekken om man ikke har den. */
+  /** T: slå leir frivillig når man vil (selv uthvilt). F8: feilsøking for trøtthet. */
   _key(e) {
-    if (e.code !== 'F8' || !this.noclip.run || this.v.walk.paused) return;
+    if (!this.noclip.run || this.v.walk.paused || e.target?.tagName === 'INPUT') return;
+    if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) return void this.spot.toggle();
+    if (e.code !== 'F8') return;
     e.preventDefault();
     const s = this.state;
     s.has = true;

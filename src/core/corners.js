@@ -5,6 +5,8 @@
 // naboenes type – gulvruten får en veggkile, veggruten blir åpen. Ren logikk.
 import { TILE, getTile, inBounds } from './level.js';
 import { floorAt, ceilingAt, deckAt } from './heights.js';
+import { waterCell } from './pillar-water.js';
+import { getTheme } from './themes.js';
 
 export const CORNER = Object.freeze({ NONE: 0, ANGLED: 1, ROUND: 2 });
 
@@ -16,28 +18,46 @@ const ARC = 8; // biter i buen
 const encode = (kind, k) => (kind ? (kind - 1) * 4 + k + 1 : 0);
 const decode = (v) => ({ kind: Math.floor((v - 1) / 4) + 1, k: (v - 1) % 4 });
 
-/** Kan hjørne k i ruten (x, z) formes? Gir høydene { fy, cy } og typene, eller null. */
+/** Kan hjørne k i ruten (x, z) formes? Gir høydene { fy, cy, wy?, water? } og typene, eller null. */
 function fits(level, x, z, k) {
   const own = getTile(level, x, z);
-  if (own !== TILE.FLOOR && own !== TILE.WALL) return null;
-  const flank = own === TILE.FLOOR ? TILE.WALL : TILE.FLOOR;
+  if (own !== TILE.FLOOR && own !== TILE.WALL && own !== TILE.WATER) return null;
   const [[ax, az], [bx, bz]] = SIDES[k];
-  if (getTile(level, x + ax, z + az) !== flank || getTile(level, x + bx, z + bz) !== flank) return null;
-  // Naborutene på hjørnesidene kan ikke selv være formet (da ville det blitt et hull uten vegg imellom).
-  if (level.corners[(z + az) * level.w + x + ax] || level.corners[(z + bz) * level.w + x + bx]) return null;
-  if (own === TILE.FLOOR) {
-    if (deckAt(level, x, z)) return null;
-    return { own, flank, fy: floorAt(level, x, z), cy: ceilingAt(level, x, z) };
-  }
-  // Veggrute: ikke vinduer, og de to gulvrutene må ha samme gulv og tak (ingen dekker).
-  if (level.meta[z * level.w + x] & 1) return null;
   const [p, q] = [[x + ax, z + az], [x + bx, z + bz]];
-  if (deckAt(level, ...p) || deckAt(level, ...q)) return null;
-  const fy = floorAt(level, ...p);
-  const cy = ceilingAt(level, ...p);
-  if (Math.abs(floorAt(level, ...q) - fy) > 1e-3 || Math.abs(ceilingAt(level, ...q) - cy) > 1e-3) return null;
-  if (Math.abs(floorAt(level, x, z) - fy) > 1e-3) return null; // man går på veggrutens gulv i den åpne delen
-  return { own, flank, fy, cy };
+  const ta = getTile(level, ...p);
+  if (ta !== getTile(level, ...q)) return null;
+  // Naborutene på hjørnesidene kan ikke selv være formet (da ville det blitt et hull uten vegg/kant imellom).
+  if (level.corners[p[1] * level.w + p[0]] || level.corners[q[1] * level.w + q[0]]) return null;
+  if (own === TILE.FLOOR && ta === TILE.WALL) {
+    if (deckAt(level, x, z)) return null;
+    return { own, flank: TILE.WALL, fy: floorAt(level, x, z), cy: ceilingAt(level, x, z), water: false };
+  }
+  if (own === TILE.WALL && ta === TILE.FLOOR) {
+    // Veggrute: ikke vinduer, og de to gulvrutene må ha samme gulv og tak (ingen dekker).
+    if (level.meta[z * level.w + x] & 1) return null;
+    if (deckAt(level, ...p) || deckAt(level, ...q)) return null;
+    const fy = floorAt(level, ...p);
+    const cy = ceilingAt(level, ...p);
+    if (Math.abs(floorAt(level, ...q) - fy) > 1e-3 || Math.abs(ceilingAt(level, ...q) - cy) > 1e-3) return null;
+    if (Math.abs(floorAt(level, x, z) - fy) > 1e-3) return null; // man går på veggrutens gulv i den åpne delen
+    return { own, flank: TILE.FLOOR, fy, cy, water: false };
+  }
+  // Bassengkant (ikke ballbinger i lekerommet): avrundet/skrått hjørne mellom gulv og vann.
+  if (getTheme(level.theme).pit) return null;
+  if (own === TILE.FLOOR && ta === TILE.WATER) {
+    if (deckAt(level, x, z)) return null;
+    const fy = floorAt(level, x, z);
+    if (fy < -1e-3) return null;
+    const wy = Math.min(floorAt(level, ...p), floorAt(level, ...q));
+    return { own, flank: TILE.WATER, fy, cy: ceilingAt(level, x, z), wy, water: true };
+  }
+  if (own === TILE.WATER && ta === TILE.FLOOR) {
+    if (deckAt(level, ...p) || deckAt(level, ...q)) return null;
+    const fy = floorAt(level, ...p);
+    if (fy < -1e-3 || Math.abs(floorAt(level, ...q) - fy) > 1e-3) return null;
+    return { own, flank: TILE.FLOOR, fy, cy: ceilingAt(level, x, z), wy: floorAt(level, x, z), water: true };
+  }
+  return null;
 }
 
 /**
@@ -63,6 +83,11 @@ export function cornerShape(level, x, z) {
   }
   const near = [K, ...boundary];
   const far = [Q, ...boundary];
+  if (f.water) {
+    const land = f.own === TILE.FLOOR ? far : near;
+    const pool = f.own === TILE.FLOOR ? near : far;
+    return { k, kind, ...f, K, Q, boundary, near, far, land, pool, solid: null, open: null };
+  }
   const own = f.own === TILE.WALL;
   return { k, kind, ...f, K, Q, boundary, near, far, solid: own ? far : near, open: own ? near : far };
 }
@@ -137,7 +162,15 @@ export function openPoint(level, x, z) {
 
 /** Ligger punktet (x, z) i den massive delen av en formet rute? (Polygonet er en vifte fra første punkt.) */
 export function insideSolid(shape, x, z) {
-  return pointInPolygon(shape.solid, x, z);
+  return !!shape?.solid && pointInPolygon(shape.solid, x, z);
+}
+
+/** Ligger punktet (x, z) i vann (tar hensyn til avrundede/skrå bassengkanter)? */
+export function inWater(level, x, z) {
+  const cx = Math.floor(x), cz = Math.floor(z);
+  const s = cornerShape(level, cx, cz);
+  if (s?.water) return pointInPolygon(s.pool, x, z);
+  return waterCell(level, cx, cz);
 }
 
 export function pointInPolygon(poly, x, z) {

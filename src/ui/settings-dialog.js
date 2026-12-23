@@ -4,10 +4,10 @@ import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { range } from './fields.js';
 import { waveStrength, WATER_QUALITY, waterQuality, waterPatch } from '../core/water.js';
-import { LEVEL_SIZES } from '../gen/sizes.js';
 import { ANTIALIAS, TEXTURE_FILTER, LIGHTING, GRAIN, CROSSHAIR, PRESET_CHOICES, graphicsPreset, presetPatch } from '../core/graphics.js';
 import { CURVES } from '../core/tone-curve.js';
 import { LANGUAGES, t } from '../core/i18n.js';
+import { visualLookCard } from './visual-look-card.js';
 
 const ON_OFF = [[true, 'On'], [false, 'Off']];
 const HEAD_BOB_CHOICES = [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']];
@@ -52,6 +52,7 @@ const GRAPHICS_GROUPS = [
 const TABS = [
   ['all', 'All'],
   ['graphics', 'Graphics'],
+  ['look', 'Visual look'],
   ['controls', 'Controls'],
   ['audio', 'Audio'],
   ['general', 'General'],
@@ -203,6 +204,7 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
       waves.row,
       advanced,
     ),
+    visualLookCard(settings, apply, { card, row, select }),
     card(
       'controls',
       'Controls',
@@ -217,14 +219,13 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
       'audio',
       'Audio',
       vol.row,
-      row('Music', select(ON_OFF, !!settings.music, (v) => apply({ music: v }))),
+      row('Music', select(ON_OFF, !!settings.music, (v) => apply({ music: v })), 'Generative ambient music tuned to the room’s fluorescent hum.'),
       mvol.row,
     ),
     card(
       'general',
       'General',
       row('Language', langSelect, 'Menus, modes, settings, HUD, achievements and Ellis’s letters in Noclip.'),
-      row('New levels', select(Object.entries(LEVEL_SIZES).map(([id, s]) => [id, s.label]), settings.levelSize, (v) => apply({ levelSize: v })), 'Size of the new levels you reach through doors to nowhere.'),
       startPoolDayOver ? poolDayBlock(startPoolDayOver) : null,
     ),
   ];

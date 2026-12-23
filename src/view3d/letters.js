@@ -66,8 +66,11 @@ export class Letters {
   }
 
   prompt() {
-    if (this.open) return `${this.v.walk.session.touch ? 'Tap Use to' : 'E –'} put the letter away`;
-    return this._near() ? `${this.v.walk.session.touch ? 'Tap Use to' : 'E –'} take the letter` : null;
+    const use = this.v.walk.session.touch ? 'Tap Use to' : 'E –';
+    if (this.open) return `${use} put the letter away`;
+    const near = this._near();
+    if (!near) return null;
+    return this.picked.has(near.o.n) ? `${use} read again (collected)` : `${use} take the letter`;
   }
 
   /** E: legger bort arket man leser, eller plukker opp brevet foran seg. Returnerer true når E ble brukt. */
@@ -87,7 +90,7 @@ export class Letters {
       const runs = loadRuns();
       saveRuns({ ...runs, noclip: withLetter(runs.noclip, o.n) });
     }
-    this.show(o.n);
+    this.show(o.n, isNew);
     this._rustle(true);
     return true;
   }
@@ -97,7 +100,7 @@ export class Letters {
     if (this.v.walk.sound && this.v.audio) paperRustle(this.v.audio, open);
   }
 
-  show(n) {
+  show(n, isNew = true) {
     const w = this.v.walk.walker;
     this.open = { n, x: w.x, z: w.z };
     this.paper.replaceChildren(...letterText(n).split('\n').map((line) => {
@@ -105,7 +108,8 @@ export class Letters {
       p.textContent = line;
       return p;
     }));
-    this.foot.textContent = `${this.count} ${this.count === 1 ? 'letter' : 'letters'} ·${this.v.walk.session.touch ? 'Tap Use' : 'E'} to put it away`;
+    const tag = isNew ? '' : ' · ✓ read before';
+    this.foot.textContent = `${this.count} ${this.count === 1 ? 'letter' : 'letters'}${tag} · ${this.v.walk.session.touch ? 'Tap Use' : 'E'} to put it away`;
     this.el.hidden = false;
   }
 

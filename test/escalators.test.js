@@ -103,9 +103,6 @@ describe('rulletrapper', () => {
   it('bygger paneler, håndløpere og gulv under løpet, og erstatter flistrinnene', () => {
     const level = presetById('mall').make({seed:7,layout:'gallery'});
     const meshes = buildEscalators(level);
-    const runs = escalatorRuns(level);
-    expect(meshes.escalatorFloor.quadCount).toBe(runs.reduce((sum, r) => sum + r.length * r.width, 0));
-    for (let i = 1; i < meshes.escalatorFloor.pos.length; i += 3) expect(meshes.escalatorFloor.pos[i]).toBe(0);
     for (const data of Object.values(meshes)) {
       expect(data.vertexCount).toBeGreaterThan(0);
       expect(data.pos.every(Number.isFinite)).toBe(true);
@@ -114,5 +111,21 @@ describe('rulletrapper', () => {
     for (let i = 0; i < level.meta.length; i++) if (level.tiles[i] === TILE.STAIRS) level.meta[i] &= 3;
     expect(buildSurfaces(level).floor.vertexCount).toBeGreaterThan(escalatorFloor);
     expect(Object.values(buildEscalators(level)).every((m) => m.vertexCount === 0)).toBe(true);
+  });
+
+  it('lar spilleren gå under den høye delen av en rulletrapp, men stenger der takhøyden er for lav', () => {
+    const level = presetById('mall').make({ seed: 7, layout: 'gallery' });
+    const r = escalatorRuns(level)[0];
+    // Høy ende av rulletrappen: her er trappen ~3,5–4,4 m over gulvet, så gulvet under er 0 m og fritt å gå under.
+    const hx = r.origin[0] + r.dir[0] * (r.length - 0.5);
+    const hz = r.origin[1] + r.width / 2;
+    expect(groundAt(level, hx, hz, 0)).toBeCloseTo(r.low, 3);
+    const w = new Walker();
+    // Stå rett ved siden av den høye delen på gulvnivå (y = 0) og gå rett under rulletrappen.
+    w.reset(level, { x: hx, z: r.origin[1] - 0.6, a: Math.PI });
+    expect(w.floorY).toBeCloseTo(0, 2);
+    for (let k = 0; k < 45; k++) w.update(1 / 60, { ...idle, forward: 1 }, level, getTheme('mall'));
+    expect(w.z).toBeGreaterThan(r.origin[1] + 0.3);
+    expect(w.floorY).toBeCloseTo(0, 2);
   });
 });

@@ -9,7 +9,9 @@ const EDGE = 'rgba(30,30,28,0.55)';
 
 export function drawCorners(ctx, view, level, r) {
   if (!level.corners?.some((v) => v)) return;
-  const floor = getTheme(level.theme).plan.floor;
+  const plan = getTheme(level.theme).plan;
+  const floor = plan.floor;
+  const water = plan.water ?? '#4a98b0';
   for (let z = r.z0; z <= r.z1; z++) {
     for (let x = r.x0; x <= r.x1; x++) {
       if (!level.corners[z * level.w + x]) continue;
@@ -22,7 +24,7 @@ export function drawCorners(ctx, view, level, r) {
         else ctx.moveTo(sx, sy);
       });
       ctx.closePath();
-      ctx.fillStyle = shape.own === TILE.FLOOR ? WALL : floor;
+      ctx.fillStyle = shape.water ? (shape.own === TILE.FLOOR ? water : floor) : shape.own === TILE.FLOOR ? WALL : floor;
       ctx.fill();
       ctx.beginPath();
       shape.boundary.forEach(([px, pz], k) => {

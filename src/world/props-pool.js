@@ -1,6 +1,7 @@
 // Bassengene (gen/pool-halls.js): banetau og startpaller i konkurransehallen, dusjer i badehuset. Forsiden mot +z, bunnen i y = 0 (props-geo.js).
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 
 const FLOAT = 0.25; // lengden på hver flottør
 const RED = '#c8403a';
@@ -31,13 +32,14 @@ export function lanerope(key) {
 
 /** Startpall: en sokkel, en skrå toppflate med nummerplate og et håndtak foran (forsiden mot vannet, +z). */
 export function startblock() {
+  const tex = propTextures();
   const top = box(0.5, 0.06, 0.5, 0, 0.72, 0.02);
   top.rotateX(-0.12);
   return parts([
-    { color: WHITE, geoms: [top] },
-    { color: '#c9ccd0', geoms: [box(0.38, 0.68, 0.38, 0, 0.34, -0.02)] },
+    { color: WHITE, map: tex.gripTop, geoms: [top] },
+    { color: '#c9ccd0', map: tex.brushedSteel, geoms: [box(0.38, 0.68, 0.38, 0, 0.34, -0.02)] },
     { color: BLUE, geoms: [box(0.3, 0.16, 0.01, 0, 0.5, 0.175)] },
-    { color: '#9aa0a6', geoms: [cylinder(0.014, 0.24, -0.16, 0.6, 0.27, 8), cylinder(0.014, 0.24, 0.16, 0.6, 0.27, 8), box(0.34, 0.028, 0.028, 0, 0.72, 0.27)] },
+    { color: '#9aa0a6', map: tex.brushedSteel, arm: tex.steelArm, geoms: [cylinder(0.014, 0.24, -0.16, 0.6, 0.27, 8), cylinder(0.014, 0.24, 0.16, 0.6, 0.27, 8), box(0.34, 0.028, 0.028, 0, 0.72, 0.27)] },
   ]);
 }
 

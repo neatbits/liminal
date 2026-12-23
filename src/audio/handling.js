@@ -33,3 +33,39 @@ export function switchClick(engine, on) {
   engine.switchClickSound ??= shutterBuffer(engine.ctx);
   engine._oneShot(engine.switchClickSound, 0.4, on ? 1.15 : 0.95);
 }
+
+/** Diskret mekanisk klikkelyd når man løfter eller senker kikkerten. */
+export function binoClick(engine, open) {
+  if (!engine?.enabled || !engine.playing || !engine.ctx || !engine.master) return;
+  const ctx = engine.ctx, now = ctx.currentTime;
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(open ? 320 : 230, now);
+  osc.frequency.exponentialRampToValueAtTime(open ? 140 : 95, now + 0.035);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.05, now + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+  osc.connect(g).connect(engine.master);
+  osc.start(now);
+  osc.stop(now + 0.05);
+}
+
+/** Rolig 1,8 s «pusterom» ved ankomst til de største landemerkene i Noclip. */
+export function landmarkBreath(engine) {
+  if (!engine?.enabled || !engine.playing || !engine.ctx || !engine.master || !engine.brown) return;
+  const ctx = engine.ctx, now = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = engine.brown;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(210, now);
+  lp.frequency.linearRampToValueAtTime(340, now + 0.7);
+  lp.frequency.linearRampToValueAtTime(150, now + 1.8);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.042, now + 0.65);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+  src.connect(lp).connect(g).connect(engine.master);
+  src.start(now);
+  src.stop(now + 2.0);
+}

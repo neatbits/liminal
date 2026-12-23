@@ -21,10 +21,12 @@ export function objectMaterial(part, shared, { screen = null, photo = null } = {
     uFeedOn: { value: 0 },
     uPhoto: { value: part.photo ? photo : null },
     uPhotoOn: { value: part.photo && photo ? 1 : 0 },
+    uTexAlpha: { value: part.texAlpha ? 1 : 0 },
   });
   const defines = { ...(part.vinyl ? { SOFT_VINYL: 1 } : {}), ...(part.photo ? { PHOTO: 1 } : {}) };
   return new THREE.ShaderMaterial({ uniforms, defines,
     vertexShader: VERT, fragmentShader: FRAG, fog: true, side: part.side ?? THREE.FrontSide,
+    ...(part.texAlpha ? { transparent: true } : {}),
     // Kritt og annet som ligger flatt på en flate (props-story.js decal): foran den, ikke i samme plan.
     ...(part.decal ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) });
 }

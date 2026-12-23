@@ -11,6 +11,7 @@ import { seaHeight } from './sea.js';
 import { skyOf } from '../core/windows.js';
 import { cityLayout } from './flight-city.js';
 import { createFlightCity } from './flight-city-mesh.js';
+import { createBreakwaters } from './sea-breakwater.js';
 
 export const BEACON = { SIZE: 3.2, COLOR: '#ffc27a', PULSE: 4, LOW: 0.7 }; // m, farge, sekunder per pust, svakest
 
@@ -55,7 +56,9 @@ async function boatModel(inner, light, materials) {
     const material = new THREE.MeshBasicMaterial({ map: p.map ?? null, color: p.color.clone().multiply(light), vertexColors: true, alphaTest: p.alphaTest || 0, side: p.side });
     withFlash(material, [1, 1, 1]);
     materials.push(material);
-    inner.add(new THREE.Mesh(g, material));
+    const mesh = new THREE.Mesh(g, material);
+    mesh.userData.noClip = true; // båten kan seile forbi skjøtene i Noclip ut til moloene
+    inner.add(mesh);
   }
   return hullShape(hull);
 }
@@ -106,6 +109,8 @@ export function createSea(level, field) {
   group.add(hull);
   const city = waterfrontCity(level);
   group.add(city.group);
+  const breakwaters = createBreakwaters();
+  group.add(breakwaters.group);
   const s = field ? field.sample(boat.x, 1.5, boat.z, 0, 1, 0) : [1, 1, 1, 0, 0, 0, 0];
   const materials = [];
   let shape = null; // formen i vannlinjen, når modellen er lastet
@@ -132,6 +137,7 @@ export function createSea(level, field) {
       floatSea(boat, seaHeight(level, time), dt);
       place();
       city.update(time, camera);
+      breakwaters.update(time);
       if (water && shape) {
         hull.updateWorldMatrix(true, false);
         hull.getWorldPosition(v);
@@ -141,6 +147,7 @@ export function createSea(level, field) {
     },
     dispose() {
       city.dispose();
+      breakwaters.dispose();
       for (const m of materials) m.dispose();
       inner.traverse((m) => m.isMesh && m.geometry.dispose());
       beacon?.material.map.dispose();

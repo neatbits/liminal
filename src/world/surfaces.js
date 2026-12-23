@@ -12,14 +12,14 @@ import { buildSteps, surfaceHeight, stepBreaks, stairWallSpans, rampSide, rampFo
 import { shaftWall, buildShaftWall, buildEntrance } from './shaft-walls.js';
 import { holeRing, holeShaft, holeWalls } from './holes.js';
 import { getTheme } from '../core/themes.js';
-import { isEscalator } from '../core/escalators.js';
+import { isEscalator, escalatorRuns } from '../core/escalators.js';
 import { FINISH } from '../core/zones.js';
 import { FINISHES } from '../core/finishes.js';
 import { openSpans, clipSpans, buildDeck } from './decks.js';
 import { seamSpans, hasFloor, hasCeiling } from './seams.js';
 import { windowInfo } from '../core/windows.js';
 import { cornerShape, sideOpened } from '../core/corners.js';
-import { buildCorner } from './corners.js';
+import { buildCorner, buildPoolCorner } from './corners.js';
 import { archShape, buildArch } from './arches.js';
 import { wallTextureMap } from './wall-textures.js';
 import { mallRoof } from '../core/mall-roof.js';
@@ -145,11 +145,15 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
     },
   });
 
+  const escLow = new Map();
+  for (const r of escalatorRuns(level)) for (let t = 0; t < r.length; t++) for (let s = 0; s < r.width; s++) {
+    escLow.set(Math.floor(r.origin[1] + r.dir[1] * (t + 0.5) + (r.dir[0] ? s + 0.5 : 0)) * level.w + Math.floor(r.origin[0] + r.dir[0] * (t + 0.5) + (r.dir[0] ? 0 : s + 0.5)), r.low);
+  }
   for (let cz = 0; cz < level.h; cz++) {
     for (let cx = 0; cx < level.w; cx++) {
       const t = getTile(level, cx, cz);
-      // Skrå/avrundet hjørne (core/corners.js): veggruten er åpnet mot hjørnet, gulvruten får en kile.
-      const shape = t === TILE.WALL || t === TILE.FLOOR ? cornerShape(level, cx, cz) : null;
+      // Skrå/avrundet hjørne (core/corners.js): veggkile, åpnet veggrute eller avrundet bassengkant.
+      const shape = t === TILE.WALL || t === TILE.FLOOR || t === TILE.WATER ? cornerShape(level, cx, cz) : null;
       const hole = level.seams?.hole.get(cz * level.w + cx); // rundt hull til en stige (core/ladders.js)
       if (hole) {
         holeRing(out.floor, cx, cz, hole.y, hole.r, true);
@@ -179,13 +183,15 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       const floorMesh = inside ? out.houseFloor : style>=0 ? out[`shopFloor_${style}`] : tiled ? out.tileFloor : own ?? out.floor;
       const wallMesh = inside ? out.houseWall : sky ? out.wall : style>=0 ? out[`shopWall_${style}`] : tiled ? out.tileWall : out.wall;
       const ceilingMesh = inside ? out.houseCeiling : style>=0 ? out[`shopCeiling_${style}`] : out.ceiling;
-      if (wet) {
-        // Bunnen mørkner mot bassengkanten og mot trinn opp til grunnere vann.
-        horizontal(out.basin, cx, cz, fy, S, true, (x, z) => floorAt(level, x, z) > fy + STEP, EDGE.BASIN);
-      } else if (t === TILE.STAIRS) {
+      if (wet) { if (!shape?.water) horizontal(out.basin, cx, cz, fy, S, true, (x, z) => floorAt(level, x, z) > fy + STEP, EDGE.BASIN); }
+      else if (t === TILE.STAIRS) {
         if (!isEscalator(level, cx, cz)) buildSteps(floorMesh, level, cx, cz);
+        else {
+          const ey = escLow.get(cz * level.w + cx) ?? fy;
+          horizontal(floorMesh, cx, cz, ey, S, true, (x, z) => shades(x, z) || (!isEscalator(level, x, z) && topFloorAt(level, x, z) > ey + 0.01), EDGE.FLOOR);
+        }
       } else if (!shape && hasFloor(level, cz * level.w + cx)) {
-        const closes = (x, z) => shades(x, z) || topFloorAt(level, x, z) > fy + 0.01;
+        const closes = (x, z) => shades(x, z) || (!isEscalator(level, x, z) && topFloorAt(level, x, z) > fy + 0.01);
         if (outside && t === TILE.FLOOR) sky.terrainFloor({ grass: out.floor, gravel: out.tileFloor }, cx, cz, (x, z) => shades(x, z) && !sky.border(x, z), EDGE.FLOOR);
         else horizontal(floorMesh, cx, cz, fy, S, true, closes, EDGE.FLOOR);
       }
@@ -195,14 +201,14 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
       const arch = t === TILE.DOOR && archShape(level, cx, cz);
       // Under glasskuppelen i kjøpesenteret: taket rundt hullet (world/mall-roof.js).
       if (roof?.mask[cz * level.w + cx]) domeCeiling(ceilingMesh, roof, cx, cz, cy, CEILING_GAIN);
-      else if (!shape && !arch && !outside && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, EDGE.CEILING, CEILING_GAIN);
+      else if ((!shape || shape.water) && !arch && !outside && hasCeiling(level, cz * level.w + cx)) horizontal(ceilingMesh, cx, cz, cy, S, false, lower, EDGE.CEILING, CEILING_GAIN);
       if (arch) buildArch(wallMesh, arch);
       // Under åpen himmel i flyturen (core/sky-cells.js): veggene herfra står bare opp til takene på salene.
       const airy = skyCell(level, cz * level.w + cx);
       const ownSpans = stairWallSpans(level, cx, cz, openSpans(level, cx, cz, vBase), look);
       const cellSpans = airy ? clipSpans(ownSpans, -Infinity, skyTop(level, cx, cz)) : ownSpans;
       buildEntrance(wallMesh, level, cx, cz); // inngangen til en sjakt i etasjen over
-      if (shape) buildCorner(shape, { floor: floorMesh, ceiling: ceilingMesh, wall: wallMesh }, cellSpans, wallUV, cornerShade(shape));
+      if (shape) shape.water ? buildPoolCorner(shape, { floor: floorMesh, basin: out.basin, wall: wallMesh }, wallUV, cornerShade(shape)) : buildCorner(shape, { floor: floorMesh, ceiling: ceilingMesh, wall: wallMesh }, cellSpans, wallUV, cornerShade(shape));
       if (t === TILE.PILLAR) {
         const bottom = pillarBottom(level, cx, cz);
         cellSpans.forEach((sp, i) => buildPillar(wallMesh, level, cx, cz, i ? sp.lo : Math.min(sp.lo, bottom), sp.hi, sp.base));
@@ -233,7 +239,8 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
           if (level.seams?.hole.has(nz * level.w + nx)) continue; // hullet til en stige (core/ladders.js)
           if (level.openBacks?.has(`${cx},${cz},${s.dx},${s.dz}`)) continue; // trappen ned bak døren (gen/descent-stairs.js)
           // Siden ligger i veggkilen, eller naboveggen er åpnet mot oss: ingen vegg her.
-          if (sideOpened(shape, s.dx, s.dz) || sideOpened(cornerShape(level, nx, nz), -s.dx, -s.dz)) continue;
+          const nw = cornerShape(level, nx, nz);
+          if ((!shape?.water && sideOpened(shape, s.dx, s.dz)) || (!nw?.water && sideOpened(nw, -s.dx, -s.dz))) continue;
           const left = isWall(cx - s.ux, cz - s.uz) ? 1 - EDGE.CORNER : 1; // innvendig hjørne
           const right = isWall(cx + s.ux, cz + s.uz) ? 1 - EDGE.CORNER : 1;
           const thick = shaftWall(level, cx, cz, s);
@@ -275,12 +282,14 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
             wallMesh.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, sp.lo, sp.hi, [1, 1], { bottom: false, top: true }, sp.base);
           }
         }
-        // Bassengkant: fra vår bunn opp til naboens bunn, eller til kanten (0) mot gulv.
-        if (wet) {
-          const nfy = waterCell(level, nx, nz) ? floorAt(level, nx, nz) : Math.min(0, edgeHeight(level, nx, nz, -s.dx, -s.dz));
-          if (nfy > fy + STEP) out.basin.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, fy, nfy, [1, 1], { bottom: true, top: false });
+        const ns = cornerShape(level, nx, nz);
+        const openPool = shape?.water && sideOpened(shape, s.dx, s.dz);
+        if ((wet && !openPool) || (openPool && shape.own === TILE.FLOOR)) {
+          const by = shape?.water ? shape.wy : fy;
+          const nfy = ns?.water && ns.own === TILE.FLOOR && sideOpened(ns, -s.dx, -s.dz) ? ns.wy : waterCell(level, nx, nz) ? floorAt(level, nx, nz) : Math.min(0, edgeHeight(level, nx, nz, -s.dx, -s.dz));
+          if (nfy > by + STEP) out.basin.wall(L[0], L[1], R[0], R[1], s.n, uL, uR, by, nfy, [1, 1], { bottom: true, top: false });
         }
-        if (!isEscalator(level, cx, cz) && !sky?.smooth(cx, cz, nx, nz)) cliffs(wallMesh, level, cx, cz, s, L, R);
+        if (!isEscalator(level, cx, cz) && !(openPool && shape.own === TILE.FLOOR) && !sky?.smooth(cx, cz, nx, nz)) cliffs(wallMesh, level, cx, cz, s, L, R);
       }
     }
   }

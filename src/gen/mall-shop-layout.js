@@ -5,8 +5,8 @@ import { randInt } from '../core/rng.js';
 import { fillRect } from './util.js';
 import { openArcadeCourt } from './mall-arcades.js';
 
-/** En rad butikker langs x med fasaden i raden front. closedShare: andelen som er stengt (bare en dør). */
-export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = false, closedShare = 0.2) {
+/** En rad butikker langs x med fasaden i raden front. closedGlass: stengte butikker får hel glassfront med låst glassdør. */
+export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = false, closedShare = 0.2, closedGlass = false) {
   const doors = [],
     list = [],
     north = front > z1;
@@ -43,8 +43,10 @@ export function shops(level, rand, x0, x1, z0, z1, front, court = -1, recess = f
     }
     list.push(s);
     const d = Math.floor((a + b) / 2);
-    fillRect(level, d, f, closed ? d : d + 1, f, closed ? TILE.DOOR : TILE.FLOOR);
-    if (closed) doors.push([d, f]);
+    if (!closed || !closedGlass) {
+      fillRect(level, d, f, closed ? d : d + 1, f, closed ? TILE.DOOR : TILE.FLOOR);
+      if (closed) doors.push([d, f]);
+    }
     for (let x = a + 1; x < b; x++)
       if (level.tiles[f * level.w + x] !== TILE.DOOR) level.meta[f * level.w + x] = SHOPFRONT | (style << 2);
     style = (style + 1) % 4;
@@ -74,12 +76,12 @@ export function mallShopRows(level, rand, shop, arcades, requested) {
       const mid = Math.floor(w / 2),
         court = { x0: mid - 3, x1: mid + 3, front };
       rows.push(
-        shops(level, rand, x0, court.x0 - 2, z0, z1, front),
-        shops(level, rand, court.x1 + 2, x1, z0, z1, front),
+        shops(level, rand, x0, court.x0 - 2, z0, z1, front, -1, false, 0.9, true),
+        shops(level, rand, court.x1 + 2, x1, z0, z1, front, -1, false, 0.9, true),
       );
       for (const x of [court.x0 - 1, court.x1 + 1]) fillRect(level, x, z0, x, z1, TILE.WALL);
       openArcadeCourt(level, court, front > z1);
-    } else rows.push(shops(level, rand, x0, x1, z0, z1, front, arcades ? index : -1, plan === 'terraces'));
+    } else rows.push(shops(level, rand, x0, x1, z0, z1, front, arcades ? index : -1, plan === 'terraces', 0.9, true));
   }
   return rows;
 }

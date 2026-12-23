@@ -70,7 +70,7 @@ export const MORE_THEMES = {
       wall: { tex: 'playWall', size: [6, 3] },
       wall2: { tex: 'playStripe', size: [2, 1.1], split: 1.1, trim: { h: 0.06, color: '#f2f0ea' } },
       base: null,
-      floor: { tex: 'foamMat', size: [2.4, 2.4] },
+      floor: { tex: 'foamMat', size: [3.2, 3.2], pom: 0.032 },
       ceiling: { tex: 'ceilingTiles', size: [1.2, 1.2] },
       // Bunnen av ballbingene: mørkere baller lenger ned, så glippene ser dype ut.
       basin: { tex: 'ballBed', size: [0.8, 0.8] },
@@ -197,7 +197,7 @@ export const MORE_THEMES = {
     defaultHeight: 3.2,
     lightSpacing: 3,
     light: { color: '#fff6ea', intensity: 0.66, falloff: 3, radius: 10, ambient: '#4e4c47' },
-    fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#ffffff', glow: 2.8, frame: '#d8d8d4' },
+    fixture: { shape: 'panel', size: [1.2, 0.04, 0.6], color: '#fff8ee', glow: 2.8, frame: '#d8d8d4' },
     door: { frame: '#cfcac0', leaf: 'doorFlatWhite', knob: '#b9bdc0', kick: true },
     railing: { rail: '#9a9a96', bars: '#9a9a96' },
     // Butikkvinduer: stolper hver 2,4 m og en tverrpost, mørk karm, og dempet dagslys (30 m glass ville ellers gjort det hvitt inne).

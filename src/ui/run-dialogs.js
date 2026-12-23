@@ -1,6 +1,6 @@
 // Sidene før og etter Spot the wrong og The Descent, i samme stil som de andre spillsidene (ui/game-dialog.js).
 import { h } from './dom.js';
-import { startPage, moodCards } from './game-dialog.js';
+import { startPage, moodCards, sizeCards } from './game-dialog.js';
 import { formatTime } from '../core/format-time.js';
 import { SPOT } from '../gen/spot.js';
 import { noclipResume, NOCLIP_MOOD_CHOICES, NOCLIP_DEFAULT_MOOD } from '../gen/noclip.js';
@@ -39,13 +39,16 @@ export function spotDialog({ records = {}, onStart, onBack }) {
   startPage({ title: 'Spot the wrong', body, start: 'Start', onStart, onBack });
 }
 
-/** @param o { records ({ runs, bestDepth, tapes }), onStart, onBack } */
-export function descentDialog({ records = {}, onStart, onBack }) {
+/** @param o { records ({ runs, bestDepth, tapes }), levelSize, onStart, onBack } */
+export function descentDialog({ records = {}, levelSize, onStart, onBack }) {
+  const sizes = sizeCards(levelSize);
   const body = page('The Descent',
     h('p', { text: t('One life. Find the tapes to open the door, and keep going down. Every level is darker than the last.') }),
     h('p', { text: t('Your flashlight (F) runs on a battery, so look for new ones. From level 4, something down there can end the run. Hide in the crawlways (C): it cannot follow you in. You carry chalk: hold R and draw on the walls, so you know where you have been.') }),
-    records.bestDepth ? h('p', { class: 'daily-best', text: `Deepest so far: level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null);
-  startPage({ title: 'The Descent', body, start: 'Go down', onStart, onBack });
+    records.bestDepth ? h('p', { class: 'daily-best', text: `Deepest so far: level ${records.bestDepth} · ${records.runs} ${records.runs > 1 ? 'runs' : 'run'}` }) : null,
+    h('div', { class: 'side-label', text: t('Level size') }),
+    sizes.list);
+  startPage({ title: 'The Descent', body, start: 'Go down', onStart: () => onStart({ levelSize: sizes.value() }), onBack });
 }
 
 /**

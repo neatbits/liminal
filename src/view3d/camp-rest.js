@@ -4,7 +4,8 @@
 // gått ut. E ved sekken eller teltet pakker leiren. Uten leiren (den står igjen et annet sted) kan man legge seg rett på gulvet: man sover, men er trøtt igjen
 // etter CAMP.ROUGH. Går man (eller E), reiser man seg.
 import * as THREE from 'three';
-import { CAMP, fatigue, wokeAwake } from '../core/camp.js';
+import { CAMP, fatigue, wokeAwake, nextSky } from '../core/camp.js';
+import { setClockOffset } from '../world/live-clocks.js';
 import { campSeats } from '../gen/camp-site.js';
 import { posed } from './pose-cache.js';
 
@@ -24,6 +25,11 @@ const MORNING = [
   'Morning, or what passes for it here. The lights came back on while you slept.',
   'You wake up rested. Somewhere far off, a light clicks on.',
 ];
+const SKY_WAKE = {
+  golden: 'Golden light slips in. Hours passed while you slept.',
+  dusk: 'Evening has settled in while you slept. The air feels cooler.',
+  night: 'Night has fallen while you slept. Only the lantern is lit.',
+};
 const STRANGE = 'You wake up rested. The lantern is still lit, and the lights never came back on.'; // dypt inne (Uncanny): lykta lyser fortsatt
 const ROUGH = [ // en natt på gulvet, uten leiren
   'You wake up stiff and cold on the floor. It will not last long.',
@@ -124,9 +130,10 @@ export class CampRest {
     w.seatYaw = spot.yaw;
     w.weary = 1;
     v.hud.root.classList.add('resting');
-    const sleepy = fatigue(this.camp.state.awake).k >= REST.SLEEPY;
-    this.sleep = flat && sleepy ? { phase: 'doze', t: 0 } : null;
-    if (flat && !sleepy) v.hud.flash('You lie awake for a while. You are not tired yet.', 3500);
+    // På luftmadrassen i teltet kan man alltid legge seg og sove når man vil; på gulvet må man være trøtt.
+    const canSleep = kind === 'lie' || (kind === 'floor' && fatigue(this.camp.state.awake).k >= REST.SLEEPY);
+    this.sleep = flat && canSleep ? { phase: 'doze', t: 0 } : null;
+    if (flat && !canSleep) v.hud.flash('You lie awake for a while. You are not tired yet.', 3500);
     else if (kind === 'sit') v.hud.flash('Move to get up. E turns the lantern off and on.', 3500);
   }
 
@@ -178,8 +185,17 @@ export class CampRest {
     this.sleep = { phase: 'night', t: 0 };
     camp.eyes.hold(1);
     v.hud.fade(true);
+    // Demper romlyden mykt mens man sover, og flytter døgnet og klokkene frem 5–7 timer.
+    if (v.audio?.master && v.audio.ctx) v.audio.master.gain.setTargetAtTime(v.audio.volume * 0.35, v.audio.ctx.currentTime, 0.8);
     camp.state.awake = wokeAwake(this.seat?.kind === 'floor');
     camp.stage = fatigue(camp.state.awake).stage;
+    if (this.seat?.kind !== 'floor') {
+      const next = nextSky(camp.state.sky ?? v.level?.sky ?? 'day');
+      camp.state.sky = next;
+      camp.state.clockMs = (camp.state.clockMs ?? 0) + (5 + (this.nights % 3)) * 3600 * 1000;
+      setClockOffset(camp.state.clockMs);
+      camp.applySky(next);
+    }
     camp.save();
   }
 
@@ -187,16 +203,21 @@ export class CampRest {
     const camp = this.camp, v = this.v;
     this.sleep = { phase: 'wake', t: 0 };
     v.hud.fade(false);
+    if (v.audio?.master && v.audio.ctx && v.audio.enabled && v.audio.playing) {
+      v.audio.master.gain.setTargetAtTime(v.audio.volume, v.audio.ctx.currentTime, 0.9);
+    }
     if (this.seat?.kind === 'floor') {
       v.hud.flash(ROUGH[this.nights++ % ROUGH.length], 6000);
       return;
     }
+    const sky = camp.state.sky;
     const deep = camp.noclip.ex.depth >= 21 && ['uncanny', 'nightmare'].includes(v.settings.mood);
-    const strange = deep && this.nights % 2 === 1; // annenhver gang dypt inne
-    camp.flame = strange ? 1 : 0;
-    camp.lamps = strange ? CAMP.LOW : camp.lamps;
-    [camp.to, camp.lampsAt] = [{ lamps: strange ? CAMP.LOW : 1, flame: camp.flame }, null];
-    v.hud.flash(strange ? STRANGE : MORNING[this.nights % MORNING.length], 6000);
+    const keepDark = sky === 'night' || (deep && this.nights % 2 === 1); // om natten (eller dypt inne) forblir kun lykta tent
+    camp.flame = keepDark ? 1 : 0;
+    camp.lamps = keepDark ? CAMP.LOW : camp.lamps;
+    [camp.to, camp.lampsAt] = [{ lamps: keepDark ? CAMP.LOW : 1, flame: camp.flame }, null];
+    const line = SKY_WAKE[sky] ?? (keepDark ? STRANGE : MORNING[this.nights % MORNING.length]);
+    v.hud.flash(line, 6000);
     this.nights += 1;
   }
 

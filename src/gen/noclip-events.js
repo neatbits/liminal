@@ -200,12 +200,20 @@ export function placeBroadcast(level, start, [lo, hi], text) {
   return tv;
 }
 
-/** Den Høye langt borte i enden av rommet (`vanish: true`), slik at han er borte når man har sett ham og ser bort. */
+/** Den Høye langt borte (helst utilgjengelig) med `vanish: true`, så spilleren aldri kan gå bort til ham. */
 export function placeSilhouette(level, start, [lo, hi]) {
   if (level.objects.some((o) => o.id === 'tallone')) return true;
-  const cells = reachable(level, start, lo + 8, hi - 2);
+  const reachMask = reachableCells(level, start[0] + 0.5, start[1] + 0.5);
+  const unreachable = [];
+  for (let z = 1; z < level.h - 1; z++) {
+    for (let x = lo + 4; x < hi - 2; x++) {
+      const i = z * level.w + x;
+      if (!reachMask[i] && level.tiles[i] === TILE.FLOOR) unreachable.push([x, z]);
+    }
+  }
   const far = (a, b) => Math.hypot(b[0] - start[0], b[1] - start[1]) - Math.hypot(a[0] - start[0], a[1] - start[1]);
-  for (const [x, z] of cells.sort(far)) {
+  const pool = [...unreachable.sort(far), ...reachable(level, start, lo + 8, hi - 2).sort(far)];
+  for (const [x, z] of pool) {
     if (objectsAt(level, x, z).length) continue;
     const figure = { id: 'tallone', x, z, rot: 1, vanish: true };
     if (objectFits(level, figure, [...level.objects, figure])) {

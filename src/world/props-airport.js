@@ -2,6 +2,7 @@
 // fot, bagasjebånd, kø-sperre, innsjekkingsskranke med vekt og bagasjetralle. Tekst er bare lysende streker (ingen skrift).
 import { box, cylinder, parts } from './props-geo.js';
 import { rod } from './props-seam-kit.js';
+import { propTextures } from './prop-textures.js';
 
 const STEEL = '#9ea5aa';
 const DARK = '#24272b';
@@ -29,13 +30,14 @@ export function fids() {
 
 /** Bagasjebånd: en lang løkke med avrundede ender, metallkant og en midtøy – og én koffert som ingen hentet. */
 export function carousel() {
+  const tex = propTextures();
   const [L, W] = [3.6, 2.4];
   const end = (r, h, y, x) => cylinder(r, h, x, y, 0, 24);
   return parts([
-    { color: '#3b3f44', geoms: [box(L, 0.42, W, 0, 0.21, 0), end(W / 2, 0.42, 0.21, -L / 2), end(W / 2, 0.42, 0.21, L / 2)] },
-    { color: '#5d6267', geoms: [box(L, 0.04, W - 0.1, 0, 0.44, 0), end(W / 2 - 0.05, 0.04, 0.44, -L / 2), end(W / 2 - 0.05, 0.04, 0.44, L / 2)] },
-    { color: STEEL, geoms: [box(L, 0.3, 0.9, 0, 0.6, 0), end(0.45, 0.3, 0.6, -L / 2), end(0.45, 0.3, 0.6, L / 2)] },
-    { color: '#7b2f2a', geoms: [box(0.5, 0.26, 0.3, 0.9, 0.59, 0.8)] },
+    { color: '#ffffff', map: tex.rubberBelt, geoms: [box(L, 0.42, W, 0, 0.21, 0), end(W / 2, 0.42, 0.21, -L / 2), end(W / 2, 0.42, 0.21, L / 2)] },
+    { color: '#ffffff', map: tex.rubberBelt, geoms: [box(L, 0.04, W - 0.1, 0, 0.44, 0), end(W / 2 - 0.05, 0.04, 0.44, -L / 2), end(W / 2 - 0.05, 0.04, 0.44, L / 2)] },
+    { color: STEEL, map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(L, 0.3, 0.9, 0, 0.6, 0), end(0.45, 0.3, 0.6, -L / 2), end(0.45, 0.3, 0.6, L / 2)] },
+    { color: '#7b2f2a', map: tex.vinylPad, arm: tex.vinylArm, geoms: [box(0.5, 0.26, 0.3, 0.9, 0.59, 0.8)] },
   ]);
 }
 
@@ -53,11 +55,12 @@ export function stanchion() {
 
 /** Innsjekkingsskranke: disk med skjerm og et lite bagasjebånd med vekt ved siden av. */
 export function checkin() {
+  const tex = propTextures();
   return parts([
-    { color: '#d8dadb', geoms: [box(1.8, 1.05, 0.8, -0.4, 0.525, 0), box(1.84, 0.04, 0.86, -0.4, 1.07, 0)] },
+    { color: '#e4e6e8', map: tex.brushedSteel, geoms: [box(1.8, 1.05, 0.8, -0.4, 0.525, 0), box(1.84, 0.04, 0.86, -0.4, 1.07, 0)] },
     { color: '#4a6d8f', geoms: [box(1.8, 0.16, 0.01, -0.4, 0.86, 0.405)] },
     { color: DARK, geoms: [box(0.4, 0.3, 0.04, -0.4, 1.28, -0.2), box(0.08, 0.14, 0.08, -0.4, 1.15, -0.22), box(0.75, 0.22, 0.9, 0.9, 0.11, 0)] },
-    { color: '#6a6f74', geoms: [box(0.7, 0.03, 0.86, 0.9, 0.24, 0)] },
+    { color: '#ffffff', map: tex.rubberBelt, geoms: [box(0.7, 0.03, 0.86, 0.9, 0.24, 0)] },
     { color: '#79c2a0', unlit: true, geoms: [box(0.34, 0.22, 0.005, -0.4, 1.28, -0.178)] },
   ]);
 }

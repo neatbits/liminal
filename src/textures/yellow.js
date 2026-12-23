@@ -53,15 +53,15 @@ export function wallpaperYellow(rand, base = '#d9bd5e') {
   return canvas;
 }
 
-// Teppet er gråbrunt med et gulstikk, ikke sennep: det varme lyset og fargebehandlingen (core/grades.js) gjør det gult nok.
-// Fargen (også variantene i textures/looks.js) dras så langt mot grått.
+// Teppet er et tettvevd kommersielt løkketeppe (Berber-type) med flerfarget melert garn (lyse, mellomgule og
+// mørkebrune løkker) og merkbar luv-struktur, basert på en dempet varm tone så romlyset ikke gjør det oransje.
 export const CARPET = {
   mute: 0.65,
   gain: [0.94, 1, 1],
   bright: 1.15,
-  grain: 0.06, // fint korn i luven
-  tufts: 0.04, // små dotter
-  pile: 0.015, // store, myke flekker
+  grain: 0.08, // fint fiberkorn i garnet
+  tufts: 0.22, // melert løkke-kontrast (lyse/mørke garntuster)
+  pile: 0.045, // myk, stor-skala luv-variasjon (ingen flekker)
 };
 
 const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -82,18 +82,45 @@ export function tone(hex, { mute: k, gain, bright }) {
 /** Teppefargen fra temaets/variantens farge. */
 export const carpetTone = (hex) => tone(hex, CARPET);
 
-export function carpetDamp(rand, base = '#b4a374') { // historisk teksturnøkkel; nå et jevnere, velholdt teppe
+export function carpetDamp(rand, base = '#b4a374') { // tettvevd løkketeppe (Berber) med melert garn og tydelig luv
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
+  const [br, bg, bb] = hexRgb(carpetTone(base));
   ctx.fillStyle = carpetTone(base);
   ctx.fillRect(0, 0, S, S);
-  const pile = fbm(S, 3, 3, rand);
-  const tuft = fbm(S, 32, 2, rand);
+  const pile = fbm(S, 3, 3, rand); // stor-skala luv-retning og dempet trafikkslitasje
+  const med = fbm(S, 24, 2, rand); // mellomskala garnvariasjon
+  // Forhåndsberegnet løkke-rutenett (128 × 128 løkker over 512 px = 4 px per garntust, med forskutt rad og farge-melering).
+  const G = 128;
+  const loopShade = new Float32Array(G * G);
+  const loopWarm = new Float32Array(G * G);
+  for (let k = 0; k < G * G; k++) {
+    const r = rand();
+    // 3-tonet melering: ~22 % mørkebrune tuster, ~20 % lyse havre-tuster, resten varm mellomtone.
+    loopShade[k] = r < 0.22 ? 0.74 + rand() * 0.12 : r > 0.8 ? 1.12 + rand() * 0.1 : 0.92 + rand() * 0.16;
+    loopWarm[k] = (rand() - 0.5) * 0.09; // subtil rød/blå-forskjell mellom garntrådene
+  }
   const { grain, tufts, pile: blotch } = CARPET;
+  const step = S / G;
   pixelPass(ctx, S, (x, y, i, d) => {
-    const fiber = Math.sin(x * 2.1) * Math.sin(y * 1.7) * 0.012;
-    const f = 0.98 + (rand() - 0.5) * grain + (tuft[y * S + x] - 0.5) * tufts + (pile[y * S + x] - 0.5) * blotch + fiber;
-    shade(d, i, f);
+    const row = Math.floor(y / step) & (G - 1);
+    const sx = (x + (row & 1) * (step * 0.5)) % S; // halv-løkke forskyvning annenhver rad (vevd struktur)
+    const col = Math.floor(sx / step) & (G - 1);
+    const lx = (sx / step) - Math.floor(sx / step); // 0..1 innenfor løkken
+    const ly = (y / step) - Math.floor(y / step);
+    // Avrundet løkke-kuppel: lysere på toppen av løkken, mørkere i glippen mellom tustene (gir skarpt høydekart).
+    const dx = (lx - 0.5) * 2;
+    const dy = (ly - 0.5) * 2;
+    const dome = Math.max(0, 1 - (dx * dx * 0.85 + dy * dy * 1.15));
+    const idx = row * G + col;
+    const melange = 1 + (loopShade[idx] - 1) * (tufts / 0.22);
+    const crown = 0.86 + 0.24 * Math.sqrt(dome);
+    const drift = 1 + (pile[y * S + x] - 0.5) * blotch * 2 + (med[y * S + x] - 0.5) * 0.09 + (rand() - 0.5) * grain;
+    const f = melange * crown * drift;
+    const w = loopWarm[idx];
+    d[i] = Math.max(0, Math.min(255, Math.round(br * f * (1 + w))));
+    d[i + 1] = Math.max(0, Math.min(255, Math.round(bg * f * (1 + w * 0.35))));
+    d[i + 2] = Math.max(0, Math.min(255, Math.round(bb * f * (1 - w * 0.9))));
   });
   return canvas;
 }

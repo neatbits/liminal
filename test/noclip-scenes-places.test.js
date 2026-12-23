@@ -90,7 +90,6 @@ describe('stedene i Noclip 4–8, 19 og 26', () => {
   it('19: passasjen i gullys – høyt tak med buer og kuppel, rullegitre, trær og vinduer mot sola', () => {
     const level = zone(19);
     expect(token(level).id).toBe('register');
-    expect(of(level, 'conservatoryarch').length).toBeGreaterThanOrEqual(6);
     expect(of(level, 'shutter').length).toBeGreaterThanOrEqual(10);
     expect(ceilingAt(level, Math.round((PASSAGE.DOME[0] + PASSAGE.DOME[1]) / 2), PASSAGE.MID)).toBeGreaterThanOrEqual(7);
     expect(cells(level, (t, x, z) => isWindow(level, x, z))).toBeGreaterThan(10);

@@ -1,6 +1,6 @@
-// LED-striper (laget «leds»): en farget remse under taket på veggruter, mot hver nabo man kan stå
-// i. Ren logikk – 2D-skissen (editor/render-leds.js), 3D (world/led-strips.js) og lysbakingen
-// (world/lighting.js) bruker de samme flatene fra ledFaces. Indeks 1–8; 0 = ingen.
+// LED-lys (laget «leds»): farget lys under taket på veggruter, mot hver nabo man kan stå i.
+// Ren logikk – 2D-skissen (editor/render-leds.js) og lysbakingen (world/lighting.js) bruker de
+// samme flatene fra ledFaces (ingen synlig 3D-stripe på veggen). Indeks 1–8; 0 = ingen.
 import { TILE, LIGHT, canHaveLight, inBounds } from './level.js';
 import { ceilingAt } from './heights.js';
 import { openRegion } from './ops.js';

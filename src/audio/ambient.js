@@ -7,21 +7,20 @@ import { measureRoom, reverbMix } from './acoustics.js';
 import { eerieBuffer } from './eerie.js';
 import { lineOfSight } from '../world/lighting.js';
 import { TILE } from '../core/level.js';
+import { lpCoeff, seamlessLoop } from './buffers.js';
 
-/** Regn: jevn, mørk sus og enkeltdråper som klikker. */
+/** Regn: jevn, mørk sus og enkeltdråper som klikker (sømløs løkke). */
 function rainBuffer(ctx) {
-  const len = 6;
-  const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
-  const d = b.getChannelData(0);
+  const a = lpCoeff(920, ctx.sampleRate);
+  const dropDecay = Math.exp(-1 / (ctx.sampleRate * 0.0014));
   let lp = 0;
   let drop = 0;
-  for (let i = 0; i < d.length; i++) {
-    lp += 0.12 * (Math.random() * 2 - 1 - lp);
+  return seamlessLoop(ctx, 6, () => {
+    lp += a * (Math.random() * 2 - 1 - lp);
     if (Math.random() < 0.0016) drop = 0.6 + Math.random() * 0.6;
-    drop *= 0.985;
-    d[i] = lp * 0.6 + (Math.random() * 2 - 1) * drop * 0.35;
-  }
-  return b;
+    drop *= dropDecay;
+    return lp * 0.6 + (Math.random() * 2 - 1) * drop * 0.35;
+  }, 0.3);
 }
 
 export class Ambient {

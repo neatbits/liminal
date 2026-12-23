@@ -43,27 +43,43 @@ export function meadowGrass(rand) {
   return canvas;
 }
 
-/** 512 px = 2 m: lys grus med småstein i ulike farger, tettpakket. */
+/** 512 px = 2 m: værbitt park-asfalt / mørk gangsti med fin steinaggregat, svak slitasje og små sprekker. */
 export function meadowGravel(rand) {
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
-  const n1 = fbm(S, 6, 4, rand);
-  pixelPass(ctx, S, (x, y, i, d) => setRGB(d, i, [178, 168, 150], 0.82 + 0.22 * n1[y * S + x] + (rand() - 0.5) * 0.18));
-  const stones = [[196, 188, 172], [150, 140, 126], [210, 204, 192], [128, 120, 110], [184, 166, 140]];
-  for (let k = 0; k < 2600; k++) {
+  const patch = fbm(S, 3, 4, rand);
+  const grit = fbm(S, 28, 3, rand);
+  const moss = fbm(S, 8, 3, rand);
+  pixelPass(ctx, S, (x, y, i, d) => {
+    const p = patch[y * S + x];
+    const g = grit[y * S + x];
+    // Kjølig, værbitt skifergrå asfalt med litt varmere mineralslitasje i partier.
+    const base = mix([74, 76, 80], [96, 94, 88], smoothstep(0.42, 0.85, p) * 0.65);
+    const col = mix(base, [68, 76, 56], smoothstep(0.76, 0.96, moss[y * S + x]) * 0.25);
+    setRGB(d, i, col, 0.82 + 0.28 * g + (rand() - 0.5) * 0.14);
+  });
+  // Fint mineral-tilslag (lyse og mørke småkorn som i ekte gammel gangsti-asfalt).
+  const specks = [[138, 136, 130], [108, 108, 106], [46, 48, 52], [156, 150, 138], [62, 64, 66]];
+  for (let k = 0; k < 5200; k++) {
     const [x, y] = [rand() * S, rand() * S];
-    const r = 1.5 + rand() * 3.5;
-    const c = stones[Math.floor(rand() * stones.length)];
-    wrapped(S, x, y, r + 1, (cx, cy) => {
-      ctx.fillStyle = 'rgba(60,52,44,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(cx + 0.8, cy + 0.9, r, r * 0.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgb(${c.map((v) => Math.round(v * (0.9 + rand() * 0.2))).join(',')})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, r, r * 0.8, rand() * Math.PI, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    const r = 0.6 + rand() * 1.4;
+    const c = specks[Math.floor(rand() * specks.length)];
+    ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${0.35 + rand() * 0.45})`;
+    ctx.fillRect(x, y, r, r);
+  }
+  // Et par fine, naturlige aldringssprekker i asfalten.
+  ctx.strokeStyle = 'rgba(28,30,34,0.42)';
+  ctx.lineWidth = 1.1;
+  for (let k = 0; k < 4; k++) {
+    let x = rand() * S, y = rand() * S;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 14; s++) {
+      x += (rand() - 0.5) * 18;
+      y += 6 + rand() * 14;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
   }
   return canvas;
 }

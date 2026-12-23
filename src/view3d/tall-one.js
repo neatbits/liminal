@@ -8,6 +8,7 @@ import { floorAt } from '../core/heights.js';
 import { noteAchievements } from './achievements.js';
 
 const SEE = 45; // m: lenger unna regnes han ikke som sett
+const TOO_CLOSE = 7.5; // m på samme gulvnivå: man kan aldri gå helt bort til ham (unntatt nivå 100 uten vanish)
 const EYE = 1.5;
 const frustum = new THREE.Frustum();
 const matrix = new THREE.Matrix4();
@@ -38,11 +39,20 @@ export function updateTallOne(viewer, zone) {
       ready = true;
     }
     const [x, z] = [o.x + 0.5, o.z + 0.5];
+    const dist = Math.hypot(x - w.x, z - w.z);
+    const fy = floorAt(zone.level, o.x, o.z);
+    // På samme gulvnivå forsvinner han alltid før spilleren når bort (på mezzanin/utilgjengelig høyde blir han stående til du ser bort).
+    if (dist < TOO_CLOSE && Math.abs(fy - w.floorY) < 1.2) {
+      o.gone = true;
+      hide(item);
+      if (o.seen) noteAchievements(viewer, { vanished: 1 });
+      continue;
+    }
     item.getWorldPosition(head);
     head.y += 1.2;
     // I øyehøyde over gulvet man står på og over gulvet der han står (fra mezzaninen ser man ned på ham, gen/mezzanine.js).
-    const eyes = [w.floorY + EYE, floorAt(zone.level, o.x, o.z) + EYE];
-    const seen = Math.hypot(x - w.x, z - w.z) < SEE && frustum.containsPoint(head) && lineOfSight(zone.level, w.x, w.z, x, z, zone.heights, ...eyes);
+    const eyes = [w.floorY + EYE, fy + EYE];
+    const seen = dist < SEE && frustum.containsPoint(head) && lineOfSight(zone.level, w.x, w.z, x, z, zone.heights, ...eyes);
     if (seen) o.seen = true;
     else if (o.seen) {
       o.gone = true;

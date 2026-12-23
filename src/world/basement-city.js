@@ -5,6 +5,7 @@ import { LANDSCAPE_SHAPES } from './landscape-shapes.js';
 import { LANDSCAPE_SURFACES } from './landscape-surfaces.js';
 import { CITY_SURFACES } from './basement-city-surfaces.js';
 import { WINDOW_GHOST } from './window-ghost-view.js';
+import { WINDOW_REFL_PARS } from './window-glass.js';
 
 export const BASEMENT_CITY_FRAGMENT = /* glsl */ `
 uniform vec3 uSkyTop, uSkyBottom, uGround, uStone, uLeaf;
@@ -13,7 +14,9 @@ uniform vec4 uLayout;
 uniform float uGain, uNight, uRoof, uSetback;
 uniform int uGroundStyle;
 uniform float uCityPeriod; // > 0: byggene gjentar seg hver uCityPeriod. kolonne (den uendelige glassbroen)
-varying vec3 vWorld;
+varying vec3 vLocal, vWorld;
+varying vec2 vUv;
+${WINDOW_REFL_PARS}
 ${LANDSCAPE_SHAPES}
 ${LANDSCAPE_SURFACES}
 #define CITY_SKY uSkyBottom
@@ -103,5 +106,6 @@ void main() {
   float hitDistance = hit.distance;
   ghostHit(ro, rd, n.xz, hitDistance, col, hitDistance);
   if(hitDistance < 99999.0) col = mix(col, uSkyBottom, 1.0 - exp(-hitDistance * uAtmosphere.x));
-  gl_FragColor = vec4(col * uGain, 1.0);
+  vec4 glass = wgGlass(vLocal, vWorld, n, vUv, uSkyBottom, uNight);
+  gl_FragColor = vec4(mix(col * uGain, glass.rgb, glass.a), 1.0);
 }`;

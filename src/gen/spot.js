@@ -20,10 +20,10 @@ const [Z0, Z1] = [6, 9]; // gangen
 const DOOR_Z = 7;
 
 const ITEMS = {
-  backrooms: ['woodenchair', 'plasticchair', 'tv', 'clock', 'boombox', 'woodenchair'],
+  backrooms: ['woodenchair', 'foldingchair', 'tv', 'clock', 'boombox', 'woodenchair'],
   office: ['moderndesk', 'officechair', 'whiteboard', 'pottedplant', 'clock', 'soda'],
   hotel: ['tubchair', 'sofa', 'pottedplant', 'clock', 'yucca', 'tvbench'],
-  school: ['schoolcabinet', 'whiteboard', 'plasticchair', 'clock', 'desk2', 'plasticchair'],
+  school: ['schoolcabinet', 'whiteboard', 'woodenchair', 'clock', 'desk2', 'woodenchair'],
   ward: ['hospitalbed', 'waitingchairs', 'medicalcabinet', 'clock', 'medicaltrolley', 'pottedplant'],
   basement: ['sofa', 'plaidarmchair', 'tvbench', 'clock', 'hifi', 'pottedplant'],
   subway: ['mallbench', 'turnstile', 'cardmachine', 'clock', 'soda', 'trashcan'],

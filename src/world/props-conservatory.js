@@ -2,6 +2,7 @@
 // sentralt lysthus/paviljong over speildammen, støpejerns hagelykter og drivhus-plantebord med terrakottapotter.
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 
 const IRON = '#233b30';
 const IRON_LIGHT = '#375848';
@@ -28,7 +29,8 @@ export function conservatoryarch(key) {
     geoms.push(rib);
     if (k > 0 && k < segs) geoms.push(box(0.05, Math.max(0.08, y0), 0.05, x0, y0 / 2, 0)); // stående sprosser
   }
-  return parts([{ color: IRON, overhang: true, geoms }]);
+  const tex = propTextures();
+  return parts([{ color: '#9bb3a6', map: tex.patinaIron, arm: tex.ironArm, overhang: true, geoms }]);
 }
 
 /** SKETCHFAB-PLACEHOLDER: Viktoriansk smijerns-lysthus / paviljong (4,4 × 4,4 × 4,4 m) som står over speildammen. */
@@ -61,9 +63,10 @@ export function gazebo() {
     iron.push(r1, r2);
   }
   iron.push(cylinder(0.14, 0.35, 0, H + 1.28, 0, 10), cylinder(0.025, 0.45, 0, H + 1.55, 0, 8)); // kuppeltopp og spir
+  const tex = propTextures();
   return parts([
-    { color: IRON, geoms: iron },
-    { color: IRON_LIGHT, geoms: trim },
+    { color: '#9bb3a6', map: tex.patinaIron, arm: tex.ironArm, geoms: iron },
+    { color: '#b0c8bb', map: tex.patinaIron, geoms: trim },
   ]);
 }
 
@@ -96,8 +99,9 @@ export function pottingbench() {
     box(0.22, 0.18, 0.2, -0.18, 1.12, -0.05, 0.2),
     box(0.18, 0.16, 0.18, 0.56, 1.09, -0.04, 0.6),
   ];
+  const tex = propTextures();
   return parts([
-    { color: WOOD, geoms: [...legs, box(1.7, 0.06, 0.72, 0, 0.84, 0), box(1.62, 0.04, 0.62, 0, 0.26, 0), box(1.7, 0.16, 0.04, 0, 0.94, -0.34)] },
+    { color: '#b89674', map: tex.woodGrain, geoms: [...legs, box(1.7, 0.06, 0.72, 0, 0.84, 0), box(1.62, 0.04, 0.62, 0, 0.26, 0), box(1.7, 0.16, 0.04, 0, 0.94, -0.34)] },
     { color: CLAY, geoms: pots },
     { color: LEAF, geoms: leaves },
   ]);

@@ -3,7 +3,15 @@
 // fontene, og én butikk som står åpen: en sengebutikk med rader av oppredde senger under lampene. Sola faller inn fra vinduene bak på
 // én av dem. Den er sovet i, skoene står pent ved siden av, og vekkerklokka på nattbordet er sperretingen. Ren logikk.
 import { TILE, LIGHT } from '../core/level.js';
+import { SHOPFRONT } from '../core/shopfronts.js';
+import { FINISH } from '../core/zones.js';
 import { hall, put, fit, slab, lamp, windowRow } from './scene-kit.js';
+
+// Små stengte glassbutikker langs gangen på nivå 8: [x0, x1, north, style] (bak speilende glassvindu og låst glassdør).
+const GLASS_SHOPS = [
+  [12, 16, true, 0], [24, 28, true, 3], [55, 59, true, 1], [67, 71, true, 2],
+  [18, 22, false, 0],
+];
 
 export const BEDS = {
   SIZE: [84, 34], HEIGHT: 4.2,
@@ -23,12 +31,14 @@ export function bedsLevel(rand, name, { margin = 8 } = {}) {
   const [px0, pz0, px1, pz1] = COURT.pool;
   slab(level, px0, pz0, px1, pz1, TILE.WATER, 0, COURT.ceil);
   for (let z = pz0; z <= pz1; z++) for (let x = px0; x <= px1; x++) level.depths[z * level.w + x] = 5;
-  // Butikkfrontene: rullegitter på veggen langs gangen, de fleste nede, noen halvveis, et par med skiltet slukket.
+  // Små stengte butikker bak speilende glassvinduer og låst glassdør, vekslende med tette rullegitre.
+  for (const [sx0, sx1, north, style] of GLASS_SHOPS) glassShop(level, sx0, sx1, north, style);
   let shop = 0;
   for (let x = x0 + 2; x + 1 <= x1 - 1; x += 4) {
     for (const [z, rot] of [[HALL[0], 0], [HALL[1], 2]]) {
       if (x + 1 >= COURT.x0 - 1 && x - 1 <= COURT.x1 + 1) continue;
       if (rot === 2 && x + 1 >= STORE.door[0] - 1 && x - 1 <= STORE.door[1] + 1) continue;
+      if (GLASS_SHOPS.some(([sx0, sx1, north]) => north === (rot === 0) && x + 1 >= sx0 - 1 && x - 1 <= sx1 + 1)) continue;
       const state = shop % 5 === 3 ? 1 : shop % 7 === 5 ? 2 : 0;
       fit(level, 'shutter', x, z, rot, { v: shop % 8, state });
       shop++;
@@ -86,4 +96,23 @@ function store(level) {
   fit(level, 'register', x1, z0 + 1, 1);
   fit(level, 'pottedplant', door[1] + 1, z0, 0);
   for (let x = x0 + 4; x <= x1; x += 5) lamp(level, x, z0 + 5, x === SLEPT[0] ? LIGHT.NONE : LIGHT.ON);
+}
+
+/** En liten stengt butikk bak glassvindu og låst glassdør: svakt opplyst interiør med hyller, disk og utstilling. */
+function glassShop(level, sx0, sx1, north, style) {
+  const { HALL } = BEDS;
+  const frontZ = north ? HALL[0] - 1 : HALL[1] + 1;
+  const [rz0, rz1] = north ? [frontZ - 5, frontZ - 1] : [frontZ + 1, frontZ + 5];
+  const backZ = north ? rz0 : rz1;
+  const d = north ? -1 : 1; // innover i lokalet fra glassfronten
+  const toHall = north ? 0 : 2;
+  slab(level, sx0, rz0, sx1, rz1, TILE.FLOOR, 0, 34);
+  for (let z = rz0; z <= rz1; z++) for (let x = sx0; x <= sx1; x++) level.finish[z * level.w + x] = FINISH.TILES;
+  for (let x = sx0; x <= sx1; x++) level.meta[frontZ * level.w + x] = SHOPFRONT | (style << 2);
+  // Veggreoler langs bakveggen, kassedisk på siden og utstillingsbord/esker innenfor glasset.
+  for (let x = sx0 + 1; x <= sx1 - 1; x += 2) fit(level, x === sx0 + 1 ? 'pharmacyshelf' : 'wallshelf', x, backZ, toHall);
+  if (fit(level, 'counter', sx1 - 1, frontZ + d * 2, 1)) fit(level, 'register', sx1 - 1, frontZ + d * 2, 1);
+  fit(level, 'displaytable', sx0 + 1, frontZ + d * 2, toHall);
+  fit(level, 'box', sx0 + 2, frontZ + d * 3, 0);
+  if (style % 2 === 0) lamp(level, Math.floor((sx0 + sx1) / 2), backZ - d, LIGHT.ON);
 }

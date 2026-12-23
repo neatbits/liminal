@@ -17,7 +17,7 @@ function classroom(level, rand, r) {
     for (let x = r.x0 + 1; x <= r.x1 - 1; x += 2) {
       if (r.fronts.has(z * level.w + x)) continue;
       const desk = put(level, 'desk2', x, z, 0);
-      if (desk && rand() < 0.8) put(level, 'plasticchair', x, z + 1, 2);
+      if (desk && rand() < 0.8) put(level, 'woodenchair', x, z + 1, 2);
     }
   }
   alongWalls(level, rand, edges(level, r, r.fronts), ['schoolcabinet', 'clock', rand() < 0.5 ? 'corkboard' : 'extinguisher']);
@@ -36,7 +36,7 @@ function seating(level, rand, r) {
   for (let z = r.z0; z <= r.z1; z += wide ? 2 : 1) {
     for (let x = r.x0; x <= r.x1; x += wide ? 1 : 2) {
       if (Math.abs(wide ? x - cx : z - cz) < 2 || (wide ? x - r.x0 : z - r.z0) % 2 || rand() < 0.12) continue;
-      if (seats.length < MAX_SEATS) seats.push({ id: 'plasticchair', x, z, rot });
+      if (seats.length < MAX_SEATS) seats.push({ id: 'foldingchair', x, z, rot });
     }
   }
   level.objects = [...level.objects, ...seats];
@@ -77,7 +77,7 @@ function cafeteria(level, rand, r) {
       if (level.theme === 'school' && put(level, 'cafeteriatable', x, z, 0)) { left--; continue; }
       if (!put(level, 'table', x, z, 0)) continue;
       left--;
-      for (const s of [-1, 1]) if (rand() < 0.75) put(level, 'plasticchair', x, z + s, s < 0 ? 0 : 2);
+      for (const s of [-1, 1]) if (rand() < 0.75) put(level, 'cafechair', x, z + s, s < 0 ? 0 : 2);
     }
   }
   alongWalls(level, rand, edges(level, r, r.fronts), ['soda', 'soda', 'clock']);

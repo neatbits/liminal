@@ -13,7 +13,7 @@ import { halfwall } from './props-half-wall.js';
 import { mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall } from './props-rooms.js';
 import { hoop, ortable, surgicallamp, morguewall, gurney } from './props-institution.js';
 import { boiler } from './props-cellar.js';
-import { picketfence3, housewindow } from './props-meadow.js';
+import { picketfence, picketfence3, housewindow } from './props-meadow.js';
 import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport.js';
 import { chalk, chalkfloor, blanket, bellstand, walldrawer, drawing, receipt, letterrows } from './props-story.js';
 import { schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp } from './props-scenes.js';
@@ -146,7 +146,7 @@ function cafe() {
 
 const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall, hoop, ortable, surgicallamp, morguewall, gurney, boiler,
   fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, blanket, bellstand, walldrawer, drawing, receipt, letterrows,
-  picketfence3, housewindow, lanerope, startblock, shower, trampoline, courtlines,
+  picketfence, picketfence3, housewindow, lanerope, startblock, shower, trampoline, courtlines,
   stallrow, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf,
   subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign,
   schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp, towerface, rooftop, stairgate, citymodel, modeltower,

@@ -7,7 +7,7 @@ export const ANTIALIAS = [
   ['off', 'Off (fastest)'],
   ['msaa', 'MSAA ×4 – smooth edges'],
   ['smaa', 'MSAA ×4 + SMAA – also thin lines and shine (heaviest)'],
-  ['taa', 'TAA – steadiest picture, a little softer (test)'],
+  ['taa', 'TAA – steadiest picture, crisp anti-shimmer'],
 ];
 
 export const LIGHTING = [

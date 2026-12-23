@@ -87,10 +87,6 @@ function kitchen(level, [ax, bx]) {
   fit(level, 'fridge', ax + 4, 1, 0);
   fit(level, 'minifridge', ax + 6, 1, 0);
   fit(level, 'cafeteriatable', ax + 4, 22, 0);
-  for (const x of [ax + 3, ax + 4, ax + 5]) {
-    fit(level, 'plasticchair', x, 21, 0);
-    fit(level, 'plasticchair', x, 23, 2);
-  }
   fit(level, 'soda', bx, level.h - 3, 1);
   fit(level, 'watercooler', ax, level.h - 2, 3);
   fit(level, 'trashcan', bx, 3, 1);

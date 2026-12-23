@@ -2,7 +2,7 @@
 // I dypt vann flyter man i overflaten i stedet for å gå på bunnen. Mellomrom hopper (høyere fra et
 // stupebrett), og går man utfor en kant, faller man – ned i vannet med et plask (splash). C kryper (core/crawl.js).
 import { TILE, getTile, WATER_SURFACE } from '../core/level.js';
-import { waterCell } from '../core/pillar-water.js';
+import { inWater } from '../core/corners.js';
 import { groundAt, headAt } from '../core/heights.js';
 import { escalatorVelocity } from '../core/escalators.js';
 import { objectGround } from '../core/objects.js';
@@ -204,7 +204,7 @@ export class Walker {
       f /= len;
       s /= len;
     }
-    const tile = waterCell(level, Math.floor(this.x), Math.floor(this.z)) ? TILE.WATER : getTile(level, Math.floor(this.x), Math.floor(this.z));
+    const tile = inWater(level, this.x, this.z) ? TILE.WATER : getTile(level, Math.floor(this.x), Math.floor(this.z));
     // Vasser man (ikke står over vannet på stupebrettet), går det tregere.
     const wading = tile === TILE.WATER && this.floorY < WATER_SURFACE;
     this.scale += (this.size - this.scale) * Math.min(1, dt * GROW);
@@ -236,7 +236,7 @@ export class Walker {
     // Transport gir verken fottrinn eller hodevugging; kollisjon og vern gjelder fortsatt.
     if (ex || ez) [this.x, this.z] = moveCircle(level, this.x, this.z, ex * dt, ez * dt, this.radius, true, this.floorY, body);
 
-    const here = waterCell(level,Math.floor(this.x),Math.floor(this.z))?TILE.WATER:getTile(level,Math.floor(this.x),Math.floor(this.z));
+    const here = inWater(level, this.x, this.z) ? TILE.WATER : getTile(level, Math.floor(this.x), Math.floor(this.z));
     // Etter dekket man står på; går man utfor kanten, faller man ned i etasjen under.
     this._vertical(dt, input, level, here);
     if (this.visited) {

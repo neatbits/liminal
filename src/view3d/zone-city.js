@@ -1,6 +1,7 @@
 // Byen rundt områdene i Noclip (world/city-around.js): alle områdene står i den samme byen, på rad slik de henger sammen
 // (gen/zones.js zoneOffset), så husene utenfor vinduene er de samme når man går over i neste område. Bare én by tegnes om gangen
 // (view3d/zone-clip.js), og den har et tårn under hvert av naboene, og kler dem inn som et bygg (man ser dem fra vinduene).
+import { TILE, getTile } from '../core/level.js';
 import { cityAroundSpec, zoneRoof } from '../world/city-around.js';
 import { zoneOffset, seamWest, seamEast } from '../gen/zones.js';
 import { SEAM_KINDS } from '../gen/seam-kinds.js';
@@ -38,20 +39,27 @@ export function zoneCity(list, i) {
     const kind = SEAM_KINDS[west ? zone.seams?.inn : zone.seams?.out];
     let gap = null;
     if (row !== null && kind) {
-      const sx = west ? seamWest() : seamEast(zone.level) - 1;
+      // Mål gulv og tak på selve gangrutene (ikke dør-/veggkolonnen seamEast - 1, der takhøyden på trapper mangler løftet).
+      const sx = west ? seamWest() : seamEast(zone.level);
       let y0 = Infinity;
       let y1 = -Infinity;
       for (let r = 0; r < kind.rows; r++) {
-        y0 = Math.min(y0, floorAt(zone.level, sx, row + r));
-        y1 = Math.max(y1, ceilingAt(zone.level, sx, row + r));
+        const rz = row + r;
+        if (getTile(zone.level, sx, rz) === TILE.WALL) continue;
+        y0 = Math.min(y0, floorAt(zone.level, sx, rz));
+        y1 = Math.max(y1, ceilingAt(zone.level, sx, rz));
       }
-      gap = [y0 - 0.1, y1 + 0.1, row, row + kind.rows];
+      if (y0 < Infinity) gap = [y0 - 0.1, y1 + 0.1, row, row + kind.rows];
     }
     const clad = n.level.flight ? null : { top: zoneRoof(n.level), cut: west ? seamWest() : seamEast(zone.level), west, gap };
     return { at: [dx, n.city.y - here.y, dz], w: n.level.w, h: n.level.h, clad };
   });
   const span = [zone.entry !== null ? seamWest() : 0, zone.last ? zone.level.w : seamEast(zone.level)]; // det området tegner selv
-  const spec = cityAroundSpec(zone.level, [0], { origin: here.at, near, span });
+  const open = {
+    west: zone.entry !== null && SEAM_KINDS[zone.seams?.inn] ? [zone.entry, zone.entry + SEAM_KINDS[zone.seams.inn].rows] : null,
+    east: !zone.last && zone.exit !== null && SEAM_KINDS[zone.seams?.out] ? [zone.exit, zone.exit + SEAM_KINDS[zone.seams.out].rows] : null,
+  };
+  const spec = cityAroundSpec(zone.level, [0], { origin: here.at, near, span, open });
   zone.cityNear = spec ? found.length : null; // null: ingen by rundt (avhenger ikke av naboene)
   return spec;
 }

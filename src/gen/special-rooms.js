@@ -12,8 +12,8 @@ import { chairPile } from './chair-piles.js';
 import { SCALE_SPECIALS, SCALE_ITEMS } from './special-rooms-scale.js';
 import { MORE_SPECIALS, MORE_SPECIAL_ITEMS } from './special-rooms-more.js';
 
-const CHAIRS = { office: 'officechair', school: 'plasticchair', ward: 'plasticchair', hotel: 'woodenchair', basement: 'woodenchair',
-  backrooms: 'woodenchair', garage: 'plasticchair', mall: 'plasticchair', playroom: 'plasticchair', airport: 'plasticchair', pool: 'deckchair' };
+const CHAIRS = { office: 'officechair', school: 'woodenchair', ward: 'foldingchair', hotel: 'woodenchair', basement: 'woodenchair',
+  backrooms: 'woodenchair', garage: 'foldingchair', mall: 'cafechair', playroom: 'cafechair', airport: 'foldingchair', pool: 'deckchair' };
 const PLANTS = ['pottedplant', 'yucca', 'palmplant', 'pottedpalm', 'slimplant', 'leafyplant', 'pothos'];
 const BEDS = { ward: 'hospitalbed', basement: 'bunkbed', school: 'bunkbed' };
 
@@ -80,7 +80,7 @@ export const SPECIALS = [
   } },
   // Stoler i rader, alle vendt mot den samme veggen.
   { id: 'chairgrid', fits: area(25), apply(level, rand, r) {
-    const id = CHAIRS[level.theme] ?? 'plasticchair';
+    const id = CHAIRS[level.theme] ?? 'foldingchair';
     const rot = Math.floor(rand() * 4);
     let n = 0;
     for (const i of away(level, r)) { const [x, z] = xz(level, i); if ((x - r.x0) % 2 === 1 && (z - r.z0) % 2 === 1 && put(level, id, x, z, rot)) n++; }

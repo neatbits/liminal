@@ -129,6 +129,10 @@
   display: none !important;
 }
 
+.hud.hud-clean:not(.paused) > *:not(.hud-black):not(.hud-glitch):not(.hud-shot):not(.hud-bino) {
+  display: none !important;
+}
+
 .hud > .photo-preview {
   position: absolute;
   inset: 0;

@@ -11,5 +11,6 @@ export function walkKey(v, e) {
   else if (e.code === 'KeyL' && v.explorer?.noclip.active) v.openLetters?.();
   else if (e.code === 'KeyX') v.setMood(nextMood(v.settings.mood));
   else if (e.code === 'KeyG') v.walk.drift.toggle();
+  else if (e.code === 'KeyH') v.hud.toggleClean();
   else if (e.code === 'Escape') v._escape();
 }

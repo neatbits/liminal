@@ -3,24 +3,29 @@
 // pasientmonitor (de to siste i eerie-more.js), tjue lyder fra bygningene og stedene (eerie-rooms.js, eerie-places.js), og
 // Nightmare-lydene i eerie-night.js. Alt er syntetisert (ingen lydfiler). Hvert tema har sin egen liste (`sound.eerie` i themes.js).
 
-import { rand, make, decay } from './buffers.js';
+import { rand, make, decay, lpCoeff, resonator } from './buffers.js';
+import { createSpatialPanner, rearCutoff } from './spatial.js';
 import { bell, monitor } from './eerie-more.js';
 import { NIGHT_SOUNDS } from './eerie-night.js';
 import { ROOM_SOUNDS } from './eerie-rooms.js';
 import { PLACE_SOUNDS } from './eerie-places.js';
 
-/** Knirk: «stick-slip» – korte pulser med svevende tonehøyde (dør, gulvbord). */
+/** Knirk: «stick-slip» – myke impulser gjennom en treresonator (dør, gulvbord). */
 function creak(ctx, up = true) {
   let phase = 0;
+  const sr = ctx.sampleRate;
+  const body = resonator(sr, rand(340, 520), 0.94);
+  const a = lpCoeff(1600, sr);
   let lp = 0;
   const len = rand(0.6, 1.1);
   return make(ctx, len, (t) => {
-    const f = (up ? 180 + 260 * (t / len) : 440 - 240 * (t / len)) * (1 + 0.15 * Math.sin(t * 37));
-    phase += f / ctx.sampleRate;
-    const pulse = phase % 1 < 0.06 ? 1 : 0;
-    lp += 0.25 * (pulse + (Math.random() - 0.5) * 0.3 - lp);
+    const f = (up ? 150 + 240 * (t / len) : 390 - 220 * (t / len)) * (1 + 0.14 * Math.sin(t * 34));
+    phase += f / sr;
+    const p = phase % 1;
+    const pulse = p < 0.08 ? Math.sin((p / 0.08) * Math.PI) : 0;
+    lp += a * (body(pulse + (Math.random() - 0.5) * 0.12) - lp);
     return lp * Math.sin((Math.PI * t) / len);
-  }, 0.6);
+  }, 0.55);
 }
 
 function knocks(ctx) {
@@ -39,11 +44,12 @@ function knocks(ctx) {
 function footsteps(ctx) {
   const n = 4 + Math.floor(Math.random() * 4);
   const gap = rand(0.48, 0.62);
+  const a = lpCoeff(420, ctx.sampleRate);
   let lp = 0;
   return make(ctx, n * gap + 0.3, (t) => {
     const k = Math.floor(t / gap);
     const u = t - k * gap;
-    lp += 0.06 * (Math.random() - 0.5 - lp);
+    lp += a * (Math.random() - 0.5 - lp);
     return k < n ? lp * 8 * decay(u, 0.05) * (0.6 + 0.4 * ((k * 7) % 3)) / 1.4 : 0;
   }, 0.5);
 }
@@ -66,13 +72,17 @@ function whisper(ctx) {
   }, 0.45);
 }
 
-/** Elektrisk surr som sveller og knitrer, som om noe trekker for mye strøm. */
+/** Elektrisk surr som sveller og knitrer (båndbegrensede 50 Hz-overtoner, ingen aliasing). */
 function buzz(ctx) {
   const len = rand(1.8, 3);
+  const a = lpCoeff(2800, ctx.sampleRate);
+  let lp = 0;
   return make(ctx, len, (t) => {
-    const saw = ((t * 100) % 1) * 2 - 1;
-    const crackle = Math.random() < 0.002 ? (Math.random() - 0.5) * 6 : 0;
-    return (saw * 0.6 + Math.sin(2 * Math.PI * 200 * t) * 0.3 + crackle) * Math.sin((Math.PI * t) / len) ** 2;
+    const hum = Math.sin(2 * Math.PI * 100 * t) * 0.5 + Math.sin(2 * Math.PI * 200 * t) * 0.3
+      + Math.sin(2 * Math.PI * 300 * t) * 0.18 + Math.sin(2 * Math.PI * 500 * t) * 0.1;
+    const spark = Math.random() < 0.002 ? (Math.random() - 0.5) * 4.5 : 0;
+    lp += a * (spark - lp);
+    return (hum + lp) * Math.sin((Math.PI * t) / len) ** 2;
   }, 0.4);
 }
 
@@ -87,12 +97,17 @@ function groan(ctx) {
   }, 0.6);
 }
 
-/** En telefon som ringer to ganger et sted langt unna. */
+/** En telefon som ringer to ganger et sted langt unna (myk inn-/uttoning uten klikk). */
 function phone(ctx) {
+  const ramp = (t, a, b) => Math.min(1, Math.max(0, Math.min((t - a) / 0.008, (b - t) / 0.008)));
+  const a = lpCoeff(1800, ctx.sampleRate);
+  let lp = 0;
   return make(ctx, 3.6, (t) => {
-    const ring = t < 1 || (t > 2.4 && t < 3.4);
-    const trill = Math.sin(2 * Math.PI * 20 * t) > 0 ? 1 : 0.4;
-    return ring ? (Math.sin(2 * Math.PI * 440 * t) + Math.sin(2 * Math.PI * 480 * t)) * trill : 0;
+    const env = Math.max(ramp(t, 0.01, 1.0), ramp(t, 2.4, 3.4));
+    const trill = 0.7 + 0.3 * Math.sin(2 * Math.PI * 20 * t);
+    const sig = env > 0 ? (Math.sin(2 * Math.PI * 440 * t) + Math.sin(2 * Math.PI * 480 * t)) * trill * env : 0;
+    lp += a * (sig - lp);
+    return lp;
   }, 0.25);
 }
 
@@ -111,9 +126,10 @@ function gurgle(ctx) {
 
 /** Dypt drønn – en dør som smeller langt unna, eller fyrkjelen som slår seg på. */
 function boom(ctx) {
+  const a = lpCoeff(30, ctx.sampleRate);
   let lp = 0;
   return make(ctx, 2.2, (t) => {
-    lp += 0.004 * (Math.random() - 0.5 - lp);
+    lp += a * (Math.random() - 0.5 - lp);
     return (Math.sin(2 * Math.PI * 38 * t) * 0.8 + lp * 30) * decay(t, 0.45) * (1 - decay(t, 0.01));
   }, 0.7);
 }
@@ -183,22 +199,42 @@ export function eerieBuffer(ctx, name) {
 }
 
 /**
- * Spiller en lyd et sted rundt lytteren: tilfeldig side (panorering) og avstand (dempet og
- * mørkere jo lenger unna), sendt til `destination` (romklangen).
+ * Spiller en lyd et sted rundt lytteren: ekte 3D HRTF-plassering + bakhode-demping når lytter er gitt,
+ * ellers stereo-panorering; dempet og mørkere jo lenger unna, sendt til `destination` (romklangen).
  */
-export function playAround(ctx, buf, destination, gain) {
+export function playAround(ctx, buf, destination, gain, listener = null) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
   const far = Math.random();
+  const distCutoff = 5000 - far * 4200;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 5000 - far * 4200;
   const g = ctx.createGain();
   g.gain.value = gain * (1 - far * 0.6);
-  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  if (pan) pan.pan.value = rand(-0.9, 0.9);
+  let tail = g;
+  if (listener) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 3.5 + far * 14;
+    const dx = Math.sin(angle) * dist;
+    const dz = Math.cos(angle) * dist;
+    lp.frequency.value = Math.min(distCutoff, rearCutoff(dx, 0, dz, listener.yaw || 0));
+    const pan3d = createSpatialPanner(ctx, listener.x + dx, (listener.y ?? 1.6) + rand(-0.6, 0.8), listener.z + dz, { refDistance: 2.5, rolloff: 0.8 });
+    if (pan3d) {
+      g.connect(pan3d);
+      tail = pan3d;
+    }
+  } else {
+    lp.frequency.value = distCutoff;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pan) {
+      pan.pan.value = rand(-0.9, 0.9);
+      g.connect(pan);
+      tail = pan;
+    }
+  }
   src.connect(lp).connect(g);
-  (pan ? g.connect(pan) : g).connect(destination);
+  tail.connect(destination);
+  src.onended = () => { src.disconnect(); lp.disconnect(); g.disconnect(); if (tail !== g) tail.disconnect(); };
   src.start();
 }
 

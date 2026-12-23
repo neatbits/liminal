@@ -35,7 +35,7 @@ export const OUTDOOR_THEMES = {
     exposure: 1.0,
     bloom: 0.25,
     water: { tint: '#3f5a52', absorb: [1.2, 0.8, 0.9], wave: 0.25 },
-    sound: { hum: 0, buzz: 0, room: 0.004, reverb: 0.05, reverbTime: 0.6, step: 'carpet',
+    sound: { hum: 0, buzz: 0, room: 0.004, reverb: 0.05, reverbTime: 0.6, step: 'grass',
       eerie: ['footsteps', 'whisper', 'knocks', 'birds', 'swing', 'wind'] },
     plan: { floor: '#cfe0b4', water: '#9fc8d8' },
   },

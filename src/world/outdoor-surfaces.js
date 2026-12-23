@@ -61,7 +61,7 @@ export function outdoorSurfaces(level) {
     /** Gulvet i en terrengrute: gress og grussti med skrå kanter (world/terrain-floor.js). */
     terrainFloor(meshes, cx, cz, closes, k) {
       const terrain = (x, z) => x >= 0 && z >= 0 && x < level.w && z < level.h && mask[at(x, z)] === 1 && getTile(level, x, z) === TILE.FLOOR && !level.decks[at(x, z)];
-      const path = (x, z) => level.finish[at(x, z)] === FINISH.TILES;
+      const path = (x, z) => (x >= 0 && z >= 0 && x < level.w && z < level.h && level.finish[at(x, z)] === FINISH.TILES) || getTile(level, x, z) === TILE.DOOR;
       terrainCell(level, cx, cz, meshes, { terrain, path, closes, k });
     },
   };

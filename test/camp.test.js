@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CAMP, fatigue, readCamp, freshCamp, campFlicker, lanternFlicker, nextBlink, wokeAwake } from '../src/core/camp.js';
+import { CAMP, fatigue, readCamp, freshCamp, campFlicker, lanternFlicker, nextBlink, wokeAwake, SKY_CYCLE, nextSky } from '../src/core/camp.js';
 
 describe('trøttheten i Noclip (core/camp.js)', () => {
   it('kommer etter 20 minutter, med de første tegnene litt før', () => {
@@ -60,5 +60,14 @@ describe('trøttheten i Noclip (core/camp.js)', () => {
     expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(0.01);
     expect(lanternFlicker(3, 0)).toBe(0);
     expect(CAMP.LOW).toBe(0);
+  });
+
+  it('flytter døgnet frem ett steg per søvn og tar vare på tid og klokkeforskyvning', () => {
+    expect(nextSky('day')).toBe('golden');
+    expect(nextSky('golden')).toBe('dusk');
+    expect(nextSky('dusk')).toBe('night');
+    expect(nextSky('night')).toBe('day');
+    expect(SKY_CYCLE).toContain(nextSky(undefined));
+    expect(readCamp({ has: true, awake: 0, sky: 'dusk', clockMs: 21600000 })).toEqual({ has: true, awake: 0, site: null, sky: 'dusk', clockMs: 21600000 });
   });
 });

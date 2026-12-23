@@ -79,11 +79,30 @@ export const TAA_FRAG = /* glsl */ `
       gl_FragColor = vec4(cur, 1.0);
       return;
     }
-    vec3 hist = clipBox(toY(catmullRom(prev)), mean, sigma * 1.25);
-    gl_FragColor = vec4(fromY(mix(hist, toY(cur), uAlpha)), 1.0);
+    vec2 vel = (prev - vUv) * uRes;
+    float motion = clamp(length(vel) * 0.12, 0.0, 1.0);
+    vec3 rawHist = toY(catmullRom(prev));
+    float lumaDiff = abs(rawHist.x - mean.x) / max(0.08, max(rawHist.x, mean.x));
+    float reject = clamp(max(motion, smoothstep(0.22, 0.55, lumaDiff)), 0.0, 1.0);
+    vec3 hist = clipBox(rawHist, mean, sigma * mix(1.35, 0.72, reject));
+    float alpha = mix(uAlpha, min(0.32, uAlpha * 2.6), reject);
+    gl_FragColor = vec4(fromY(mix(hist, toY(cur), alpha)), 1.0);
   }`;
 
+// Kontrast-adaptiv skarphet (5-tap) etter TAA: gjenoppretter skarpheten i flisfuger og kanter uten å gi glorie.
 export const COPY_FRAG = /* glsl */ `
   uniform sampler2D tSource;
+  uniform vec2 uRes;
   varying vec2 vUv;
-  void main() { gl_FragColor = texture2D(tSource, vUv); }`;
+  void main() {
+    vec2 px = 1.0 / max(uRes, vec2(1.0));
+    vec3 c = texture2D(tSource, vUv).rgb;
+    vec3 n = texture2D(tSource, vUv + vec2(0.0, px.y)).rgb;
+    vec3 s = texture2D(tSource, vUv - vec2(0.0, px.y)).rgb;
+    vec3 e = texture2D(tSource, vUv + vec2(px.x, 0.0)).rgb;
+    vec3 w = texture2D(tSource, vUv - vec2(px.x, 0.0)).rgb;
+    vec3 lo = min(c, min(min(n, s), min(e, w)));
+    vec3 hi = max(c, max(max(n, s), max(e, w)));
+    vec3 sharp = c + (c * 4.0 - (n + s + e + w)) * 0.14;
+    gl_FragColor = vec4(clamp(sharp, lo, hi), 1.0);
+  }`;

@@ -1,6 +1,7 @@
 // Planløsningene i Poolrooms (valgt i gen/layouts.js): katedral, vannpark, avgrunn og kanaler. Vannflaten
 // ligger alltid i samme høyde, så det som varierer, er dybden, takhøyden og hvor mye som står under vann. Ren logikk.
 import { TILE, getTile } from '../core/level.js';
+import { CORNER, setCorner } from '../core/corners.js';
 import { randInt } from '../core/rng.js';
 import { setPillar } from '../core/pillars.js';
 import { frame, carve, raise, flood, corridorMaze, note } from './floorplan.js';
@@ -33,10 +34,14 @@ export function cathedral(ctx, rect) {
   raise(ctx, rect, 9 + randInt(rand, 0, 50) / 10);
 }
 
-/** Vannpark: en stor lagune og sklier fra høye plattformer. */
+/** Vannpark: en stor lagune med avrundede hjørner og sklier fra høye plattformer. */
 export function lagoon(ctx, rect) {
   carve(ctx, rect);
-  flood(ctx, { x0: rect.x0 + 3, z0: rect.z0 + 3, x1: rect.x1 - 3, z1: rect.z1 - 3 }, 1.4);
+  const pool = { x0: rect.x0 + 3, z0: rect.z0 + 3, x1: rect.x1 - 3, z1: rect.z1 - 3 };
+  flood(ctx, pool, 1.4);
+  for (const [x, z] of [[pool.x0, pool.z0], [pool.x1, pool.z0], [pool.x0, pool.z1], [pool.x1, pool.z1]]) {
+    setCorner(ctx.level, x, z, CORNER.ROUND);
+  }
   slideTowers(ctx, rect, [6, 10]);
 }
 

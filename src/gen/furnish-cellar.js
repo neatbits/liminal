@@ -82,7 +82,7 @@ function bunks(level, rand, r) {
 
 /** Tørkerom: tomt, bare en vaskemaskin som er satt til side og en stol. */
 function drying(level, rand, r) {
-  alongWalls(level, rand, edges(level, r, r.fronts), rand() < 0.5 ? ['washer', 'woodenchair', 'clothesline'] : ['clothesline', 'plasticchair']);
+  alongWalls(level, rand, edges(level, r, r.fronts), rand() < 0.5 ? ['washer', 'woodenchair', 'clothesline'] : ['clothesline', 'foldingchair']);
 }
 
 export const CELLAR_ROOMS = { foodcourt, promenade, stockroom, cage, boiler, bunks, drying };

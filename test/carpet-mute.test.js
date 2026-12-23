@@ -21,9 +21,10 @@ describe('teppet i Level 0', () => {
     expect(hue([r, g, b])).toBeGreaterThan(hue(rgb('#b4a374'))); // mindre oransje
   });
 
-  it('er jevnt: lite støy i teksturen og svakt relieff', () => {
-    expect(CARPET.grain + CARPET.tufts + CARPET.pile).toBeLessThan(0.15);
-    expect(RELIEF.carpetDamp).toBeLessThanOrEqual(0.5);
+  it('har tydelig melert løkke-struktur og sterkt nok relieff uten store flekker', () => {
+    expect(CARPET.tufts).toBeGreaterThanOrEqual(0.18);
+    expect(CARPET.pile).toBeLessThan(0.08);
+    expect(RELIEF.carpetDamp).toBeGreaterThanOrEqual(0.75);
   });
 
   it('mute: k = 1 er uendret, k = 0 er grått med samme lyshet', () => {

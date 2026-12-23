@@ -77,7 +77,7 @@ export const HINTS = {
   object:
     'Click a floor cell to place the object – it turns its back to a wall next to it. Click it again to turn it a quarter turn; right-click removes it.',
   corner:
-    'Click near a corner where two walls meet, or where a wall sticks out into a room: Angled cuts it at 45°, Rounded gives a curve. Generated rooms sometimes get them too. Right-click removes it.',
+    'Click near a wall corner or a pool edge corner (inner or outer): Angled cuts it at 45°, Rounded gives a smooth curve. Generated rooms and pools sometimes get them too. Right-click removes it.',
   led:
     'Paint colored LED strips on wall cells next to a room. Choose a color, then click or drag along walls; Fill inside a room lines all its walls. Right-click removes.',
   panel:

@@ -3,7 +3,7 @@
 // Bare i gåmodus – rommet endres ikke. Ren logikk (ingen three.js).
 import { TILE, getTile, WATER_SURFACE } from '../core/level.js';
 import { OBJECTS, objectPose } from '../core/objects.js';
-import { waterCell } from '../core/pillar-water.js';
+import { inWater } from '../core/corners.js';
 import { pillarContains } from '../core/pillars.js';
 import { steerBoat } from './duck-motion.js';
 import { waveTilt } from './swell.js';
@@ -31,7 +31,7 @@ export class Floaters {
   }
 
   _water(x, z) {
-    return waterCell(this.level, Math.floor(x), Math.floor(z)) && !pillarContains(this.level, x, z);
+    return inWater(this.level, x, z) && !pillarContains(this.level, x, z);
   }
 
   /** Dytter alt innenfor `radius` fra (x, z) utover, f.eks. når man plasker ned fra sklien. */

@@ -11,6 +11,7 @@ import { fountainRimAt } from './fountains.js';
 import { submergedPillar, pillarPoolDepth, waterCell } from './pillar-water.js';
 import { pillarInfo, pillarTouchesBox } from './pillars.js';
 import { onTerrain, terrainAt, openSky, OPEN_SKY } from './terrain.js';
+import { cornerShape, pointInPolygon } from './corners.js';
 
 export const HEADROOM = DOOR_HEIGHT;
 export const SLAB = 0.3; // tykkelsen på dekkeplaten
@@ -118,18 +119,38 @@ export function ceilingAt(level, x, z) {
   return Math.min(h, top + ((meta & 3) === 0 && meta & DOOR_ARCH ? ARCH_TOP : DOOR_HEIGHT)); // 3: dørens tilstand
 }
 
-/** Taket over den som står i høyden y: undersiden av dekket for etasjen under, ellers taket. */
+const ESCALATOR_BIT = 4; // core/escalators.js ESCALATOR
+const ESCALATOR_SLAB = 0.28; // tykkelse under rulletrappens trinn (world/escalators.js)
+
+/** Gulvhøyden helt i bunnen av et rulletrapp-løp (for å kunne gå under der trappen er høy nok). */
+function escalatorBase(level, cx, cz) {
+  const meta = level.meta[cz * level.w + cx];
+  const { dir } = stairSpan(level, cx, cz);
+  let x = cx, z = cz;
+  while (getTile(level, x - dir[0], z - dir[1]) === TILE.STAIRS && level.meta[(z - dir[1]) * level.w + (x - dir[0])] === meta) {
+    x -= dir[0];
+    z -= dir[1];
+  }
+  return stairSpan(level, x, z).bottom;
+}
+
+/** Taket over den som står i høyden y: undersiden av dekket / rulletrappen for etasjen under, ellers taket. */
 export function headAt(level, x, z, y) {
   const [cx, cz] = [Math.floor(x), Math.floor(z)];
   // Under åpen himmel (landskapet, core/terrain.js) er det ikke noe tak – ellers slo man hodet i et usynlig tak oppe på åsene.
   if (onTerrain(level, cx, cz) && openSky(level, cx, cz)) return topFloorAt(level, cx, cz) + OPEN_SKY;
+  if (getTile(level, cx, cz) === TILE.STAIRS && (level.meta[cz * level.w + cx] & ESCALATOR_BIT)) {
+    const { bottom } = stairSpan(level, cx, cz);
+    if (y < bottom - DECK_SNAP) return bottom - ESCALATOR_SLAB;
+  }
   const d = deckAt(level, cx, cz);
   return d && y < d - DECK_SNAP ? d - SLAB : ceilingAt(level, cx, cz);
 }
 
 /**
  * Bakkehøyden i et punkt (meter). I trapper stiger den jevnt fra bunn til topp. Med y (høyden
- * man står i nå) gir en rute med dekke dekket når man er oppe, ellers gulvet under.
+ * man står i nå) gir en rute med dekke dekket når man er oppe, ellers gulvet under; det samme
+ * gjelder under høye rulletrapper.
  */
 export function groundAt(level, x, z, y = null) {
   const cx = Math.floor(x);
@@ -141,12 +162,18 @@ export function groundAt(level, x, z, y = null) {
     if (d && y >= d - DECK_SNAP) return d;
   }
   if (onTerrain(level, cx, cz)) return terrainAt(level, x, z); // landskapet: jevn bakke mellom rutene (core/terrain.js)
+  const s = cornerShape(level, cx, cz);
+  if (s?.water) return pointInPolygon(s.pool, x, z) ? s.wy : s.fy;
   if (getTile(level, cx, cz) !== TILE.STAIRS) return floorAt(level, cx, cz);
   const { bottom, top, dir } = stairSpan(level, cx, cz);
   const fx = x - cx;
   const fz = z - cz;
   const t = dir[0] ? (dir[0] > 0 ? fx : 1 - fx) : dir[1] > 0 ? fz : 1 - fz;
-  return bottom + (top - bottom) * Math.min(1, Math.max(0, t));
+  const ramp = bottom + (top - bottom) * Math.min(1, Math.max(0, t));
+  if (y !== null && (level.meta[cz * level.w + cx] & ESCALATOR_BIT) && y < ramp - DECK_SNAP) {
+    return escalatorBase(level, cx, cz);
+  }
+  return ramp;
 }
 
 /** Gulvhøyden langs rutens kant mot (dx, dz): toppen for en trapp som går den veien. */

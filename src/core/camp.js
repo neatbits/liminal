@@ -14,6 +14,14 @@ export const CAMP = Object.freeze({
   ROUGH: 8 * 60, // s til man er trøtt igjen etter en natt på gulvet (uten leiren)
 });
 
+export const SKY_CYCLE = Object.freeze(['day', 'golden', 'dusk', 'night']);
+
+/** Neste tid på døgnet etter en natt i leiren: day → golden → dusk → night → day. */
+export function nextSky(current) {
+  const i = SKY_CYCLE.indexOf(current);
+  return SKY_CYCLE[(i < 0 ? 0 : i + 1) % SKY_CYCLE.length];
+}
+
 /** Hvor lenge man har vært våken når man våkner: 0 etter en natt i leiren, nær trøtt igjen etter en natt på gulvet. */
 export const wokeAwake = (rough) => (rough ? CAMP.TIRED - CAMP.ROUGH : 0);
 
@@ -38,7 +46,10 @@ export function readCamp(raw) {
   const awake = Number.isFinite(r.awake) && r.awake > 0 ? Math.min(r.awake, CAMP.TIRED * 3) : 0;
   const s = r.site;
   const ok = s && [s.zone, s.x, s.z, s.rot].every(Number.isInteger) && s.zone >= 0 && s.rot >= 0 && s.rot < 4;
-  return { has: r.has === true, awake, site: ok ? { zone: s.zone, x: s.x, z: s.z, rot: s.rot } : null };
+  const out = { has: r.has === true, awake, site: ok ? { zone: s.zone, x: s.x, z: s.z, rot: s.rot } : null };
+  if (SKY_CYCLE.includes(r.sky)) out.sky = r.sky;
+  if (Number.isFinite(r.clockMs) && r.clockMs > 0) out.clockMs = r.clockMs;
+  return out;
 }
 
 /** En ny tur fra butikken: sekken ligger der igjen, og man er uthvilt. */

@@ -6,6 +6,8 @@ import { footprintCells } from '../core/object-pose.js';
 import { OBJECTS } from '../core/objects.js';
 import { SWELL, swellAt } from './swell.js';
 
+export const SEA_BASIN = { X0: -110, X1: 230, Z0: -140, Z1: 58.9 }; // indre grenser for det seilbare havbassenget (fysisk stengt av moloer og sørlig kaimur)
+
 export const SEA_RING = {
   OUT: 420, // m ut fra kartet
   STEPS: [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 31, 38, 47, 58, 72, 90, 112, 140, 175, 220, 280, 350, 420], // m ut: linjene i ringen
@@ -30,6 +32,18 @@ export function seaWater(level, x, z) {
   if (level.edge && (x < level.edge || x >= level.w - level.edge)) return true;
   if (x === 0 || z === 0 || x === level.w - 1 || z === level.h - 1) return true;
   return level.tiles[z * level.w + x] === TILE.WATER;
+}
+
+/** Kan båten være i (x, z)? Åpent hav ut til de ytre betongmoloene (SEA_BASIN) og kaimuren i sør, unntatt på kaiene. */
+export function seaOpen(level, x, z) {
+  if (x <= SEA_BASIN.X0 || x >= SEA_BASIN.X1 || z <= SEA_BASIN.Z0 || z >= SEA_BASIN.Z1) return false;
+  const gx = Math.floor(x), gz = Math.floor(z);
+  if (gx >= 1 && gx < level.w - 1 && gz >= 1 && gz < level.h - 1) return level.tiles[gz * level.w + gx] === TILE.WATER;
+  if (gz >= 1 && gz < level.h - 1 && (gx === 0 || gx === level.w - 1)) {
+    const inward = gx === 0 ? 1 : level.w - 2;
+    if (level.tiles[gz * level.w + inward] !== TILE.WATER) return false;
+  }
+  return true;
 }
 
 const calms = new WeakMap();

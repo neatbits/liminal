@@ -2,6 +2,7 @@
 // trampolinepark – putene i blått, duken i en sterk farge med en lys stripe rundt. Bunnen i y = 0, midt i fotavtrykket.
 import { OBJECTS } from '../core/objects.js';
 import { box, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 
 export const TRAMPOLINE_LOOK = {
   PAD: 0.2, // m: bredden på putene rundt duken
@@ -25,9 +26,10 @@ export function trampoline(key) {
   const line = 0.05; // stripen rundt duken, rett innenfor putene
   const lines = [box(mw, 0.004, line, 0, MAT + 0.002, -md / 2 + line / 2 + 0.03), box(mw, 0.004, line, 0, MAT + 0.002, md / 2 - line / 2 - 0.03),
     box(line, 0.004, md - 0.06, -mw / 2 + line / 2 + 0.03, MAT + 0.002, 0), box(line, 0.004, md - 0.06, mw / 2 - line / 2 - 0.03, MAT + 0.002, 0)];
+  const tex = propTextures();
   return parts([
-    { color: PADS, geoms: pads },
-    { color: MATS[k], unlit, geoms: [box(mw, MAT, md, 0, MAT / 2, 0)] },
+    { color: PADS, map: tex.vinylPad, arm: tex.vinylArm, geoms: pads },
+    { color: MATS[k], map: tex.trampolineMesh, unlit, geoms: [box(mw, MAT, md, 0, MAT / 2, 0)] },
     { color: LINES[k], unlit, geoms: lines },
   ]);
 }

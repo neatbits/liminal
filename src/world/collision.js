@@ -11,7 +11,7 @@ import { objectColliders, objectGround, walkBlockers, STEP_OVER } from '../core/
 import { SWIM_BODY } from '../core/object-walk.js';
 import { doorInfo } from '../core/doors.js';
 import { closedLeafBox } from './doors.js';
-import { cornerShape, pointInPolygon } from '../core/corners.js';
+import { cornerShape, inWater, pointInPolygon } from '../core/corners.js';
 import { halfWallContains } from '../core/half-walls.js';
 import { BODY } from '../core/crawl.js';
 
@@ -39,7 +39,7 @@ export function climbBase(level, x, z, r = 0, y = null) {
   // Står man på en gjenstand man kan gå på (stupebrettet), klatrer man derfra.
   const on = level.objects?.length ? objectGround(level, x, z, (y ?? g) + STEP_UP) : null;
   if (on) g = Math.max(g, on.y);
-  return waterCell(level, Math.floor(x), Math.floor(z)) ? Math.max(g, 0) : g;
+  return inWater(level, x, z) ? Math.max(g, 0) : g;
 }
 
 /**
@@ -110,7 +110,7 @@ export function resolveCircle(level, x, z, r, base = null, body = BODY) {
     for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) {
       for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
         const shape = cornerShape(level, cx, cz);
-        if (!shape) continue;
+        if (!shape?.solid) continue;
         const pushed = pushFromPolygon(x, z, r, shape.solid);
         moved ||= pushed[0] !== x || pushed[1] !== z;
         [x, z] = pushed;

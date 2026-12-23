@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createLevel, setTile, TILE } from '../src/core/level.js';
 import { fillTiles, rectIndices } from '../src/core/ops.js';
-import { CORNER, cornerShape, pickCorner, setCorner, openPoint } from '../src/core/corners.js';
+import { CORNER, cornerShape, inWater, pickCorner, setCorner, openPoint } from '../src/core/corners.js';
+import { groundAt } from '../src/core/heights.js';
 import { levelToJSON, levelFromJSON } from '../src/core/serialize.js';
 import { resolveCircle } from '../src/world/collision.js';
 import { buildSurfaces } from '../src/world/surfaces.js';
+import { buildWaterData } from '../src/world/water/geometry.js';
 import { generateLevel, presetById } from '../src/gen/index.js';
+import { waterparkLevel } from '../src/gen/scene-waterpark.js';
 
 // Rom med gulv i x 1–8, z 1–6, og en frittstående veggrute i (4, 3).
 function room() {
@@ -119,4 +122,46 @@ describe('skrå og avrundede hjørner', () => {
       }
     },
   );
+
+  it('avrundede og skrå bassengkanter (både innvendig i vann og utvendig på dekk), men ikke i ballbinger', () => {
+    const level = createLevel({ theme: 'pool', w: 12, h: 10 });
+    fillTiles(level, rectIndices(level, { x0: 1, z0: 1, x1: 10, z1: 8 }), TILE.FLOOR);
+    fillTiles(level, rectIndices(level, { x0: 3, z0: 3, x1: 8, z1: 6 }), TILE.WATER);
+    setTile(level, 5, 5, TILE.FLOOR); // øy midt i bassenget
+    // Innvendig hjørne i vannet (3, 3): runder av bassengkanten med dekke i hjørnet.
+    expect(setCorner(level, 3, 3, CORNER.ROUND, 0.1, 0.1)).toBe(1);
+    const inner = cornerShape(level, 3, 3);
+    expect(inner.water).toBe(true);
+    expect(inner.solid).toBeNull();
+    expect(inWater(level, 3.05, 3.05)).toBe(false);
+    expect(inWater(level, 3.85, 3.85)).toBe(true);
+    expect(groundAt(level, 3.05, 3.05)).toBeCloseTo(0, 5);
+    expect(groundAt(level, 3.85, 3.85)).toBeLessThan(-0.5);
+    // Utvendig gulvhjørne i vannet (5, 5): skrå/buet kutt inn i øya.
+    expect(setCorner(level, 5, 5, CORNER.ANGLED, 0.1, 0.1)).toBe(1);
+    const outer = cornerShape(level, 5, 5);
+    expect(outer.water).toBe(true);
+    expect(inWater(level, 5.1, 5.1)).toBe(true);
+    expect(inWater(level, 5.9, 5.9)).toBe(false);
+    // Ikke vegg-kollisjon over bassengkanten, og både overflater og vannflate bygges rent.
+    expect(resolveCircle(level, 3.4, 3.4, 0.25)).toEqual([3.4, 3.4]);
+    const surf = buildSurfaces(level, null);
+    const water = buildWaterData(level, null);
+    expect(surf.basin.vertexCount).toBeGreaterThan(0);
+    expect(water.vertexCount).toBeGreaterThan(0);
+    // Ballbinger i lekerommet beholdes firkantede.
+    const pit = createLevel({ theme: 'playroom', w: 10, h: 10 });
+    fillTiles(pit, rectIndices(pit, { x0: 1, z0: 1, x1: 8, z1: 8 }), TILE.FLOOR);
+    fillTiles(pit, rectIndices(pit, { x0: 3, z0: 3, x1: 6, z1: 6 }), TILE.WATER);
+    expect(setCorner(pit, 3, 3, CORNER.ROUND, 0.1, 0.1)).toBe(0);
+    // Nivå 26 (badelandet): lagunehjørner, øy og gangbro har gyldige bassenghjørner.
+    const wp = waterparkLevel(() => 0.5, 'Waterpark');
+    let wpCorners = 0;
+    for (let i = 0; i < wp.corners.length; i++) {
+      if (!wp.corners[i]) continue;
+      expect(cornerShape(wp, i % wp.w, Math.floor(i / wp.w))?.water).toBe(true);
+      wpCorners++;
+    }
+    expect(wpCorners).toBe(24);
+  });
 });

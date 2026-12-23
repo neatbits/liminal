@@ -10,6 +10,7 @@ import { createFloorReflection } from './floor-reflection.js';
 import { createMirrors } from './mirrors.js';
 import { createEscalatorMotion } from './escalator-motion.js';
 import { createFountainSpray } from './fountain-spray.js';
+import { createWaterfallFx } from './waterfall-fx.js';
 import { createSwingDoors } from './swing-doors.js';
 import { dressDoors } from './door-models.js';
 import { createLiftDoors } from './lift-doors.js';
@@ -22,8 +23,8 @@ import { createAirParticles } from './air-particles.js';
 import { createLightmapper } from './lightmapper.js';
 import { surfacesOf } from '../core/looks.js';
 import { buildWorldMeshes, DEFAULT_DOOR } from './world-meshes.js';
-import { buildLedStrips } from './led-strips.js';
 import { buildPanels } from './panels.js';
+import { buildPlanterCurbs } from './planter-curbs.js';
 import { skyOf } from '../core/windows.js';
 import { worldMaterials } from './world-materials.js';
 import { cityAroundSpec } from './city-around.js';
@@ -37,6 +38,7 @@ import { cityFog } from './flight-city.js';
 import { createBeams } from './lighthouse.js';
 import { createSkyDome, SKY_TIMES } from './sky-dome.js';
 import { createMeadowCover } from './meadow-grass.js';
+import { createSnowFx } from './snow-fx.js';
 
 const OUTDOOR_VIEW = ['roof', 'gable', 'groundFar']; // bare i gåmodus (setOutdoorView)
 
@@ -86,7 +88,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   const s = surfacesOf(level, theme); // bygningens tapet og teppe (core/looks.js)
 
   // Materialene lages bare for flater som finnes (teksturene males første gang de brukes).
-  const defs = worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level, cityGlass: !!cityAround && !cityAround.ring });
+  const defs = worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level, cityGlass: (!!cityAround && !cityAround.ring) || !!theme.outdoor });
 
   const group = new THREE.Group();
   const escalators = createEscalatorMotion(level, field, shared);
@@ -131,7 +133,8 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   if (water && level.poolGlow) water.setGlow(new THREE.Color(level.poolGlow).multiplyScalar(0.3).toArray()); // lys under vann (Noclip 52, gen/noclip-ambience.js)
   if (water && (level.waves || level.sea)) water.setSwell(roomSwell(level), roomScale(level), roomWild(level));
   const spray = createFountainSpray(level, field, shared);
-  group.add(spray.group);
+  const waterfallFx = createWaterfallFx(level, field, shared);
+  group.add(spray.group, waterfallFx.group);
 
   // Gjenstander (ferdige 3D-modeller) lastes i bakgrunnen og dukker opp når de er klare.
   const objects = createObjects(level, field, shared);
@@ -140,10 +143,9 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   if (pillarShadows.mesh) group.add(pillarShadows.mesh);
   const parked = createParkedCars(level, materials.windowGlass); // bilene utenfor butikken i Noclip (bare den utsikten)
   group.add(parked.group);
-  const ledStrips = buildLedStrips(level);
-  group.add(ledStrips.group);
   const panels = buildPanels(level);
-  group.add(panels.group);
+  const planterCurbs = buildPlanterCurbs(level, field);
+  group.add(panels.group, planterCurbs.group);
   const shafts = createLightShafts(level); // solen gjennom vinduene som lys i lufta (world/light-shafts.js)
   if (shafts.mesh) group.add(shafts.mesh);
   const airParticles = createAirParticles(level, theme, shared); // svevende støv/damp/pollen i lufta (world/air-particles.js)
@@ -155,6 +157,8 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   if (skyDome) group.add(skyDome.mesh);
   const meadow = cover ? createMeadowCover(cover, shared, grass) : null; // gress og blomster (world/meadow-grass.js)
   if (meadow) group.add(meadow.group);
+  const snowFx = createSnowFx(level, field, shared); // tykt puddersnølag med brøyting + fotspor + snøfall (world/snow-fx.js)
+  if (snowFx) group.add(snowFx.group);
   const sea = level.sea ? createSea(level, field) : null; // havet: båten og lyset over havnen (world/sea-world.js)
   if (sea) group.add(sea.group);
   if (sea && water) sea.clip(water); // ikke vann inne i båten
@@ -173,7 +177,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   let boost = 1;
   let power = 1; // strømmen (strømbrudd i gåmodus): demper flater og armaturer
   let tint = [1, 1, 1]; // lysfargen (core/tints.js)
-  let vertices = escalators.vertices+spray.vertices;
+  let vertices = escalators.vertices + spray.vertices + waterfallFx.vertices;
   if (balls) vertices += balls.vertices;
   for (const g of geometries) vertices += g.attributes.position.count;
   if (water) vertices += water.mesh.geometry.attributes.position.count;
@@ -196,8 +200,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
     parked,
     balls,
     lightmap,
-    sea,
-    flight,
+    sea, flight, snowFx,
     /** @param camera valgfritt: brukes til detaljnivå (ballbingene) */
     update(time, values, camera) {
       // flickerOverride: verdenens egne blinkeverdier (leiren i Noclip, view3d/noclip-camp.js: lampene dimmet og bålet som flakker).
@@ -216,10 +219,9 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
       shared.uFlick.value.set(flicker[0], flicker[1], flicker[2], flicker[3]);
       fixtures.update(flicker, power, tint);
       lifts.update(flicker, tint);
-      ledStrips.update(power);
       panels.update(power, tint);
       shafts.update(time);
-      meadow?.update(camera);
+      meadow?.update(camera); snowFx?.update(camera);
     },
     // Oversikten (boost over 1, view3d/look.js og storeys.js) får omgivelseslyset tilbake der lampene ikke når (world/fill.js).
     setBoost(v) {
@@ -243,7 +245,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
      */
     setOutdoorView(walking) {
       skyDome?.setVisible(walking);
-      meadow?.setVisible(walking);
+      meadow?.setVisible(walking); snowFx?.setVisible(walking);
       for (const o of outdoorParts) o.visible = walking;
     },
     /**
@@ -281,8 +283,8 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
       for (const m of Object.values(materials)) m.dispose();
       for (const t of ownTextures) t.dispose();
       const owned = [
-        gloss, floorReflection, mirrors, escalators, fixtures, doors, doorModels, lifts, water, spray, balls, objects,
-        pillarShadows, parked, ledStrips, panels, shafts, airParticles, lightmap, skyDome, meadow, sea, flight, beams,
+        gloss, floorReflection, mirrors, escalators, fixtures, doors, doorModels, lifts, water, spray, waterfallFx, balls, objects,
+        pillarShadows, parked, panels, planterCurbs, shafts, airParticles, lightmap, skyDome, meadow, snowFx, sea, flight, beams,
         around,
       ];
       for (const part of owned) part?.dispose();

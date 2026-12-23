@@ -42,7 +42,7 @@ export class TemporalPass extends Pass {
     });
     this.copy = new THREE.ShaderMaterial({
       vertexShader: TAA_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false,
-      uniforms: { tSource: { value: null } },
+      uniforms: { tSource: { value: null }, uRes: { value: this.size } },
     });
     this.quad = new FullScreenQuad(null);
   }

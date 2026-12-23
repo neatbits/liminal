@@ -18,7 +18,7 @@ export const COATS = {
   // i hjørnet laget en trang lomme, og gangene (gen/zones.js openPassages) tok dem bort.
   ROOMS: [
     { table: 'desk', chair: 'officechair', lamp: 'desklamp', plant: 'pothos', corner: 'filecabinet' },
-    { table: 'desk2', chair: 'plasticchair', lamp: null, plant: 'slimplant', corner: 'schoolcabinet' },
+    { table: 'desk2', chair: 'woodenchair', lamp: null, plant: 'slimplant', corner: 'schoolcabinet' },
     { table: 'classictable', chair: 'woodenchair', lamp: 'homelamp', plant: 'leafyplant', corner: 'plaidarmchair' },
     { table: 'librarytable', chair: 'librarychair', lamp: 'bankerslamp', plant: 'palmplant', corner: 'smallbookshelf' },
     { table: 'moderndesk', chair: 'foldingchair', lamp: 'tablelamp', plant: 'slimplant', corner: 'wheelchair', finish: FINISH.TILES },

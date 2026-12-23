@@ -7,7 +7,7 @@ import { groundAt } from '../core/heights.js';
 import { objectGround, OBJECTS } from '../core/objects.js';
 import { poser } from '../core/object-pose.js';
 import { SEA_BOAT, steerSea, hullDistance, shoreSpot, onBoat } from '../world/sea-boat.js';
-import { seaHeight } from '../world/sea.js';
+import { seaHeight, seaOpen } from '../world/sea.js';
 import * as THREE from 'three';
 
 export const SEA_CAM = {
@@ -122,7 +122,7 @@ export class SeaBoat {
         return [p.x - p.w / 2 - 0.15, p.z - p.d / 2 - 0.15, p.x + p.w / 2 + 0.15, p.z + p.d / 2 + 0.15];
       });
     }
-    return (x, z) => getTile(level, Math.floor(x), Math.floor(z)) === TILE.WATER && !this._piers.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+    return (x, z) => seaOpen(level, x, z) && !this._piers.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
   }
 
   /** Hver ramme om bord (fra gåmodus, i stedet for gåeren): roret, der man står, og kameraet bak båten. */

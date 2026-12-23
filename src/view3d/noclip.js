@@ -26,8 +26,10 @@ import { NoclipCamp } from './noclip-camp.js';
 import { SeamPieces } from './seam-pieces.js';
 import { CableCar } from './cable-car.js';
 import { jumpTo, testKeys } from './noclip-jump.js';
+import { landmarkBreath } from '../audio/handling.js';
 
-const STORE_HINT = 'Just a furniture store. Have a look around – the storeroom is at the back.'; // hver ny tur (ikke første gang)
+const STORE_HINT = 'Just a furniture store. Have a look around – the storeroom is at the back.';
+const LANDMARKS = new Set([12, 39, 75, 78, 79, 88, 96, 100]);
 
 export class NoclipRun {
   /** @param explorer view3d/explore.js */
@@ -95,11 +97,7 @@ export class NoclipRun {
     });
   }
 
-  /**
-   * Ved starten av en tur: verdenen vises først når gjenstandene er på plass – møblene i butikken, halvveggene i Level 0 –
-   * svart med teksten imens (view3d/objects-ready.js); ellers sto det usynlige vegger der til de var bakt. Løses med true når
-   * det fortsatt er den samme turen.
-   */
+  /** Ved starten av en tur: verdenen vises først når gjenstandene er på plass (view3d/objects-ready.js). */
   async _loadIn(text) {
     const ex = this.ex;
     const run = this.run;
@@ -159,13 +157,14 @@ export class NoclipRun {
       if (depth > LAST_LEVEL) return this._endStore(); // gjennom døren på nivå 100
       this.ex.depth = depth;
       const deeper = depth > run.best;
-      // Første gang man kommer så dypt på turen: tittelkortet over bildet, med stedets og nivåets navn (gen/noclip-names.js).
       if (deeper && this.zones.zone) {
         const place = levelName(this.zones.zone.level);
         v.hud.title('', noclipName(depth) ?? place);
+        if (LANDMARKS.has(depth) && v.walk.sound) landmarkBreath(v.audio);
       }
       run.best = Math.max(run.best, depth);
-      this._save(this.zones.resume);
+      clearTimeout(this._saveTimer);
+      this._saveTimer = setTimeout(() => this.run === run && this._save(this.zones.resume), 250);
       if (deeper) this._noteLevel();
     });
     this.letters.update();

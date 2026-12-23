@@ -89,7 +89,7 @@ function waitingRoomLevel(name, margin) {
   // Ordenlige rader av tomme venteromsstoler vendt østover (rot = 3) på begge sider av midtgangen.
   for (let x = x0 + 4; x <= x1 - 8; x += 3) {
     for (const z of [z0 + 4, z0 + 6, z0 + 8, z1 - 8, z1 - 6, z1 - 4]) {
-      safePut(level, 'plasticchair', x, z, 3);
+      safePut(level, 'foldingchair', x, z, 3);
     }
   }
   // Enslig nummertavle, resepsjonsbord, klokke og ringeklokke ved østveggen.

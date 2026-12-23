@@ -1,5 +1,5 @@
 {
-  "drop": ["back_door_1", "glass_backdoor", "Door_Button_back", "Air_ventL"],
+  "drop": ["back_door_1", "glass_backdoor", "back_door_Rubber", "Glass_Main_back_door", "Door_Button_back", "Air_ventL"],
   "clip": { "min": [-300, -6, -1300], "max": [300, 299, 100] },
   "squash": [[1, -80, -4, 0], [0, -150, -64, 0.49], [0, 64, 150, 0.49], [2, -1050, -770, 0], [2, -460, -180, 0]],
   "matte": true,

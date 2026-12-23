@@ -31,7 +31,7 @@ export function createEscalatorMotion(level, field, shared) {
     const data = escalatorSteps(run, field);
     const geometry = toGeometry(data);
     geometry.setAttribute('aStep', new THREE.Float32BufferAttribute(data.travel, 3));
-    const material = surfaceMaterial({ color: '#777e83' }, shared);
+    const material = surfaceMaterial({ color: '#868d94', smooth: true, shine: 'steel' }, shared);
     Object.assign(material.uniforms, {
       uEscOrigin: { value: new THREE.Vector3(run.origin[0], run.low, run.origin[1]) },
       uEscDir: { value: new THREE.Vector2(...run.dir) },
@@ -39,13 +39,18 @@ export function createEscalatorMotion(level, field, shared) {
       uEscSpeed: { value: ESCALATOR_SPEED * (run.down ? -1 : 1) },
     });
     material.vertexShader = MOTION + material.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);', POSITION);
-    // Langsgående metallriller og gul forkant; UV følger trinnet under bevegelsen.
+    // Langsgående metallriller, mørkere trinnfront og gule sikkerhetslinjer langs begge sider og forkant.
+    const ribFreq = (run.width * 58.0).toFixed(1);
     material.fragmentShader = material.fragmentShader.replace('vec3 albedo = uColor;', `
-      float rib = abs(fract(vUv.x * 65.0) - 0.5);
-      float aa = max(0.01, fwidth(vUv.x * 65.0));
-      float groove = smoothstep(0.2 - aa, 0.2 + aa, rib);
-      vec3 albedo = uColor * mix(0.65, 1.1, groove);
-      if (vUv.y > 0.94) albedo = vec3(0.72, 0.48, 0.07);
+      float rib = abs(fract(vUv.x * ${ribFreq}) - 0.5);
+      float aa = max(0.01, fwidth(vUv.x * ${ribFreq}));
+      float groove = smoothstep(0.22 - aa, 0.22 + aa, rib);
+      vec3 albedo = uColor * mix(0.56, 1.14, groove);
+      if (vUv.y < 0.0) {
+        albedo *= 0.68; // mørkere vertikal opptrinn-front
+      } else if (vUv.y > 0.92 || vUv.x < 0.032 || vUv.x > 0.968) {
+        albedo = vec3(0.84, 0.58, 0.08) * mix(0.82, 1.05, groove);
+      }
     `);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = run.down ? 'escalator-down' : 'escalator-up';

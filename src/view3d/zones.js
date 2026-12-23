@@ -1,9 +1,6 @@
-// Områdene i Noclip (gen/zones.js): én sammenhengende verden. Området man går i, og naboene før og etter, er bygget og
-// står ved siden av hverandre; hvert er klippet til sin side av skjøtene (world/clip.js). Krysser man skjøten midt i
-// en gang, blir naboen verdenen man går i (storeys.adopt) og alt flyttes, så den står i origo – uten at noe synes.
-// Neste område lages i bakgrunnen (view3d/zone-worker.js; går ikke det, her) og bygges i 3D når det er klart: en kort
-// pause mens man går, men aldri en svart skjerm. Man kan gå tilbake. De hundre nivåene er alltid de samme (gen/noclip-levels.js);
-// på det siste er det ingen gang videre, bare døren tilbake til butikken.
+// Områdene i Noclip (gen/zones.js): én sammenhengende verden der naboene før og etter er bygget
+// og klippet til sin side av skjøtene (world/clip.js). Neste område lages i bakgrunnen (zone-worker.js)
+// og tvinges frem i god tid før døråpningen så hele neste nivå synes før man går inn.
 import { buildWorld } from '../world/build.js';
 import { warmTextures } from '../world/texture-warm.js';
 import { showZone, hurry } from './zone-show.js';
@@ -21,8 +18,9 @@ import { placeInCity, refreshCities, zoneCity } from './zone-city.js';
 import { shiftZones } from './zone-shift.js';
 
 const KEEP = 1; // så mange områder før og etter som holdes bygget
-const LATER = 400; // ms etter et bytte før neste område lages (man er i gangen)
-const HURRY = 10; // m fra skjøten: er naboen ikke helt inne, legges den inn med en gang
+const LATER = 220; // ms etter et bytte før neste område bygges i bakgrunnen (unngår hakk i selve overgangen)
+const DROP_DELAY = 900; // ms før gamle områder (> KEEP) frigjøres, ett om gangen
+const HURRY = 3.5; // m fra skjøten: bare nødfall helt ved døråpningen om bakgrunnsbyggingen ikke er ferdig
 
 export class Zones {
   constructor(viewer) {
@@ -162,17 +160,13 @@ export class Zones {
     this.worker.postMessage({ id: `${this.token}:${i}:m`, level: this.list[i].level });
   }
 
-  /**
-   * Bygger område i ved siden av naboen som allerede står. Flatene med bakt lys kommer ferdige fra bakgrunnen (prebuilt);
-   * her settes bare 3D-en sammen. now: man er allerede ved skjøten – lag det som mangler her og nå. ready: svaret fra
-   * bakgrunnen er her (da bygges det selv uten flatene, om de ikke kunne lages der).
-   */
+  /** Bygger område i ved siden av naboen. now: nær skjøten – bygg med én gang. ready: svaret fra worker er klart. */
   _build(i, now = false, ready = false) {
     if (i < 0 || i > LAST_LEVEL || this.list[i]?.world) return;
     if (!this.list[i] && !now) return void this._ask(i);
     const zone = this.list[i] ?? this._make(i);
     if (!zone.prebuilt && !now && !ready && this.worker) return void this._askMeshes(i);
-    if (now) return void this._assemble(zone, i, true);
+    if (now) { zone.warming = false; return void this._assemble(zone, i, true); }
     if (zone.warming) return;
     // Teksturene til et nytt tema males og lastes opp i små biter først (world/texture-warm.js), så settes 3D-en sammen.
     zone.warming = true;
@@ -196,6 +190,7 @@ export class Zones {
     world.setGrime(noclipGrime(i + 1, NOCLIP_SEED));
     world.setBoost(1);
     world.setPower(v.walk.power ?? 1);
+    world.setOutdoorView?.(true); // så himmel, gress og snø også forhåndskompileres av compileAsync før skjøten
     world.group.position.set(zone.offset[0], zone.y, zone.offset[1]); // y: områdene høyere eller lavere (trapper mellom nivåene)
     zone.world = world;
     this._clip(zone);
@@ -209,16 +204,23 @@ export class Zones {
 
   _later() {
     clearTimeout(this._timer);
+    clearTimeout(this._dropTimer);
     this._timer = setTimeout(() => this.active && this._settle(), LATER);
+    this._dropTimer = setTimeout(() => this.active && this._dropNext(), DROP_DELAY);
   }
 
-  /** Naboene bygges, og det som er lenger unna, kastes (nivået huskes, så det kan bygges igjen). */
+  /** Naboene bygges i bakgrunnen (gamle områder frigjøres separat i _dropNext for å unngå hakk). */
   _settle() {
     for (let i = this.c - KEEP; i <= this.c + KEEP; i++) this._build(i);
     for (const i of [this.c - KEEP - 1, this.c + KEEP + 1]) this._ask(i); // bare nivået (view3d/zone-city.js)
-    this.list.forEach((zone, i) => {
-      if (zone.world && Math.abs(i - this.c) > KEEP) this._drop(zone);
-    });
+  }
+
+  /** Frigjør ett gammelt område (> KEEP unna) per steg så GPU-opprydding ikke lager ett langt bilde. */
+  _dropNext() {
+    const stale = this.list.find((zone, i) => zone?.world && Math.abs(i - this.c) > KEEP);
+    if (!stale) return;
+    this._drop(stale);
+    this._dropTimer = setTimeout(() => this.active && this._dropNext(), 250);
   }
 
   _drop(zone) {
@@ -239,34 +241,39 @@ export class Zones {
       zone.world.setTint(tintFactor(activeTint(v.settings.light, zone.level), v.time, zone.world.field.color).map((t, k) => t * (zone.world.skyLight?.[k] ?? 1)));
       zone.world.update(v.time, v.flicker.values, v.camera);
     });
-    const { x, z } = v.walk.walker;
+    const { x, z, yaw } = v.walk.walker;
     const zone = this.zone;
-    showNeighbours(this.list, this.c, x, z); // i et landskap: bare fra skuret (view3d/zone-clip.js)
+    showNeighbours(this.list, this.c, x, z, yaw); // i et landskap: bare fra skuret (view3d/zone-clip.js)
     if (v.walk.plane?.active) return; // i flyet (Noclip 39): flyet kan være langt forbi skjøtene, men man bytter bare område til fots
-    // Snart ved skjøten, og naboen er ikke helt inne: inn med en gang (view3d/zone-show.js hurry), så det ikke står et tomrom der.
+    // Helt ved skjøten (innen HURRY m): bare nødfall hvis bakgrunnsbyggingen ikke er ferdig ennå.
     const ahead = !zone.last && x > seamEast(zone.level) - HURRY ? 1 : zone.entry !== null && !zone.noReturn && x < seamWest() + HURRY ? -1 : 0;
-    if (ahead && this.list[this.c + ahead]?.world) hurry(v, this.list[this.c + ahead]);
-    if (!zone.last && x > seamEast(zone.level)) this._cross(1, depthChanged);
-    else if (zone.entry !== null && !zone.noReturn && x < seamWest()) this._cross(-1, depthChanged); // døren gikk igjen bak deg
+    if (ahead) {
+      const target = this.list[this.c + ahead];
+      if (!target?.world) this._build(this.c + ahead, true);
+      else if (!target.world.group.parent || target.reveal) hurry(v, target);
+    }
+    if (!v.walk.sea?.active) {
+      if (!zone.last && x > seamEast(zone.level)) this._cross(1, depthChanged);
+      else if (zone.entry !== null && !zone.noReturn && x < seamWest()) this._cross(-1, depthChanged); // døren gikk igjen bak deg
+    }
   }
 
   _cross(d, depthChanged) {
     const v = this.v;
     const i = this.c + d;
-    if (!this.list[i]?.world) this._build(i, true); // kom fram før den var klar: lag og bygg nå
+    if (!this.list[i]?.world) this._build(i, true);
     const to = this.list[i];
     if (!to?.world) return;
-    hurry(v, to); // inn med en gang, om gjenstandene ikke var bakt eller det fortsatt legges inn litt om gangen (view3d/zone-show.js)
+    hurry(v, to);
     const [dx, dz] = to.offset;
-    const dy = to.y ?? 0; // trappen opp eller ned: området man går inn i, står i origo også i høyden
-    shiftZones(v, this.list, [dx, dy, dz]); // view3d/zone-shift.js
-    this.shifted += dx;
-    this.c = i;
-    for (const zone of this.list) if (zone?.world) this._clip(zone); // etter byttet: klippingen avhenger av hvor man står
-    // Det nye temaets eksponering og fargebehandling glir over, ellers blinket hele bildet (view3d/look-ease.js).
+    const dy = to.y ?? 0;
+    shiftZones(v, this.list, [dx, dy, dz]);
+    this.list[this.c]?.world?.water?.setQuality(false); // forrige bassengnivå skal ikke lenger speile hele scenen hver ramme
+    this.shifted += dx; this.c = i;
+    for (const zone of this.list) if (zone?.world) this._clip(zone);
     v.lookEase.easing = true;
-    quietMood(v, noclipLook(i + 1, this.cap)); // Nightmare fra nivå 21 (gen/noclip.js)
-    v.walk.walker.size = playerSize(i + 1); // krymper eller vokser i gangen (view3d/walker.js glir over)
+    quietMood(v, noclipLook(i + 1, this.cap));
+    v.walk.walker.size = playerSize(i + 1);
     v.storeys.adopt(to.level, to.world);
     v.lookEase.easing = false;
     depthChanged(i + 1);
@@ -275,25 +282,18 @@ export class Zones {
 
   /** Alle områdene kastes (ut av modusen, eller tilbake til butikken). */
   clear() {
-    clearTimeout(this._timer);
-    this.pending.clear();
-    this.meshing.clear();
-    this.token += 1; // svar fra bakgrunnen som kommer etterpå, gjelder ikke lenger
+    clearTimeout(this._timer); clearTimeout(this._dropTimer);
+    this.pending.clear(); this.meshing.clear();
+    this.token += 1;
     for (const zone of this.list) this._drop(zone);
-    this.list = [];
-    this.seen = new Map();
-    this.c = 0;
-    this.shifted = 0;
-    this.base = this.origin = 0;
-    this.active = false;
-    this.v.walk.noLoops = false;
+    this.list = []; this.seen = new Map();
+    this.c = this.shifted = this.base = this.origin = 0;
+    this.active = this.v.walk.noLoops = false;
     const w = this.v.walk?.walker;
-    if (w) w.size = w.scale = 1; // vanlig størrelse igjen utenfor Noclip
+    if (w) w.size = w.scale = 1;
   }
 }
-
-const ENTRY_X = seamWest() + 1.5; // der man står når man fortsetter: i gangen inn, øst for skjøten
-
+const ENTRY_X = seamWest() + 1.5;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 export { SEAM };

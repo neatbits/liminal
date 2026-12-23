@@ -5,41 +5,32 @@
 // - Svært sjelden fjern metallklang / vaier som slår mot en fasade (kun når man er ute i lufta).
 import { skyCell } from '../core/sky-cells.js';
 import { looksOut } from '../world/city-around.js';
+import { lpCoeff, seamlessLoop } from './buffers.js';
 
-/** Hul byvind: myk brun/rosa støy med sakte vindkast. */
+/** Hul byvind: myk brun/rosa støy med sakte vindkast og sømløs løkke. */
 function cityWindBuffer(ctx) {
-  const sr = ctx.sampleRate;
-  const len = Math.floor(sr * 7);
-  const b = ctx.createBuffer(1, len, sr);
-  const d = b.getChannelData(0);
+  const a1 = lpCoeff(250, ctx.sampleRate);
+  const a2 = lpCoeff(1050, ctx.sampleRate);
   let lp1 = 0;
   let lp2 = 0;
-  for (let i = 0; i < len; i++) {
-    const t = i / sr;
+  return seamlessLoop(ctx, 7, (t) => {
     const white = Math.random() * 2 - 1;
-    lp1 += 0.035 * (white - lp1);
-    lp2 += 0.14 * (white - lp2);
+    lp1 += a1 * (white - lp1);
+    lp2 += a2 * (white - lp2);
     const gust = 0.65 + 0.35 * Math.sin((t / 7) * Math.PI * 2) * Math.cos((t / 7) * Math.PI * 4 + 0.8);
-    // Myk overgang ved løkkekanten for sømløs avspilling.
-    d[i] = (lp1 * 0.72 + (lp2 - lp1) * 0.45) * gust;
-  }
-  return b;
+    return (lp1 * 0.72 + (lp2 - lp1) * 0.45) * gust;
+  }, 0.35);
 }
 
-/** Fjern, dump ventilasjons- og kjøletårndur fra takene rundt. */
+/** Fjern, dump ventilasjons- og kjøletårndur fra takene rundt (sømløs løkke). */
 function hvacBuffer(ctx) {
-  const sr = ctx.sampleRate;
-  const len = Math.floor(sr * 5);
-  const b = ctx.createBuffer(1, len, sr);
-  const d = b.getChannelData(0);
+  const a = lpCoeff(110, ctx.sampleRate);
   let lp = 0;
-  for (let i = 0; i < len; i++) {
-    const t = i / sr;
-    lp += 0.015 * (Math.random() * 2 - 1 - lp);
+  return seamlessLoop(ctx, 5, (t) => {
+    lp += a * (Math.random() * 2 - 1 - lp);
     const hum = Math.sin(2 * Math.PI * 58 * t) * 0.28 + Math.sin(2 * Math.PI * 116 * t + 0.4) * 0.12;
-    d[i] = hum + lp * 0.55;
-  }
-  return b;
+    return hum + lp * 0.55;
+  }, 0.3);
 }
 
 /** Sjelden fjern metallklang (løs vaier / bjelke mot betongfasade i vinden). */

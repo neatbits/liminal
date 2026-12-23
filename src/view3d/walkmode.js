@@ -157,7 +157,7 @@ export class WalkMode {
 
   /** Uendelige ganger – når stemningen har avvik (mood.anomalies.loops), eller alltid i et nivå med `endless` (glassbroen). */
   _loops(theme) {
-    const laps = this.level.endless ?? (this.mood?.anomalies.loops && !this.noLoops ? [1, 2] : [0, 0]); // noLoops: Noclip
+    const laps = this.noLoops ? [0, 0] : (this.level.endless ?? (this.mood?.anomalies.loops ? [1, 2] : [0, 0])); // noLoops: Noclip (ingen tilbaketeleportering i f.eks. level 71)
     return new Loops(this.level, Math.random, laps, textureRepeats(theme));
   }
 
@@ -254,6 +254,7 @@ export class WalkMode {
       const surface = this.walker.update(dt, (held ? null : this.drift.input(dt)) ?? input, this.level, this.theme);
       this.loops.update(px, pz, this.walker); // flyttes sømløst én periode tilbake i en uendelig gang
       if (surface && this.sound) this.audio.step(surface, (this.walker.down ? 0.45 : 1) * (0.35 + 0.65 * this.walker.scale)); // liten: lette trinn
+      if (this.world?.snowFx) { this.world.snowFx.plow(this.walker.x, this.walker.z); if (surface === 'snow') this.world.snowFx.step(this.walker.x, this.walker.z, this.walker.yaw); }
       if (surface) this.onStep?.(surface, this.walker.down ? 0.45 : 1); // ekkoet i noen nivåer i Noclip (view3d/noclip-events.js)
       if (this.walker.splash) this._splash(this.walker.x, this.walker.z, this.walker.splash);
       this.walker.splash = 0;

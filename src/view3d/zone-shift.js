@@ -17,4 +17,5 @@ export function shiftZones(v, list, [dx, dy, dz]) {
   const p = v.camera.position;
   p.set(p.x - dx, p.y - dy, p.z - dz);
   v.walk.flashlight?.update(0, v.camera); // lommelykten følger kameraet
+  v.zoneProbe?.invalidate(); // starter tidsdelt 6-rammers fangst etter selve overgangen
 }

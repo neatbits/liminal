@@ -2,7 +2,7 @@
 import { WATER_SURFACE } from './level.js';
 
 export const PLAY_BALL_RADIUS = 0.075;
-export const PLAY_BALL_LIMIT = 48; // samlet automatisk antall med ekte fysikk, uavhengig av romstørrelse
+export const PLAY_BALL_LIMIT = 96; // samlet automatisk antall med ekte fysikk, uavhengig av romstørrelse
 
 function hash(x, z, seed = 0) {
   let h = Math.imul(x, 73856093) ^ Math.imul(z, 19349663) ^ Math.imul(seed, 83492791);

@@ -2,6 +2,7 @@
 // bunnen i y = 0: basketkurv, operasjonsbord og -lampe, likskap, båre og tildekket bil.
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 
 const STEEL = '#a8aeb1';
 const DARK = '#2c2e31';
@@ -19,9 +20,10 @@ export function hoop() {
 }
 
 export function ortable() {
+  const tex = propTextures();
   return parts([
-    { color: '#30383a', geoms: [box(0.6, 0.08, 2, 0, 0.9, 0), box(0.54, 0.06, 0.4, 0, 0.97, -0.75)] },
-    { color: STEEL, geoms: [box(0.2, 0.84, 0.3, 0, 0.44, 0), box(0.7, 0.04, 1, 0, 0.02, 0)] },
+    { color: '#384244', map: tex.vinylPad, arm: tex.vinylArm, geoms: [box(0.6, 0.08, 2, 0, 0.9, 0), box(0.54, 0.06, 0.4, 0, 0.97, -0.75)] },
+    { color: STEEL, map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(0.2, 0.84, 0.3, 0, 0.44, 0), box(0.7, 0.04, 1, 0, 0.02, 0)] },
   ]);
 }
 
@@ -43,9 +45,10 @@ export function morguewall() {
       handles.push(box(0.2, 0.03, 0.03, x, y + 0.16, 0.385));
     }
   }
+  const tex = propTextures();
   return parts([
-    { color: '#868d90', geoms: [box(w, h, 0.72, 0, h / 2, 0)] },
-    { color: '#b4babc', geoms: fronts },
+    { color: '#868d90', map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(w, h, 0.72, 0, h / 2, 0)] },
+    { color: '#ffffff', map: tex.morgueDoor, arm: tex.steelArm, geoms: fronts },
     { color: DARK, geoms: handles },
   ]);
 }
@@ -61,9 +64,10 @@ export function gurney() {
   }
   sheet.computeVertexNormals();
   sheet.translate(0, 0.92, 0);
+  const tex = propTextures();
   return parts([
-    { color: '#d9dcd8', geoms: [sheet] },
-    { color: STEEL, geoms: [box(0.66, 0.04, 2, 0, 0.8, 0), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.03, 0.78, 0.03, x * 0.3, 0.39, z * 0.9)))] },
+    { color: '#e2e5e0', map: tex.vinylPad, geoms: [sheet] },
+    { color: STEEL, map: tex.brushedSteel, arm: tex.steelArm, geoms: [box(0.66, 0.04, 2, 0, 0.8, 0), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.03, 0.78, 0.03, x * 0.3, 0.39, z * 0.9)))] },
   ]);
 }
 

@@ -47,7 +47,7 @@ function lightRoom(level, ax, az, bx, bz, every) {
 /** Nesten ingenting: noe ingen har ryddet bort, og det blir mindre av det for hvert rom. Telefonen står på gulvet i S-35. */
 function furnish(level, k, ax, az, bx, bz) {
   if (k === 0) {
-    fit(level, 'plasticchair', ax + 6, az + 8, 2, { tip: TIP.SIDE });
+    fit(level, 'foldingchair', ax + 6, az + 8, 2, { tip: TIP.SIDE });
     fit(level, 'floorvent', ax + 3, bz - 3, 0);
     fit(level, 'cardbox', bx - 2, az + 2, 1);
   }

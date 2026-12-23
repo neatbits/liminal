@@ -8,7 +8,7 @@ import { COVER_VERT, COVER_FRAG_PARS } from './meadow-glsl.js';
 import { createFlowers } from './meadow-flowers.js';
 import { meadowPatchTexture, floatTexture, scatter } from './meadow-instances.js';
 
-const GRASS = { tile: 24, reach: [7.5, 11.5], perM2: 200 }; // ≈ 115 000 strå
+const GRASS = { tile: 28, reach: [10.0, 15.5], perM2: 240 }; // tett, frodig eng som rekker lenger ut før bakketeksturen tar over
 
 /** Ett strå: smalner av mot en spiss, høyden 0–1 i y, bredden ±½ i x. */
 function bladeGeometry() {
@@ -23,29 +23,39 @@ function bladeGeometry() {
 const BLADE_VERT = /* glsl */ `
 ${COVER_VERT}
 varying vec3 vColor;
+varying float vTip;
 #include <fog_pars_vertex>
 void main() {
   float keep;
   vec2 p = coverPlace(keep);
   // Glisnere lenger unna: strå med høy aRand.y forsvinner (krymper) først.
-  float dense = mix(1.0, 0.4, smoothstep(3.0, uReach.y, distance(p, uCam)));
-  keep *= 1.0 - smoothstep(dense - 0.1, dense, aRand.y);
+  float dense = mix(1.0, 0.35, smoothstep(4.0, uReach.y, distance(p, uCam)));
+  keep *= 1.0 - smoothstep(dense - 0.12, dense, aRand.y);
   vec2 g = coverGround(p);
   keep *= smoothstep(0.52, 0.66, g.y);
   vec4 m = meadowPatch(p);
   float t = position.y;
-  // Tuer: høyden varierer i flekker på en halv meter, og hvert strå for seg.
-  float clump = meadowNoise(p * 7.0).b;
-  float height = mix(0.14, 0.5, aRand.z * aRand.z) * (0.55 + 0.9 * clump) * (1.1 - 0.3 * m.w) * keep;
-  float width = mix(0.012, 0.024, aRand.w) * step(0.001, keep);
+  vTip = t;
+  // Tuer og enkelte lengre strå i klumper over enga.
+  float clump = meadowNoise(p * 6.0).b;
+  float height = mix(0.16, 0.56, aRand.z * aRand.z) * (0.58 + 0.88 * clump) * (1.12 - 0.28 * m.w) * keep;
+  float width = mix(0.015, 0.030, aRand.w) * step(0.001, keep);
   float yaw = aRand.x * 6.2831853;
   vec2 across = vec2(cos(yaw), sin(yaw));
-  vec2 lean = vec2(-across.y, across.x) * (aRand.y - 0.5) * 1.8 + coverWind(p); // bøyd, i alle retninger
+  // Rullende vindbølger over hele enga som både bøyer stråene og fanger lyset i toppene.
+  float gust = 0.5 + 0.5 * sin(dot(p, vec2(0.19, 0.12)) - uTime * 1.4 + sin(p.x * 0.07 - p.y * 0.09) * 2.0);
+  vec2 wind = coverWind(p) * (0.75 + 0.85 * gust);
+  vec2 lean = vec2(-across.y, across.x) * (aRand.y - 0.5) * 1.65 + wind;
   vec2 bend = lean * t * t * height;
-  vec3 pos = vec3(p.x + across.x * position.x * width + bend.x, g.x - 0.02 + t * height * (1.0 - 0.25 * dot(lean, lean)),
+  vec3 pos = vec3(p.x + across.x * position.x * width + bend.x, g.x - 0.02 + t * height * (1.0 - 0.22 * dot(lean, lean)),
     p.y + across.y * position.x * width + bend.y);
-  vec3 low = vec3(0.06, 0.13, 0.025), tip = mix(vec3(0.17, 0.32, 0.05), vec3(0.36, 0.34, 0.1), m.w * 0.8 * aRand.w);
-  vColor = mix(low, tip, pow(t, 0.7)) * (0.75 + 0.5 * aRand.x); // hvert strå litt lysere eller mørkere (vender ulikt mot sola)
+  // Rikere engpalett: mørk jordnær rot, frisk kløvergrønn midt og varm gyllengrønn tupp som lyser opp i vindkastene.
+  vec3 low = vec3(0.045, 0.105, 0.022);
+  vec3 mid = mix(vec3(0.14, 0.28, 0.045), vec3(0.24, 0.30, 0.075), m.w * 0.7);
+  vec3 tip = mix(vec3(0.24, 0.42, 0.075), vec3(0.46, 0.43, 0.13), m.w * 0.75 * aRand.w);
+  vec3 grad = t < 0.45 ? mix(low, mid, t / 0.45) : mix(mid, tip, (t - 0.45) / 0.55);
+  float shimmer = 1.0 + gust * 0.14 * t * t;
+  vColor = grad * (0.76 + 0.42 * aRand.x) * shimmer;
   vLight = coverLight(p);
   vWorld = (modelMatrix * vec4(pos, 1.0)).xyz;
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
@@ -56,8 +66,11 @@ void main() {
 const BLADE_FRAG = /* glsl */ `
 ${COVER_FRAG_PARS}
 varying vec3 vColor;
+varying float vTip;
 void main() {
-  vec3 col = vColor * vLight * uBoost + vColor * flashBeam(vWorld);
+  // Myk gjennomlysning (translucency) i de øvre stråene, holdt under bloom-terskelen (1.05) så tynne strå aldri blinker.
+  vec3 trans = vColor * vec3(1.14, 1.10, 0.80) * (0.16 * vTip * vTip);
+  vec3 col = min((vColor + trans) * vLight * uBoost + vColor * flashBeam(vWorld), vec3(0.96));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

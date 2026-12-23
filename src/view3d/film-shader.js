@@ -95,13 +95,18 @@ const fragmentShader = /* glsl */ `
     vec2 uv = vUv;
     uint tick = uint(floor(uTime * 24.0));
     if (uVhs > 0.5) {
+      // Svak vidvinkel-tønneforvrengning (90-talls håndkamera) + horisontal båndjitter.
+      vec2 p = uv - 0.5;
+      float r2 = dot(p, p);
+      uv = 0.5 + p * (1.0 + 0.068 * r2);
       uint line = uint(floor(uv.y * 240.0));
       uv.x += sin(uv.y * 180.0 + uTime * 6.0) * 0.0007 + (hash(line, tick, 1u) - 0.5) * 0.0016;
     }
     vec2 dir = uv - 0.5;
     float ab = uAberration * (1.0 + uVhs * 2.5);
-    vec3 col = graded(uv);
-    if (ab > 0.0) {
+    bool outOfBounds = uVhs > 0.5 && (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))));
+    vec3 col = outOfBounds ? vec3(0.0) : graded(uv);
+    if (!outOfBounds && ab > 0.0) {
       col.r = graded(uv + dir * ab).r;
       col.b = graded(uv - dir * ab).b;
     }

@@ -9,18 +9,21 @@ const lamps = (level) => {
   return out;
 };
 
-describe('rommet bak hovedmenyen', () => {
-  it('er likt hver gang', () => {
-    expect(Array.from(menuRoom().tiles)).toEqual(Array.from(menuRoom().tiles));
-    expect(Array.from(menuRoom().lights)).toEqual(Array.from(menuRoom().lights));
+describe('utsikten bak hovedmenyen', () => {
+  it('er lik hver gang og bruker betongbyen', () => {
+    const a = menuRoom();
+    const b = menuRoom();
+    expect(Array.from(a.tiles)).toEqual(Array.from(b.tiles));
+    expect(Array.from(a.lights)).toEqual(Array.from(b.lights));
+    expect(a.theme).toBe('concrete');
+    expect(a.flight).toBeTruthy();
+    expect(a.flight.blocks.length).toBeGreaterThan(0);
   });
 
-  it('har lys som blinker i ulike grupper, og mørke innerst', () => {
+  it('har blafrende lys i ulike grupper bak kameraet', () => {
     const all = lamps(menuRoom());
     const flicker = all.filter((l) => l.state === LIGHT.FLICKER);
-    expect(new Set(flicker.map((l) => flickerGroup(l.x, l.z))).size).toBe(4); // ikke i takt
-    expect(flicker.some((l) => l.x > 36)).toBe(true); // gangen innerst
-    expect(all.filter((l) => l.x > 25 && l.state === LIGHT.ON)).toEqual([]);
+    expect(new Set(flicker.map((l) => flickerGroup(l.x, l.z))).size).toBeGreaterThanOrEqual(2);
   });
 
   it('har lys bare over gulv', () => {
@@ -28,12 +31,13 @@ describe('rommet bak hovedmenyen', () => {
     for (const { x, z } of lamps(level)) expect(getTile(level, x, z)).toBe(TILE.FLOOR);
   });
 
-  it('kameraet holder seg på gulvet, under taket og borte fra søylene', () => {
+  it('kameraet holder seg trygt på balkongen', () => {
     const level = menuRoom();
     for (let t = 0; t < 200; t += 0.5) {
       for (const [px, py] of [[-1, -1], [1, 1]]) {
         const { x, y, z } = menuShot(t, px, py);
-        expect(y).toBeLessThan(level.height - 0.3);
+        expect(y).toBeGreaterThan(level.flight.floor + 1);
+        expect(y).toBeLessThan(level.flight.roof);
         for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) {
           expect(getTile(level, Math.floor(x + dx), Math.floor(z + dz))).toBe(TILE.FLOOR);
         }
@@ -41,9 +45,9 @@ describe('rommet bak hovedmenyen', () => {
     }
   });
 
-  it('kameraet ser innover hallen, med hallen til høyre for midten', () => {
+  it('kameraet ser ut over byen til høyre for menykortet', () => {
     const { yaw } = menuShot(0);
-    expect(yaw).toBeGreaterThan(-Math.PI / 2); // -π/2 er rett langs hallen
+    expect(yaw).toBeGreaterThan(-Math.PI / 2);
     expect(yaw).toBeLessThan(-Math.PI / 2 + 0.4);
   });
 });

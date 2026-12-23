@@ -61,6 +61,7 @@ export function surfaceMaterial(def, shared, anisotropy) {
     uniforms.map = { value: getTexture(def.tex, anisotropy) };
     uniforms.uTexSize = { value: new THREE.Vector2(...def.size) };
     if (def.triplanar) defines.USE_TRIPLANAR = '';
+    if (def.pom) { defines.USE_POM = ''; uniforms.uPom = { value: def.pom }; }
     varyDefines(def.tex, defines, def.gloss?.grid); // brutt gjentakelse og glans på tepper (world/surface-vary.js)
     const relief = reliefUniforms(getRelief(def.tex, anisotropy), reliefStrength(def.tex));
     if (relief) {

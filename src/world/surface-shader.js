@@ -117,6 +117,43 @@ ${CAUSTIC}
 #ifdef USE_MEADOW
 ${MEADOW_GROUND}
 #endif
+#ifdef USE_POM
+uniform float uPom;
+// Ekte 3D-skjøt (Parallax Occlusion Mapping) mellom kvadratiske skumfliser: man ser ned i den smale sprekken.
+float pomTileH(vec2 uv) {
+  vec2 p = fract(uv * 4.0);
+  vec2 d = min(p, 1.0 - p);
+  const float bevel = 0.022;
+  float edge = bevel - length(max(vec2(0.0), vec2(bevel) - d));
+  return smoothstep(0.005, bevel, edge);
+}
+vec3 pomTrace(vec2 uv, vec2 size, vec3 n, vec3 pos, vec3 world) {
+  vec2 dt1 = dFdx(uv), dt2 = dFdy(uv);
+  vec3 dp1 = dFdx(pos), dp2 = dFdy(pos);
+  vec3 p2 = cross(dp2, n), p1 = cross(n, dp1);
+  vec3 T = p2 * dt1.x + p1 * dt2.x, B = p2 * dt1.y + p1 * dt2.y;
+  if (dot(T, T) < 1e-20 || dot(B, B) < 1e-20) return vec3(uv, 1.0);
+  vec3 V = normalize(cameraPosition - world);
+  float vz = max(abs(dot(V, n)), 0.22);
+  vec2 dir = vec2(dot(V, normalize(T)), dot(V, normalize(B))) / (vz * size) * uPom;
+  vec2 cur = uv;
+  float layer = 1.0, stepH = 1.0 / 12.0;
+  vec2 dUv = dir * stepH;
+  for (int i = 0; i < 12; i++) {
+    if (pomTileH(cur) >= layer) break;
+    cur -= dUv;
+    layer -= stepH;
+  }
+  vec2 lo = cur, hi = cur + dUv;
+  float hLo = layer, hHi = layer + stepH;
+  for (int j = 0; j < 3; j++) {
+    vec2 mid = (lo + hi) * 0.5;
+    float hm = (hLo + hHi) * 0.5;
+    if (pomTileH(mid) >= hm) { lo = mid; hLo = hm; } else { hi = mid; hHi = hm; }
+  }
+  return vec3(lo, clamp(hLo, 0.0, 1.0));
+}
+#endif
 void main() {
   vec3 n = faceNormal(vPos, vWorld);
   #ifdef USE_COLOR
@@ -135,12 +172,20 @@ void main() {
   vec3 albedo = texture2D(map, uvMain).rgb;
   #else
   vec2 uvMain = vUv / uTexSize;
+  float pomShade = 1.0;
+  #ifdef USE_POM
+  if (uDetail > 0.5) {
+    vec3 pom = pomTrace(uvMain, uTexSize, n, vPos, vWorld);
+    uvMain = pom.xy;
+    pomShade = mix(0.2, 1.0, smoothstep(0.0, 0.85, pom.z));
+  }
+  #endif
   #ifdef USE_HEX
-  vec3 albedo = hexTap(map, vUv / uTexSize).rgb; // gjentakelsen brutt opp (world/surface-vary.js)
+  vec3 albedo = hexTap(map, uvMain).rgb; // gjentakelsen brutt opp (world/surface-vary.js)
   #elif defined(GRID_CELLS)
-  vec3 albedo = gridTap(map, vUv / uTexSize).rgb; // moiré-demping i rutenettet (world/surface-vary.js)
+  vec3 albedo = gridTap(map, uvMain).rgb; // moiré-demping i rutenettet (world/surface-vary.js)
   #else
-  vec3 albedo = texture2D(map, vUv / uTexSize).rgb;
+  vec3 albedo = texture2D(map, uvMain).rgb;
   #endif
   #endif
   #ifdef USE_MEADOW
@@ -152,6 +197,9 @@ void main() {
   vec3 nb = n;
   ${SMOOTH_FRAG}
   float shade = trimShade;
+  #ifdef USE_POM
+  shade *= pomShade;
+  #endif
   #ifndef USE_COLOR
   bool onMain = !onTrim;
   bool onLower = false;

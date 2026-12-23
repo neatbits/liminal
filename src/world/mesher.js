@@ -68,6 +68,8 @@ export class MeshData {
     const len = Math.hypot(Rx - Lx, Rz - Lz);
     const ts = ends[0] < 1 || ends[1] < 1 ? cuts(1, ends[0] < 1, ends[1] < 1, len) : [0, 1];
     const foot = (t) => (edges.foot ? edges.foot[0] + (edges.foot[1] - edges.foot[0]) * t : y0);
+    // Langs en rampe (edges.foot): la veggens UV-høyde følge bakken skrått oppover i stedet for trappetrinn per rute.
+    const base = (t) => (edges.foot ? foot(t) : vBase);
     // Under gulvet (inne i rampen) er skyggen som helt inntil, så overgangen opp til flaten blir riktig.
     const aoAt = (y, t) => (edges.bottom ? 1 - falloff(Math.max(0, y - foot(t)), EDGE.WALL_FOOT) : 1) * (edges.top ? 1 - falloff(y1 - y, EDGE.WALL_TOP) : 1);
     const side = (t) => (1 - falloff(t * len, 1 - ends[0])) * (1 - falloff((1 - t) * len, 1 - ends[1]));
@@ -76,9 +78,10 @@ export class MeshData {
       const [ax, az, bx, bz] = [Lx + (Rx - Lx) * ta, Lz + (Rz - Lz) * ta, Lx + (Rx - Lx) * tb, Lz + (Rz - Lz) * tb];
       const [ua, ub] = [uL + (uR - uL) * ta, uL + (uR - uL) * tb];
       const [sa, sb] = [side(ta), side(tb)];
+      const [ba, bb] = [base(ta), base(tb)];
       for (let k = 0; k < ys.length - 1; k++) {
         const [ya, yb] = [ys[k], ys[k + 1]];
-        this.quad([ax, ya, az, ua, ya - vBase], [bx, ya, bz, ub, ya - vBase], [bx, yb, bz, ub, yb - vBase], [ax, yb, az, ua, yb - vBase], n,
+        this.quad([ax, ya, az, ua, ya - ba], [bx, ya, bz, ub, ya - bb], [bx, yb, bz, ub, yb - bb], [ax, yb, az, ua, yb - ba], n,
           [aoAt(ya, ta) * sa, aoAt(ya, tb) * sb, aoAt(yb, tb) * sb, aoAt(yb, ta) * sa]);
       }
     }

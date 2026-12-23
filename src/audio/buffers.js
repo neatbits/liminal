@@ -37,3 +37,25 @@ export function resonator(sampleRate, fc, r = 0.97) {
 
 /** Hvit støy i −1 … 1. */
 export const noise = () => Math.random() * 2 - 1;
+
+/** Sample-rate-uavhengig 1-pols lavpasskoeffisient for knekkfrekvens hz. */
+export const lpCoeff = (hz, sampleRate) => 1 - Math.exp((-2 * Math.PI * hz) / sampleRate);
+
+/**
+ * Lager en sømløs lydløkke på `seconds` sekunder: regner `fadeSec` ekstra hale og toner den med
+ * lik-effekt-overgang (cos/sin) inn i starten, så løkkeskjøten er helt klikkfri uten volumdropp.
+ */
+export function seamlessLoop(ctx, seconds, fn, fadeSec = 0.25) {
+  const sr = ctx.sampleRate;
+  const len = Math.max(1, Math.floor(sr * seconds));
+  const fade = Math.min(Math.floor(len / 4), Math.max(1, Math.floor(sr * fadeSec)));
+  const b = ctx.createBuffer(1, len, sr);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = fn(i / sr, i, sr);
+  for (let i = 0; i < fade; i++) {
+    const tail = fn((len + i) / sr, len + i, sr);
+    const angle = (i / fade) * (Math.PI * 0.5);
+    d[i] = d[i] * Math.sin(angle) + tail * Math.cos(angle);
+  }
+  return b;
+}

@@ -56,9 +56,7 @@ function store(level, rand) {
   setDoor(level, door, z1, DOOR.CLOSED);
   const glass = [];
   for (let x = x0 + 2; x <= x1 - 2; x++) if (Math.abs(x - door) > 1) glass.push([x, z1]);
-  paintWindows(level, glass, true);
-  // Utenfra: et opplyst vindu som gjenstand foran hvert av dem (det ekte vinduet vender inn i huset, core/windows.js).
-  for (const [x, z] of glass) if (level.meta[z * w + x] & 1) put(level, { id: 'litwindow', x, z: z + 1, rot: 0 });
+  paintWindows(level, glass, true); // ekte, gjennomsiktige butikkvinduer (through: core/windows.js)
   // Inne: reoler i rader på tvers, og disken ved døra.
   for (let x = x0 + 3; x <= x1 - 5; x += 4) {
     if (Math.abs(x - door) < 3) continue;

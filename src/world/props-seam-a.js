@@ -13,29 +13,29 @@ const AMBER = '#ffb347';
 export function liftportal(key) {
   const n = +key.split(':')[1] || 0;
   return parts([
-    { color: '#ffffff', map: brushed(), geoms: [box(0.9, 2.4, 0.04, -1.05, 1.2, 0), box(0.9, 2.4, 0.04, 1.05, 1.2, 0), box(1.2, 0.3, 0.04, 0, 2.25, 0)] },
-    { color: TRIM, geoms: [box(0.1, 2.14, 0.08, -0.55, 1.07, 0.02), box(0.1, 2.14, 0.08, 0.55, 1.07, 0.02), box(1.2, 0.08, 0.08, 0, 2.15, 0.02), box(0.12, 0.26, 0.02, 0.8, 1.1, 0.03)] },
-    { color: '#ffffff', map: digits(n, '▲'), unlit: true, geoms: [plane(0.36, 0.16, 0, 2.3, 0.041)] },
-    { color: AMBER, unlit: true, geoms: [cylinder(0.022, 0.012, 0, 0, 0, 12).rotateX(Math.PI / 2).translate(0.8, 1.1, 0.04)] },
+    { color: '#ffffff', map: brushed(), geoms: [box(1.04, 2.48, 0.06, -1.02, 1.24, 0), box(1.04, 2.48, 0.06, 1.02, 1.24, 0), box(1.24, 0.38, 0.06, 0, 2.29, 0)] },
+    { color: TRIM, geoms: [box(0.11, 2.16, 0.1, -0.55, 1.08, 0.02), box(0.11, 2.16, 0.1, 0.55, 1.08, 0.02), box(1.22, 0.1, 0.1, 0, 2.15, 0.02), box(0.12, 0.26, 0.02, 0.8, 1.1, 0.04)] },
+    { color: '#ffffff', map: digits(n, '▲'), unlit: true, geoms: [plane(0.36, 0.16, 0, 2.3, 0.052)] },
+    { color: AMBER, unlit: true, geoms: [cylinder(0.022, 0.012, 0, 0, 0, 12).rotateX(Math.PI / 2).translate(0.8, 1.1, 0.05)] },
   ]);
 }
 
-/** Et dørblad: børstet stål med en mørk fuge mot det andre bladet. */
+/** Et dørblad: tett børstet stål som overlapper karm og midtfuge så man ikke ser gjennom til neste nivå. */
 export function liftdoor() {
   return parts([
-    { color: '#ffffff', map: brushed(), geoms: [box(0.5, 2.1, 0.04, 0, 1.05, 0)] },
-    { color: '#2e3134', geoms: [box(0.012, 2.1, 0.045, 0, 1.05, 0)] },
+    { color: '#ffffff', map: brushed(), geoms: [box(0.56, 2.24, 0.06, 0, 1.12, 0)] },
+    { color: '#24272a', geoms: [box(0.018, 2.24, 0.066, 0, 1.12, 0)] },
   ]);
 }
 
-/** Heiskabinen (bredden langs x, dybden langs z: døra inn ved −z, ut ved +z): stålvegger, håndlister, knapper og gulvet. */
+/** Heiskabinen (bredden langs x, dybden langs z: døra inn ved −z, ut ved +z): tette stålvegger, håndlister, knapper og gulv. */
 export function liftcab() {
   const walls = [];
   for (const s of [-1, 1]) {
-    walls.push(box(0.02, 2.35, 2.0, s * 1.48, 1.175, 0));
-    for (const z of [-0.99, 0.99]) walls.push(box(1.0, 2.35, 0.02, s * 1.0, 1.175, z));
+    walls.push(box(0.04, 2.48, 2.04, s * 1.48, 1.24, 0));
+    for (const z of [-0.99, 0.99]) walls.push(box(1.06, 2.48, 0.05, s * 1.02, 1.24, z));
   }
-  for (const z of [-0.99, 0.99]) walls.push(box(1.0, 0.25, 0.02, 0, 2.225, z));
+  for (const z of [-0.99, 0.99]) walls.push(box(1.12, 0.38, 0.05, 0, 2.29, z));
   const rails = [];
   for (const s of [-1, 1]) {
     rails.push(rod(0.02, [s * 1.38, 0.95, -0.8], [s * 1.38, 0.95, 0.8]));
@@ -47,7 +47,7 @@ export function liftcab() {
     { color: '#ffffff', map: brushed(), geoms: walls },
     { color: TRIM, geoms: [box(0.03, 0.2, 2.0, -1.465, 0.1, 0), box(0.03, 0.2, 2.0, 1.465, 0.1, 0), box(0.02, 0.5, 0.25, -1.465, 1.3, -0.7)] },
     { color: '#c9cdd0', geoms: rails },
-    { color: '#34373a', geoms: [box(2.94, 0.01, 1.96, 0, 0.005, 0)] },
+    { color: '#34373a', geoms: [box(2.94, 0.01, 1.98, 0, 0.005, 0)] },
     { color: AMBER, unlit: true, geoms: buttons },
   ]);
 }

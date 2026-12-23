@@ -8,21 +8,25 @@ import { BASEMENT_CITY_FRAGMENT } from './basement-city.js';
 import { cityRoomTexture } from './city-rooms-tex.js';
 import { skylineFor } from './skyline.js';
 import { skylineUniforms } from './skyline-material.js';
+import { glassSharedUniforms } from './window-glass.js';
 
 // Gjennomsiktig plassholder til bildet av skikkelsen er tatt (view3d/figure-snapshot.js).
 const NO_GHOST = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 NO_GHOST.needsUpdate = true;
 
 const VERT = /* glsl */ `
-varying vec3 vWorld;
+varying vec3 vLocal, vWorld;
+varying vec2 vUv;
 void main() {
+  vUv = uv;
+  vLocal = position;
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorld = world.xyz;
   vec4 mvPosition = viewMatrix * world; // klippes til sitt område i Noclip (world/clip.js)
   gl_Position = projectionMatrix * mvPosition;
 }`;
 
-export function landscapeMaterial(sky, theme, viewId = theme.id, level = null) {
+export function landscapeMaterial(sky, theme, viewId = theme.id, level = null, shared = null) {
   const view = windowViewFor(viewId); // viewId: et annet temas utsikt (level.view), lyset og eksponeringen er rommets
   if (!view) return null;
   const daylight = sky.sun ? 1 : 0.2;
@@ -64,6 +68,7 @@ export function landscapeMaterial(sky, theme, viewId = theme.id, level = null) {
       // Skikkelsen utenfor vinduet (view3d/window-ghost.js): av til den settes.
       uGhost: { value: new THREE.Vector4() }, uGhostFrame: { value: new THREE.Vector2(0, 1) },
       uGhostSize: { value: new THREE.Vector2(1, 2) }, uGhostMap: { value: NO_GHOST },
+      ...glassSharedUniforms(shared),
       ...city?.uniforms,
     },
     vertexShader: VERT, fragmentShader: view.city?BASEMENT_CITY_FRAGMENT:LANDSCAPE_FRAGMENT,

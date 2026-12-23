@@ -57,7 +57,7 @@ function partyRoom(level, ax, z0, k, lit) {
   else put(level, 'partyset', cx, tz, 0, { v: k });
   for (const [dx, dz, rot] of [[-1, -1, 0], [0, -1, 0], [1, -1, 0], [-1, 1, 2], [0, 1, 2], [1, 1, 2]]) {
     const pulled = k === 2 && dx === 1 && dz === 1; // i ett rom er én stol dratt ut og snudd, som om noen ventet
-    fit(level, 'plasticchair', cx + dx, tz + dz, pulled ? 1 : rot, pulled ? { off: [0.2, 0.3] } : {});
+    fit(level, 'cafechair', cx + dx, tz + dz, pulled ? 1 : rot, pulled ? { off: [0.2, 0.3] } : {});
   }
   put(level, 'bunting', cx, z0, 0, { v: k });
   fit(level, 'balloons', ax, z0, 0, { v: k });

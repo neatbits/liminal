@@ -61,6 +61,20 @@ export function buildWindows(level, field) {
     else {
       const twin = (sign) => sameWindow(win, byCell.get(`${win.x + ux * sign},${win.z + uz * sign},${win.n}`));
       box(twin(-1) ? -0.5 : -a - 0.06, twin(1) ? 0.5 : a + 0.06, sill - 0.055, sill + 0.015, -0.12, depth);
+      // Indre glasslist (sash) helt inne ved glassflaten så ruten sitter i en ekte trinnvis karm.
+      const sW = 0.024;
+      const [sd0, sd1] = [depth - 0.028, depth + 0.012];
+      box(-a, -a + sW, sill + 0.015, head, sd0, sd1);
+      box(a - sW, a, sill + 0.015, head, sd0, sd1);
+      box(-a + sW, a - sW, head - sW, head, sd0, sd1);
+      box(-a + sW, a - sW, sill + 0.015, sill + 0.015 + sW, sd0, sd1);
+    }
+    if (win.through) { // utvendig karm rundt åpningen mot uteområdet (hus i Meadows, butikk på parkeringsplassen, terrasser)
+      const [o0, o1] = [1 - 0.025, 1 + 0.025];
+      box(-a - rim, -a + rim, sill - rim, head + rim, o0, o1);
+      box(a - rim, a + rim, sill - rim, head + rim, o0, o1);
+      box(-a + rim, a - rim, head - rim, head + rim, o0, o1);
+      box(-a + rim, a - rim, sill - rim, sill + rim, o0, o1);
     }
     if (bars) {
       const mid = (sill + head) / 2;

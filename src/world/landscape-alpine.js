@@ -7,10 +7,14 @@ import { ALPINE_FRAGMENT } from './alpine-shader.js';
 import { pineCards } from './alpine-pines.js';
 import { landscapeNoise } from './landscape-noise.js';
 import { SKIES } from '../core/windows.js';
+import { glassSharedUniforms } from './window-glass.js';
 
 const VERT = /* glsl */ `
-varying vec3 vWorld;
+varying vec3 vLocal, vWorld;
+varying vec2 vUv;
 void main() {
+  vUv = uv;
+  vLocal = position;
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorld = world.xyz;
   vec4 mvPosition = viewMatrix * world;
@@ -44,7 +48,7 @@ export function outdoorLight(sky, out = new THREE.Color()) {
   return out;
 }
 
-export function alpineMaterial(sky, theme) {
+export function alpineMaterial(sky, theme, shared = null) {
   const noise = landscapeNoise();
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -64,6 +68,7 @@ export function alpineMaterial(sky, theme) {
       uAurora: { value: 0 }, uMeteor: { value: new THREE.Vector4(0, 0, 0, -1) }, uLantern: { value: new THREE.Vector4() }, // setAlpineWonders
       uBearTex: { value: null }, uBear: { value: new THREE.Vector4() }, uBearCard: { value: new THREE.Vector3(1, 1, 0) }, // bjørnen
       uSkier: { value: new THREE.Vector4() }, uLift: { value: new THREE.Vector2() }, uSmoke: { value: 0 }, // world/alpine-life.js
+      ...glassSharedUniforms(shared),
     },
     vertexShader: VERT,
     fragmentShader: ALPINE_FRAGMENT,

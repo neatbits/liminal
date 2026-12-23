@@ -53,12 +53,13 @@ export function ballLayout(level, field = null, colors = 4) {
   return out;
 }
 
-export const WAKE_POINTS = 8;
-export const WAKE_RADIUS = 0.6;
+export const WAKE_POINTS = 12;
+export const WAKE_RADIUS = 0.85;
+export const WAKE_PUSH = { XZ: 0.26, Y: 0.13 };
 
 /**
  * Kjølvannet i ballbingen: punktene der spilleren har vasset (eller landet), som dytter
- * ballene til side og sakte gir seg igjen. values() gir [x, z, styrke, 0] per punkt til shaderen.
+ * og ruller ballene til side med en dempet bølge. values() gir [x, z, styrke, alder] til shaderen.
  */
 export class Wake {
   constructor() {
@@ -70,21 +71,25 @@ export class Wake {
     const last = this.points[this.points.length - 1];
     if (last && Math.hypot(last.x - x, last.z - z) < 0.2) {
       last.s = Math.max(last.s, strength);
+      last.age = 0;
       return;
     }
-    this.points.push({ x, z, s: strength });
+    this.points.push({ x, z, s: strength, age: 0 });
     if (this.points.length > WAKE_POINTS) this.points.shift();
   }
 
-  /** Ballene glir tilbake: styrken avtar over et par sekunder. */
+  /** Ballene glir tilbake: styrken avtar over et par sekunder mens bølgealderen går fremover. */
   step(dt) {
-    for (const p of this.points) p.s *= Math.exp(-dt / 1.6);
+    for (const p of this.points) {
+      p.s *= Math.exp(-dt / 2.2);
+      p.age += dt;
+    }
     this.points = this.points.filter((p) => p.s > 0.01);
   }
 
   values(out = new Float32Array(WAKE_POINTS * 4)) {
     out.fill(0);
-    this.points.forEach((p, k) => out.set([p.x, p.z, Math.min(1.5, p.s), 0], k * 4));
+    this.points.forEach((p, k) => out.set([p.x, p.z, Math.min(1.5, p.s), p.age], k * 4));
     return out;
   }
 }

@@ -26,20 +26,33 @@ export class CampSpot {
     this.camp = camp;
     this.found = { key: '', site: null, why: null };
     this.ghost = null;
+    this.armed = false; // spilleren trykket T for å slå leir frivillig (selv når uthvilt)
   }
 
   get v() {
     return this.camp.v;
   }
 
-  reset() {
+  toggle() {
+    const camp = this.camp, s = camp.state;
+    if (!camp.noclip.zones.active || camp.busy || camp.rest.seat) return;
+    if (!s.has) return void this.v.hud.flash('You do not have the camping kit.', 3000);
+    if (s.site) return void this.v.hud.flash(`Your camp is already pitched on Level ${s.site.zone + 1}.`, 3500);
+    this.armed = !this.armed;
     this.found.key = '';
+    if (!this.armed) this.ghost?.hide();
   }
 
-  /** Nivået man står i, når man er trøtt nok til å tenke på å sove og ikke sitter: ellers null. */
+  reset() {
+    this.found.key = '';
+    this.armed = false;
+  }
+
+  /** Nivået man står i, når man er trøtt nok (obligatorisk etter 20 min) eller har aktivert teltet med T. */
   _level() {
     const camp = this.camp, zones = camp.noclip.zones;
-    if (!zones.active || camp.busy || camp.rest.seat || !TIRED.includes(camp.stage)) return null;
+    if (!zones.active || camp.busy || camp.rest.seat) return null;
+    if (!TIRED.includes(camp.stage) && !this.armed) return null;
     return zones.zone?.level ?? null;
   }
 
@@ -71,7 +84,7 @@ export class CampSpot {
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
     if (this._floor()) return `${e} lie down on the floor and sleep`;
     const found = this.search();
-    if (found?.site) return `${e} make camp here`;
+    if (found?.site) return this.armed && !TIRED.includes(this.camp.stage) ? `${e} make camp here (T to cancel)` : `${e} make camp here`;
     if (found) return WHY_LINE[found.why];
     const s = this.camp.state;
     if (this._level() && s.site?.zone === this.camp.noclip.zones.c) return 'Tired – lie down on the mattress at your camp';
@@ -81,7 +94,7 @@ export class CampSpot {
   use() {
     if (this._floor()) return this.camp.rest.floor(), true;
     const found = this.search();
-    if (found?.site) return this.camp.pitch(found.site), true;
+    if (found?.site) return (this.armed = false), this.camp.pitch(found.site), true;
     if (!found) return false;
     this.v.hud.flash(`${WHY_LINE[found.why]}. ${found.why === 'place' ? 'Sleep on the floor instead (E).' : NEEDS}`, 4500);
     return true;

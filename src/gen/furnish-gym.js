@@ -99,7 +99,7 @@ function examRows(level, rand, r) {
   for (let z = r.z0 + 1; z <= r.z1 - 2 && n < MAX_DESKS; z += 2) {
     for (let x = r.x0 + 1; x <= r.x1 - 1 && n < MAX_DESKS; x += 2) {
       if (r.fronts.has(z * level.w + x) || !put(level, 'desk2', x, z, 0)) continue;
-      put(level, 'plasticchair', x, z + 1, 2);
+      put(level, 'foldingchair', x, z + 1, 2);
       n++;
     }
   }

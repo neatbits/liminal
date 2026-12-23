@@ -4,6 +4,7 @@ import { levelFromJSON, levelToJSON } from './serialize.js';
 import { waveStrength } from './water.js';
 import { DEFAULT_LANG, normalizeLanguage } from './i18n.js';
 import { STORAGE_KEYS, store, readJSON, writeJSON, migrateLegacyStorage } from './store-backend.js';
+import { isNeutral, sanitizeDeltas } from './look-deltas.js';
 
 export { migrateLegacyStorage };
 
@@ -102,7 +103,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   levelSize: 'medium', // størrelsen på de uendelige nivåene (gen/sizes.js): small … huge
   grain: 'normal', // filmkornet i gåmodus: off, light, normal eller strong (core/graphics.js; eldre: true/false)
   sound: true,
-  music: false, // musikken (audio/music.js)
+  music: false, // generativ ambient-musikk (audio/music.js, audio/harmonic-synth.js)
   volume: 0.8, // lydeffekter og romlyd (audio/engine.js)
   musicVolume: 0.8, // eget volum for musikken (audio/music.js)
   sensitivity: 1,
@@ -134,6 +135,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   colorGrading: true, // tonen per tema og stemning (core/grades.js)
   toneCurve: 'neutral', // tonekurven i sluttpasset (core/tone-curve.js): 'neutral' eller 'film'
   wear: true, // slitasje og skitt etter stemningen (world/grime.js)
+  visualLook: null, // valgfri live bildekalibrering (core/look-deltas.js, ui/visual-look-card.js)
   grid: true,
   rulers: true,
   tutorial: null, // opplæringen i editoren (ui/tutorial.js): null = aldri tilbudt, 'seen' = tilbudt eller startet, 'done' = fullført
@@ -151,6 +153,12 @@ export function loadSettings() {
   out.crosshair = CROSSHAIR_MODES.has(out.crosshair) ? out.crosshair : DEFAULT_SETTINGS.crosshair;
   out.language = normalizeLanguage(out.language);
   out.waterWaves = waveStrength(out.waterWaves);
+  if (out.visualLook && typeof out.visualLook === 'object') {
+    const clean = sanitizeDeltas(out.visualLook);
+    out.visualLook = isNeutral(clean) ? null : clean;
+  } else {
+    out.visualLook = null;
+  }
   if (typeof out.grain === 'boolean') out.grain = out.grain ? 'normal' : 'off'; // fra før kornet hadde flere nivåer
   // Fra før stemningsskalaen: Scary mode → Nightmare, Scary · mild → Uncanny.
   if (raw.mood === undefined && raw.scary) out.mood = raw.scaryMild ? 'uncanny' : 'nightmare';

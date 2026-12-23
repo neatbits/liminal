@@ -1,1 +1,1 @@
-{ "drop": ["Plane.002_"], "gray": 0.82, "join": true, "simplify": 0.3, "simplifyError": 0.001, "textureSize": 1024 }
+{ "drop": ["Plane.002_"], "gray": 0.82, "join": true, "textureSize": 1024 }

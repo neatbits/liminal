@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { box, cylinder, parts } from './props-geo.js';
 import { canvasTexture } from './props-story.js';
+import { trackTextures } from './track-textures.js';
 
 const STEEL = '#9da6a8';
 const STEEL_DARK = '#4d5457';
@@ -59,25 +60,35 @@ export function subwaycar() {
   ];
 }
 
-/** Sporseksjon (4 m lang × 2,2 m bred, flat): pukk, tresviller, to stålskinner og isolert strømskinne. */
+/** Sporseksjon (4 m lang × 2,2 m bred, flat): pukk med tekstur, kreosot-sviller, festeplater, blanke stålskinner og strømskinne. */
 export function subwaytrack() {
+  const tex = trackTextures();
   const sleepers = [];
-  for (let x = -1.75; x <= 1.76; x += 0.5) sleepers.push(box(0.18, 0.045, 2.05, x, 0.025, 0));
+  const clips = [];
+  const insulators = [];
+  for (let x = -1.75; x <= 1.76; x += 0.5) {
+    sleepers.push(box(0.18, 0.045, 2.05, x, 0.025, 0));
+    clips.push(box(0.2, 0.014, 0.16, x, 0.05, -0.68), box(0.2, 0.014, 0.16, x, 0.05, 0.68));
+  }
+  for (let x = -1.5; x <= 1.51; x += 1.0) insulators.push(box(0.1, 0.055, 0.12, x, 0.045, 1.02));
   return parts([
-    { color: '#272a2c', geoms: [box(4.0, 0.014, 2.2, 0, 0.007, 0)] },
-    { color: '#3b3026', geoms: sleepers },
-    { color: '#8f989c', geoms: [box(4.0, 0.055, 0.07, 0, 0.058, -0.68), box(4.0, 0.055, 0.07, 0, 0.058, 0.68)] },
-    { color: '#8a5828', geoms: [box(4.0, 0.05, 0.08, 0, 0.055, 1.02)] }, // strømskinne
+    { color: '#ffffff', map: tex.ballast, geoms: [box(4.0, 0.014, 2.2, 0, 0.007, 0)] },
+    { color: '#ffffff', map: tex.sleeper, geoms: sleepers },
+    // Rustent stål i skinnefot/steg + festeplater på hver sville.
+    { color: '#ffffff', map: tex.railWeb, geoms: [box(4.0, 0.04, 0.076, 0, 0.054, -0.68), box(4.0, 0.04, 0.076, 0, 0.054, 0.68), ...clips] },
+    // Blankt, hjulslitt skinnehode med metallisk ARM-kart som fanger refleksjoner nedover tunnelen.
+    { color: '#ffffff', map: tex.railTop, arm: tex.railArm, geoms: [box(4.0, 0.018, 0.056, 0, 0.082, -0.68), box(4.0, 0.018, 0.056, 0, 0.082, 0.68)] },
+    // Isolatorer og strømskinne med rusten kjerne og slitt sikkerhetsskjold.
+    { color: '#45484a', geoms: insulators },
+    { color: '#9c6428', map: tex.railWeb, geoms: [box(4.0, 0.042, 0.08, 0, 0.068, 1.02)] },
   ]);
 }
 
-/** Gul taktil sikkerhetsstripe langs perrongkanten (4 m lang, flat). */
+/** Gul taktil sikkerhetsstripe langs perrongkanten (4 m lang, flat) med knoppetekstur. */
 export function subwayedge() {
-  const bumps = [];
-  for (let x = -1.85; x <= 1.86; x += 0.25) bumps.push(box(0.12, 0.008, 0.24, x, 0.01, 0));
+  const tex = trackTextures();
   return parts([
-    { color: '#d8ab24', geoms: [box(4.0, 0.008, 0.34, 0, 0.004, 0)] },
-    { color: '#b48a16', geoms: bumps },
+    { color: '#ffffff', map: tex.tactile, geoms: [box(4.0, 0.01, 0.34, 0, 0.005, 0)] },
   ]);
 }
 

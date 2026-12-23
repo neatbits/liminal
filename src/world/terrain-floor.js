@@ -36,13 +36,12 @@ function polygon(level, mesh, points, ao = () => 1) {
  * går. v: hvor mye sti det er i hver av de fire rutene (0–1, se pathValue): [øverst til venstre, øverst til høyre, nederst til
  * høyre, nederst til venstre]. Kanten går der verdien er ½ – mellom to ruter der den er, så stien får jevne kurver.
  */
-function dualSquare(level, gx, gz, v, { grass, gravel }) {
-  const c = [[gx - 0.5, gz - 0.5], [gx + 0.5, gz - 0.5], [gx + 0.5, gz + 0.5], [gx - 0.5, gz + 0.5]];
+function splitSquare(level, c, v, { grass, gravel }, ao) {
   const path = v.map((x) => x >= 0.5);
   const n = path.filter(Boolean).length;
-  if (n === 0 || n === 4) return polygon(level, n ? gravel : grass, c);
+  if (n === 0 || n === 4) return polygon(level, n ? gravel : grass, c, ao);
   const cross = (a, b) => {
-    const t = Math.min(0.9, Math.max(0.1, (0.5 - v[a]) / (v[b] - v[a])));
+    const t = Math.min(0.95, Math.max(0.05, (0.5 - v[a]) / (v[b] - v[a])));
     return [c[a][0] + (c[b][0] - c[a][0]) * t, c[a][1] + (c[b][1] - c[a][1]) * t];
   };
   // Rundt kanten: hjørne, (punktet der belegget skifter), neste hjørne …
@@ -56,10 +55,10 @@ function dualSquare(level, gx, gz, v, { grass, gravel }) {
     // På skrå: det som er mest av i midten, henger sammen gjennom firkanten; de to andre hjørnene får hver sin trekant.
     const through = (v[0] + v[1] + v[2] + v[3]) / 4 >= 0.5;
     const [band, corners] = through ? [gravel, grass] : [grass, gravel];
-    polygon(level, band, ring.filter((r) => r.edge || r.path === through).map((r) => r.p));
+    polygon(level, band, ring.filter((r) => r.edge || r.path === through).map((r) => r.p), ao);
     ring.forEach((r, k) => {
       if (!r.corner || r.path === through) return;
-      polygon(level, corners, [ring[(k + ring.length - 1) % ring.length].p, r.p, ring[(k + 1) % ring.length].p]);
+      polygon(level, corners, [ring[(k + ring.length - 1) % ring.length].p, r.p, ring[(k + 1) % ring.length].p], ao);
     });
     return;
   }
@@ -67,7 +66,7 @@ function dualSquare(level, gx, gz, v, { grass, gravel }) {
   const start = ring.findIndex((r) => r.edge);
   const ordered = [...ring.slice(start), ...ring.slice(0, start)];
   for (const [mesh, want] of [[gravel, true], [grass, false]]) {
-    polygon(level, mesh, ordered.filter((r) => r.edge || r.path === want).map((r) => r.p));
+    polygon(level, mesh, ordered.filter((r) => r.edge || r.path === want).map((r) => r.p), ao);
   }
 }
 
@@ -87,13 +86,24 @@ export function terrainCell(level, cx, cz, meshes, ctx) {
     const [gx, gz] = [cx + qx, cz + qz];
     const cells = [[gx - 1, gz - 1], [gx, gz - 1], [gx, gz], [gx - 1, gz]];
     if (cells.every(([x, z]) => ctx.terrain(x, z))) {
-      if (qx === 1 && qz === 1) dualSquare(level, gx, gz, cells.map(([x, z]) => pathValue(ctx.path, x, z)), meshes); // denne ruten eier den
+      if (qx === 1 && qz === 1) {
+        const c = [[gx - 0.5, gz - 0.5], [gx + 0.5, gz - 0.5], [gx + 0.5, gz + 0.5], [gx - 0.5, gz + 0.5]];
+        splitSquare(level, c, cells.map(([x, z]) => pathValue(ctx.path, x, z)), meshes); // denne ruten eier den
+      }
       continue;
     }
-    // Inntil noe som ikke er terreng: kvart rute med rutens eget belegg.
+    // Inntil noe som ikke er terreng (f.eks. husvegg/dør): del kvadranten med samme stibredde som nabo-firkanten (speil terrengverdien over kanten).
+    const cv = cells.map(([x, z]) =>
+      ctx.terrain(x, z) ? pathValue(ctx.path, x, z)
+      : ctx.terrain(x, cz) ? pathValue(ctx.path, x, cz)
+      : ctx.terrain(cx, z) ? pathValue(ctx.path, cx, z)
+      : pathValue(ctx.path, cx, cz));
     const [x0, z0] = [cx + qx * 0.5, cz + qz * 0.5];
     const quad = [[x0, z0], [x0 + 0.5, z0], [x0 + 0.5, z0 + 0.5], [x0, z0 + 0.5]];
-    const mesh = ctx.path(cx, cz) ? meshes.gravel : meshes.grass;
-    polygon(level, mesh, quad, (x, z) => edgeShade(cx, cz, x, z, ctx.closes, ctx.k));
+    const qv = quad.map(([px, pz]) => {
+      const [u, w] = [px - (gx - 0.5), pz - (gz - 0.5)];
+      return (1 - w) * ((1 - u) * cv[0] + u * cv[1]) + w * ((1 - u) * cv[3] + u * cv[2]);
+    });
+    splitSquare(level, quad, qv, meshes, (x, z) => edgeShade(cx, cz, x, z, ctx.closes, ctx.k));
   }
 }

@@ -34,8 +34,7 @@ export const BUILT_OBJECTS = {
   trampolinelong: { label: 'Tumble track', build: 'trampoline', size: [2, 0.14, 4], walk: { top: 0.1, width: 2, bounce: true } },
   trampolinebig: { label: 'Big trampoline', build: 'trampoline', size: [3, 0.14, 3], walk: { top: 0.1, width: 3, bounce: true } },
   // Landskapet (gen/meadow.js): stakittgjerde, én meter per rute, og vinduet på utsiden av husene (det ekte vinduet vender inn).
-  // Én seksjon mellom to stolpemidter (model.json clip), så seksjonene langs kanten deler stolpene.
-  picketfence: { label: 'Wooden fence', file: 'wooden_fence', scale: 0.009259, size: [1.008, 0.925, 0.194], edge: true, ...ccBy('Wooden Fence', 'jaydensa', 'https://sketchfab.com/3d-models/wooden-fence-52f5004c35774312bcc04209898bb5e6', 'https://sketchfab.com/jaydensa', 'one section cut out, simplified and optimized for real-time rendering') }, // på kanten bak ruten (object-pose.js)
+  picketfence: { label: 'Picket fence', build: 'picketfence', size: [1, 1.02, 0.04], edge: true }, // på kanten bak ruten (object-pose.js)
   picketfence3: { label: 'Picket fence (3 m)', build: 'picketfence3', size: [3, 1.02, 0.04], edge: true }, // midt på tre ruter langs kanten
   housewindow: { label: 'House window', build: 'housewindow', size: [1.2, 1.25, 0.12], mount: 'wall', window: true, lift: 0.85 },
   // Konkurransebassenget (gen/pool-halls.js): banetauet står fast i vannet (inWater: ikke dyttet rundt som det som flyter) og er

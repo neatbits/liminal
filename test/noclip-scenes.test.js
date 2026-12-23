@@ -103,7 +103,7 @@ describe('scenene fra brevene (gen/noclip-scenes.js)', () => {
   it('63: bilen i hotellgangen, og skoleklokken i bassenghallen', () => {
     const { level } = zone(63);
     const car = token(level);
-    expect(car.id).toBe('sedan');
+    expect(car.id).toBe('smallcar');
     expect(level.objects.filter((o) => o.id === 'walldoor').length).toBeGreaterThan(6);
     expect(level.objects.some((o) => o.id === 'clock')).toBe(true);
     expect(level.tiles.some((t) => t === TILE.WATER)).toBe(true);

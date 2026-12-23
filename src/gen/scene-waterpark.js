@@ -4,6 +4,7 @@
 // nordøst står mikrofonen (sperretingen) – når man bruker den, blir høyttaleren stille (hush). Ren logikk.
 import { TILE, LIGHT } from '../core/level.js';
 import { DOOR } from '../core/doors.js';
+import { CORNER, setCorner } from '../core/corners.js';
 import { LOOKS } from '../core/looks.js';
 import { hall, put, fit, slab, door, lamp } from './scene-kit.js';
 
@@ -31,12 +32,20 @@ export function waterparkLevel(rand, name, { margin = 8 } = {}) {
       level.depths[z * level.w + x] = beach || (nearIsland ? LAGOON.deep : LAGOON.depth);
     }
   }
-  // Hjørnene av lagunen rundet av med dekk, så den ikke blir et rektangel.
+  // Hjørnene av lagunen rundet av med skrå dekkkanter, så de blir jevne skrålinjer uten trappetrinn.
   for (const [cx, cz, sx, sz] of [[lx0, lz0, 1, 1], [lx1, lz0, -1, 1], [lx0, lz1, 1, -1], [lx1, lz1, -1, -1]]) {
     for (let k = 0; k < 4; k++) for (let j = 0; j < 4 - k; j++) slab(level, cx + sx * k, cz + sz * j, cx + sx * k, cz + sz * j, TILE.FLOOR);
+    for (let k = 0; k < 4; k++) setCorner(level, cx + sx * k, cz + sz * (3 - k), CORNER.ANGLED);
   }
   slab(level, ISLAND.x0, ISLAND.z0, ISLAND.x1, ISLAND.z1, TILE.FLOOR);
   slab(level, BRIDGE[0], lz0, BRIDGE[1], ISLAND.z0 - 1, TILE.FLOOR);
+  // Avrundede hjørner på øya og myke overganger der gangbroen møter land og øya.
+  for (const [ix, iz] of [[ISLAND.x0, ISLAND.z0], [ISLAND.x1, ISLAND.z0], [ISLAND.x0, ISLAND.z1], [ISLAND.x1, ISLAND.z1]]) {
+    setCorner(level, ix, iz, CORNER.ROUND);
+  }
+  for (const [bx, bz] of [[BRIDGE[0] - 1, lz0], [BRIDGE[1] + 1, lz0], [BRIDGE[0] - 1, ISLAND.z0 - 1], [BRIDGE[1] + 1, ISLAND.z0 - 1]]) {
+    setCorner(level, bx, bz, CORNER.ROUND);
+  }
   island(level);
   put(level, 'waterfall', FALL[0], FALL[1], 0);
   for (let x = lx0 + 8; x < lx1 - 4; x += 12) for (const z of [lz0 + 4, lz1 - 4]) lamp(level, x, z); // taklys over vannet
@@ -62,7 +71,7 @@ export function waterparkLevel(rand, name, { margin = 8 } = {}) {
 function island(level) {
   const { x0, x1, z0, z1 } = WATERPARK.ISLAND;
   for (const [x, z, id] of [[x0 + 1, z0 + 1, 'pottedpalm'], [x1 - 1, z0 + 2, 'pottedpalm'], [x0 + 2, z1 - 1, 'palmplant'], [x1 - 2, z1 - 1, 'pottedpalm'], [x0 + 5, z0 + 5, 'pottedtree']]) fit(level, id, x, z, (x + z) % 4);
-  fit(level, 'rock', x1, z0, 0, { v: 1 });
+  fit(level, 'rock', x1 - 1, z0 + 1, 0, { v: 1 });
   fit(level, 'rock', x1 - 1, z0 + 3, 1, { v: 2 });
   fit(level, 'deckchair', x0 + 4, z1, 2);
   fit(level, 'deckchair', x0 + 6, z1, 2);

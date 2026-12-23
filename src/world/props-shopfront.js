@@ -30,14 +30,15 @@ export function shutter(key) {
   });
   const down = state === 1 ? 1.25 : 2.6; // hvor langt gitteret er rullet ned fra kassen
   const slats = [];
-  for (let y = 2.62 - 0.08; y > 2.62 - down; y -= 0.1) slats.push(box(2.9, 0.07, 0.03, 0, y, 0.12));
-  const inside = state === 1 ? [box(2.9, 2.62 - down, 0.02, 0, (2.62 - down) / 2, 0.03)] : [];
+  for (let y = 2.62 - 0.08; y > 2.62 - down; y -= 0.1) slats.push(box(2.9, 0.075, 0.03, 0, y, 0.12));
+  // Tett, mørk bakplate bak hele gitteråpningen så man aldri ser gjennom spaltene inn på korridorveggen eller skilt.
+  const backing = box(2.94, 2.62, 0.04, 0, 1.31, 0.06);
   const front = new THREE.PlaneGeometry(2.8, 0.5).translate(0, 2.92, 0.185);
   return [
     ...parts([
       { color: '#3a3936', geoms: [box(3.0, 0.62, 0.36, 0, 2.93, 0.0), box(0.08, 2.62, 0.2, -1.5, 1.31, 0.1), box(0.08, 2.62, 0.2, 1.5, 1.31, 0.1)] },
       { color: '#a9adaf', geoms: [...slats, box(2.92, 0.06, 0.05, 0, 2.62 - down, 0.12)] },
-      ...(inside.length ? [{ color: '#0e0d0c', geoms: inside }] : []),
+      { color: '#141517', geoms: [backing] },
     ]),
     ...parts([{ color: '#ffffff', map: sign, unlit: lit, geoms: [front] }]),
   ];

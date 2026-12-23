@@ -59,6 +59,20 @@
   gap: 6px;
 }
 
+.size-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.size-card {
+  justify-content: center;
+  text-align: center;
+  padding: 8px 6px;
+  font-weight: 500;
+}
+
 .card {
   display: flex;
   align-items: center;

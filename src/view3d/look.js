@@ -101,6 +101,7 @@ export function applyLook(viewer) {
     }
   });
   // Eksponeringen og sluttpasset: glir over når man krysser en skjøt i Noclip (view3d/look-ease.js).
+  viewer.lookEase.setOverride(walking ? settings.visualLook ?? null : null);
   viewer.lookEase.set({
     exposure,
     fog: fogDensity,

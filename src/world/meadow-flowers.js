@@ -96,7 +96,8 @@ void main() {
     if (kind == 0.0 && r < 0.3) albedo = vec3(0.85, 0.55, 0.03); // den gule midten
     albedo *= 0.85 + 0.15 * r;
   }
-  vec3 col = albedo * vLight * uBoost + albedo * flashBeam(vWorld);
+  // Hold kronbladene under bloom-terskelen (1.05) så små hvite prestekrager i vinden ikke blinker som lyspunkter.
+  vec3 col = min(albedo * vLight * uBoost + albedo * flashBeam(vWorld), vec3(0.98));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

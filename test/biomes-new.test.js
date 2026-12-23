@@ -63,7 +63,6 @@ describe('to nye sjeldne biomer: conservatory og cinema', () => {
     expect(level.objects.some((o) => o.id === 'gazebo')).toBe(true);
     expect(level.objects.some((o) => o.id === 'fountain')).toBe(true);
     expect(level.objects.some((o) => o.id === 'gardenbench')).toBe(true);
-    expect(level.objects.some((o) => o.id === 'conservatoryarch')).toBe(true);
     expect(level.objects.some((o) => o.id === 'gardenlamp')).toBe(true);
     expect(level.objects.length).toBeGreaterThan(30);
     for (const o of level.objects) expect(objectFits(level, o), `conservatory ${o.id}`).toBe(true);

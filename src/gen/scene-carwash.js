@@ -96,7 +96,7 @@ function washHall(level) {
   slab(level, x0, lz1 + 1, x1, lz1 + 1, TILE.WALL);
   for (let x = x0 + 1; x <= x1; x += 3) put(level, 'glasswall', x, lz0, 0);
   door(level, x0 - 1, lz0 + 3, DOOR.OPEN);
-  for (let x = x0 + 1; x <= x1 - 3; x += 1) if ((x - x0) % 4 !== 0) fit(level, 'plasticchair', x, lz0 + 2, 2);
+  for (let x = x0 + 1; x <= x1 - 3; x += 1) if ((x - x0) % 4 !== 0) fit(level, 'foldingchair', x, lz0 + 2, 2);
   fit(level, 'soda', x1 - 1, lz1, 2);
   fit(level, 'counter', x1 - 3, lz1, 2);
   fit(level, 'coffeebrewer', x1 - 3, lz1, 2);

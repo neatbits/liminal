@@ -80,6 +80,12 @@ export class Hud {
     this._syncCrosshair();
   }
 
+  /** Skjuler/viser all HUD (H) for ren «found footage»-visning uten tekst, kart og sikteprikk. */
+  toggleClean() {
+    const on = this.root.classList.toggle('hud-clean');
+    if (!on) this.flash('HUD shown (H to hide)', 1800);
+  }
+
   /** Prikken krittet tegner etter, mens R holdes. */
   setChalk(on) {
     this._chalkOn = Boolean(on);

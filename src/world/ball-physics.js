@@ -15,8 +15,8 @@ export function ballMaterial(world) {
   return (restitution = OBJECTS.playball.loose.restitution) => {
     if (made.has(restitution)) return made.get(restitution);
     const material = new CANNON.Material(`ball${restitution}`);
-    world.addContactMaterial(new CANNON.ContactMaterial(material, world.defaultMaterial, { friction: 0.3, restitution }));
-    for (const other of [material, ...made.values()]) world.addContactMaterial(new CANNON.ContactMaterial(material, other, { friction: 0.2, restitution: 0.42 }));
+    world.addContactMaterial(new CANNON.ContactMaterial(material, world.defaultMaterial, { friction: 0.22, restitution }));
+    for (const other of [material, ...made.values()]) world.addContactMaterial(new CANNON.ContactMaterial(material, other, { friction: 0.14, restitution: 0.58 }));
     made.set(restitution, material);
     return material;
   };

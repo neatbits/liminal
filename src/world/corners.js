@@ -30,14 +30,14 @@ export function fan(mesh, poly, y, n, gain = 1, edge = 1) {
  * Grensen må gå fra venstre mot høyre sett fra det åpne. UV følger lengden av hele grensen,
  * ikke separate, snudde segmenter. spans: [{ lo, hi, base }], som for de andre veggene (openSpans).
  */
-function boundaryWall(mesh, boundary, spans, wallUV) {
+function boundaryWall(mesh, boundary, spans, wallUV, edges = undefined) {
   let u = 0;
   for (let i = 0; i + 1 < boundary.length; i++) {
     const [a, b] = [boundary[i], boundary[i + 1]];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = [-(b[1] - a[1]) / len, 0, (b[0] - a[0]) / len];
     const [uL, uR] = wallUV?.(a, b) ?? [u, u + len];
-    for (const sp of spans) mesh.wall(a[0], a[1], b[0], b[1], n, uL, uR, sp.lo, sp.hi, [1, 1], undefined, sp.base);
+    for (const sp of spans) mesh.wall(a[0], a[1], b[0], b[1], n, uL, uR, sp.lo, sp.hi, [1, 1], edges, sp.base);
     u += len;
   }
 }
@@ -106,7 +106,27 @@ export function buildCorner(shape, meshes, spans, wallUV, shade = null) {
   boundaryWall(meshes.wall, boundary, spans, wallUV);
 }
 
+/**
+ * Bygger et formet bassenghjørne (shape.water): tørt dekke på land-siden, bassengbunn på vann-siden og
+ * skrå/buet bassengkant langs grensen vendt inn mot vannet. Taket er fullt (bygges vanlig i surfaces.js).
+ */
+export function buildPoolCorner(shape, meshes, wallUV, shade = null) {
+  const { fy, wy } = shape;
+  if (shade) {
+    shadedFan(meshes.floor, shape.land, shape.boundary, fy, UP, shade.S, { ao: shade.floor.ao, edge: 1, full: 1 });
+    shadedFan(meshes.basin, shape.pool, shape.boundary, wy, UP, shade.S, { ao: () => 1, edge: 0.85, full: 1 });
+  } else {
+    fan(meshes.floor, shape.land, fy, UP, 1, 1);
+    fan(meshes.basin, shape.pool, wy, UP, 1, 0.85);
+  }
+  const boundary = shape.own === TILE.FLOOR ? shape.boundary : [...shape.boundary].reverse();
+  const rim = Math.min(0, fy);
+  if (rim > wy + 1e-4) boundaryWall(meshes.basin, boundary, [{ lo: wy, hi: rim, base: wy }], wallUV, { bottom: true, top: false });
+  if (fy > 0.01) boundaryWall(meshes.wall, boundary, [{ lo: 0, hi: fy, base: 0 }], wallUV);
+}
+
 /** Veggtopp (oversikten) over den massive delen av ruten, i høyden y. */
 export function cornerCap(mesh, shape, y) {
+  if (shape.water) return;
   fan(mesh, shape.own === TILE.FLOOR ? shape.near : shape.far, y, UP);
 }

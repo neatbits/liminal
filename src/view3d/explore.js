@@ -53,8 +53,8 @@ export class Explorer {
     viewer.walk.plane = new Microlight(viewer, this); // mikroflyet over byen (gen/flight.js, Noclip 39)
     const noclip = this.noclip;
     viewer.walk.interact = {
-      use: () => (this.descent.active && this.descent.stairs.use()) || this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.cable.use() || noclip.letters.use() || noclip.chalk.use() || noclip.camp.use() || noclip.things.use() || noclip.ending.use() || noclip.camp.lastUse())) || (!noclip.active && useWorldProp(viewer)),
-      prompt: () => (this.descent.active ? this.descent.stairs.prompt() : null) ?? this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.cable.prompt() ?? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.camp.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() ?? noclip.camp.lastPrompt() : promptWorldProp(viewer)),
+      use: () => (this.descent.active && this.descent.stairs.use()) || this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.pieces.use() || noclip.cable.use() || noclip.letters.use() || noclip.chalk.use() || noclip.camp.use() || noclip.things.use() || noclip.ending.use() || noclip.camp.lastUse())) || (!noclip.active && useWorldProp(viewer)),
+      prompt: () => (this.descent.active ? this.descent.stairs.prompt() : null) ?? this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.pieces.prompt() ?? noclip.cable.prompt() ?? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.camp.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() ?? noclip.camp.lastPrompt() : promptWorldProp(viewer)),
     };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();

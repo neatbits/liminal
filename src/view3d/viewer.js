@@ -74,7 +74,7 @@ export class Viewer {
     this.overview = new OverviewCamera(this.camera, renderer.domElement);
     this.flicker = new FlickerController();
     this.audio = new AudioEngine();
-    this.music = new Music(); // av og på med settings.music (M i gåmodus er lyden, N musikken)
+    this.music = new Music(this.audio); // av og på med settings.music (M i gåmodus er lyden, N musikken)
     this.music.setOn(this.settings.music);
     this.hud = new Hud(container, {
       exit: () => this.exitWalk(),

@@ -95,7 +95,7 @@ function ringSpec(room, origin) {
  * kler naboen inn som et bygg opp til taket (top over gulvet), fra kanten til skjøten (x = cut) og åpent mot rommet: ellers så man
  * inn i den gjennom ytterveggene fra vinduene (veggene tegnes bare innenfra).
  */
-export function cityAroundSpec(room, at = [0], { origin = [0, 0], near = [], span } = {}) {
+export function cityAroundSpec(room, at = [0], { origin = [0, 0], near = [], span, open } = {}) {
   if (!room || room.flight || room.city === false) return null;
   if (isOutdoor(room)) return CITY_AROUND.OUTSIDE.includes(room.theme) ? ringSpec(room, origin) : null;
   if (CITY_AROUND.OTHER.includes(room.view ?? room.theme)) return null;
@@ -133,6 +133,6 @@ export function cityAroundSpec(room, at = [0], { origin = [0, 0], near = [], spa
     blocks: [...towerBoxes, ...clad],
     origin: [origin[0] + seed * CITY_AROUND.SEED_STEP, origin[1]],
     top: roofOf(room, at),
-    shell: shellOf(room, shellTop, span), // rommets egen utside (world/city-shell.js); span: mellom skjøtene i Noclip
+    shell: shellOf(room, shellTop, span, open), // rommets egen utside (world/city-shell.js); span: mellom skjøtene i Noclip
   };
 }

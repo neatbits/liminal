@@ -7,10 +7,11 @@
 // Ren logikk.
 
 export const LOBES = {
-  panel: { omni: 0.12, power: 1 },
-  disc: { omni: 0.22, power: 1 },
-  dome: { omni: 0.5, power: 1 },
-  tube: { omni: 0.75, power: 1 },
+  panel: { omni: 0.09, power: 1.3 },
+  disc: { omni: 0.16, power: 1.65 },
+  dome: { omni: 0.48, power: 1.05 },
+  tube: { omni: 0.72, power: 1 },
+  pool: { omni: 0.28, power: 0.9, upScale: 0.32 }, // undervannslys: sterkt i bassenget, dempet opp gjennom vannflaten
 };
 
 /** Formen for temaets armatur (theme.fixture), eller null (lyser likt i alle retninger). fixture.lobe overstyrer. */
@@ -26,6 +27,7 @@ export function lobeFor(fixture) {
  */
 export function lobeEmit(lobe, down) {
   if (!lobe) return 1;
+  if (down < 0 && lobe.upScale != null) return lobe.omni * lobe.upScale;
   const toward = down > 0 ? (lobe.power === 1 ? down : down ** lobe.power) : 0;
   return lobe.omni + (1 - lobe.omni) * toward;
 }

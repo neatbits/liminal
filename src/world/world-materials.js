@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { surfaceMaterial } from './materials.js';
 import { getTexture } from '../textures/index.js';
 import { shopGlassMaterial } from './shop-glass.js';
+import { windowGlassMaterial, skyWindowMaterial } from './window-glass.js';
 import { SIGN_TEXTURES } from './wayfinding.js';
 import { skyCanvas, sunCanvas } from '../textures/windows.js';
 import { landscapeMaterial } from './window-landscape.js';
@@ -19,15 +20,6 @@ const SLIDE_LEGS = '#c6cbcf';
 const LIFT_BRASS = '#d2ad62'; // håndlistene, karmen og panelene
 
 /** De delte uniformene med blinkelyset i grått (samme styrke): resten deles fortsatt med verdenen. */
-/** Ekte glass ut mot byen: nesten klart, med et svakt skjær av himmelen (mer om natta, da speiler rommet seg). */
-function cityGlassMaterial(sky) {
-  return new THREE.MeshBasicMaterial({
-    color: new THREE.Color(sky.sky[1]).lerp(new THREE.Color('#8fa3ad'), 0.5),
-    transparent: true,
-    opacity: sky.sun ? 0.1 : 0.2,
-    depthWrite: false,
-  });
-}
 
 function neutralLight(shared) {
   const c = shared.uFlickColor.value;
@@ -48,7 +40,7 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
     shopCeiling: () => surfaceMaterial(s.ceiling, shared, anisotropy),
     shopReveal: () => surfaceMaterial({ ...s.wall, map2: s.wall2, base: s.base }, shared, anisotropy),
     shopGlass: () => shopGlassMaterial(shared),
-    shopFrame: () => surfaceMaterial({ color: '#ada88e' }, shared, anisotropy),
+    shopFrame: () => surfaceMaterial({ color: '#3b3e44', smooth: true, shine: 'steel' }, shared, anisotropy),
     shopFascia: () => surfaceMaterial({ color: '#d6b6c5' }, shared, anisotropy),
     shopSigns: () => surfaceMaterial({ tex: 'shopSigns', size: [1, 1] }, shared, anisotropy),
     ceiling: () => surfaceMaterial(s.ceiling, shared, anisotropy),
@@ -72,10 +64,9 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
     lift: () => surfaceMaterial({ tex: 'liftSteel', size: [1, 1], metal: { amount: 0.75, lamps: lamps() } }, neutralLight(shared), anisotropy),
     liftTrim: () => surfaceMaterial({ color: LIFT_BRASS, metal: { amount: 0.85, lamps: lamps() } }, neutralLight(shared), anisotropy),
     liftFloor: () => surfaceMaterial({ tex: 'liftFloor', size: [0.5, 0.5] }, neutralLight(shared), anisotropy),
-    escalatorPanel: () => surfaceMaterial({ color: '#d5ccd0' }, shared, anisotropy),
-    escalatorRail: () => surfaceMaterial({ color: '#27282e' }, shared, anisotropy),
-    escalatorMetal: () => surfaceMaterial({ color: '#747b80' }, shared, anisotropy),
-    escalatorFloor: () => surfaceMaterial(s.floor, shared, anisotropy),
+    escalatorPanel: () => shopGlassMaterial(shared), // herdet glass-rekkverk på kjøpesenterrulletrapper
+    escalatorRail: () => surfaceMaterial({ color: '#1c1e24', smooth: true, shine: 'plastic' }, shared, anisotropy),
+    escalatorMetal: () => surfaceMaterial({ tex: 'liftSteel', size: [1, 1], metal: { amount: 0.72, lamps: lamps() } }, shared, anisotropy),
     // Bare vannsklier får vannfilm; Playrooms ballbinger og sklier bruker tørr plast.
     slideLeg: () => surfaceMaterial({ color: SLIDE_LEGS }, shared, anisotropy),
     ...Object.fromEntries(
@@ -84,19 +75,18 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
         [`slideOut_${c}`, () => surfaceMaterial({ color: col.outer }, shared, anisotropy)],
       ]),
     ),
-    // Sprosser og karm er ekte geometri; himmel/glassdetaljer males én gang per rom.
-    windowFrame: () => surfaceMaterial({ color: theme.window?.frame ?? '#e3e0d7' }, shared, anisotropy),
+    // Sprosser og karm er ekte geometri med svak halvblank malings-/metallglans; glasset har Fresnel og romspeiling.
+    windowFrame: () => surfaceMaterial({ color: theme.window?.frame ?? '#e3e0d7', smooth: true, shine: 'plastic' }, shared, anisotropy),
     signs: () => surfaceMaterial({ tex: SIGN_TEXTURES[theme.id], size: [1, 1] }, shared, anisotropy),
     windowGlass: () => {
-      if (cityGlass) return cityGlassMaterial(sky); // ekte glass: betongbyen står ute (world/city-around.js)
-      if (level?.view === 'alpine') return alpineMaterial(sky, theme); // Pool Day: fjellene og hyttene (world/landscape-alpine.js)
+      if (cityGlass) return windowGlassMaterial(sky, shared); // ekte arkitekturglass med bølging, smuss og speilte taklamper
+      if (level?.view === 'alpine') return alpineMaterial(sky, theme, shared); // Pool Day: fjellene og hyttene + samme glassrefleksjon
       // level.view: et annet temas utsikt (kontorene i betongbyen, gen/city-levels.js: 'concrete').
-      const landscape = landscapeMaterial(sky, theme, level?.view ?? theme.id, level);
+      const landscape = landscapeMaterial(sky, theme, level?.view ?? theme.id, level, shared);
       if (landscape) return landscape;
       const map = own(skyCanvas(sky.sky, null));
       map.colorSpace = THREE.SRGBColorSpace;
-      // Lys nok til et svakt skjær rundt vinduet, men ikke så lyst at det blender.
-      return new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1, 1, 1).multiplyScalar((sky.sun ? 1.05 : 0.55) / theme.exposure / (1 + theme.bloom * 0.5)) });
+      return skyWindowMaterial(map, sky, theme, shared); // samme bølgede glass, smuss og lampespeiling også på himmelsvinduer
     },
     sunPatch: () => Object.assign(
       new THREE.MeshBasicMaterial({

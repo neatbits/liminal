@@ -7,6 +7,7 @@ import { buildWorld } from '../world/build.js';
 import { storeyCount, storeyElevations, spawnStorey } from '../core/storeys.js';
 import { walkLevels, storeyAt, storeyEntry } from '../core/stairwells.js';
 import { slidePath } from '../core/slides.js';
+import { openRoof, skyCell } from '../core/sky-cells.js';
 import { Climb } from './climb.js';
 import { Lifts } from './lifts.js';
 import { cityAroundSpec } from '../world/city-around.js';
@@ -121,8 +122,9 @@ export class Storeys {
     return path;
   }
 
-  /** Hver ramme i gåmodus: bytt etasje om man har krysset midten av et repos. */
+  /** Hver ramme i gåmodus: bytt etasje om man har krysset midten av et repos, og skjul øvre etasje over åpne terrasser. */
   follow() {
+    if (this.walking && this.all.length > 1) this._apply();
     if (!this.wells.length || this.v.walk.rider.active || this.v.walk.climb.active) return;
     const w = this.v.walk.walker;
     const k = storeyAt(this.wells, this.current, w.x, w.z, this.levels[0].w);
@@ -175,8 +177,46 @@ export class Storeys {
     for (const world of this.all) world.setPower(p);
   }
 
+  /** Om spilleren står nær en trapp eller stige opp til etasjen over (og ikke ute under åpen himmel). */
+  _nearUpOpening() {
+    const level = this.levels[this.current];
+    const w = this.v.walk?.walker;
+    if (!level || !w) return false;
+    const cx = Math.floor(w.x), cz = Math.floor(w.z);
+    if (cx >= 0 && cz >= 0 && cx < level.w && cz < level.h && skyCell(level, cz * level.w + cx)) return false;
+    const R2 = 25; // innen 5 m fra en åpning opp
+    for (const well of this.wells) {
+      if (well.k !== this.current) continue;
+      for (const idx of [...well.run, well.landing]) {
+        const dx = (idx % level.w) + 0.5 - w.x;
+        const dz = Math.floor(idx / level.w) + 0.5 - w.z;
+        if (dx * dx + dz * dz <= R2) return true;
+      }
+    }
+    for (const l of level.ladders ?? []) {
+      if (l.down) continue;
+      const dx = l.x + 0.5 - w.x;
+      const dz = l.z + 0.5 - w.z;
+      if (dx * dx + dz * dz <= R2) return true;
+    }
+    return false;
+  }
+
   _apply() {
-    this.all.forEach((world, k) => (world.group.visible = this.walking ? Math.abs(k - this.current) <= 1 : k <= this.shown));
+    const curLevel = this.levels[this.current];
+    const hasOpenSky = this.walking && curLevel && openRoof(curLevel) !== null;
+    const showAbove = !hasOpenSky || this._nearUpOpening();
+    this.all.forEach((world, k) => {
+      if (!this.walking) {
+        world.group.visible = k <= this.shown;
+      } else if (k === this.current || k === this.current - 1) {
+        world.group.visible = true;
+      } else if (k === this.current + 1) {
+        world.group.visible = showAbove;
+      } else {
+        world.group.visible = false;
+      }
+    });
   }
 
   /**

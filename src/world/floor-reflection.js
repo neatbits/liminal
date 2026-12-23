@@ -22,7 +22,7 @@ vec3 floorReflection(vec3 p, vec3 world, vec3 N, vec3 V, float mask) {
   return clamp(reflected, vec3(0.0), vec3(16.0)) * mask * fres;
 }`;
 
-const HIDDEN = ['floor', 'shopFloor', 'escalatorFloor', 'water', 'mallRoofGlass', 'mallRoofFrame', 'mallRoofGlow'];
+const HIDDEN = ['floor', 'shopFloor', 'water', 'mallRoofGlass', 'mallRoofFrame', 'mallRoofGlow'];
 const MIRROR_OBJECTS = 12; // m: furniture farther away than this is not drawn into the floor mirror
 const sphere = new THREE.Sphere();
 const origin = new THREE.Vector3();

@@ -88,7 +88,7 @@ export const GATES = [
   g('alarmclock', 'check the time', 'event', 'The alarm is set for 3:10. Every alarm clock here is.', { event: 'pulse' }),
   /* 61 */ g('boombox', 'turn up the volume', 'event', null, { event: 'everywhere', sound: 'muzak' }),
   g('luggage', 'turn over a tag', 'text', 'GATE 0. Boarding: now. Boarding: now. Boarding: now.'),
-  g('sedan', 'look inside the car', 'text', 'The keys are in it. On the passenger seat lies a receipt for one reading lamp.', { hint: 'tick' }), // gen/scene-collage.js: motoren tikker
+  g('smallcar', 'look inside the car', 'text', 'The keys are in it. On the passenger seat lies a receipt for one reading lamp.', { hint: 'tick' }), // gen/scene-collage.js: motoren tikker
   g('walldrawer', 'open the drawer', 'sound', 'It squeaks exactly right. Inside: string, a dead battery, a birthday candle. You close it carefully.', { sound: 'squeak' }),
   g('vhsplayer', 'press rewind', 'event', 'The counter runs backwards past zero and keeps going.', { event: 'flicker', sound: 'tick' }),
   g('laptop', 'wake the laptop', 'event', 'A login screen. The username is already filled in. It is yours.', { event: 'surge' }),
@@ -99,7 +99,7 @@ export const GATES = [
   /* 71 */ g('vase', 'listen at the vase', 'event', 'Like a seashell: a draught, from a very large room.', { event: 'far', sound: 'wind' }),
   g('cardbox', 'look in the box', 'text', 'Crayons worn down to stubs, and a drawing of a door.'),
   g('tv', 'switch off the TV', 'event', 'The screen keeps glowing for a while after the lights go.', { event: 'dark' }),
-  g('sheetarmchair', 'lift the sheet', 'text', 'Underneath, an ordinary armchair. The seat is still warm. You put the sheet back the way it was.'),
+  g('classicarmchair', 'touch the armchair', 'text', 'An ordinary armchair beside the warm water. The seat is still warm. Someone left not long ago.', { strike: 'creak' }),
   g('binder', 'check the register', 'text', 'A sign-in sheet. The last name on it is on the next line down.'),
   g('deskbell', 'tap the bell', 'event', 'Far down the line, another bell answers.', { event: 'far', sound: 'ding', strike: 'ding' }),
   g('tablelamp', 'switch off the lamp', 'event', null, { event: 'dim' }),

@@ -4,17 +4,17 @@
 // (core/looks.js) har samme navn med en endelse, så de slås opp på begynnelsen av navnet.
 
 export const RELIEF = {
-  wallpaperYellow: 0.3, carpetDamp: 0.45, ceilingTiles: 1, levelZeroCeiling: 1, // teppet i Level 0: jevnt, ikke flekkete
+  wallpaperYellow: 0.3, carpetDamp: 0.82, ceilingTiles: 1, levelZeroCeiling: 1, // tettvevd Berber-løkketeppe i Level 0
   poolTiles: 1, officeWall: 0.3, officeCarpet: 0.8, tileWallWhite: 1, tileFloorGrey: 1,
   concreteWall: 0.7, concreteFloor: 0.6, garagePaint: 0.35, concretePink: 0.7,
   hotelCarpet: 0.7, hotelWallpaper: 0.4, hotelWood: 0.6, plaster: 0.5,
-  carpetClean: 0.7, paintBeige: 0.3, foamMat: 0.6, playWall: 0.25,
+  carpetClean: 0.7, paintBeige: 0.3, foamMat: 1, playWall: 0.25,
   mallFloor: 0.8, mallWall: 0.4, mallStone: 0.7, mallCeiling: 0.9, mallMosaic: 0.8, fountainStone: 0.8, shopCarpet: 0.7,
   schoolFloor: 0.7, blockWall: 1, schoolPaint: 0.3, lockers: 0.6, wardFloor: 0.6, wardMint: 0.3,
   airportCarpet: 0.7, airportWall: 0.3, airportCeiling: 0.9,
   retailFloor: 0.8, courtFloor: 0.5, electronicsFloor: 0.7, cafeFloor: 0.8, cafeTiles: 1, arcadeCarpet: 0.6,
   sand: 0.7, // ribbene i dynene
-  asphalt: 0.6, snow: 0.35, atriumStone: 0.6, libraryCarpet: 0.5, libraryWall: 0.25, bookWall: 0.9,
+  asphalt: 0.6, snow: 0.72, atriumStone: 0.6, libraryCarpet: 0.5, libraryWall: 0.25, bookWall: 0.9,
   meadowGrass: 0.8, meadowGravel: 1, sidingWhite: 0.7, roofShingles: 0.9, floorboards: 0.5, wallpaperHome: 0.2,
   liftFloor: 0.9, // heisens gummiknotter; stålet er glatt (børstet, ingen struktur)
   subwayTile: 0.9, subwayStripe: 0.9, subwayPlatform: 0.5, arcadeCeiling: 0.6,
@@ -25,7 +25,7 @@ const MIN_SPAN = 70; // av 255: lysforskjellen som minst trengs for full høyde
 
 // Blanke, glaserte fliser (også variantene): flaten på flisene er glatt, bare fugene er lavere – ellers blir den svake
 // støyen i fargen til små humper over hele flisen.
-const GLAZED = ['poolTiles', 'subwayTile', 'subwayStripe'];
+const GLAZED = ['poolTiles', 'subwayTile', 'subwayStripe', 'foamMat'];
 const PLATEAU = [0.2, 0.5]; // høyden under dette er fuge; over er flisflaten flat
 
 /** Hvor mye struktur teksturen får (0 = ingen). */

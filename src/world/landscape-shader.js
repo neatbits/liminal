@@ -3,6 +3,7 @@ import { LANDSCAPE_SURFACES } from './landscape-surfaces.js';
 import { WINDOW_GHOST } from './window-ghost-view.js';
 import { LANDSCAPE_STORE } from './landscape-store.js';
 import { SKYLINE_GLSL } from './skyline-glsl.js';
+import { WINDOW_REFL_PARS } from './window-glass.js';
 
 export const LANDSCAPE_FRAGMENT = /* glsl */ `
 uniform vec3 uSkyTop, uSkyBottom, uGround, uStone, uLeaf, uLight;
@@ -13,7 +14,9 @@ uniform int uGroundStyle;
 #if GROUND_STYLE == 7
 uniform mat4 projectionMatrix; // dybden til treffet (bilene utenfor butikken)
 #endif
-varying vec3 vWorld;
+varying vec3 vLocal, vWorld;
+varying vec2 vUv;
+${WINDOW_REFL_PARS}
 ${LANDSCAPE_SHAPES}
 ${LANDSCAPE_STORE}
 ${LANDSCAPE_SURFACES}
@@ -173,7 +176,10 @@ void main() {
   #endif
   ghostHit(ro, rd, n.xz, hitDistance, col, hitDistance);
   if (hitDistance < 99999.0 && surface != 9) col = mix(col, haze, 1.0 - exp(-hitDistance * uAtmosphere.x));
-  gl_FragColor = vec4(col * uGain, 1.0);
+  // Ekte glassrefleksjon med bølget overflate, smussmønster og speilte taklamper fra rommet.
+  vec4 glass = wgGlass(vLocal, vWorld, n, vUv, uSkyBottom, uNight);
+  vec3 baseOut = col * uGain;
+  gl_FragColor = vec4(mix(baseOut, glass.rgb, glass.a), 1.0);
   #if GROUND_STYLE == 7
   // Dybden til treffet i stedet for glasset: bilmodellene utenfor (world/parked-cars.js) dekkes da av utsikten der den er
   // nærmere, og av veggene og karmen som før. Himmelen legges langt ute (kameraets far er 500 m).

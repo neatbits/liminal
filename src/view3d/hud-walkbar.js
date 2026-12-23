@@ -4,10 +4,13 @@
 import { MOODS } from '../gen/moods.js';
 import { t } from '../core/i18n.js';
 
-// Tastene i gåmodus (desktop), slik de står i panelet.
+// Tastene i gåmodus (desktop), slik de står i panelet. [tast, beskrivelse, valgfri klasse]
 const KEYS = [
-  ['WASD', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['C', 'Crawl'], ['F', 'Flashlight'], ['E', 'Use, open'],
-  ['P', 'Photo'], ['L', 'Letters'], ['X', 'Mood'], ['M', 'Sound (map in Noclip)'], ['N', 'Music'], ['V', 'VHS'], ['G', 'Drift'],
+  ['WASD', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['C', 'Crawl'],
+  ['F', 'Flashlight'], ['E', 'Use, open'], ['RMB', 'Binoculars'], ['T', 'Camp / tent', 'hud-noclip-only'],
+  ['R', 'Chalk (hold)', 'hud-noclip-only'], ['L', 'Letters', 'hud-noclip-only'],
+  ['P', 'Photo'], ['H', 'Hide HUD'], ['X', 'Mood', 'hud-key-mood'],
+  ['M', 'Sound (map in Noclip)'], ['N', 'Music'], ['V', 'VHS'], ['G', 'Drift'],
 ];
 
 /** Bygger pausepanelets HTML på aktivt språk (core/i18n.js). */
@@ -32,7 +35,7 @@ export function walkbarHtml() {
     <button type="button" data-act="letters" data-key="L" class="hud-noclip-only" title="${t("Ellis's letters")} (L)">${t('✉ Letters')}</button>
     <button type="button" data-act="places" class="hud-noclip-only" title="${t('Places & Surveyor tapes')}">${t('📼 Field log')}</button></div>
   <div class="hud-group hud-help"><h3>${t('Controls')}</h3>
-    <dl>${KEYS.map(([k, what]) => `<div${k === 'X' ? ' class="hud-key-mood"' : k === 'L' ? ' class="hud-noclip-only"' : ''}><dt><kbd>${k}</kbd></dt><dd>${t(what)}</dd></div>`).join('')}</dl></div>
+    <dl>${KEYS.map(([k, what, cls]) => `<div${cls ? ` class="${cls}"` : ''}><dt><kbd>${k}</kbd></dt><dd>${t(what)}</dd></div>`).join('')}</dl></div>
   <button type="button" data-act="exit" class="hud-exit" title="${t('Quit')}">${t('✕ Exit')}</button>`;
 }
 

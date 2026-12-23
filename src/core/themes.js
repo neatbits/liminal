@@ -24,9 +24,9 @@ export const THEMES = {
     surfaces: {
       wall: { tex: 'wallpaperYellow', size: [1.6, 1.6] },
       base: { h: 0.09, color: '#7d6a3e' },
-      floor: { tex: 'carpetDamp', size: [2, 2] },
+      floor: { tex: 'carpetDamp', size: [1.4, 1.4] },
       ceiling: { tex: 'levelZeroCeiling', size: [1.2, 1.2] },
-      basin: { tex: 'carpetDamp', size: [2, 2] },
+      basin: { tex: 'carpetDamp', size: [1.4, 1.4] },
     },
     defaultHeight: 2.7,
     lightSpacing: 3,

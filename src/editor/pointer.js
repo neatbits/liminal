@@ -10,7 +10,7 @@ import { toggleElevator } from '../core/elevators.js';
 import { paintAt, paintLine, applyRect, applyFill, applyStairs, applySlide, extendSlidePath, placeSpawn, aimSpawn } from './tools.js';
 
 const OBJECT_HELP = 'Objects stand on floor cells (not on water, stairs, pillars or in doorways).';
-const CORNER_HELP = 'Click near a corner where two walls meet (inside a room), or where a wall sticks out into a room – it gets cut at 45° or rounded. Right-click removes it.';
+const CORNER_HELP = 'Click near a corner where two walls meet, where a wall sticks out, or on a pool edge corner – it gets cut at 45° or rounded. Right-click removes it.';
 const STAIRWELL_HELP = 'Stairs up lead to the floor above – add one with + Floor. You come out on the cell past the top.';
 const COVERED_HELP = 'There is a pool on this floor right above the pool below – paint Floor over it here, and the pool below shows in blue so you can slide down to it.';
 const DOOR_HELP = 'A door needs a wall (or a 1-cell gap in a wall) with wall on both ends and a room on at least one side.';

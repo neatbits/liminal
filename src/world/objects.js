@@ -119,7 +119,7 @@ export function createObjects(level, field, shared) {
     items[index] = item;
     item.userData.object = o; // gjenstanden i nivået (view3d/tall-one.js finner den høye igjen)
     if (def.spin) spinners.push([item, def.spin]);
-    if (def.live) clocks.push(addHands(item));
+    if (def.live) clocks.push(addHands(item, def.live));
     if (o.vista) vistas.push([item, o]);
     group.add(item);
     // pickup: brevene (view3d/letters.js); vanish: den høye (view3d/tall-one.js); gate/surveyor/shiftHidden/vista: skjules eller flyttes

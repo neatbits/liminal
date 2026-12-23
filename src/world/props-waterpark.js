@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cylinder, parts } from './props-geo.js';
+import { propTextures } from './prop-textures.js';
 
 /** Rør fra a til b ([x, y, z]). */
 function rod(r, a, b, seg = 8) {
@@ -22,9 +23,10 @@ export function lifeguard() {
   for (let y = 0.3; y < 1.7; y += 0.28) white.push(box(0.72, 0.04, 0.1, 0, y, 0.5 - y * 0.23)); // trinnene
   const ring = new THREE.TorusGeometry(0.22, 0.06, 8, 18).translate(0.62, 1.15, 0);
   ring.rotateY(Math.PI / 2);
+  const tex = propTextures();
   return parts([
-    { color: '#f3f1ea', geoms: white },
-    { color: '#d8322c', geoms: [box(0.78, 0.08, 0.5, 0, 1.8, -0.02), box(0.78, 0.5, 0.06, 0, 2.08, -0.27), box(0.06, 0.24, 0.4, -0.39, 1.95, -0.02), box(0.06, 0.24, 0.4, 0.39, 1.95, -0.02)] },
+    { color: '#f3f1ea', map: tex.woodGrain, geoms: white },
+    { color: '#d8322c', map: tex.vinylPad, arm: tex.vinylArm, geoms: [box(0.78, 0.08, 0.5, 0, 1.8, -0.02), box(0.78, 0.5, 0.06, 0, 2.08, -0.27), box(0.06, 0.24, 0.4, -0.39, 1.95, -0.02), box(0.06, 0.24, 0.4, 0.39, 1.95, -0.02)] },
     { color: '#f06a2a', geoms: [ring] },
   ]);
 }
@@ -69,6 +71,7 @@ export function boulder(r, sx, sy, sz, x, y, z, v) {
   const m = mergeVertices(g);
   g.dispose();
   const p = m.attributes.position;
+  const uvs = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
     const [px, py, pz] = [p.getX(i), p.getY(i), p.getZ(i)];
     const n = Math.sin(px * 2.3 + v * 1.7) * Math.cos(pz * 1.9 - v) * 0.5 + Math.sin(py * 3.1 + px * 1.3 + v) * 0.3 + Math.sin(pz * 5.3 + py * 4.1) * 0.06;
@@ -77,7 +80,10 @@ export function boulder(r, sx, sy, sz, x, y, z, v) {
     const yy = Math.max(-0.2, py);
     // Lagdeling: flatene trappes svakt i høyden, så blokken får avsatser i stedet for å bli en glatt bolle.
     p.setXYZ(i, px * k * sx + x, (yy + 0.05 * Math.sin(yy * 11 + v)) * k * sy + y, pz * k * sz + z);
+    uvs[i * 2] = Math.atan2(px, pz) / (Math.PI * 2) + 0.5;
+    uvs[i * 2 + 1] = yy * 0.6 + 0.5;
   }
+  m.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   m.computeVertexNormals();
   return m;
 }
@@ -91,8 +97,9 @@ export function rock(key) {
   if (v % 2) main.push(boulder(0.5, 1.1, 0.7, 1, -0.6, 0.15, 0.35, v + 7));
   const pebbles = [];
   for (let k = 0; k < 4; k++) pebbles.push(boulder(0.12 + rand() * 0.1, 1, 0.7, 1, (rand() - 0.5) * 2.1, 0.05, 0.5 + rand() * 0.4, v + k));
+  const tex = propTextures();
   return parts([
-    { color: ROCK[v % ROCK.length], geoms: main },
-    { color: ROCK[(v + 1) % ROCK.length], geoms: pebbles },
+    { color: ROCK[v % ROCK.length], map: tex.sandstone, geoms: main },
+    { color: ROCK[(v + 1) % ROCK.length], map: tex.sandstone, geoms: pebbles },
   ]);
 }

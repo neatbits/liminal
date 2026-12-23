@@ -67,7 +67,7 @@ export function hubLevel() {
     { id: 'moderndesk', x: room.cx + 2, z: room.z0 + 1, rot: 0 }, { id: 'papers', x: room.cx + 2, z: room.z0 + 1, rot: 0 },
     { id: 'desklamp', x: room.cx + 1, z: room.z0 + 1, rot: 0 }, { id: 'typewriter', x: room.cx + 3, z: room.z0 + 1, rot: 0 },
     { id: 'filecabinet', x: room.x1 - 1, z: room.cz, rot: 3 }, { id: 'drawerunit', x: room.x1 - 1, z: room.z1 - 1, rot: 3 },
-    { id: 'watercooler', x: room.x0 + 1, z: room.cz, rot: 1 }, { id: 'plasticchair', x: room.x0 + 1, z: room.z1 - 1, rot: 1 },
+    { id: 'watercooler', x: room.x0 + 1, z: room.cz, rot: 1 }, { id: 'foldingchair', x: room.x0 + 1, z: room.z1 - 1, rot: 1 },
     ...[[8, 8], [w - 9, 8], [8, h - 9], [w - 12, h - 9]].map(([x, z]) => ({ id: 'pottedtree', x, z, rot: 0 })),
     ...[[room.cx - 6, room.cz], [room.cx + 6, room.cz]].map(([x, z]) => ({ id: 'mallbench', x, z, rot: 1 })),
   ];
