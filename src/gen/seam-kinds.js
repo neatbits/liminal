@@ -6,7 +6,7 @@
 // Ren data og logikk.
 import { FINISH } from '../core/finishes.js';
 import { getTheme } from '../core/themes.js';
-import { NOCLIP_LEVELS } from './noclip-levels.js';
+import { NOCLIP_LEVELS, seamTheme } from './noclip-levels.js';
 import { isOverlook } from './noclip-overlooks.js';
 import { isCityLevel } from './city-levels.js';
 
@@ -159,7 +159,7 @@ function buildSeamPlan(last = 100) {
     if (PIECE_AT[t]) { plan[t] = PIECE_AT[t]; continue; }
     const lift = seamLift(t);
     const prev = plan[t - 1] ?? 'classic';
-    const nextTheme = NOCLIP_LEVELS[t]?.theme; // nivå t + 1 (0-indeksert t)
+    const nextTheme = seamTheme(t + 1); // nivå t + 1 (0-indeksert t)
     const ok = (k) => k !== prev && (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21)) && fitsNeighbours(k, t);
 
     // På ikke-trappespor: prioriter først ubrukte typer som bare passer på flate, ikke-mezzanin-skjøter (vann/kryping),

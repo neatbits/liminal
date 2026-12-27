@@ -17,6 +17,7 @@ import { atriumLevel, ATRIUM_THEME } from './atrium.js';
 import { stacksLevel, STACKS_THEME } from './book-stacks.js';
 import { seaLevel, SEA_THEME } from './sea.js';
 import { conservatoryLevel, CONSERVATORY_THEME } from './conservatory.js';
+import { museum, MUSEUM_LEVEL } from './museum.js';
 import { cinemaLevel, CINEMA_THEME } from './cinema.js';
 
 /** De sjeldne nivåene under åpen himmel som har sin egen tid på døgnet (ikke døgnet i gen/noclip-sky.js, som landskapet følger). */
@@ -25,7 +26,10 @@ export const OWN_SKIES = [DUNES_THEME, LOT_THEME, WHITEOUT_THEME, SEA_THEME];
 /** Området for nivå `depth` når temaet bygges for seg, ellers null. */
 export function ownZone(theme, depth, rand) {
   const name = `Level ${depth}`;
-  if (theme === HALLS_THEME) return hallsLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
+  if (theme === HALLS_THEME) {
+    const halls = hallsLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
+    return depth === MUSEUM_LEVEL ? museum(halls) : halls;
+  }
   if (theme === CISTERN_THEME) return cisternLevel(rand, name, SEAM.SCALE, { margin: SEAM.S });
   if (theme === SKYBRIDGE_THEME) return skybridgeLevel(rand, name, { margin: SEAM.S });
   if (theme === STACKS_THEME) return stacksLevel(rand, name, { margin: SEAM.S }); // bokgangen (nivå 50)

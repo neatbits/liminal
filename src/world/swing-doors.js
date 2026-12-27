@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { leafPose } from '../core/doors.js';
 import { toGeometry } from './materials.js';
+import { RestBatches } from './rest-batches.js';
+import { runJobs } from './object-batches.js';
 
 const SPEED = 2.6; // rad/s
 
@@ -21,6 +23,7 @@ export function createSwingDoors(list, leafMaterial, knobMaterial) {
   const group = new THREE.Group();
   const doors = new Map();
   const geometries = [];
+  const resting = new RestBatches(group);
   for (const d of list) {
     const pivot = new THREE.Group();
     pivot.position.set(d.hinge[0], 0, d.hinge[1]);
@@ -48,11 +51,17 @@ export function createSwingDoors(list, leafMaterial, knobMaterial) {
       // rotation.y = θ dreier retningen φ til φ − θ: fra bygget stilling til den nye.
       if (d) d.target = wrap(d.base - angleOf({ ...d.info, state }));
     },
+    /** Bladene tegnes samlet til de åpnes: når modellene henger på plass (world/door-models.js). En dør som er på vei, står utenfor. */
+    batch(alive) {
+      const entries = [...doors.values()].map((d) => ({ holder: d.pivot, meshes: d.pivot.children.filter((m) => m.visible) }));
+      return runJobs(resting.jobs(entries), alive, (batch) => geometries.push(batch.geometry));
+    },
     update(dt) {
       for (const d of doors.values()) {
         const diff = d.target - d.pivot.rotation.y;
         if (Math.abs(diff) < 1e-4) continue;
         d.pivot.rotation.y += Math.sign(diff) * Math.min(Math.abs(diff), SPEED * dt);
+        resting.follow(d.pivot);
       }
     },
     dispose() {

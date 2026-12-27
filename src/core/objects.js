@@ -204,6 +204,9 @@ export function objectColliders(level, cx, cz) {
   return out;
 }
 
+/** Fargen på lyset: gjenstandens, eller utgavens (glowColors, valgt som i propKey i world/props.js). */
+const glowHex = (def, o) => def.glowColors ? def.glowColors[(o.v ?? (o.x * 7 + o.z * 13)) % def.glowColors.length] : def.glowColor;
+
 /** Lyskilder fra skjermer (glow): punktet rett foran skjermen, { x, y, z, power, cx, cz }. */
 export function glowSources(level) {
   const out = [];
@@ -213,11 +216,12 @@ export function glowSources(level) {
     if (!def?.glow) continue;
     const p = pose(o);
     // Lykter (glowAt): lyset sitter i lykthodet, midt over gjenstanden – og de suser ikke som en skjerm (lamp, view3d/walkmode.js).
+    // glowLow (lysekronen): lyser som en søyle ned til så høyt over gulvet, som taklysene i høye saler (world/lighting.js).
     if (def.glowAt !== undefined) {
       // glowOut (montrene i butikkene): så langt foran forsiden, så varene får lyset forfra.
       const reach = def.glowOut === undefined ? 0 : def.size[2] / 2 + def.glowOut;
       const [gx, gz] = [p.x + FACING[p.rot][0] * reach, p.z + FACING[p.rot][1] * reach];
-      out.push({ x: gx, y: p.y + def.glowAt, z: gz, power: def.glow, cx: Math.floor(gx), cz: Math.floor(gz), lamp: true, ...(def.fire ? { fire: true } : {}), ...(def.glowColor ? { hex: def.glowColor } : {}) });
+      out.push({ x: gx, y: p.y + def.glowAt, z: gz, power: def.glow, cx: Math.floor(gx), cz: Math.floor(gz), lamp: true, ...(def.glowLow === undefined ? {} : { low: Math.min(p.y + def.glowAt, floorAt(level, o.x, o.z) + def.glowLow) }), ...(def.fire ? { fire: true } : {}), ...(glowHex(def, o) ? { hex: glowHex(def, o) } : {}) });
       continue;
     }
     const [fx, fz] = FACING[p.rot];

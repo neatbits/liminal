@@ -6,6 +6,7 @@ import { seenWall } from '../world/discover.js';
 import { seamEast } from '../gen/zones.js';
 import { LETTER } from '../gen/letters.js';
 import { noclipName } from '../gen/noclip-names.js';
+import { compileBridge } from '../core/curved-bridges.js';
 
 const FLOOR = [236, 226, 186, 200];
 const WATER = [150, 196, 206, 215];
@@ -47,12 +48,62 @@ export function drawMap(g, o) {
     if (!zone?.seen || !zone.offset) continue;
     const [ox, oz] = zone.offset;
     g.drawImage(zoneImage(zone), sx(ox), sz(oz), zone.level.w * scale, zone.level.h * scale);
+    drawBridges(g, zone, sx, sz);
     markers(g, zone, sx, sz, scale);
   }
   seams(g, o, sx);
   arrow(g, o, sx(w.x), sz(w.z));
   if (big) frameText(g, o);
   else smallText(g, o);
+}
+
+/** Tegner buede gangbroer og balkonger (core/curved-bridges.js) oppå kartet bare der rutene er sett. */
+function drawBridges(g, { level, seen, offset: [ox, oz] }, sx, sz) {
+  if (!level.bridges?.length) return;
+  const seenAt = (x, z) => {
+    const gx = Math.floor(x);
+    const gz = Math.floor(z);
+    return gx >= 0 && gz >= 0 && gx < level.w && gz < level.h && seen[gz * level.w + gx];
+  };
+  g.save();
+  g.fillStyle = 'rgba(246, 236, 200, 0.92)';
+  g.strokeStyle = 'rgba(130, 108, 66, 0.9)';
+  g.lineWidth = 1;
+  for (const b of level.bridges) {
+    const c = compileBridge(b);
+    if (c.kind === 'ribbon') {
+      const { left, right } = c;
+      let i = 0;
+      while (i < left.length - 1) {
+        const mx = (left[i][0] + right[i][0] + left[i + 1][0] + right[i + 1][0]) / 4;
+        const mz = (left[i][1] + right[i][1] + left[i + 1][1] + right[i + 1][1]) / 4;
+        if (!seenAt(mx, mz)) { i++; continue; }
+        let j = i + 1;
+        while (j < left.length - 1) {
+          const nx = (left[j][0] + right[j][0] + left[j + 1][0] + right[j + 1][0]) / 4;
+          const nz = (left[j][1] + right[j][1] + left[j + 1][1] + right[j + 1][1]) / 4;
+          if (!seenAt(nx, nz)) break;
+          j++;
+        }
+        g.beginPath();
+        g.moveTo(sx(ox + left[i][0]), sz(oz + left[i][1]));
+        for (let k = i + 1; k <= j; k++) g.lineTo(sx(ox + left[k][0]), sz(oz + left[k][1]));
+        for (let k = j; k >= i; k--) g.lineTo(sx(ox + right[k][0]), sz(oz + right[k][1]));
+        g.closePath();
+        g.fill();
+        g.stroke();
+        i = j;
+      }
+      continue;
+    }
+    if (!seenAt(c.center[0], c.center[1] + c.dir * 1.5)) continue;
+    g.beginPath();
+    c.outline.forEach(([x, z], i) => (i ? g.lineTo(sx(ox + x), sz(oz + z)) : g.moveTo(sx(ox + x), sz(oz + z))));
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.restore();
 }
 
 /** Ikoner på kartet for det man har sett: brev, Surveyor-kassetter, aktiv port/nøkkel og Ellis-spor. */

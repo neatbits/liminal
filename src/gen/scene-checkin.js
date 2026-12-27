@@ -3,7 +3,8 @@
 // avgangstavler midt i hallen og seterader mot vinduene i sør. På én av plassene i raden står en gammel kontorpult i stedet for en
 // skranke, med en skrivemaskin og en stol bak – skrivemaskinen er nivåets sperreting (gen/gate-items.js: arket er brev 1). Ren logikk.
 import { LIGHT } from '../core/level.js';
-import { hall, lightGrid, windowRow, put } from './scene-kit.js';
+import { hall, lightGrid, windowRow, put, fit } from './scene-kit.js';
+import { trimHall } from './hall-trim.js';
 
 export const CHECKIN = {
   SIZE: [64, 36],
@@ -48,5 +49,8 @@ export function checkinLevel(rand, name, { margin = 8 } = {}) {
   put(level, 'suitcase', old + 2, z0 + 2, 1);
   // Lyset: glissent i den høye hallen, over køen og setene.
   lightGrid(level, [x0, z0, x1, z1], [5, 5], [2, 3]);
+  // Skiltene over køen, og bjelkene i taket.
+  for (const [x, v] of [[x0 + 8, 7], [Math.floor((x0 + x1) / 2), 4], [x1 - 8, 0]]) fit(level, 'airsign', x, z0 + 9, 0, { v });
+  trimHall(level, [x0, z0, x1, z1], { from: 5, step: 10, pilasters: false });
   return level;
 }

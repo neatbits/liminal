@@ -4,6 +4,7 @@
 // rundt ser likt ut, men enden av gangen kommer aldri nærmere. Etter noen runder slipper gangen
 // taket. Ren logikk (ingen three.js).
 import { TILE, LAYERS } from '../core/level.js';
+import { isStochastic } from './surface-vary.js';
 
 const MAX_WIDTH = 4; // bredere enn dette er et rom, ikke en gang
 const SIDE = 3; // så mange ruter på hver side av gangen må også gjenta seg (dører, nisjer)
@@ -105,12 +106,15 @@ function periodic(level, index, axis, u0, u1, s, e, objectsAt) {
   return { axis, u0: a, u1: b, v0: s, v1: e, L: best.L, mid };
 }
 
-/** Lengdene teksturene gjentar seg med (m), fra temaets flater – flyttingen må gå opp i dem. */
-export function textureRepeats(theme) {
+/**
+ * Lengdene teksturene gjentar seg med (m), fra temaets flater – flyttingen må gå opp i dem. loose: false utelater teksturene uten
+ * fast struktur (Level 0-teppet), der gjentakelsen uansett brytes opp (world/surface-vary.js).
+ */
+export function textureRepeats(theme, { loose = true } = {}) {
   const s = theme.surfaces;
   const out = [];
-  for (const def of [s.floor, s.ceiling]) if (def?.size) out.push(...def.size);
-  for (const def of [s.wall, s.wall2, theme.tiles?.floor, theme.tiles?.wall]) if (def?.size) out.push(def.size[0]);
+  for (const def of [s.floor, s.ceiling]) if (def?.size && (loose || !isStochastic(def.tex))) out.push(...def.size);
+  for (const def of [s.wall, s.wall2, theme.tiles?.floor, theme.tiles?.wall]) if (def?.size && (loose || !isStochastic(def.tex))) out.push(def.size[0]);
   out.push(...(theme.loopRepeats ?? [])); // det som ellers gjentar seg (utsikten fra glassbroen, core/window-views.js period)
   return out;
 }
@@ -130,10 +134,11 @@ export class Loops {
   /**
    * @param laps [min, maks] antall runder før gangen slipper taket
    * @param repeats teksturlengdene (textureRepeats) flyttingen må gå opp i
+   * @param firm de av dem som må gå opp når ingen flytting passer alle (textureRepeats med loose: false)
    */
-  constructor(level, rand = Math.random, laps = [1, 2], repeats = []) {
+  constructor(level, rand = Math.random, laps = [1, 2], repeats = [], firm = repeats) {
     this.loops = findLoops(level)
-      .map((l) => ({ ...l, shift: loopShift(l, repeats), left: laps[0] + Math.floor(rand() * (laps[1] - laps[0] + 1)) }))
+      .map((l) => ({ ...l, shift: loopShift(l, repeats) || loopShift(l, firm), left: laps[0] + Math.floor(rand() * (laps[1] - laps[0] + 1)) }))
       .filter((l) => l.shift && l.left > 0);
   }
 

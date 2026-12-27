@@ -8,6 +8,7 @@ import { isRamp } from './ramps.js';
 import { stairSpan, floorAt, topFloorAt, deckAt, ceilingAt, edgeHeight, HEADROOM } from './heights.js';
 import { onTerrain } from './terrain.js';
 import { SLIDE, WAVE, slidePath } from './slides.js';
+import { bridgeOpenEdges } from './curved-bridge-edit.js';
 
 export const GUARD_DROP = 0.45;
 export const RAIL_HEIGHT = 0.9;
@@ -46,10 +47,10 @@ function deckGuards(level, x, z, d, edges) {
 // Kanter som en sklie går over («x,z,dx,dz»), så vernet har en åpning der sklien starter.
 const slideEdgeCache = new WeakMap();
 function slideEdges(level) {
-  // Banene bufres per sklie; er de de samme som sist (samme høyder), gjelder settet fortsatt.
-  const paths = level.slides.map((s) => slidePath(level, s));
-  const hit = slideEdgeCache.get(level.slides);
-  if (hit && hit.paths.every((p, i) => p === paths[i])) return hit.set;
+  const paths = (level.slides ?? []).map((s) => slidePath(level, s));
+  const hit = slideEdgeCache.get(level);
+  const bRef = level.bridges;
+  if (hit && hit.slides === level.slides && hit.bridges === bRef && hit.open === level.openEdges && hit.paths.every((p, i) => p === paths[i])) return hit.set;
   const set = new Set();
   for (const { points } of level.slides) {
     for (let i = 0; i < points.length - 1; i++) {
@@ -103,8 +104,9 @@ function slideEdges(level) {
       }
     }
   }
-  for (const key of level.openEdges ?? []) set.add(key); // kanter som skal stå åpne («x,z,dx,dz»): Pool Day, der båndet går over terrassekanten
-  slideEdgeCache.set(level.slides, { paths, set });
+  for (const key of level.openEdges ?? []) set.add(key); // kanter som skal stå åpne («x,z,dx,dz»): Pool Day, Noclip-broer
+  for (const key of bridgeOpenEdges(level)) set.add(key); // editor-tegnede buede broer åpner plattformrekkverket automatisk
+  slideEdgeCache.set(level, { slides: level.slides, bridges: bRef, open: level.openEdges, paths, set });
   return set;
 }
 
@@ -126,7 +128,7 @@ export function railSides(level, x, z) {
     return out;
   }
   const fy = floorAt(level, x, z);
-  const edges = level.slides?.length || level.openEdges?.length ? slideEdges(level) : null; // openEdges: også uten sklier (takene i betongbyen)
+  const edges = level.slides?.length || level.openEdges?.length || level.bridges?.length ? slideEdges(level) : null;
   const terrace = !level.flight && skyCell(level, z * level.w + x); // terrassene ut mot byen (gen/terraces.js): vern mot kanten av kartet
   for (const [dx, dz] of SIDES) {
     const n = getTile(level, x + dx, z + dz);

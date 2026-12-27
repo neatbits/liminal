@@ -1,5 +1,5 @@
-// Innstillinger (View → Settings, pause og hovedmeny): ryddige kategorifanene (All / Graphics / Controls / Audio / General),
-// egne kort per kategori og en sammenleggbar «Fine-tune graphics»-del så skjemaet er raskt å skanne. Endringer lagres straks.
+// Innstillinger (View → Settings, pause og hovedmeny): fem faste kategorifaner (General / Graphics / Visual look / Controls / Audio)
+// i fast dialogstørrelse så vinduet aldri hopper ved fanebytte. Endringer lagres straks.
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { range } from './fields.js';
@@ -8,6 +8,7 @@ import { ANTIALIAS, TEXTURE_FILTER, LIGHTING, GRAIN, CROSSHAIR, PRESET_CHOICES, 
 import { CURVES } from '../core/tone-curve.js';
 import { LANGUAGES, t } from '../core/i18n.js';
 import { visualLookCard } from './visual-look-card.js';
+import { helpDialog } from './dialogs.js';
 
 const ON_OFF = [[true, 'On'], [false, 'Off']];
 const HEAD_BOB_CHOICES = [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']];
@@ -50,12 +51,11 @@ const GRAPHICS_GROUPS = [
 ];
 
 const TABS = [
-  ['all', 'All'],
+  ['general', 'General'],
   ['graphics', 'Graphics'],
   ['look', 'Visual look'],
   ['controls', 'Controls'],
   ['audio', 'Audio'],
-  ['general', 'General'],
 ];
 
 function select(options, value, onChange, translate = true) {
@@ -111,7 +111,7 @@ function card(cat, title, ...children) {
  * @param apply (patch) → lagrer og bruker endringene
  * @param onBack fra hovedmenyen: en side i hele vinduet (som spillsidene, så editoren ikke er innom), og Done/Esc går tilbake dit
  */
-export function settingsDialog(settings, apply, onBack = null, { startPoolDayOver = null, onLanguage = null, focusLang = false } = {}) {
+export function settingsDialog(settings, apply, onBack = null, { startPoolDayOver = null, onLanguage = null, focusLang = false, initialTab = 'general' } = {}) {
   const controls = new Map();
   let preset;
   const syncPreset = () => {
@@ -195,7 +195,27 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
     r.out.textContent = text;
   }
 
+  let openingSub = false;
+  const controlsBtn = h('button', {
+    type: 'button',
+    class: 'btn',
+    text: t('View controls …'),
+    onclick: () => {
+      openingSub = true;
+      helpDialog({
+        startPage: !!onBack,
+        onBack: () => settingsDialog(settings, apply, onBack, { startPoolDayOver, onLanguage, initialTab: 'controls' }),
+      });
+    },
+  });
+
   const cards = [
+    card(
+      'general',
+      'General',
+      row('Language', langSelect, 'Menus, modes, settings, HUD, achievements and Ellis’s letters in Noclip.'),
+      startPoolDayOver ? poolDayBlock(startPoolDayOver) : null,
+    ),
     card(
       'graphics',
       'Graphics',
@@ -208,6 +228,7 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
     card(
       'controls',
       'Controls',
+      row('Keyboard & controller', controlsBtn, 'Full list of walking, controller and editor keys.'),
       sens.row,
       fov.row,
       row('Invert Y-axis', select(ON_OFF, !!settings.invertY, (v) => apply({ invertY: v }))),
@@ -222,18 +243,12 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
       row('Music', select(ON_OFF, !!settings.music, (v) => apply({ music: v })), 'Generative ambient music tuned to the room’s fluorescent hum.'),
       mvol.row,
     ),
-    card(
-      'general',
-      'General',
-      row('Language', langSelect, 'Menus, modes, settings, HUD, achievements and Ellis’s letters in Noclip.'),
-      startPoolDayOver ? poolDayBlock(startPoolDayOver) : null,
-    ),
   ];
 
   const tabButtons = [];
   const selectTab = (id) => {
     for (const b of tabButtons) b.setAttribute('aria-selected', String(b.dataset.tab === id));
-    for (const c of cards) c.hidden = id !== 'all' && c.dataset.cat !== id;
+    for (const c of cards) c.hidden = c.dataset.cat !== id;
     if (id === 'graphics') advanced.open = true;
   };
   const tabs = h(
@@ -245,7 +260,7 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
         class: 'settings-tab',
         role: 'tab',
         dataset: { tab: id },
-        'aria-selected': String(id === 'all'),
+        'aria-selected': String(id === initialTab),
         text: t(label),
         onclick: () => selectTab(id),
       });
@@ -253,6 +268,7 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
       return b;
     }),
   );
+  selectTab(initialTab);
 
   const body = h(
     'div',
@@ -262,7 +278,7 @@ export function settingsDialog(settings, apply, onBack = null, { startPoolDayOve
     tabs,
     ...cards,
   );
-  const page = onBack ? { className: 'start-screen start-page', persistent: true, onClose: onBack } : {};
+  const page = onBack ? { className: 'start-screen start-page', persistent: true, onClose: () => !openingSub && onBack() } : {};
   const modal = openModal({ title: t('Settings'), body, actions: [{ label: t('Done'), primary: true }], ...page });
   if (focusLang) langSelect.focus();
   return modal;

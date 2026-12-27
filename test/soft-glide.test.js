@@ -6,9 +6,9 @@ import { SoftPhysics } from '../src/world/softphysics.js';
 const upright = (body) => 1 - 2 * (body.quaternion.x ** 2 + body.quaternion.z ** 2) > 0.95;
 
 describe('glidet i fysikken (world/soft-glide.js)', () => {
-  // Nivåene med stoler som glir (chairSlide i gen/noclip-kinetic.js KINETIC_PLAN): kontorstolene i 14, plaststolene i 43.
-  it('kontorstolen og plaststolen glir 1–1,5 m og står oppreist etterpå; med et like hardt støt veltet de', { timeout: 30000 }, () => {
-    for (const [depth, id] of [[14, 'officechair'], [43, 'plasticchair']]) {
+  // Nivåene med stoler som glir (chairSlide i gen/noclip-kinetic.js KINETIC_PLAN): kontorstolene i 14, klappstolene i 43.
+  it('kontorstolen og klappstolen glir 1–1,5 m og står oppreist etterpå; med et like hardt støt veltet de', { timeout: 30000 }, () => {
+    for (const [depth, id] of [[14, 'officechair'], [43, 'foldingchair']]) {
       const { level } = makeZone({ index: depth - 1, letter: depth - 1 });
       const i = level.objects.findIndex((o) => o.kinetic && o.id === id);
       expect(i, `nivå ${depth}: ${id} lagt ut til hendelsen`).toBeGreaterThanOrEqual(0);

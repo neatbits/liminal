@@ -22,11 +22,14 @@ export const SMOOTH_VERT = /* glsl */ `
 vSmooth = normal;
 #endif`;
 
-/** Etter at n og nb er regnet ut fra flaten: den glatte normalen i stedet. */
+/** Etter at n og nb er regnet ut fra flaten: den glatte normalen i stedet. Flater uten normaler (MeshData uten smooth) beholder
+ *  flatens egen: en nullvektor kan ikke normaliseres, og NaN derfra gjør hele bildet svart i etterbehandlingen. */
 export const SMOOTH_FRAG = /* glsl */ `
 #ifdef USE_SMOOTH
-n = normalize(vSmooth);
-nb = n;
+if (dot(vSmooth, vSmooth) > 0.0001) {
+  n = normalize(vSmooth);
+  nb = n;
+}
 #endif`;
 
 export const SHINE_PARS = /* glsl */ `
@@ -39,7 +42,7 @@ vec3 shine(vec3 col, vec3 albedo, vec3 n, vec3 light) {
   vec3 V = normalize(cameraPosition - vWorld); // verdenskoordinater: i Noclip er områdene flyttet (vPos er lokal)
   vec3 N = dot(n, V) < 0.0 ? -n : n;
   vec3 R = reflect(-V, N);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
   float f = mix(0.04 + 0.96 * fres, 0.62 + 0.38 * fres, uShine.y); // metall speiler mye også rett forfra
   // Rommet rundt: boksprojisert sone-refleksjon (view3d/zone-probe.js) når den er på, ellers myk tak/gulv-gradient.
   vec3 env = light * mix(0.16, 1.1, smoothstep(-0.45, 0.8, R.y));

@@ -50,7 +50,7 @@ export async function checkNightmare(browser, origin) {
     const busy = ex.busy;
     const near = { same: ex.scary.ai === ai, state: ai.state, ai: [ai.x, ai.y, ai.z].map((n) => +n.toFixed(2)), me: [w.x, w.floorY, w.z].map((n) => +n.toFixed(2)),
       storey: v.storeys.current, shy: ex.scary.shy };
-    await new Promise((r) => setTimeout(r, 1600));
+    for (let i = 0; i < 80 && (i < 16 || ex.busy); i++) await new Promise((r) => setTimeout(r, 100)); // minst 1,6 s, høyst 8 (programvaretegning er treg)
     const progress = JSON.parse(localStorage.getItem('liminal.progress.v1'));
     const after = { depth: ex.depth, same: v.walk.level === level, found: ex.found, total: ex.total, left: ex.tapes.left,
       at: Math.hypot(w.x - spawn.x, w.z - spawn.z), busy: ex.busy, monster: ex.scary.ai?.state ?? 'none',

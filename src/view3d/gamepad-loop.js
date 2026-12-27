@@ -102,6 +102,11 @@ function handleWalk(pad, viewer) {
     if (pad.justPressed(PAD.RB) || pad.justPressed(PAD.RIGHT)) dispatchKey(window, 'ArrowRight', 'ArrowRight');
     return;
   }
+  if (walk.arcade?.active) { // spakene og A går til spillet; B og X går fra maskinen
+    if (pad.justPressed(PAD.B)) dispatchKey(window, 'Escape', 'Escape');
+    else if (pad.justPressed(PAD.X)) walk.useDoor();
+    return;
+  }
   if (boat && pad.justPressed(PAD.B)) {
     dispatchKey(window, 'Escape', 'Escape');
     return;

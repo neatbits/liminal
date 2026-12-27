@@ -93,7 +93,7 @@ describe('de fem nye biomene i Noclip', () => {
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'arcade').map((l) => [l.depth, l.variant, l.layout]))
       .toEqual([[9, 'classic', 'scene-song'], [60, 'retro', 'lanes'], [73, 'afterhours', 'backroom']]);
     expect(NOCLIP_LEVELS.filter((l) => l.theme === 'supermarket').map((l) => [l.depth, l.variant, l.layout]))
-      .toEqual([[51, 'wholesale', 'warehouse'], [99, 'nightstock', 'scene-lamps']]); // 3 ble T-banen inn til byen
+      .toEqual([[51, 'wholesale', 'warehouse'], [66, 'wholesale', 'surgery'], [99, 'nightstock', 'scene-lamps']]); // 3 ble T-banen inn til byen; 66: pakkehallen (gen/overlook-scenes-b.js), håndbygd
     expect(noclipLevel(28)).toMatchObject({ theme: 'cinema', layout: null });
     expect(noclipLevel(61)).toMatchObject({ theme: 'conservatory', layout: null });
     for (const d of [3, 9, 10, 28, 61]) {

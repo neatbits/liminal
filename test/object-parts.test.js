@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { mergeParts } from '../src/world/object-parts.js';
+import { mergeParts, sharedLook } from '../src/world/object-parts.js';
+import { parts, box } from '../src/world/props-geo.js';
 import { packTiles, ATLAS_PAD } from '../src/world/object-atlas.js';
 
 const part = (geometry, extra = {}) => ({ geometry, map: null, arm: null, color: new THREE.Color(1, 1, 1), alphaTest: 0, side: THREE.FrontSide, ...extra });
@@ -19,7 +20,7 @@ describe('færre deler per modell', () => {
     expect(g.attributes.position.count).toBe(48);
     // Punktet slår opp sin egen farge i paletten (shaderen: uColor * tex.rgb).
     const colourAt = (i) => {
-      const texel = Math.floor(uv.getX(i) * image.width);
+      const texel = Math.floor(uv.getY(i) * image.height) * image.width + Math.floor(uv.getX(i) * image.width);
       return Array.from(image.data.slice(texel * 4, texel * 4 + 3));
     };
     expect(colourAt(0)).toEqual([red.r, red.g, red.b].map(Math.fround));
@@ -40,15 +41,32 @@ describe('færre deler per modell', () => {
     expect(out).toHaveLength(4);
     expect(out[0].map).toBe(wood);
     expect(out[0].geometry.attributes.position.count).toBe(8);
-    expect(out.slice(1)).toEqual(parts.slice(2)); // enkeltdeler beholdes uendret
+    expect(out.slice(1, 3)).toEqual(parts.slice(2, 4)); // enkeltdeler med tekstur beholdes uendret
+    expect(out[3].unlit).toBe(true);
     expect(mergeParts(parts)).toBe(out); // bufret per modell
   });
 
   it('slår sammen deler med og uten indeks', () => {
     const indexed = new THREE.BoxGeometry(), plain = new THREE.BoxGeometry().toNonIndexed();
     const [merged] = mergeParts([part(indexed), part(plain)]);
-    expect(merged.geometry.index).toBeNull();
-    expect(merged.geometry.attributes.position.count).toBe(36 + 36);
+    expect(merged.geometry.index.count).toBe(36 + 36); // alltid indeks: ellers holdes delen utenfor samlingen (object-batches.js)
+    expect(merged.geometry.attributes.position.count).toBe(24 + 36);
+  });
+
+  it('lar fargedeler fra ulike modeller dele materiale, men ikke med andre flagg eller farget om', () => {
+    const one = (extra) => mergeParts([part(new THREE.BoxGeometry(), extra)])[0];
+    const red = one({ color: new THREE.Color(1, 0, 0) }), blue = one({ color: new THREE.Color(0, 0, 1) });
+    expect(red.map).toBe(blue.map);
+    expect(sharedLook(red)).toBe(sharedLook(blue));
+    expect(sharedLook(red)).not.toBeNull();
+    expect(sharedLook(one({ unlit: true }))).not.toBe(sharedLook(red));
+    expect(sharedLook({ ...red, color: new THREE.Color(0.5, 1, 1) })).toBeNull(); // presenningene (def.tints)
+    expect(sharedLook(one({ map: new THREE.Texture() }))).toBeNull();
+  });
+
+  it('gir alle de bygde gjenstandene indeks', () => {
+    const [p] = parts([{ color: '#fff', geoms: [box(1, 1, 1, 0, 0, 0), new THREE.BoxGeometry().toNonIndexed()] }]);
+    expect(p.geometry.index.count).toBe(72);
   });
 
   it('pakker atlasfliser uten overlapp, med kant, innenfor grensen', () => {

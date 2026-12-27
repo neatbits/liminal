@@ -88,6 +88,14 @@ export class Microlight {
       return true; // i flyet: E går aldri til en dør
     }
     if (!this._near()) return false;
+    // Før avgang på nivå 39 må rullebanelysene i hangaren slås på (view3d/noclip-moments.js).
+    if (this.ex?.depth === 39) {
+      const check = this.ex.noclip?.things?.moments?.checkRide(39);
+      if (check && !check.ok) {
+        this.walk.hud.flash(check.hint, 5000);
+        return true;
+      }
+    }
     const w = this.walk.walker;
     this.on = true;
     this.cockpit = false;

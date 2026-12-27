@@ -1,8 +1,9 @@
 // Tre av utsiktsnivåene i første halvdel av Noclip (21, 32, 47):
 // (13, 15, 17, 23, 31, 37 er erstattet av skreddersydde bakkenivå-rom i gen/craft-levels-a.js;
 // 22, 33, 34, 38 og 44 er i betongbyen i gen/city-levels.js). Ren logikk (ingen three.js).
-import { TILE } from '../core/level.js';
-import { buildOverlook, safeAdd, fillWater } from './overlook-kit.js';
+import { FINISH } from '../core/finishes.js';
+import { buildOverlook, safeAdd, fillWater, addBlock, paintBelow } from './overlook-kit.js';
+import { trimHall } from './hall-trim.js';
 
 export const OVERLOOK_A = {
   // 21 (library) – Den mørke lesesalen (brev 21): ringer av bokhyller og grønne arkivlamper nede i salen.
@@ -35,23 +36,32 @@ export const OVERLOOK_A = {
     return level;
   },
 
-  // 47 (pool:cathedral) – Stormbassenget: høy Poolrooms-balkong over VILLE kryssbølger (Wildness) med en forlatt fiskebåt som stamper i bølgene.
+  // 47 (pool:cathedral) – Stupetårnet i stormen (brev 47): gangen er en femmeter ut over et basseng som går i sjø (Wildness). Rett over
+  // står det ekte tårnet, tribunene er tomme, og en fiskebåt som ikke skal være her, stamper i bølgene.
   47(rand, name, opts) {
     const { level, box: b } = buildOverlook({
-      theme: 'pool', variant: 'cathedral', shape: 'north', w: 72, h: 44, floor: 4.8, height: 12.0,
-      fog: 0.22, bright: 1.25, hang: 4.0, waves: 4, wildWaves: true, poolGlow: '#3ec4d6', hallLamp: 6, ...opts, name,
+      theme: 'pool', variant: 'cathedral', w: 72, h: 44, floor: 4.8, height: 12.0,
+      shape: (x, z, { z0, cx }) => z < z0 + 4 || (Math.abs(x - cx) <= 1 && z < z0 + 13),
+      fog: 0.2, bright: 1.25, hang: 4.0, waves: 4, wildWaves: true, poolGlow: '#3ec4d6', hallLamp: 6, ...opts, name,
     });
-    fillWater(level, b.bx0 - 1, b.bz0 - 1, b.bx1 + 1, b.z1 - 1, 24);
-    for (let x = b.bx0 + 4; x <= b.bx1 - 4; x += 8) {
-      level.tiles[(b.z1 - 3) * level.w + x] = TILE.PILLAR;
-    }
+    const deck = b.z1 - 8;
+    fillWater(level, b.x0, b.z0, b.x1, deck - 1, 24);
+    addBlock(level, b.x0, deck, b.x1, b.z1, 6); // dekket i sør ligger over bølgene
+    paintBelow(level, b.x0, deck, b.x1, b.z1, FINISH.TILES);
+    for (let x = b.bx0; x <= b.bx1; x++) level.openEdges = [...(level.openEdges ?? []), `${x},${deck},0,-1`];
+    safeAdd(level, { id: 'divetower', x: b.cx, z: deck + 2, rot: 2 });
+    for (const dx of [-20, -16, -12, 12, 16, 20]) safeAdd(level, { id: 'bleacher', x: b.cx + dx, z: b.z1, rot: 2 });
+    for (let dx = 6; dx <= 21; dx += 3) for (const s of [-1, 1]) safeAdd(level, { id: 'startblock', x: b.cx + s * dx, z: deck, rot: 2 });
+    for (const dx of [-7, 7]) safeAdd(level, { id: 'lifeguard', x: b.cx + dx, z: deck + 3, rot: 2 });
+    for (const dx of [-4, 4]) safeAdd(level, { id: 'poolladder', x: b.cx + dx, z: deck + 5, rot: 0, tip: 1 }); // stigene ligger på dekket: ingen kommer opp
     safeAdd(level, {
-      id: 'boat', x: b.cx, z: b.cz + 6, rot: 1, scale: 0.72,
+      id: 'boat', x: b.cx - 15, z: b.cz - 1, rot: 1, scale: 0.72,
       vista: { kind: 'bob', baseY: -0.62, phase: 0.8 },
     });
-    safeAdd(level, { id: 'ringpink', x: b.cx - 10, z: b.cz + 1, rot: 0, vista: { kind: 'bob', phase: 0.4 } });
-    safeAdd(level, { id: 'ringyellow', x: b.cx + 11, z: b.cz + 10, rot: 0, vista: { kind: 'bob', phase: 2.1 } });
-    safeAdd(level, { id: 'dryduck', x: b.cx - 3, z: b.cz + 11, rot: 0, vista: { kind: 'bob', phase: 3.2 } });
+    safeAdd(level, { id: 'ringpink', x: b.cx + 10, z: b.cz + 1, rot: 0, vista: { kind: 'bob', phase: 0.4 } });
+    safeAdd(level, { id: 'ringyellow', x: b.cx + 17, z: b.cz + 6, rot: 0, vista: { kind: 'bob', phase: 2.1 } });
+    safeAdd(level, { id: 'ringorange', x: b.cx + 4, z: b.cz - 3, rot: 0, vista: { kind: 'bob', phase: 3.2 } });
+    trimHall(level, [b.x0, b.z0, b.x1, b.z1], { from: 6, step: 8 });
     return level;
   },
 };

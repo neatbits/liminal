@@ -76,13 +76,25 @@ export class MetroRide {
     st.time += dt;
     const inside = inCar(spec, st.x, w.x, w.z);
     if (st.phase === 'dock') {
-      if (!inside) st.arrived = false; // kom man med den, må man ut før den går tilbake
+      if (!inside) { st.arrived = false; st.warned = false; } // kom man med den, må man ut før den går tilbake
       // Står man på den andre perrongen (man gikk tilbake fra nivået etter), venter vogna der: stasjonene ser ikke hverandre.
       const far = 1 - st.side;
       if (!inside && Math.abs(w.x - spec.docks[far]) < Math.abs(w.x - spec.docks[st.side]) - 20) {
         const moved = spec.docks[far] - st.x;
         Object.assign(st, { side: far, x: spec.docks[far] });
         return moved;
+      }
+      // Avgang fra stasjonen under bakken krever billett fra billettautomaten i forhallen (view3d/noclip-moments.js).
+      if (inside && !st.arrived && st.side === 0) {
+        const check = this.noclip.things?.moments?.checkRide(3);
+        if (check && !check.ok) {
+          if (!st.warned) {
+            st.warned = true;
+            this.v.hud.flash(check.hint, 5200);
+          }
+          st.board = 0;
+          return 0;
+        }
       }
       st.board = inside && !st.arrived ? st.board + dt : 0;
       if (st.board > RIDE.BOARD) {

@@ -5,7 +5,8 @@
 // Hver scene setter sin egen sperreting (gateSpot: gen/gate-items.js). Ren logikk.
 import { TILE, LIGHT } from '../core/level.js';
 import { DOOR, setDoor } from '../core/doors.js';
-import { hall, lightGrid, windowRow, put } from './scene-kit.js';
+import { hall, lightGrid, windowRow, put, fit } from './scene-kit.js';
+import { trimHall } from './hall-trim.js';
 
 /** 62: høy avgangshall ved Gate 0 – én tom skranke, tomme køsperrer, avgangstavlen (story-more.js gjør den til fidsgate0) og bagasjen i køen. */
 export function gateZeroLevel(rand, name, { margin = 8 } = {}) {
@@ -32,6 +33,8 @@ export function gateZeroLevel(rand, name, { margin = 8 } = {}) {
     }
   }
   put(level, 'luggagecart', x0 + 3, z1 - 3, 3);
+  for (const [x, v] of [[x0 + 6, 0], [x1 - 6, 5]]) fit(level, 'airsign', x, z0 + 14, 1, { v });
+  trimHall(level, [x0, z0, x1, z1], { from: 5, step: 10, pilasters: false });
   level.bright = 1.18;
   level.fog = 0.72;
   lightGrid(level, [x0, z0, x1, z1], [5, 5], [2, 2]);

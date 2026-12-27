@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const WORLD = join(import.meta.dirname, '../src/world');
-const UNCLIPPED = new Set(['sky-dome.js']); // himmelen hører til hele verdenen
+const UNCLIPPED = new Set(['sky-dome.js', 'cloud-baker.js']); // himmelen hører til hele verdenen; skyene tegnes i en egen tekstur
 
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : []));

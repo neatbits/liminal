@@ -8,13 +8,13 @@ import { paintLeds } from '../core/leds.js';
 import { placeStairs } from '../core/stairs.js';
 import { DOOR } from '../core/doors.js';
 import { yawFromDir } from '../core/spawn.js';
-import { objectFits } from '../core/objects.js';
+import { OBJECTS, objectFits, MAX_OBJECTS } from '../core/objects.js';
 import { fillInterior, fillRect } from './util.js';
 import { exitCandidate } from './exits.js';
 import { scaled } from './sizes.js';
 
 export const CINEMA_THEME = 'cinema';
-const SCREEN_LIGHT_W = 3; // lyspaneler i taket rett foran lerretet for sterkt hvitt kinolys
+const SPARE = 60; // plass til brevet, overgangene og det andre Noclip legger inn etterpå
 
 /** Bygger kinosalen med inngang i vest og lerret + utgang i øst. margin: ruter i hver ende til Noclip-gangene. */
 export function cinemaLevel(rand, name, scale = 1, { margin = 0 } = {}) {
@@ -22,6 +22,8 @@ export function cinemaLevel(rand, name, scale = 1, { margin = 0 } = {}) {
   const h = scaled(28, scale, 24);
   const level = createLevel({ theme: CINEMA_THEME, w, h, name });
   fillInterior(level);
+  if (h > 32) level.height = 8; // den lange salen i Noclip: plass til et større lerret
+  level.hang = 3.6; // lyset fra det høye taket når setene (world/lighting.js)
   const x0 = 1 + margin;
   const x1 = w - 2 - margin;
   const midZ = Math.floor(h / 2);
@@ -40,11 +42,9 @@ export function cinemaLevel(rand, name, scale = 1, { margin = 0 } = {}) {
   const stage = { x0: screenX - 2, z0: screenZ0, x1: screenX - 1, z1: screenZ1 };
   fillZone(level, 'floor', rectIndices(level, stage), 0.4);
   // Trappeformet amfi fra bak i salen (1,2 m) ned mot scenen (0 m), med frie sideganger langs nord- og sørveggen.
-  const tiers = [
-    { x0: wallX + 2, x1: wallX + 5, h: 1.2 },
-    { x0: wallX + 6, x1: wallX + 9, h: 0.8 },
-    { x0: wallX + 10, x1: wallX + 13, h: 0.4 },
-  ];
+  // Trinnene følger lengden på salen (minst fire ruter), så det ikke blir et tomt gulv mellom setene og lerretet.
+  const deep = Math.max(4, Math.floor((screenX - wallX - 8) / 4));
+  const tiers = [1.2, 0.8, 0.4].map((step, k) => ({ x0: wallX + 2 + k * deep, x1: wallX + 1 + (k + 1) * deep, h: step }));
   const bowlZ0 = 5;
   const bowlZ1 = h - 6;
   for (const t of tiers) {
@@ -109,11 +109,15 @@ function dressCinema(level, rand, { x0, wallX, screenX, bowlZ0, bowlZ1, midZ, h,
     if (z > 2 && z < h - 3) put(level, { id: 'movieposter', x: wallX - 1, z, rot: 1, v: k });
   }
   // Gigantisk glødende kinolerret med røde scenetepper på lerretsveggen (vender vestover, rot: 1), og maskinrom-vindu bak (rot: 3).
-  put(level, { id: 'cinemascreen', x: screenX - 1, z: midZ, rot: 1 });
+  const scale = screenSize(level, bowlZ1 - bowlZ0);
+  put(level, { id: 'cinemascreen', x: screenX - 1, z: midZ, rot: 1, ...(scale > 1 && { scale }) });
   put(level, { id: 'projectorbooth', x: wallX + 1, z: midZ, rot: 3 });
   // Røde fløyels-kinostoler i tette rader vendt østover (rot: 3) mot lerretet, med klar midtgang.
-  const rows = [...tiers.map((t) => t.x0 + 1), ...tiers.map((t) => t.x0 + 3)];
-  for (let x = (tiers.at(-1)?.x1 ?? wallX + 10) + 2; x <= screenX - 5 && rows.length < 9; x += 2) rows.push(x);
+  // Radene står to ruter fra hverandre helt fram; blir det for mange gjenstander, glisner de bakfra.
+  const rows = [];
+  for (const t of tiers) for (let x = t.x0 + 1; x <= t.x1; x += 2) rows.push(x);
+  for (let x = tiers.at(-1).x1 + 2; x <= screenX - 6; x += 2) rows.push(x);
+  for (const x of rows) if (x < screenX - 4) for (const s of [-1, 1]) if (x % 4 < 2) put(level, { id: 'steplight', x, z: midZ + s, rot: s < 0 ? 0 : 2 });
   const taken = new Set(level.objects.map((o) => o.z * level.w + o.x));
   const zMin = Math.max(bowlZ0 + 1, midZ - 10), zMax = Math.min(bowlZ1 - 1, midZ + 10);
   for (const x of rows) {
@@ -122,6 +126,7 @@ function dressCinema(level, rand, { x0, wallX, screenX, bowlZ0, bowlZ1, midZ, h,
       if (Math.abs(z - midZ) <= 1) continue; // midtgang helt ned til scenen
       const cell = z * level.w + x;
       if (taken.has(cell) || level.tiles[cell] !== TILE.FLOOR) continue;
+      if (level.objects.length >= MAX_OBJECTS - SPARE) return;
       const seat = { id: 'cinemaseat', x, z, rot: 3 };
       if (objectFits({ ...level, objects: [] }, seat, [seat])) {
         level.objects.push(seat);
@@ -129,6 +134,13 @@ function dressCinema(level, rand, { x0, wallX, screenX, bowlZ0, bowlZ1, midZ, h,
       }
     }
   }
+}
+
+/** Lerretet i den lange salen i Noclip er større: så stort som taket og veggen tillater (høyst 1,3). */
+function screenSize(level, wide) {
+  const { size, lift } = OBJECTS.cinemascreen;
+  const room = Math.min(wide / size[0], (level.height - 0.5) / (size[1] + lift));
+  return Math.min(1.3, Math.floor(room * 20) / 20);
 }
 
 function put(level, o) {

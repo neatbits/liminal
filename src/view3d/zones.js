@@ -3,7 +3,7 @@
 // og tvinges frem i god tid før døråpningen så hele neste nivå synes før man går inn.
 import { prepareZone, zoneWorld } from './zone-world.js';
 import { showZone, hurry } from './zone-show.js';
-import { SEAM, makeZone, zoneOffset, seamWest, seamEast } from '../gen/zones.js';
+import { makeZone, zoneOffset, seamWest, seamEast } from '../gen/zones.js';
 import { clipZone, zonePlanes, showNeighbours } from './zone-clip.js';
 import { markWall, noclipMood, noclipLook, noclipGrime } from '../gen/noclip.js';
 import { NOCLIP_SEED, LAST_LEVEL } from '../gen/noclip-levels.js';
@@ -17,6 +17,7 @@ import { placeInCity, refreshCities } from './zone-city.js';
 import { shiftZones } from './zone-shift.js';
 import { ZoneSights } from './zone-sight.js';
 import { ZonePortals } from './zone-portal.js';
+import { ZoneTextures } from './zone-textures.js';
 import { warmStart } from './compile.js';
 
 const KEEP = 1; // så mange områder før og etter som holdes bygget
@@ -40,6 +41,7 @@ export class Zones {
     this.seen = new Map(); // område → det man har sett på kartet (world/discover.js), også for områder som er kastet
     this.sights = new ZoneSights(viewer, this); // naboene bak veggene tegnes ikke
     this.portals = new ZonePortals(); // stencil-portaler i døråpningene: nabonivåer kan kun synes gjennom skjøtåpningen
+    this.textures = new ZoneTextures(); // de ingen område bruker lenger, tas bort fra skjermkortet
     this.saved = {}; // det man hadde sett da turen ble lagret (resume.maps), leses inn når området lages
   }
 
@@ -216,8 +218,8 @@ export class Zones {
   /** Frigjør ett gammelt område (> KEEP unna) per steg så GPU-opprydding ikke lager ett langt bilde. */
   _dropNext() {
     const stale = this.list.find((zone, i) => zone?.world && Math.abs(i - this.c) > KEEP);
-    if (!stale) return;
-    this._drop(stale);
+    if (stale) this._drop(stale);
+    else if (!this.textures.step(this.list, this.v.scene)) return;
     this._dropTimer = setTimeout(() => this.active && this._dropNext(), 250);
   }
 
@@ -225,6 +227,7 @@ export class Zones {
     if (!zone?.world) return; // listen har hull når man fortsatte en tur langt inne (områdene før er ikke laget)
     this.v.scene.remove(zone.world.group);
     this.sights.drop(zone);
+    this.textures.leave(zone.world);
     zone.world.dispose();
     zone.world = null;
     zone.clipped = false;
@@ -285,14 +288,13 @@ export class Zones {
     this.pending.clear(); this.meshing.clear();
     this.token += 1;
     for (const zone of this.list) this._drop(zone);
+    this.textures.release([this.v.scene], Infinity);
     this.list = []; this.seen = new Map();
     this.c = this.shifted = this.base = this.origin = 0;
     this.active = this.v.walk.noLoops = false;
-    const w = this.v.walk?.walker;
-    if (w) w.size = w.scale = 1;
+    Object.assign(this.v.walk?.walker ?? {}, { size: 1, scale: 1 });
   }
 }
 const ENTRY_X = seamWest() + 1.5;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
-export { SEAM };

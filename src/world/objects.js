@@ -6,22 +6,23 @@ import { OBJECTS, poser } from '../core/objects.js';
 import { MODEL_URLS as URLS, modelLoader as loader, loadModel, center } from './model-load.js';
 import { doorLeafParts } from './door-models.js';
 import { objectMaterial } from './object-material.js';
-import { isLooseInstance } from '../core/loose-props.js';
+import { staysPut, isLooseInstance } from '../core/loose-props.js';
 import { addHands, setHands } from './live-clocks.js';
 import { buildProp, propKey } from './props.js';
 import { bakeLightSliced } from './object-light.js';
 import { objectsBaked } from './bake-remote.js';
 import { arcadeParts } from './arcade-textures.js';
 import { contactShadows } from './contact-shadows.js';
-import { batchJobs } from './object-batches.js';
-import { inBudget } from './frame-budget.js';
-import { mergeParts } from './object-parts.js';
+import { batchJobs, runJobs } from './object-batches.js';
+import { RestBatches } from './rest-batches.js';
+import { mergeParts, sharedLook } from './object-parts.js';
+import { restMatrices, restWhole } from './still-matrix.js';
 import { glowingParts } from './object-glow.js';
 import { slidingParts } from './object-slides.js';
 import { tipOrigin, tipQuaternion } from '../core/object-tip.js';
 import { objectSize } from '../core/object-scale.js';
 import { animatedItem } from './animated-objects.js';
-import { updateVistaItem } from './vista-motion.js';
+import { turnWheel, updateVistaItem } from './vista-motion.js';
 
 const cache = new Map(); // de byggede gjenstandene (props.js)
 export { URLS as MODEL_URLS, loader as modelLoader, loadModel }; // den høye i Night Shift (view3d/shift-figure.js), bilene utenfor
@@ -59,39 +60,44 @@ export function createObjects(level, field, shared) {
   group.name = 'objects';
   const owned = [];
   let disposed = false;
-  const materials = new Map(); // én per modelldel
+  const materials = new Map(); // én per modelldel – fargedelene deler på tvers av modellene (sharedLook)
   const screens = [];
   const photos = [];
   let photo = null; // bildet i rammene (Noclip, view3d/noclip-photos.js): settes også på rammer som lastes etterpå
   const materialFor = (part, def) => {
-    if (!materials.has(part) && part.glass) {
+    const key = def.screen || part.photo ? part : sharedLook(part) ?? part;
+    if (!materials.has(key) && part.glass) {
       // Glass, plast og lysstråler (world/props-seam-*.js): gjennomsiktig, uten bakt lys; det som lyser (unlit), legges til.
       const m = new THREE.MeshBasicMaterial({ map: part.map, color: part.color, transparent: true, opacity: part.glass, depthWrite: false, side: THREE.DoubleSide,
         ...(part.unlit ? { blending: THREE.AdditiveBlending } : {}) });
-      materials.set(part, m);
+      materials.set(key, m);
       owned.push(m);
     }
-    if (!materials.has(part)) {
+    if (!materials.has(key)) {
       const m = objectMaterial(part, shared, { screen: def.screen, photo });
-      materials.set(part, m);
+      materials.set(key, m);
       owned.push(m);
       if (def.screen) screens.push(m); // skjermene (TV-ene): kan vise et kamerabilde (setFeed)
       if (part.photo) photos.push(m); // bildet i en ramme (setPhoto)
     }
-    return materials.get(part);
+    return materials.get(key);
   };
 
   const items = [];
   const poseOf = poser(level); // del plasseringene mellom modellene, også for stablede klosser
   const makeShadow = contactShadows(level, poseOf, owned);
   const spinners = []; // gjenstander som snurrer (takvifter)
+  const wheels = []; // deler som går rundt om et nav (`wheel` i katalogen: mølla i minigolfen)
   const clocks = []; // viserne på klokkene som går etter den virkelige tiden (world/live-clocks.js)
   const mixers = []; // animerte gjenstander (world/animated-objects.js)
   const vistas = []; // utsikts-objekter som seiler, patruljerer eller sirkler nede i salen (world/vista-motion.js)
+  const loose = []; // gjenstander med fysikk: tegnes samlet så lenge de står i ro (rest-batches.js)
+  const resting = new RestBatches(group);
   const fixed = []; // gjenstander som aldri flyttes: tegnes samlet (object-batches.js)
   let prepare = null; // (item) → Promise: klippes og kompileres før den tegnes (Noclip, view3d/zones.js)
   /** Inn i gruppen; med prepare tegnes den ikke (lagene av) før skyggeleggerne er klare, så ingenting kompileres midt i et bilde. */
   async function adopt(item) {
+    restMatrices(item);
     if (!prepare) return void group.add(item);
     const masks = [];
     item.traverse((o) => { masks.push([o, o.layers.mask]); o.layers.disableAll(); });
@@ -107,6 +113,7 @@ export function createObjects(level, field, shared) {
     if (def.doorLeaf) parts = joined(parts, await doorLeafParts(level, def.doorLeaf)); // dørbladet etter temaet (world/door-models.js)
     if (o.id === 'arcade2') parts = await arcadeParts(parts, o);
     // Skjermstøy (uScreen) og arkadekassene avhenger av UV-ene og navnene på enkeltdelene.
+    else if (def.wheel) parts = [...mergeParts(parts.filter((p) => !p.wheel)), ...parts.filter((p) => p.wheel)]; // vingene på mølla er egne deler
     else if (!def.screen && !def.photo) parts = mergeParts(parts); // bildet er en egen del (photo)
     if (def.glowFrom !== undefined) parts = glowingParts(parts, def.glowFrom); // skjermen på den tente lampen (world/object-glow.js)
     if (def.slideDoors) parts = slidingParts(parts, def.slideDoors, def.scale ?? 1); // dørbladene i T-banevogna (world/object-slides.js)
@@ -129,6 +136,7 @@ export function createObjects(level, field, shared) {
       if (disposed) return void geometry.dispose();
       owned.push(geometry);
       const mesh = new THREE.Mesh(geometry, materialFor(part, def));
+      if (part.wheel) wheels.push([mesh, def.wheel]);
       if (part.slide) mesh.userData.slide = part.slide; // et dørblad som glir (view3d/metro-ride.js)
       item.add(mesh);
     }
@@ -139,12 +147,13 @@ export function createObjects(level, field, shared) {
     if (o.vista) vistas.push([item, o]);
     await adopt(item);
     if (disposed) return;
-    // pickup: brevene (view3d/letters.js); vanish: den høye (view3d/tall-one.js); gate/surveyor/shiftHidden/vista: skjules eller flyttes
-    if (!def.floats && !isLooseInstance(o, OBJECTS) && !def.spin && !def.live && !def.pickup && !o.vanish && !o.gate && !o.shiftHidden && !o.surveyor && !o.vista && !o.moves) fixed.push(item); // moves: view3d/seam-pieces.js
+    if (staysPut(o, OBJECTS)) fixed.push(restWhole(item));
+    else if (isLooseInstance(o, OBJECTS)) loose.push(item);
     if (o.shiftHidden && !o.shiftShown) item.visible = false;
     const shadow = makeShadow(o);
     if (!shadow) return;
     if (o.shiftHidden && !o.shiftShown) shadow.visible = false;
+    restMatrices(shadow);
     item.userData.shadow = shadow; // følger med når fysikken flytter gjenstanden (view3d/softplay.js)
     group.add(shadow);
   });
@@ -166,18 +175,21 @@ export function createObjects(level, field, shared) {
     for (const r of results) if (r.status === 'rejected') console.warn(r.reason);
     objectsBaked(field);
     if (disposed) return;
-    const shadows = fixed.map((item) => item.userData.shadow).filter(Boolean);
+    const shadowsOf = (list) => list.map((item) => item.userData.shadow).filter(Boolean);
+    const shadows = shadowsOf(fixed);
     // Kontaktskyggene er svarte: overlapp gir samme resultat i hvilken som helst rekkefølge.
-    const orderFree = [...new Set(shadows.map((s) => s.material))];
-    const merges = batchJobs([...fixed.flatMap((item) => item.children), ...shadows], group, { orderFree });
-    await inBudget((ms) => { // litt om gangen: alt på én gang ga et bilde på 150 ms
-      const end = performance.now() + ms;
-      while (merges.length && performance.now() < end) owned.push(merges.shift()().geometry);
-      return !merges.length;
-    }, () => !disposed);
+    const orderFree = [...new Set([...shadows, ...shadowsOf(loose)].map((s) => s.material))];
+    const merges = [
+      ...batchJobs([...fixed.flatMap((item) => item.children), ...shadows], group, { orderFree }),
+      ...resting.jobs(loose.map((item) => ({ holder: item, meshes: [...item.children, ...shadowsOf([item])] })), { orderFree }),
+    ];
+    await runJobs(merges, () => !disposed, (batch) => owned.push(restMatrices(batch).geometry));
   });
 
+  let beltTime = 0; // egen klokke for samlebåndene (nivå 66: kan stoppes eller reverseres)
+  let beltRate = 1;
   return {
+    setBeltRate(r) { beltRate = r; },
     /** Et kamerabilde (tekstur) på skjermene i stedet for sne-støyen, eller null for støyen igjen (Night Shift, view3d/shift-run.js). */
     setFeed(texture) {
       for (const m of screens) {
@@ -200,16 +212,20 @@ export function createObjects(level, field, shared) {
     group,
     items,
     ready,
+    /** Fysikken har flyttet gjenstanden (view3d/softplay.js). */
+    follow: (item) => resting.follow(item),
     /** (item) → Promise før hver gjenstand vises (view3d/zones.js); settes rett etter byggingen, før noen gjenstand er klar. */
     set prepare(fn) { prepare = fn; },
     /** Takvifter snurrer, og animerte gjenstander beveger seg. */
     update(dt) {
       for (const [item, spin] of spinners) item.rotation.y += spin * dt;
+      for (const [mesh, wheel] of wheels) turnWheel(mesh, wheel, dt);
       if (clocks.length) setHands(clocks);
       for (const mixer of mixers) mixer.update(dt);
       if (vistas.length) {
         const t = shared?.uTime?.value ?? 0;
-        for (const [item, o] of vistas) updateVistaItem(item, o, level, t);
+        beltTime += dt * beltRate;
+        for (const [item, o] of vistas) updateVistaItem(item, o, level, o.vista?.kind === 'belt' ? beltTime : t);
       }
     },
     dispose() {

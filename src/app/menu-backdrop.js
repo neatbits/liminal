@@ -47,13 +47,18 @@ export function bindMenuBackdrop(app) {
     starting = setTimeout(start, 30);
   };
   const hide = () => {
+    clearTimeout(leaving);
     leaving = 0;
     if (app.viewer) app.viewer.resting = false;
     stop();
   };
   new MutationObserver(() => {
     if (root.querySelector('.start-screen')) show();
-    else leaving ||= setTimeout(hide, LEAVE);
+    else if (root.querySelector('.warning-screen')) {
+      clearTimeout(leaving);
+      leaving = 0;
+      body.classList.add('menu-3d');
+    } else leaving ||= setTimeout(hide, LEAVE);
   }).observe(root, { childList: true });
 
   return Object.assign(state, {
@@ -62,5 +67,7 @@ export function bindMenuBackdrop(app) {
       state.turn = TURN[page] ?? 0;
       if (state.scene) state.scene.turn.to = state.turn;
     },
+    showNow: show,
+    hideNow: hide,
   });
 }

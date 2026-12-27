@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FIRE_COLOR } from './fire-tint.js';
 
 /** Glødenettet: m over bunnen av lykta (modellen er 0,385 m høy), og hvor store flekkene er. */
-export const LANTERN = { Y: 0.27, CORE: 0.11, HALO: 0.9 };
+export const LANTERN = { Y: 0.27, CORE: 0.1, HALO: 0.48 };
 
 function dotTexture(inner, mid) {
   const canvas = document.createElement('canvas');
@@ -42,8 +42,8 @@ export function createLanternGlow(x, y, z) {
     group,
     update(time, amount) {
       group.visible = amount > 0.01;
-      core.material.opacity = Math.min(1, amount * 1.1);
-      halo.material.opacity = amount * 0.55;
+      core.material.opacity = Math.min(0.92, amount * 0.92);
+      halo.material.opacity = amount * 0.32;
       core.scale.setScalar(LANTERN.CORE * (0.9 + 0.1 * amount));
     },
     dispose() {

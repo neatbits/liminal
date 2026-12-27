@@ -1,5 +1,6 @@
 // Lydene til tingene i Noclip (audio/gate-sounds.js, audio/handling.js): en resepsjonsklokke plinger (ikke en skoleklokke), og
 // tingene og brevene har lyder som passer det man gjør (gen/gate-items.js).
+import { EERIE_SOUNDS } from '../src/audio/eerie.js';
 import { describe, expect, it } from 'vitest';
 import { dingBuffer, tillBuffer, typewriterBuffer, riffleBuffer, clunkBuffer, blipBuffer, knockBuffer } from '../src/audio/gate-sounds.js';
 import { paperBuffer } from '../src/audio/handling.js';
@@ -47,7 +48,7 @@ describe('lydene til tingene i Noclip', () => {
       if (g.id === 'register' && g.sound && g.sound !== 'liftding') expect(g.sound).toBe('till');
       if (g.id === 'alarmclock' && hint !== 'tick') expect(hint).toBe('bell'); // en vekkerklokke ringer med en bjelle, ikke som en telefon
     }
-    for (const g of GATES) if (g.strike) expect(GATE_SOUNDS, g.strike).toContain(g.strike);
+    for (const g of GATES) if (g.strike) expect([...GATE_SOUNDS, ...EERIE_SOUNDS], g.strike).toContain(g.strike);
     expect(GATES.filter((g) => g.id === 'deskbell' && g.does === 'event').every((g) => g.strike)).toBe(true); // man hører sin egen klokke
     expect([HINTS.deskbell, HINTS.register, HINTS.tv, HINTS.rolodex, HINTS.gamepad]).toEqual(['ding', 'till', 'static', 'riffle', 'blip']);
   });

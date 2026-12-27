@@ -3,6 +3,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/** Geometrien med indeks (den samme, eller punktene i rekkefølge): uten indeks tegnes gjenstandene ikke samlet (object-batches.js). */
+export function withIndex(g) {
+  if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+  return g;
+}
+
 /** Boks med midtpunkt (x, y, z) og størrelse (w, h, d), dreid ry om loddaksen. */
 export function box(w, h, d, x, y, z, ry = 0) {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -43,7 +49,7 @@ function finishArm(name) {
  */
 export function parts(groups) {
   return groups.map(({ geoms, color, map = null, unlit = false, overhang = false, photo = false, glass = 0, finish = null }) => {
-    const geometry = mergeGeometries(geoms.map((g) => g.toNonIndexed()));
+    const geometry = mergeGeometries(geoms.map(withIndex));
     for (const g of geoms) g.dispose();
     const arm = finish && !unlit ? finishArm(finish) : null;
     return { geometry, map, arm, color: new THREE.Color(color), alphaTest: 0, side: glass ? THREE.DoubleSide : THREE.FrontSide, unlit, overhang, photo, glass };

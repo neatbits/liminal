@@ -32,11 +32,18 @@ export function resizeView(v) {
   v.camera.updateProjectionMatrix();
 }
 
-/** Skal et nytt bilde tegnes nå? (Bildefrekvensen kan begrenses til 60 eller 30 per sekund.) */
+const PAUSED_FPS = 30; // bildet står stille på pause: full fart varmer bare opp maskinen
+
+/** Skal et nytt bilde tegnes nå? (Bildefrekvensen kan begrenses til 60 eller 30 per sekund; på pause er den alltid høyst PAUSED_FPS.) */
 export function frameDue(v, timestamp) {
-  const cap = v.settings.fpsCap;
+  const chosen = v.settings.fpsCap;
+  const paused = v.mode === 'walk' && v.walk?.paused;
+  const cap = paused ? Math.min(chosen || PAUSED_FPS, PAUSED_FPS) : chosen;
   if (!cap) return true;
-  if (timestamp - (v._lastFrame ?? -Infinity) < 1000 / cap - 2) return false;
-  v._lastFrame = timestamp;
+  // Etter en fast plan, ikke tiden siden forrige bilde: ellers blir 60 til 48 på en skjerm på 143 Hz (hvert tredje bilde).
+  const step = 1000 / cap;
+  const wait = (v._nextFrame ?? timestamp) - timestamp;
+  if (wait > 2 && wait <= step + 2) return false; // 2 ms slingring; lengre venting er en gammel plan
+  v._nextFrame = Math.abs(wait) > step ? timestamp + step : timestamp + wait + step;
   return true;
 }

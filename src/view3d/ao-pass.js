@@ -46,6 +46,7 @@ export class ContactShadowPass extends Pass {
       },
     });
     this.quad = new FullScreenQuad(null);
+    this.output = null; // uniformen som skal peke på den ferdige skyggen (sluttpassets tAO)
   }
 
   /** Skyggen ferdig, i halv oppløsning (r = åpent, g = avstand). */
@@ -90,6 +91,9 @@ export class ContactShadowPass extends Pass {
     this.quad.render(renderer);
     renderer.setRenderTarget(before);
 
+    // De to bufrene bytter på: leste sluttpasset alltid den samme, var skyggen ett bilde for gammel annenhver gang, og det første
+    // bildet etter at den ble slått på eller vinduet endret størrelse, ble helt svart.
+    if (this.output) this.output.value = this.texture;
     this.prevVP.copy(this.curVP);
     this.reset = false;
   }

@@ -59,10 +59,10 @@ export const VARIANTS = {
     { id: 'closed', name: 'After Closing', weight: 2, noclip: false, looks: ['Faded'], bright: [0.45, 0.6], fog: [1.2, 1.5], tint: ['warm', null],
       lights: { broken: 0.25, flicker: 0.12 }, density: 0.7 },
     // Neon i mørket: UV-salen helst, kaldt eller lilla lys.
-    { id: 'neon', name: 'The Glow Room', weight: 2, looks: ['Neon'], bright: [0.55, 0.7], fog: [1, 1.3], tint: ['lilac', 'cold'],
+    { id: 'neon', name: 'The Glow Room', weight: 2, noclip: false, /* 65 i Noclip er gymsalen (gen/overlook-scenes-b.js) */ looks: ['Neon'], bright: [0.55, 0.7], fog: [1, 1.3], tint: ['lilac', 'cold'],
       layouts: { blacklight: 3 }, density: 0.8 },
     // En lekeplass for kjemper: høyt tak, store haller og tårn.
-    { id: 'giant', name: 'The Giant Playground', weight: 2, looks: ['Primary', 'Neon'], height: [6, 8.5], bright: [1.05, 1.2], fog: [0.55, 0.8],
+    { id: 'giant', hang: 4.2, name: 'The Giant Playground', weight: 2, looks: ['Primary', 'Neon'], height: [6, 8.5], bright: [1.05, 1.2], fog: [0.55, 0.8],
       layouts: { ballsea: 2, tower: 2, softmaze: 0.3 }, open: 1, scale: 1.3, density: 1.2, motifs: { tallZone: 2, pillarForest: 1.5 } },
     // Myke tunneler: lavt, trangt og tett.
     { id: 'tunnels', name: 'The Soft Tunnels', weight: 0.5, looks: ['Pastel', 'Faded'], height: [2.2, 2.4], layouts: { softmaze: 3, ballsea: 0.3, tower: 0 },

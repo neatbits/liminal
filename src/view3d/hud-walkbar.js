@@ -9,8 +9,8 @@ const KEYS = [
   ['WASD', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['C', 'Crawl'],
   ['F', 'Flashlight'], ['E', 'Use, open'], ['RMB', 'Binoculars'], ['T', 'Camp / tent', 'hud-noclip-only'],
   ['R', 'Chalk (hold)', 'hud-noclip-only'], ['L', 'Letters', 'hud-noclip-only'],
-  ['P', 'Photo'], ['H', 'Hide HUD'], ['X', 'Mood', 'hud-key-mood'],
-  ['M', 'Sound (map in Noclip)'], ['N', 'Music'], ['V', 'VHS'], ['G', 'Drift'],
+  ['P / Shift+P', 'Photo / mode'], ['H', 'Hide HUD'], ['X', 'Mood', 'hud-key-mood'],
+  ['M / Tab', 'Sound (map in Noclip)'], ['N', 'Music'], ['V', 'VHS'], ['G', 'Drift'],
 ];
 
 /** Bygger pausepanelets HTML på aktivt språk (core/i18n.js). */

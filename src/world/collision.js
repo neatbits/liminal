@@ -13,6 +13,7 @@ import { doorInfo } from '../core/doors.js';
 import { closedLeafBox } from './doors.js';
 import { cornerShape, inWater, pointInPolygon } from '../core/corners.js';
 import { halfWallContains } from '../core/half-walls.js';
+import { pushFromBridges } from '../core/curved-bridges.js';
 import { BODY } from '../core/crawl.js';
 
 function solidBox(level, cx, cz) {
@@ -118,6 +119,11 @@ export function resolveCircle(level, x, z, r, base = null, body = BODY) {
     }
     if (base !== null && level.slides?.length) {
       const pushed = pushFromSlides(level, x, z, r, base, body);
+      moved ||= pushed[0] !== x || pushed[1] !== z;
+      [x, z] = pushed;
+    }
+    if (level.bridges?.length) {
+      const pushed = pushFromBridges(level, x, z, r, base);
       moved ||= pushed[0] !== x || pushed[1] !== z;
       [x, z] = pushed;
     }

@@ -70,6 +70,14 @@ export class SeaBoat {
     }
     const w = this.walk.walker;
     if (hullDistance(sea.boat, w.x, w.z) > SEA_BOAT.REACH) return false;
+    // På nivå 78 må bryggebryteren/havnelyset slås på før man legger ut (view3d/noclip-moments.js).
+    if (this.v.explorer?.depth === 78) {
+      const check = this.v.explorer.noclip?.things?.moments?.checkRide(78);
+      if (check && !check.ok) {
+        this.walk.hud.flash(check.hint, 5000);
+        return true;
+      }
+    }
     this.on = true;
     w.vx = w.vz = 0;
     w.yaw = sea.boat.yaw + Math.PI; // kameraet bak båten, mot baugen

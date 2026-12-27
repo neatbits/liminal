@@ -9,6 +9,7 @@ import { footprintCells } from '../core/object-pose.js';
 import { pillarContains } from '../core/pillars.js';
 import { halfWallContains } from '../core/half-walls.js';
 import { railSides } from '../core/railings.js';
+import { bridgeCellHeight } from '../core/curved-bridges.js';
 
 export const STEP = 0.4; // m: høyeste kant man går opp (STEP_UP i world/collision.js er 0,45; litt margin)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -31,7 +32,11 @@ export function solidObjects(level) {
   return level.objects.filter((o) => { const d = OBJECTS[o.id]; return d && (!(d.loose || d.soft) || (o.fixed && !o.kinetic)) && !d.floats && !d.mount && !d.shell && !d.thin && !stepOver(d); }); // thin: stolper man går forbi (svingdøra)
 }
 
-const edge = (level, x, z, dx, dz) => (getTile(level, x, z) === TILE.WATER ? 0 : edgeHeight(level, x, z, dx, dz)); // man svømmer i overflaten
+const edge = (level, x, z, dx, dz) => {
+  const by = bridgeCellHeight(level, x, z);
+  if (by !== null) return by;
+  return getTile(level, x, z) === TILE.WATER ? 0 : edgeHeight(level, x, z, dx, dz); // man svømmer i overflaten
+};
 
 /**
  * Står det rekkverk på kanten fra (x, z) mot (dx, dz), fra en av sidene? Trappesider har vern selv der trinnet er lavt
@@ -61,7 +66,9 @@ export function stepOk(level, rails, x, z, dx, dz) {
 
 export function open(level, x, z, stop) {
   const t = getTile(level, x, z);
-  if (t === TILE.WALL || t === TILE.PILLAR || stop.has(z * level.w + x)) return false;
+  if (t === TILE.WALL || t === TILE.PILLAR) return false;
+  if (bridgeCellHeight(level, x, z) !== null) return true;
+  if (stop.has(z * level.w + x)) return false;
   if (t === TILE.DOOR && doorInfo(level, x, z)?.oneSided) return false;
   return !pillarContains(level, x + 0.5, z + 0.5, 0.3) && !halfWallContains(level, x + 0.5, z + 0.5, 0.3);
 }

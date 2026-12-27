@@ -52,25 +52,30 @@ export function songLevel(rand, name, { margin = 8 } = {}) {
     for (const pz of [wall + 3, z1 - 3]) level.tiles[pz * level.w + px] = TILE.PILLAR;
   }
 
-  // Premie- og billettdisk langs nordveggen vest for personalrommet: disker, popkornmaskin, kloautomater og brus.
-  for (let x = x0 + 5; x <= x0 + 13; x += 2) {
-    if (fit(level, 'counter', x, wall + 2, 0) && x === x0 + 9) fit(level, 'register', x, wall + 2, 0);
+  // Premie- og billettdisk langs nordveggen vest for personalrommet: glødende premievegger bak disken, popkorn, kloautomater og brus.
+  for (let x = x0 + 5; x <= x0 + 9; x += 2) {
+    fit(level, 'prizewall', x, wall + 1, 0, { v: (x >> 1) % 2 });
+    if (fit(level, 'counter', x, wall + 3, 0) && x === x0 + 7) fit(level, 'register', x, wall + 3, 0);
   }
-  fit(level, 'popcorn', x0 + 15, wall + 1, 0);
-  fit(level, 'soda', x0 + 17, wall + 1, 0);
-  fit(level, 'soda', x0 + 19, wall + 1, 0);
+  fit(level, 'popcorn', x0 + 12, wall + 1, 0);
+  fit(level, 'soda', x0 + 14, wall + 1, 0);
+  fit(level, 'soda', x0 + 16, wall + 1, 0);
   for (let x = x0 + 22; x <= sx0 - 3; x += 2) fit(level, 'clawmachine', x, wall + 1, 0);
   fit(level, 'pottedpalm', x0 + 3, wall + 1, 0);
   fit(level, 'pottedpalm', sx0 - 1, wall + 1, 0);
+  fit(level, 'tokenmachine', x0 + 2, wall + 5, 3);
+  fit(level, 'tokenmachine', x0 + 2, z1 - 5, 3);
 
-  // Kafé- og sittekrok langs sørvestveggen: båser, småbord, TV og søppelbøtte.
+  // Kafé- og sittekrok langs sørvestveggen: båser, airhockey, TV og søppelbøtte.
   for (let x = x0 + 5; x <= x0 + 15; x += 5) fit(level, 'dinerset', x, z1 - 1, 2);
+  fit(level, 'airhockey', x0 + 11, z1 - 6, 0);
+  fit(level, 'airhockey', x0 + 18, z1 - 6, 0);
   fit(level, 'tvbench', x0 + 20, z1, 2);
   fit(level, 'tv', x0 + 20, z1, 2);
   fit(level, 'watercooler', x0 + 23, z1, 2);
   fit(level, 'trashcan', x0 + 25, z1, 2);
 
-  // Arkaderadene: rygg mot rygg med tverrganger, ispedd kloautomater og flipperspill langs sørøstveggen.
+  // Arkaderadene: rygg mot rygg med tverrganger, ispedd kloautomater, kulebaner og flipperspill langs sørøstveggen.
   ROWS.forEach((z, r) => {
     for (let x = x0 + 6; x <= x1 - 6; x++) {
       if ((x - x0 + r * 3) % GAP === 0) continue;
@@ -81,17 +86,38 @@ export function songLevel(rand, name, { margin = 8 } = {}) {
       fit(level, id === 'clawmachine' ? 'arcade2' : id, x, z + 1, 0);
     }
   });
-  for (let x = x0 + 27; x <= x1 - 6; x += 3) fit(level, 'pinball', x, z1, 2);
+  for (let x = x0 + 27, n = 0; x <= x1 - 6; x += 3, n++) {
+    fit(level, n % 3 === 1 ? 'skeeball' : 'pinball', x, z1, 2, { v: n % 4 });
+  }
+  for (let x = sx0 + 5, n = 0; x <= x1 - 3; x += 2, n++) fit(level, 'skeeball', x, wall + 1, 0, { v: n % 4 });
 
-  // Neonlys-glød (rosa, teal, lilla, blå) langs ytterveggene for ekte 90-talls arkadestemning.
+  // Neonringer i taket og neonskilt/-bølger langs veggene (som i de andre arkadehallene, gen/arcade-halls.js).
+  for (let x = x0 + 7, n = 0; x <= x1 - 5; x += 7, n++) {
+    fit(level, 'neonring', x, 15, 0, { v: n % 4 });
+    fit(level, 'neonring', x, 21, 0, { v: (n + 2) % 4 });
+    if (x > x0 + 10 && x < x1 - 8) fit(level, 'neonring', x, wall + 3, 0, { v: (n + 1) % 4 });
+  }
+  for (let x = x0 + 4, n = 0; x <= x1 - 3; x += 7, n++) {
+    fit(level, n % 3 === 0 ? 'neonsign' : 'neonwave', x, wall + 1, 0, { v: n % 4 });
+    fit(level, n % 3 === 1 ? 'neonsign' : 'neonwave', x + 3, z1, 2, { v: (n + 2) % 4 });
+  }
+
+  // Neonlys-glød (rosa, teal, lilla, blå) langs alle fire vegger – lyset kommer fra maskinene og neonet, ikke hvite taklamper.
   const neon = [1, 2, 5, 4];
   for (let x = x0; x <= x1; x++) {
     const col = neon[Math.floor((x - x0) / 8) % neon.length];
     if (level.tiles[wall * level.w + x] === TILE.WALL) level.leds[wall * level.w + x] = col;
     if (level.tiles[(z1 + 1) * level.w + x] === TILE.WALL) level.leds[(z1 + 1) * level.w + x] = neon[(Math.floor((x - x0) / 8) + 2) % neon.length];
   }
-  lightGrid(level, [x0, wall + 1, x1, z1], [7, 7], [3, 2]);
-  level.bright = 0.74;
+  for (let z = wall + 1; z <= z1; z++) {
+    const col = neon[Math.floor((z - wall) / 6) % neon.length];
+    if (level.tiles[z * level.w + (x0 - 1)] === TILE.WALL) level.leds[z * level.w + (x0 - 1)] = col;
+    if (level.tiles[z * level.w + (x1 + 1)] === TILE.WALL) level.leds[z * level.w + (x1 + 1)] = neon[(Math.floor((z - wall) / 6) + 2) % neon.length];
+  }
+  lamp(level, x0 + 2, 16);
+  lamp(level, x1 - 2, 16);
+  level.fog = 0.24;
+  level.bright = 1.75;
   return level;
 }
 
@@ -150,14 +176,19 @@ function classroom(level, wx, zEdge, dir, last) {
     const z = zm + row * dir;
     if (Math.abs(z - zEdge) > 8) continue;
     for (const cx of [wx + 3, wx + 5]) {
-      put(level, 'desk2', cx, z, 1);
-      put(level, 'foldingchair', cx - 1, z, 3);
+      put(level, 'pupildesk', cx, z, 3);
+      put(level, 'pupilchair', cx - 1, z, 3, { off: [0.3, 0] });
     }
   }
   for (let z = Math.min(zEdge, zEdge + dir * 8); z <= Math.max(zEdge, zEdge + dir * 8); z += 4) lamp(level, wx + 5, z);
+  // Kartet og plakaten foran, og tegningene og knaggrekka på bakveggen – like i alle rommene.
+  fit(level, 'worldmap', east, zm + dir * 3, 1);
+  if (!last) fit(level, 'paperrow', wx + 1, zm + dir * 2, 3, { v: 0 });
+  fit(level, 'coatpegs', wx + 1, zm - dir * 2, 3);
+  fit(level, 'classposter', wx + 1, zm, 3, { v: dir > 0 ? 0 : 1 });
   if (!last) return;
   // Bakerst: én stol dratt ut og snudd (brevet: «I sat in the back row»), og oppslagstavla på bakveggen bak den.
-  const back = level.objects.filter((o) => o.id === 'foldingchair' && o.x === wx + 2).sort((a, b) => Math.abs(a.z - zm) - Math.abs(b.z - zm))[0];
+  const back = level.objects.filter((o) => o.id === 'pupilchair' && o.x === wx + 2).sort((a, b) => Math.abs(a.z - zm) - Math.abs(b.z - zm))[0];
   Object.assign(back, { rot: 2, off: [-0.2, 0.25] });
   put(level, 'corkboard', wx + 1, zm + dir * 2, 3, { gateSpot: true });
 }

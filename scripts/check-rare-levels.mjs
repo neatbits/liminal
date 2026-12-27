@@ -124,7 +124,7 @@ export async function checkRareLevels(browser, origin) {
   await evaluate(`__walk(-Math.PI / 2, 20000, () => ${W}.x > ${bridge.w - 6}, (x0, x1) => { if (x1 < x0 - 10) window.__jumps++; })`);
   const end = await evaluate(`({ x: ${W}.x, jumps: window.__jumps })`);
   assert.ok(end.x > bridge.w - 6 && end.jumps >= 2, `across the bridge after ${end.jumps} jumps back: ${JSON.stringify(end)}`);
-  // I Noclip: cisternen (67), glassbroen (71, gangen flytter en også her, og man kommer over til neste nivå) og dynene (90).
+  // I Noclip: cisternen (67), glassbroen (71, uten tilbakeflytting i Noclip, og man kommer over til neste nivå) og dynene (90).
   await noclipTrip(browser, origin, 67, 'cistern');
   await noclipTrip(browser, origin, 90, 'dunes');
   await noclipTrip(browser, origin, 24, 'atrium');
@@ -143,7 +143,7 @@ export async function checkRareLevels(browser, origin) {
     const loops = v.walk.loops?.loops.length ?? 0; w.z = 6.5; w.yaw = -Math.PI / 2; w.pitch = 0; v.walk.input.keys.add('KeyW');
     for (let i = 0; i < 24000 && w.x < v.walk.level.w - 12; i++) { const x = w.x; v.walk.update(1 / 60, v.camera, v.flicker.values, []); if (w.x < x - 10) jumps++; }
     v.walk.input.keys.clear(); return { loops, jumps, x: w.x, end: v.walk.level.w - 12 }; })()`);
-  assert.ok(trip.loops === 1 && trip.jumps >= 2 && trip.x >= trip.end, `the bridge in Noclip loops, then lets you across: ${JSON.stringify(trip)}`);
+  assert.ok(trip.jumps === 0 && trip.x >= trip.end, `the bridge in Noclip lets you straight across (no loops there, noLoops in view3d/zones.js): ${JSON.stringify(trip)}`);
   assert.deepEqual(browser.errors, []);
   console.log(`PASS rare levels: dunes, cistern (wading), lot, whiteout, atrium, stairwell (wraps to floor 2, locked doors), skybridge (${end.jumps} jumps, view diff ${diff.toFixed(2)}); Noclip 67, 90, 24, 49, 96, 78 (by boat) and 71 (${trip.jumps} jumps on the bridge)`);
 }

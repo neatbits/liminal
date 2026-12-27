@@ -28,7 +28,7 @@ function nearProp(viewer, level, test) {
   return best;
 }
 
-const isWorldProp = (o) => PROP_INTERACTIONS[o.id] && !o.gate && !o.story && !o.ring && !o.broadcast && !o.shiftHidden;
+const isWorldProp = (o) => PROP_INTERACTIONS[o.id] && !o.moment && !o.gate && !o.story && !o.ring && !o.broadcast && !o.shiftHidden;
 
 /** Prompt for interaktive hverdagsgjenstander i alle gåmoduser (Editor, Daily, Tape hunt, Noclip, Pool Day …). */
 export function promptWorldProp(viewer) {

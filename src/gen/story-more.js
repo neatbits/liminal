@@ -15,8 +15,8 @@ export const NOTES = [
   { text: "Don't take the stairs if they're warm.", hand: 'other' }, // 10
   { text: "If you're reading this, you came in through the store too. We all did. Saturday afternoons, apparently.", hand: 'round' }, // 23
   { text: "Don't trust number 41.", hand: 'ellis' }, // 43: samme håndskrift, de samme overstrekte sjuerne
-  // 40: fjellene utenfor vinduene (gen/noclip-ambience.js) – den runde håndskriften har vært her også.
-  { text: "There is a whole city outside these windows. Concrete, as far as the haze goes, and not one light moving. I've never seen it from anywhere else in here.", hand: 'round' },
+  // 40: betongbyen utenfor vinduene i tårnet (gen/city-tower.js) – den runde håndskriften har vært her også.
+  { text: "There is a whole concrete city outside these windows — towers as far as the haze reaches, and not one light moving. Every room we walked through is packed inside them.", hand: 'round' },
   { text: 'I rang the bell too.', hand: 'round' }, // 76: på disken ved billettluka, ved klokka (gen/scene-deep.js)
 ];
 

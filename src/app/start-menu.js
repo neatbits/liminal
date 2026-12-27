@@ -7,9 +7,11 @@ import { newRoom, openExamples, openMine, playGame, playRun, playPoolDay } from 
 import { openSettings } from './view-settings.js';
 import { bindMenuBackdrop } from './menu-backdrop.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
-import { loadRuns } from '../core/storage.js';
+import { loadRuns, saveSettings } from '../core/storage.js';
 import { achievementsDialog } from '../ui/achievements-dialog.js';
-import { t } from '../core/i18n.js';
+import { helpDialog } from '../ui/dialogs.js';
+import { applyAppLanguage } from '../ui/translate-dom.js';
+import { LANGUAGES, getLanguage, setLanguage, t } from '../core/i18n.js';
 
 const BACK = '← Back';
 
@@ -32,7 +34,7 @@ function pages(app) {
       { label: t('More ways to play'), sub: t('Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift'), to: 'more' },
       { label: t('Create'), sub: t('Build your own – continue “{name}”, or draw something new', { name: app.level.name }), to: 'create' },
       { label: t('Achievements'), sub: t('{got} of {total} unlocked – Noclip and Pool Day', { got, total: ACHIEVEMENTS.length }), run: () => achievementsDialog({ earned: loadRuns().achievements ?? {}, onBack: home.back }) },
-      { label: t('Settings'), sub: t('Graphics, controls, sound'), run: () => openSettings(app, home) },
+      { label: t('Settings'), sub: t('Graphics, controls, sound, language'), run: () => openSettings(app, home) },
       { label: t('About & credits'), sub: t('Who made what'), run: () => (location.href = '../about/') },
       { label: t('Quit'), sub: t('The lights stay on without you'), run: () => window.liminalDesktop.quit() },
     ],
@@ -98,6 +100,37 @@ export function startMenu(app, first = 'main') {
     items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
   });
 
+  const pickLang = (code) => {
+    app.settings.language = code;
+    setLanguage(code);
+    saveSettings(app.settings);
+    applyAppLanguage();
+    app.rebuildMenus?.();
+    app.viewer.hud.refreshLanguage?.(app.settings);
+    modal.close();
+    startMenu(app, page);
+  };
+  const langBar = h(
+    'div',
+    { class: 'start-util', 'aria-label': t('Language') },
+    ...LANGUAGES.map(([code, label]) =>
+      h('button', {
+        type: 'button',
+        class: `start-util-btn${getLanguage() === code ? ' active' : ''}`,
+        title: label,
+        text: code === 'pt-BR' ? 'PT' : code.toUpperCase(),
+        onclick: () => pickLang(code),
+      }),
+    ),
+    h('span', { class: 'start-util-sep', text: '·' }),
+    h('button', {
+      type: 'button',
+      class: 'start-util-btn',
+      text: t('Controls'),
+      onclick: () => { modal.close(); helpDialog({ onBack: () => startMenu(app, page), startPage: true }); },
+    }),
+  );
+
   const body = h(
     'div',
     { class: 'start-body' },
@@ -105,7 +138,9 @@ export function startMenu(app, first = 'main') {
     h('h1', { class: 'start-title', text: 'Liminal Simulator' }),
     nav,
     hint,
+    langBar,
   );
+  app.menuBackdrop?.showNow?.();
   modal = openModal({ title: t('Main menu'), body, className: 'start-screen start-home', persistent: true, onEscape: back });
   show(first);
   return modal;

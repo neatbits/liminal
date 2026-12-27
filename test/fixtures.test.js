@@ -41,9 +41,10 @@ describe('lysarmaturene (world/fixtures.js)', () => {
   it('under strømbrudd slukner både lampene, rammene og de ødelagte armaturene', () => {
     const fx = buildFixtures([lamp(8, LIGHT.BROKEN), lamp(6, LIGHT.ON)], theme, field);
     fx.update([1, 1, 1, 1], 0);
-    for (const mesh of fx.group.children) expect(mesh.material.color.getHex()).toBe(0);
+    const color = (mesh) => mesh.material.color ?? mesh.material.uniforms.uColor.value; // lyskjeglene har egen shader (world/lamp-halos.js)
+    for (const mesh of fx.group.children) expect(color(mesh).getHex()).toBe(0);
     fx.update([1, 1, 1, 1], 1);
-    expect(fx.group.children.every((mesh) => mesh.material.color.getHex() > 0)).toBe(true);
+    expect(fx.group.children.every((mesh) => color(mesh).getHex() > 0)).toBe(true);
     fx.dispose();
   });
 });

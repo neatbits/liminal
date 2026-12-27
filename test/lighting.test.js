@@ -129,7 +129,7 @@ describe('lys med soner', () => {
     const field = createLightField(level, getTheme('backrooms'));
     const ambient = hexToLinear(getTheme('backrooms').light.ambient)[0];
     // Hjørnet x = 6 ligger på grensen; i 6 m høyde hører det til hallen, ikke gangen.
-    expect(field.sample(6, 6, 3.5, 0, -1, 0)[0]).toBeGreaterThan(ambient * 1.2);
+    expect(field.sample(6, 6, 3.5, 0, -1, 0)[0]).toBeGreaterThan(ambient); // uten lampe når bare AMBIENT.FLOOR av det
   });
 
   it('bassengkanten skygger for bunnen i et dypt basseng', () => {

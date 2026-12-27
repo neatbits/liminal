@@ -269,3 +269,67 @@ GLSL-funksjon skal kalles ett sted**: byens skyggelegger gikk fra 4,2 til 1,9 s 
 
 Behold: naboene skjules bare under tegningen (`ZoneSights.hide`/`show`); speilene og proben ser alt. Pikseloppsett i WebGL settes
 gjennom `renderer.state.pixelStorei` – three.js husker verdiene, og et direkte kall gir snudde teksturer senere.
+
+## Måling 24. desember 2026: tegnekall fra gjenstander og dører
+
+`measure-frame` på Ultra, RTX 5070 Ti. Tegnekall før → etter i den retningen som er nevnt:
+
+| Utsikt | tegnekall |
+| --- | --- |
+| Nivå 5, 0° | 553 → 285 |
+| Nivå 8, 180° | 1060 → 608 |
+| Nivå 33, 0° | 587 → 379 |
+| Nivå 34, 0° | 1184 → 720 |
+| Nivå 35, 0° | 739 → 357 |
+| Nivå 3, 0° | 271 → 161 |
+
+Nivå 8 ved 0° (vann og speil) og nivå 11, 22, 26 og 57 er nesten uendret. Maskinen strupet seg opptil 10 ganger under målingen, så
+tidene er usikre: en tidlig runde om hverandre, før løse gjenstander og dører ble samlet, ga CPU 611 → 544 ms og GPU 337 → 305 ms
+summert over 36 utsikter. Stoppene ved skjøtene (33 → 36) var like innenfor støyen. Ikke målt på Intel-iGPU eller i Electron.
+
+Behold:
+- Geometri i `parts()` må ha indeks (`withIndex`), ellers blir gjenstanden ikke samlet.
+- En original som er slått sammen, har `userData.replaced`; kode som viser skjulte ting igjen, må hoppe over den.
+- Det som flytter en løs gjenstand, må kalle `objects.follow(item)` (dører: `resting.follow`), ellers står kopien igjen i samlingen.
+- Nye slags gjenstander som beveger seg, må utelukkes i `staysPut`.
+- Etter endringer i `still-matrix.js`, skjøtene eller samlingen: `node scripts/check-all-levels.mjs <mappe> 1 34 --hardware` (og 34 67, 67 100 samtidig, under to minutter i alt).
+- Scenen har `matrixAutoUpdate = false`; flytt ting ved å endre posisjon, dreining eller størrelse, ikke matrisen direkte.
+
+Igjen å hente: vannspeilingen på nivå 8, gjenstander med hver sin tekstur (rulleport, stereo, kasse) og de 127 skiltene på nivå 35.
+
+## Måling 24. desember 2026: blir Noclip tyngre av å gå?
+
+`node scripts/measure-noclip-growth.mjs --hardware 12 30` går fra nivå 12 til 30 og starter så på nytt rett på nivå 30, med samme ståsted
+(RTX 5070 Ti Laptop, 1920 × 1080, balanced). Geometri, objekter, JS-heap og lyttere vokste ikke. Teksturene gjorde det:
+
+| Nivå 30 | teksturer | teksturminne | minne på kortet |
+| --- | --- | --- | --- |
+| Gått dit, før | 521 | 1538 MB | 2083 MB |
+| Gått dit, etter | 179 | 579 MB | 1148 MB |
+| Startet rett der | 163 | 572 MB | 933 MB |
+
+Teksturene er delt og bufret, så verdenen som kastes, eier dem ikke. `view3d/zone-textures.js` tar dem bort når ingen verden bruker dem.
+De utpakkede bildene ligger fortsatt i vanlig minne (bufferne i `model-load.js` og `textures/`); hvor mye det blir, er ikke målt.
+
+**Bildetidene i denne målingen kan ikke tilskrives rettelsen.** Maskinen struper seg etter rundt 20 s: stille på nivå 30 gikk bildetiden fra
+9,7 til 16–25 ms, mens CPU-ytelsen falt fra 58 til 11 % og GPU-en var strømbegrenset til 35 W (P5). Sammenlign derfor teksturer og minne, ikke ms.
+
+## Måling 24. desember 2026: maskinen struper seg etter noen nivåer
+
+`node scripts/measure-heat.mjs 2 walk:80` (Ultra, 5120 × 1440, RTX 5070 Ti Laptop, balansert modus, nystartet maskin) går østover fra nivå 2:
+
+| | strømgrense GPU | temperatur | CPU-ytelse | bilder/s |
+| --- | --- | --- | --- | --- |
+| Hvile før | 94–95 W | 79 °C | 200 % | |
+| Nivå 3–9 | 67–95 W | 86–89 °C (varmegrensen er 87) | 130–190 % | 32–159 |
+| Nivå 10–11 | **35 W** | 84–89 °C | **11–12 %** | 71 → 5 |
+| Etter lukking | 35 W | 80 °C | 10–11 % | |
+
+Kortet senket klokken av varme (`SW thermal slowdown`, 0x20) i nesten et minutt før maskinen låste seg. Stille på nivå 30, i 75 s på samme maskin,
+låste den seg ikke (46–50 W, høyst 85 °C).
+
+Samme tur på samme maskin i **ytelsesmodus** (Fn+Q, rødt lys), ti minutter senere og uten omstart: strømgrense 115–140 W, høyst 77 °C, CPU-ytelse
+156–206 %, ingen struping gjennom nivå 2–12, og 54 °C 18 s etter lukking. Byttet av modus løste også opp den låste tilstanden (35 → 140 W).
+Etterpå, tilbake i **balansert modus** og fra kald maskin (47 °C): høyst 67 °C, 65–95 W, ingen struping gjennom nivå 2–12. Balansert modus i seg selv
+er altså ikke årsaken: viftestyringen så ut til å ha hengt seg, og byttet av modus løste den opp (mest sannsynlig, ikke bevist; viftetallene kan ikke leses
+uten administrator). Kortet på nesten 80 °C uten spill er kjennetegnet. Noter temperaturen i hvile før nye målinger.

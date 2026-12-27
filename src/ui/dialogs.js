@@ -199,31 +199,27 @@ export function shareDialog({ url, onCopy }) {
   });
 }
 
-export function helpDialog() {
-  const rows = [
-    ...TOOLS.map((t) => [t.key, t.label]),
-    ...SHAPES.map((s) => [s.key, s.label]),
-    ['[ ]', 'Brush size'],
-    ['Right-click / Alt', 'Erase with the current tool'],
-    ['Space + drag', 'Pan the plan (or middle mouse button)'],
-    ['Wheel', 'Zoom'],
-    ['0', 'Fit the plan'],
-    ['Page Up / Page Down', 'Floor above / below'],
-    ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
-    ['Ctrl+S', 'Save to My rooms'],
+export function helpDialog({ onBack = null, startPage = false } = {}) {
+  const walkRows = [
     ['W A S D / arrows', 'Walk'],
     ['Shift', 'Run'],
-    ['C', 'Crawl'],
-    ['F', 'Flashlight'],
-    ['R (hold)', 'Chalk: draw on the wall in front of you – look around to move the line'],
     ['Space', 'Jump (higher from a diving board)'],
-    ['E', 'Use: doors, ladders, elevators and things you find'],
+    ['C', 'Crawl'],
+    ['E', 'Use: doors, ladders, elevators, arcades and things you find'],
+    ['F', 'Flashlight'],
+    ['Right-click / Wheel', 'Binoculars (click or hold to look, scroll to zoom)'],
+    ['R (hold)', 'Chalk: draw on the wall in front of you'],
+    ['T', 'Camp / tent (Noclip)'],
+    ['L', "Open Ellis's letters (Noclip)"],
+    ['M / Tab', 'Sound on/off (in Noclip: big map)'],
+    ['P / Shift+P', 'Take a photo / open Photo mode'],
+    ['H', 'Hide HUD'],
+    ['V', 'VHS filter (in the plane: switch camera)'],
+    ['N', 'Music on/off'],
+    ['G', 'Dream walk on/off'],
+    ['X', 'Next mood (Normal … Nightmare; fixed in Noclip)'],
     ['1–8', 'Pick a floor inside an elevator'],
-    ['P', 'Take a photo'],
-    ['X', 'Next mood (Normal … Nightmare; fixed during a Noclip run)'],
-    ['G', 'Dream walk on and off'],
-    ['V / M / N', 'VHS filter / sound / music on and off (in Noclip, M or Tab shows the big map)'],
-    ['Esc', 'Pause – Resume to go on, Exit to leave'],
+    ['Esc', 'Pause / resume (or leave boat / arcade)'],
     ...(globalThis.window?.liminalDesktop ? [['F11', 'Fullscreen'], ['Ctrl+Q', 'Quit']] : []),
   ];
   const padRows = [
@@ -237,15 +233,37 @@ export function helpDialog() {
     ['LB / RB', 'Map or Drift / Photo (Night Shift: cameras)'],
     ['Start', 'Pause / resume'],
   ];
+  const editorRows = [
+    ...TOOLS.map((tool) => [tool.key, tool.label]),
+    ...SHAPES.map((s) => [s.key, s.label]),
+    ['[ ]', 'Brush size'],
+    ['Right-click / Alt', 'Erase with the current tool'],
+    ['Space + drag', 'Pan the plan (or middle mouse button)'],
+    ['Wheel', 'Zoom'],
+    ['0', 'Fit the plan'],
+    ['Page Up / Page Down', 'Floor above / below'],
+    ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
+    ['Ctrl+S', 'Save to My rooms'],
+  ];
+  const list = (rows) => h('div', { class: 'shortcut-list' }, rows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })]));
+  const body = h(
+    'div',
+    { class: startPage ? 'start-body' : '' },
+    startPage ? h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }) : null,
+    startPage ? h('h1', { class: 'start-title', text: t('Keyboard & controller') }) : null,
+    h('p', { class: 'side-label', text: t('Walking') }),
+    list(walkRows),
+    h('p', { class: 'side-label', text: t('Controller (Xbox / PlayStation / Steam Deck)') }),
+    list(padRows),
+    h('p', { class: 'side-label', text: t('Editor') }),
+    list(editorRows),
+  );
+  const page = startPage ? { className: 'start-screen start-page', persistent: true } : {};
   openModal({
     title: t('Keyboard & controller'),
-    body: h(
-      'div',
-      {},
-      h('div', { class: 'shortcut-list' }, rows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })])),
-      h('p', { class: 'side-label', text: t('Controller (Xbox / PlayStation / Steam Deck)') }),
-      h('div', { class: 'shortcut-list' }, padRows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })])),
-    ),
-    actions: [{ label: t('Close'), primary: true }],
+    body,
+    actions: [{ label: t(onBack ? 'Back' : 'Close'), primary: true }],
+    onClose: onBack ?? undefined,
+    ...page,
   });
 }

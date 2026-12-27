@@ -92,7 +92,7 @@ describe('flytting som går opp i teksturene', () => {
     for (const theme of CORRIDOR_THEMES) {
       for (let k = 0; k < 4; k++) {
         const level = corridorLevel(theme, rand, 'x');
-        expect(new Loops(level, rand, [2, 2], textureRepeats(getTheme(theme))).loops.length, theme).toBeGreaterThan(0);
+        expect(new Loops(level, rand, [2, 2], textureRepeats(getTheme(theme)), textureRepeats(getTheme(theme), { loose: false })).loops.length, theme).toBeGreaterThan(0);
       }
     }
   });

@@ -4,10 +4,11 @@ import { TILE, getTile } from '../core/level.js';
 import { normRect } from '../core/ops.js';
 import { storeyCount, storeyLevel } from '../core/storeys.js';
 import { addSlide, slidesAt, slidePath } from '../core/slides.js';
+import { bridgeProblem } from '../core/curved-bridge-edit.js';
 import { dropTarget, removeDropsAt } from '../core/slide-drops.js';
 import { toggleLadder } from '../core/ladders.js';
 import { toggleElevator } from '../core/elevators.js';
-import { paintAt, paintLine, applyRect, applyFill, applyStairs, applySlide, extendSlidePath, placeSpawn, aimSpawn } from './tools.js';
+import { paintAt, paintLine, applyRect, applyFill, applyStairs, applySlide, applyBridge, extendSlidePath, placeSpawn, aimSpawn } from './tools.js';
 
 const OBJECT_HELP = 'Objects stand on floor cells (not on water, stairs, pillars or in doorways).';
 const CORNER_HELP = 'Click near a corner where two walls meet, where a wall sticks out, or on a pool edge corner – it gets cut at 45° or rounded. Right-click removes it.';
@@ -55,6 +56,8 @@ function onDown(ed, e) {
     ed.stroke = { type: 'stairs', a: cell, b: cell, erase, escalator: tool.escalator, down: tool.down, through: tool.through, ramp: tool.ramp };
   } else if (tool.kind === 'slide') {
     ed.stroke = { type: 'slide', points: [cell], erase };
+  } else if (tool.kind === 'bridge') {
+    ed.stroke = { type: 'bridge', points: [cell], at: [wx, wz], erase };
   } else if (tool.kind === 'door' || tool.kind === 'object' || tool.kind === 'corner') {
     ed.checkpoint();
     const help = { door: DOOR_HELP, object: OBJECT_HELP, corner: CORNER_HELP }[tool.kind];
@@ -96,7 +99,7 @@ function onMove(ed, e) {
     }
   } else if (s?.type === 'rect' || s?.type === 'stairs') {
     s.b = cell;
-  } else if (s?.type === 'slide' && !s.erase) {
+  } else if ((s?.type === 'slide' || s?.type === 'bridge') && !s.erase) {
     extendSlidePath(s.points, cell);
   } else if (s?.type === 'spawn') {
     if (aimSpawn(ed.level, wx, wz)) ed.changed('live');
@@ -126,6 +129,12 @@ function onUp(ed) {
     const [ex, ez] = s.points[s.points.length - 1];
     const made = !drop && !s.erase && below && ed.level.slides.at(-1);
     if (made && getTile(below, ex, ez) === TILE.WATER && getTile(ed.level, ex, ez) === TILE.WATER && slidePath(ed.level, made).problem) ed.options.onHint?.(COVERED_HELP);
+  } else if (s.type === 'bridge') {
+    ed.checkpoint();
+    const opts = { y: ed.bridgeHeight, width: ed.bridgeWidth, pillars: ed.bridgePillars };
+    const problem = !s.erase && bridgeProblem(ed.level, s.points, opts);
+    if (problem) ed.options.onHint?.(problem);
+    else applyBridge(ed.level, s.points, opts, s.erase, s.at);
   } else if (s.type === 'rect') {
     ed.checkpoint();
     applyRect(ed.level, ed.activeTool, normRect(...s.a, ...s.b), s.erase, spacing(ed));

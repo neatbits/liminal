@@ -23,6 +23,7 @@ export const SWATCH = {
   ladder: 'linear-gradient(90deg, transparent 22%, #6b4fa0 22% 30%, transparent 30% 70%, #6b4fa0 70% 78%, transparent 78%), repeating-linear-gradient(#e6def5 0 4px, #6b4fa0 4px 6px)',
   tiles: 'linear-gradient(90deg, transparent 47%, #8a8c8c 47% 53%, transparent 53%), linear-gradient(transparent 44%, #8a8c8c 44% 56%, transparent 56%), #e6e6e1',
   slide: 'radial-gradient(circle at 0 0, transparent 52%, #4a9dbb 53% 78%, transparent 79%), #cdeef7',
+  bridge: 'radial-gradient(circle at 0 100%, transparent 42%, #7a5a30 43% 50%, #efe4b8 51% 74%, #7a5a30 75% 82%, transparent 83%), #d8d6cf',
   window: 'linear-gradient(90deg, #5a5d62 0 20%, #eef4f7 20% 48%, #5a5d62 48% 52%, #eef4f7 52% 80%, #5a5d62 80%)',
   object: 'linear-gradient(#efe4b8 0 30%, #3a3440 30% 80%, #f2c14e 80% 88%, #efe4b8 88%)',
   corner: 'linear-gradient(135deg, #5a5d62 0 42%, #efe4b8 42%)',
@@ -50,7 +51,7 @@ export const familyOf = (toolId) => Object.keys(TOOL_FAMILIES).find((f) => TOOL_
 /** Knappene i sidepanelet, gruppert: [overskrift, [verktøy- eller familie-id, …]]. */
 export const TOOL_GROUPS = [
   ['Build', ['floor', 'wall', 'corner', 'water', 'pillar', 'window', 'crawl']],
-  ['Heights', ['ceiling', 'depth', 'raise', 'steps', 'floors', 'deck', 'slide']],
+  ['Heights', ['ceiling', 'depth', 'raise', 'steps', 'floors', 'deck', 'bridge', 'slide']],
   ['Lights', ['lights', 'led', 'panel']],
   ['Details', ['doors', 'tiles', 'object', 'spawn']],
 ];
@@ -84,7 +85,20 @@ export const HINTS = {
     'Paint glowing ceiling panels on open cells. White gives flat fluorescent light; Warm gives a softer hotel glow; Dim gives aged, yellowed panels. Fill covers a whole room. Right-click removes.',
   slide:
     'Drag from a raised floor (at least 1 m – use Raise and Stairs) down to the water, turning as you like. Drag back to undo part of the path. Walk into the top to slide. On an upper floor you can also drag from the floor down to a pool on the floor below (shown in blue). Right-click a slide to remove it.',
+  bridge:
+    'Drag along any smooth curve to build a curved bridge with continuous railings. Starting or ending on a raised floor or deck automatically matches its height and opens the railings at the join; otherwise the height below is used. Drag back to undo part of the path. Right-click a bridge to remove it.',
 };
+
+export const BRIDGE_WIDTHS = [
+  [2, '2 m'],
+  [3, '3 m'],
+  [5, '5 m'],
+];
+
+export const BRIDGE_PILLARS = [
+  [true, 'Pillars'],
+  [false, 'No pillars'],
+];
 
 export const SLIDE_COLOR_CHOICES = [
   ['blue', 'Blue'],

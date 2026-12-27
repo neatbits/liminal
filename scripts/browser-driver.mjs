@@ -44,6 +44,7 @@ class CDP {
       else task.resolve(message.result);
     });
     socket.addEventListener('close', () => {
+      this.closed = true;
       for (const task of this.pending.values()) {
         clearTimeout(task.timer);
         task.reject(new Error('Browser connection closed'));
@@ -54,6 +55,8 @@ class CDP {
 
   call(method, params = {}, sessionId) {
     if (process.env.BROWSER_DEBUG) console.log('CDP:', method);
+    // Et svar på mer enn ca. 4 MB får også Nodes WebSocket til å lukke: hent store bilder ett om gangen.
+    if (this.closed) return Promise.reject(new Error('Browser connection closed earlier'));
     return new Promise((resolveCall, reject) => {
       const id = ++this.id;
       const timer = setTimeout(() => {

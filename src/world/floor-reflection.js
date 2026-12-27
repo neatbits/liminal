@@ -17,9 +17,11 @@ vec3 floorReflection(vec3 p, vec3 world, vec3 N, vec3 V, float mask) {
   if (q.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec3(0.0);
   float fres = 0.10 + 0.28 * pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 3.0);
   vec3 reflected = texture2D(uFloorMirror, uv).rgb;
-  // A clipped reflection can contain non-finite HDR pixels; never feed those into bloom.
+  // A clipped reflection can contain non-finite HDR pixels; compress hot highlights so close lights don't explode bloom.
   if (any(notEqual(reflected, reflected))) return vec3(0.0);
-  return clamp(reflected, vec3(0.0), vec3(16.0)) * mask * fres;
+  vec3 clean = clamp(reflected, vec3(0.0), vec3(16.0));
+  clean = clean / (1.0 + clean * 0.5);
+  return clean * mask * fres;
 }`;
 
 const HIDDEN = ['floor', 'shopFloor', 'water', 'mallRoofGlass', 'mallRoofFrame', 'mallRoofGlow'];

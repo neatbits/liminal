@@ -95,7 +95,7 @@ try {
       const who = users(prog) + (self ? ' (' + at(self) + ')' : '');
       if (!best) return 'new: ' + who;
       const t = tail(best.key);
-      return 'variant of one ' + at(best) + ': ' + mine.map((x, k) => x !== t[k] ? (k - mine.length) + ':' + t[k].slice(0, 30) + '→' + x.slice(0, 30) : null).filter(Boolean).join(' ').slice(0, 300) + ' · ' + who;
+      return 'variant of one ' + at(best) + ': ' + mine.map((x, k) => x !== t[k] ? (k - mine.length) + ':' + (t[k] ?? '').slice(0, 30) + '→' + x.slice(0, 30) : null).filter(Boolean).join(' ').slice(0, 300) + ' · ' + who;
     };
     for (const fn of ['getProgramInfoLog', 'getShaderInfoLog', 'getProgramParameter']) {
       const orig = gl[fn].bind(gl);

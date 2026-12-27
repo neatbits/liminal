@@ -41,6 +41,21 @@ export const toolMethods = {
     this._syncTool();
   },
 
+  setBridgeHeight(y) {
+    this.editor.setBridgeHeight(y);
+    this._syncTool();
+  },
+
+  setBridgeWidth(w) {
+    this.editor.setBridgeWidth(w);
+    this._syncTool();
+  },
+
+  setBridgePillars(on) {
+    this.editor.setBridgePillars(on);
+    this._syncTool();
+  },
+
   setLedColor(v) {
     this.editor.setLedColor(v);
     this._syncTool();

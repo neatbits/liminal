@@ -14,6 +14,15 @@ import { shopInteriorMaterials } from './shop-interiors.js';
 import { luma } from './lifts.js';
 import { metalLamps } from './metal.js';
 import { FINISHES } from '../core/finishes.js';
+
+export const DEFAULT_RAILING = { rail: '#8c8a84', bars: '#8c8a84' };
+// Flislagte rom: flisgulv, og fliser på veggene opp til `height` med en list øverst.
+export const DEFAULT_TILES = {
+  floor: { tex: 'tileFloorGrey', size: [0.9, 0.9], gloss: { amount: 0.8, grid: 3 } },
+  wall: { tex: 'tileWallWhite', size: [0.6, 0.6], gloss: { amount: 1, grid: 4 } },
+  height: 1.4,
+  trim: '#d8d8d2',
+};
 const CAP_COLOR = '#55534e';
 const MASS_COLOR = '#a7a49c';
 const SLIDE_LEGS = '#c6cbcf';

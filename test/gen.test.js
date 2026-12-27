@@ -1,3 +1,4 @@
+import { strayRegions } from './sealed-shops.js';
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/core/level.js';
 import { THEME_IDS, ROAM_THEMES } from '../src/core/themes.js';
@@ -45,7 +46,7 @@ describe('generatorer', () => {
     for (const p of PRESETS) {
       const level = p.make({ seed: 7, layout: 'gallery' });
       expect(level.name).toBe(p.name);
-      expect(labelRegions(level).sizes).toHaveLength(1);
+      expect(strayRegions(level)).toEqual([]);
     }
   });
 

@@ -14,6 +14,7 @@ const SETTINGS_KEY = STORAGE_KEYS.SETTINGS;
 const PROGRESS_KEY = STORAGE_KEYS.PROGRESS;
 const RUNS_KEY = STORAGE_KEYS.RUNS;
 const CHALK_KEY = STORAGE_KEYS.CHALK;
+const ARCADE_KEY = STORAGE_KEYS.ARCADE;
 const PHOTOS_KEY = STORAGE_KEYS.PHOTOS;
 const CROSSHAIR_MODES = new Set(['auto', 'on', 'off']);
 
@@ -119,7 +120,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fullscreenAspect: 'screen', // format i fullskjerm (view3d/display.js): screen, 16:9, 21:9, 16:10
   renderScale: 1, // oppløsning: 1, 0.75 eller 0.5
   effects: 'full', // 'reduced' = uten bloom og kantutjevning
-  fpsCap: 0, // bildefrekvens: 0 = ubegrenset, 60 eller 30
+  fpsCap: 60, // bildefrekvens: 0 = ubegrenset, 60 eller 30 (60 som standard, så bærbare ikke går for fullt hele tiden)
   // Grafikkvalgene (core/graphics.js): kantutjevning (auto følger effects), teksturskarphet (anisotropi) og av/på.
   antialiasing: 'auto', // 'auto', 'off', 'msaa' eller 'smaa'
   textureFilter: 8, // 4, 8 eller 16
@@ -221,6 +222,17 @@ export function loadChalk() {
 /** Returnerer false når det ikke ble lagret (ikke kritisk: tegningene er da bare borte neste tur). */
 export function saveChalk(trail) {
   return writeJSON(CHALK_KEY, trail);
+}
+
+/** Rekordene på arkademaskinene (view3d/arcade-play.js): { [motiv]: poeng }. */
+export function loadArcade() {
+  const data = readJSON(ARCADE_KEY, {});
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  return Object.fromEntries(Object.entries(data).filter(([, n]) => Number.isFinite(n) && n > 0));
+}
+
+export function saveArcade(scores) {
+  return writeJSON(ARCADE_KEY, scores);
 }
 
 /** Fotografiene som tas underveis i Noclip (view3d/noclip-photos.js): { [depth]: dataUrl }. */

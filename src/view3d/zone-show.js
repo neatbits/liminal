@@ -44,6 +44,7 @@ function reveal(viewer, zone) {
     const shown = [];
     for (let budget = REVEAL; k < hidden.length && (all || budget > 0);) {
       const o = hidden[k++];
+      if (o.userData.replaced) continue; // slått sammen med andre eller byttet ut imens (world/object-batches.js): ellers tegnet to ganger
       budget -= o.geometry?.attributes.position?.count ?? 1000;
       o.visible = true;
       if (o.frustumCulled) { o.frustumCulled = false; shown.push(o); }

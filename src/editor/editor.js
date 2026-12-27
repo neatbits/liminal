@@ -167,6 +167,7 @@ export class Editor extends ToolState {
       preview: this.stroke?.type === 'rect' ? normRect(...this.stroke.a, ...this.stroke.b) : null,
       stairs: this.stroke?.type === 'stairs' ? { ...stairCells(this.stroke.a, this.stroke.b, this.brush), erase: this.stroke.erase, down: this.stroke.escalator && this.stroke.down } : null,
       slide: this.stroke?.type === 'slide' && !this.stroke.erase ? { points: this.stroke.points, tube: this.slideShape === 'tube', wave: this.slideShape === 'wave', color: this.slideColor, drop: !!dropTarget(this.room, this.storey, this.stroke.points) } : null,
+      bridge: this.stroke?.type === 'bridge' && !this.stroke.erase ? { points: this.stroke.points, y: this.bridgeHeight, width: this.bridgeWidth, pillars: this.bridgePillars } : null,
       tool: this.activeTool,
       brush: this.brush,
       erase: this.stroke?.erase ?? false,

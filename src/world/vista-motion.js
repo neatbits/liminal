@@ -2,9 +2,25 @@
 //   sail   – en båt som seiler tvers over bølgebassenget på ekte dønninger og forsvinner i mørket/tåken før den dukker opp igjen
 //   patrol – Den Høye (eller annen figur) som vandrer langsomt fram og tilbake nede i salen/perrongen/labyrinten
 //   circle – ender, baderinger eller baller som driver i sakte sirkel nede i bassenget/gropen
+//   belt   – en eske på samlebåndet: i jevn fart langs linjen, og fra begynnelsen igjen når den er framme
 //   bob    – flytende gjenstand som gynger i takt med bølgene
 import { WATER_SURFACE } from '../core/level.js';
 import { roomSwell, roomScale, roomWild, swellAt, swellSlope, waveTilt } from './swell.js';
+
+/** Hvor esken er på båndet ved tiden t: { x0, z0, x1, z1 (m), speed (m/s), phase (m fra begynnelsen ved t = 0) } → [x, z]. */
+export function beltPoint({ x0, z0, x1, z1, speed = 0.5, phase = 0 }, t) {
+  const length = Math.hypot(x1 - x0, z1 - z0);
+  const pos = (((phase + t * speed) % length) + length) % length;
+  const u = pos / length;
+  return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u];
+}
+
+/** Dreier en del om et nav y meter over bunnen av gjenstanden, om aksen forover (z): vingene på mølla. */
+export function turnWheel(mesh, { y, speed }, dt) {
+  const a = mesh.rotation.z + speed * dt;
+  mesh.rotation.z = a;
+  mesh.position.set(Math.sin(a) * y, y - Math.cos(a) * y, 0);
+}
 
 /** Oppdaterer ett animert utsikts-objekt i 3D-scenen ved tiden t (sekunder). */
 export function updateVistaItem(item, o, level, t) {
@@ -14,6 +30,14 @@ export function updateVistaItem(item, o, level, t) {
   const scale = roomScale(level);
   const wild = roomWild(level);
   const shadow = item.userData.shadow;
+
+  if (v.kind === 'belt') {
+    const [x, z] = beltPoint(v, t);
+    item.position.x = x;
+    item.position.z = z;
+    if (shadow) shadow.visible = false; // den hører til der esken ble lagt
+    return;
+  }
 
   if (v.kind === 'sail') {
     const dx = v.x1 - v.x0;

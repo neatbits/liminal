@@ -110,6 +110,7 @@ export class WalkMode {
   }
 
   exit() {
+    this.arcade?.release();
     this.boat.release();
     this.sea?.release();
     this.plane?.release();
@@ -158,7 +159,7 @@ export class WalkMode {
   /** Uendelige ganger – når stemningen har avvik (mood.anomalies.loops), eller alltid i et nivå med `endless` (glassbroen). */
   _loops(theme) {
     const laps = this.noLoops ? [0, 0] : (this.level.endless ?? (this.mood?.anomalies.loops ? [1, 2] : [0, 0])); // noLoops: Noclip (ingen tilbaketeleportering i f.eks. level 71)
-    return new Loops(this.level, Math.random, laps, textureRepeats(theme));
+    return new Loops(this.level, Math.random, laps, textureRepeats(theme), textureRepeats(theme, { loose: false }));
   }
 
   /**
@@ -173,7 +174,7 @@ export class WalkMode {
 
   /** E: åpner eller lukker døren man står foran – eller går gjennom en dør til ingensteds. */
   useDoor() {
-    if (!this.active || this.paused || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved lekebåten, en stige, en heis eller et skap
+    if (!this.active || this.paused || this.arcade?.use() || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved en arkademaskin, lekebåten, en stige, en heis eller et skap
     const w = this.walker;
     const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     if (!door || this.rider.active) return;
@@ -194,7 +195,7 @@ export class WalkMode {
   }
 
   _prompt() {
-    const climb = !this.rider.active && (this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
+    const climb = !this.rider.active && (this.arcade?.prompt() || this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
     if (climb) return this.hud.setPrompt(climb);
     const w = this.walker;
     const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
@@ -237,7 +238,7 @@ export class WalkMode {
   update(dt, camera, flickerValues, changedGroups) {
     if (!this.active || this.paused || !this.level) return;
     // Det store kartet i Noclip (view3d/minimap.js) kan ta tastene og musa: da står man stille.
-    const held = this.steer?.(dt, this.input);
+    const held = this.arcade?.active || this.steer?.(dt, this.input); // eller en arkademaskin (view3d/arcade-play.js, settes av viewer.js)
     const input = held ? STILL : this.input;
     if (this.climb?.active) {
       this.climb.update(dt, input, camera);

@@ -8,17 +8,18 @@ import { storeyLevel } from './storeys.js';
 // sammenlignes med ===.
 
 export function snapshot(level) {
-  const snap = { w: level.w, h: level.h, spawn: { ...level.spawn }, slides: level.slides, objects: level.objects, seed: level.seed, elevators: level.elevators };
+  const snap = { w: level.w, h: level.h, spawn: { ...level.spawn }, slides: level.slides, bridges: level.bridges ?? [], objects: level.objects, seed: level.seed, elevators: level.elevators };
   for (const key of LAYERS) snap[key] = level[key].slice();
   return snap;
 }
 
-/** Kopierer form og innhold (w, h, alle lag, sklier, spawn) inn i et eksisterende rom. */
+/** Kopierer form og innhold (w, h, alle lag, sklier, broer, spawn) inn i et eksisterende rom. */
 export function applySnapshot(level, snap) {
   level.w = snap.w;
   level.h = snap.h;
   for (const key of LAYERS) level[key] = snap[key].slice();
   level.slides = snap.slides ?? [];
+  level.bridges = snap.bridges ?? [];
   level.objects = snap.objects ?? [];
   level.spawn = { ...snap.spawn };
   level.seed = snap.seed; // frøet rommet ble generert fra (følger med når man angrer)
@@ -48,7 +49,7 @@ function unchanged(room, snap) {
 }
 
 function sameContent(a, b) {
-  if (a.w !== b.w || a.h !== b.h || a.seed !== b.seed || a.slides !== b.slides || a.objects !== b.objects || a.elevators !== b.elevators) return false;
+  if (a.w !== b.w || a.h !== b.h || a.seed !== b.seed || a.slides !== b.slides || (a.bridges ?? null) !== (b.bridges ?? null) || a.objects !== b.objects || a.elevators !== b.elevators) return false;
   if (a.spawn.x !== b.spawn.x || a.spawn.z !== b.spawn.z || a.spawn.a !== b.spawn.a) return false;
   for (const key of LAYERS) {
     const x = a[key];

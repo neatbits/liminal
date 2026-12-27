@@ -8,6 +8,7 @@
 // tak); groundAt/headAt tar høyden man står i (y) og gir gulvet/taket i den etasjen.
 import { TILE, DOOR_HEIGHT, DOOR_ARCH, ARCH_TOP, CRAWL_HEIGHT, getTile, inBounds } from './level.js';
 import { fountainRimAt } from './fountains.js';
+import { bridgeGroundAt, bridgeHeadAt } from './curved-bridges.js';
 import { submergedPillar, pillarPoolDepth, waterCell } from './pillar-water.js';
 import { pillarInfo, pillarTouchesBox } from './pillars.js';
 import { onTerrain, terrainAt, openSky, OPEN_SKY } from './terrain.js';
@@ -143,14 +144,16 @@ export function headAt(level, x, z, y) {
     const { bottom } = stairSpan(level, cx, cz);
     if (y < bottom - DECK_SNAP) return bottom - ESCALATOR_SLAB;
   }
+  const bh = bridgeHeadAt(level, x, z, y);
   const d = deckAt(level, cx, cz);
-  return d && y < d - DECK_SNAP ? d - SLAB : ceilingAt(level, cx, cz);
+  const ceil = d && y < d - DECK_SNAP ? d - SLAB : ceilingAt(level, cx, cz);
+  return bh !== null ? Math.min(bh, ceil) : ceil;
 }
 
 /**
  * Bakkehøyden i et punkt (meter). I trapper stiger den jevnt fra bunn til topp. Med y (høyden
  * man står i nå) gir en rute med dekke dekket når man er oppe, ellers gulvet under; det samme
- * gjelder under høye rulletrapper.
+ * gjelder under høye rulletrapper og på buede gangbroer.
  */
 export function groundAt(level, x, z, y = null) {
   const cx = Math.floor(x);
@@ -158,6 +161,8 @@ export function groundAt(level, x, z, y = null) {
   const rim = fountainRimAt(level, x, z);
   if (rim !== null) return rim;
   if (y !== null) {
+    const bg = bridgeGroundAt(level, x, z, y);
+    if (bg !== null) return bg;
     const d = deckAt(level, cx, cz);
     if (d && y >= d - DECK_SNAP) return d;
   }

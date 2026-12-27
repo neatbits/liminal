@@ -41,11 +41,12 @@ export async function checkFigure(browser, origin) {
     for (let i = 0; i < 40; i++) m.update(0.05, __ai, __player, 0.05);
     read(); const blackout = png();
     m.update(0, { ...__ai, visible: false }, __player, 1);
+    window.__figure = { lit, fast, blackout }; // hentes ett om gangen: over ca. 4 MB i én melding lukker Nodes WebSocket forbindelsen
     return { visible: changed(shown, hidden), body: darker(shown, hidden), smoke: changed(shown, smoke), paused: changed(smoke, paused),
-      rush: changed(smoke, rush), lit, fast, blackout, hiddenAfter: !m.group.visible,
+      rush: changed(smoke, rush), hiddenAfter: !m.group.visible,
       linked: v.renderer.info.programs.every((p) => p.diagnostics?.runnable !== false), lost: gl.isContextLost() };
   })()`);
-  for (const key of ['lit', 'fast', 'blackout']) writeFileSync(`node_modules/.cache/figure-${key}.png`, Buffer.from(shots[key], 'base64'));
+  for (const key of ['lit', 'fast', 'blackout']) writeFileSync(`node_modules/.cache/figure-${key}.png`, Buffer.from(await browser.evaluate(`window.__figure.${key}`), 'base64'));
   assert.ok(shots.visible > 500, `the figure covers pixels: ${shots.visible}`);
   assert.ok(shots.body > 300, `dark body against the wall: ${shots.body}`);
   assert.ok(shots.smoke > 30, 'the edge of the smoke moves');

@@ -33,12 +33,12 @@ describe('surface variation', () => {
     for (const key of Object.keys(GRID)) expect(isStochastic(key), key).toBe(false);
     expect(varyDefines('carpetDamp', {}, 4).GRID_CELLS).toBeUndefined();
     expect(VARY_PARS).toContain('vec4 gridTap');
-    expect(SURFACE_FRAG).toContain('gridTap(map, vUv / uTexSize)');
+    expect(SURFACE_FRAG).toContain('gridTap(map, uvMain)');
   });
 
   it('the surface shader has the variation, and no sine hash in it', () => {
     expect(SURFACE_FRAG).toContain('macroTone(vPos, n)');
-    expect(SURFACE_FRAG).toContain('hexTap(map, vUv / uTexSize)');
+    expect(SURFACE_FRAG).toContain('hexTap(map, uvMain)');
     expect(SURFACE_FRAG.indexOf('vec4 hexTap')).toBeLessThan(SURFACE_FRAG.indexOf('float reliefTap')); // definert før relieffet
     expect(VARY_PARS).not.toMatch(/fract\(sin/);
     expect(VARY_PARS).toContain('textureGrad'); // gradientene fra den uforskjøvne koordinaten: ingen mipmap-linjer i skjøtene

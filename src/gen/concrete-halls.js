@@ -27,6 +27,7 @@ export function hallsLevel(rand, name, scale = 1, { margin = 0 } = {}) {
   const w = scaled(40 + Math.floor(rand() * 3) * 8, scale, 30);
   const h = scaled(22 + Math.floor(rand() * 2) * 4, scale, 18);
   const level = createLevel({ theme: HALLS_THEME, w, h, name });
+  level.hang = 4.2; // lyset fra taket når gulvet i salen (world/lighting.js)
   fillInterior(level);
   const g0 = GALLERY, g1 = h - 1 - GALLERY; // galleriradene inn mot salen
   const mid = Math.floor(w / 2);

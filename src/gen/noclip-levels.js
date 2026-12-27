@@ -91,13 +91,15 @@ const SEA_WAS = { 78: 'ward' };
 const FLIGHT_WAS = { 39: 'garage:wet' };
 /** Det våte parkeringshuset flyttet fra 39 til 58, der et vanlig sto: planløsningen og rundgangen regnes som før. */
 const VARIANT_WAS = { 58: 'garage:classic' };
+/** Gymsalen (65) og pakkehallen (66, gen/overlook-scenes-b.js) står der et lekerom og et sykehus var: rundgangen og gangene regnes som før. */
+const HALL_WAS = { 65: 'playroom:neon', 66: 'ward:old' };
 /** Kinosalen (28) og vinterhagen (61): nye sjeldne biomer i Noclip. */
 const RARE_NEW_WAS = { 28: 'backrooms:harsh', 61: 'office:cubicles' };
 /** Nivåene man går i betongbyen (gen/city-levels.js) står der utsiktsnivåer i en skole og to kjellere var: rundgangen regnes som før. */
 const CITY_WAS = { 3: 'mall:classic', 43: 'school:grey', 88: 'basement:low', 98: 'basement:service' }; // 3: T-banen, der supermarkedet med reolene sto
 const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS, ...FLIGHT_WAS, ...RARE_NEW_WAS, ...CITY_WAS };
 const FIXED_THEME = { ...LIBRARY_LEVELS, ...NEW_BIOME_LEVELS };
-const PLAN_WAS = PLAN.map((entry, i) => FIXED_THEME[i + 1]?.was ?? OWN_WAS[i + 1] ?? VARIANT_WAS[i + 1] ?? entry);
+const PLAN_WAS = PLAN.map((entry, i) => FIXED_THEME[i + 1]?.was ?? OWN_WAS[i + 1] ?? HALL_WAS[i + 1] ?? VARIANT_WAS[i + 1] ?? entry);
 
 /** Frø for enkeltnivåer som må lages på nytt (nivå → frø), når et nivå ble feil. */
 const SEEDS = {
@@ -172,6 +174,9 @@ export const LAST_LEVEL = NOCLIP_LEVELS.length;
 
 /** Nivå nr. depth (1 = Level 0 ved butikken), eller null utenfor de hundre. */
 export const noclipLevel = (depth) => NOCLIP_LEVELS[depth - 1] ?? null;
+
+/** Temaet gangene mellom nivåene planlegges etter (gen/seam-kinds.js): det som sto der, for salene som fikk et nytt. */
+export const seamTheme = (depth) => HALL_WAS[depth]?.split(':')[0] ?? noclipLevel(depth)?.theme;
 
 /** Frøet nivået lages fra: det faste for nivået, ellers fra NOCLIP_SEED. */
 export function levelSeed(depth) {

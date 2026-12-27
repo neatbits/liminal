@@ -56,6 +56,7 @@ describe('faste gjenstander tegnes samlet', () => {
     const merged = batch.geometry.attributes;
     expect(merged.aLight.getX(0)).toBeCloseTo(0.2);
     expect(merged.aLight.getX(24)).toBeCloseTo(0.7);
+    expect([merged.aGround.getX(0), merged.aGround.getX(24)].map((v) => +v.toFixed(3))).toEqual([0.2, 0.2]); // foten av hver gjenstand (item)
     const n = new THREE.Vector3().fromBufferAttribute(merged.normal, 24).transformDirection(objects.matrixWorld);
     expect(n.distanceTo(normal)).toBeLessThan(1e-6);
     // Den samlede meshen tegner de samme punktene som de to delene gjorde.
@@ -71,7 +72,7 @@ describe('faste gjenstander tegnes samlet', () => {
     const shadow = new THREE.MeshBasicMaterial({ transparent: true });
     const meshes = [part(glass), part(glass), part(shadow), part(shadow)];
     meshes.forEach((m, i) => item(objects, i, 0, 0, m));
-    const batches = batchMeshes(meshes, objects, { orderFree: [shadow] });
+    const batches = batchMeshes([...meshes, new THREE.Group()], objects, { orderFree: [shadow] });
     expect(batches.map((b) => b.material)).toEqual([shadow]);
     expect(meshes.map((m) => m.visible)).toEqual([true, true, false, false]);
   });

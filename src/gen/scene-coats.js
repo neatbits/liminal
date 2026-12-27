@@ -6,6 +6,7 @@
 import { TILE } from '../core/level.js';
 import { FINISH } from '../core/finishes.js';
 import { fillRect } from './util.js';
+import { dressLobby } from './lobby-dress.js';
 import { hall, lightGrid, put, door, finishRect, lamp } from './scene-kit.js';
 
 export const COATS = {
@@ -55,6 +56,8 @@ export function coatsLevel(rand, name, { margin = 8 } = {}) {
   // Forhallene i hver ende, der gangene inn og ut kommer (i hvilken som helst rad).
   lightGrid(level, [x0, z0, rx0 - 1, z1], [4, 5], [1, 2]);
   lightGrid(level, [rx1 + 1, z0, x1, z1], [4, 5], [1, 2]);
+  dressLobby(level, { inner: rx0 - 1, outer: x0, z0, z1, side: 1 });
+  dressLobby(level, { inner: rx1 + 1, outer: x1, z0, z1, side: 3 });
   level.fog = FOG;
   return level;
 }

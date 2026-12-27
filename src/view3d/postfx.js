@@ -66,6 +66,7 @@ export function createPostFX(renderer, scene, camera) {
   composer.addPass(film);
   composer.addPass(smaa);
   composer.addPass(finish);
+  contact.output = u.tAO; // byttes hvert bilde (view3d/ao-pass.js)
   u.tAO.value = contact.texture;
   u.tBeams.value = beams.texture;
   u.tBloom.value = dof.material.uniforms.tBloom.value = bloomTexture(bloom);

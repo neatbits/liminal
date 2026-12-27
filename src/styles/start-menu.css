@@ -18,6 +18,32 @@ body.menu-3d {
   background: #0d0b06;
 }
 
+/* Skjul editoren mens 3D-menyen eller oppstartsadvarselen vises, så editoren aldri blinker frem under fading eller sidebytte. */
+body.menu-3d:not(.game-walk) #app {
+  visibility: hidden;
+}
+
+/* Når et spill startes fra hovedmenyen: dekk hele vinduet med 3D-visningen med en gang, også før nettleser-fullskjerm slår inn. */
+body.game-walk {
+  background: #000;
+}
+
+body.game-walk #app > :not(.workspace),
+body.game-walk .sidebar,
+body.game-walk .pane-2d,
+body.game-walk .splitter,
+body.game-walk .pane-3d > .pane-head {
+  visibility: hidden;
+}
+
+body.game-walk .viewport3d {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  visibility: visible;
+  background: #000;
+}
+
 .modal-backdrop:has(.start-home) {
   place-items: center start;
   padding-left: clamp(32px, 9vw, 150px);
@@ -101,6 +127,39 @@ body.menu-3d {
   color: #4a4230;
 }
 
+.start-util {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0 14px;
+}
+
+.start-util-btn {
+  padding: 2px 7px;
+  border: 1px solid rgba(47, 42, 28, 0.35);
+  border-radius: 3px;
+  background: transparent;
+  color: #4a4230;
+  font: 18px/1.1 'VT323', ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.start-util-btn:hover,
+.start-util-btn:focus,
+.start-util-btn.active {
+  background: #2f2a1c;
+  color: #f6ecc8;
+  border-color: #2f2a1c;
+  outline: 0;
+}
+
+.start-util-sep {
+  color: #6b6148;
+  font: 18px/1 'VT323', ui-monospace, monospace;
+}
+
 @keyframes start-in {
   from {
     opacity: 0;
@@ -147,12 +206,39 @@ body.menu-3d .start-hint {
   color: #cfc49b;
 }
 
+body.menu-3d .start-util-btn {
+  border-color: rgba(234, 223, 182, 0.32);
+  color: #cfc49b;
+}
+
+body.menu-3d .start-util-btn:hover,
+body.menu-3d .start-util-btn:focus,
+body.menu-3d .start-util-btn.active {
+  background: #f6ecc8;
+  color: #1c1a12;
+  border-color: #f6ecc8;
+}
+
+body.menu-3d .start-util-sep {
+  color: rgba(207, 196, 155, 0.55);
+}
+
 /* Spillsidene og innstillingene: et ark i rommet, så skjemaene beholder fargene sine. */
 body.menu-3d .modal.start-page {
   padding: 22px 26px;
   border-radius: 10px;
   background: rgba(236, 222, 165, 0.93);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+
+.start-page .shortcut-list {
+  margin-bottom: 14px;
+}
+
+.start-page .shortcut-list kbd {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(47, 42, 28, 0.28);
+  color: #2f2a1c;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -111,6 +111,7 @@ export class SoftPlay {
       if (!item) continue; // ikke bygget ennå
       item.position.set(p.x, p.y, p.z);
       item.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]);
+      this.objects.follow?.(item); // ut av (eller tilbake i) den samlede meshen
       const shadow = item.userData.shadow;
       if (shadow) shadow.position.set(p.x, p.low + 0.004, p.z);
     }

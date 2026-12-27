@@ -27,7 +27,7 @@ import { buildWorldMeshes, DEFAULT_DOOR } from './world-meshes.js';
 import { buildPanels } from './panels.js';
 import { buildPlanterCurbs } from './planter-curbs.js';
 import { skyOf } from '../core/windows.js';
-import { worldMaterials } from './world-materials.js';
+import { worldMaterials, DEFAULT_RAILING, DEFAULT_TILES } from './world-materials.js';
 import { cityAroundSpec } from './city-around.js';
 import { cityAroundPart } from './city-around-world.js';
 import { buildWaterData } from './water/geometry.js';
@@ -40,17 +40,9 @@ import { createBeams } from './lighthouse.js';
 import { createSkyDome, SKY_TIMES } from './sky-dome.js';
 import { createMeadowCover } from './meadow-grass.js';
 import { createSnowFx } from './snow-fx.js';
+import { restMatrices } from './still-matrix.js';
 
 const OUTDOOR_VIEW = ['roof', 'gable', 'groundFar']; // bare i gåmodus (setOutdoorView)
-
-const DEFAULT_RAILING = { rail: '#8c8a84', bars: '#8c8a84' };
-// Flislagte rom: flisgulv, og fliser på veggene opp til `height` med en list øverst.
-const DEFAULT_TILES = {
-  floor: { tex: 'tileFloorGrey', size: [0.9, 0.9], gloss: { amount: 0.8, grid: 3 } },
-  wall: { tex: 'tileWallWhite', size: [0.6, 0.6], gloss: { amount: 1, grid: 4 } },
-  height: 1.4,
-  trim: '#d8d8d2',
-};
 
 /**
  * @param options anisotropy, waterQuality (true = speiling og lysbrytning i vannet), waterDetail (detaljert vann),
@@ -163,9 +155,9 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   const sea = level.sea ? createSea(level, field) : null; // havet: båten og lyset over havnen (world/sea-world.js)
   if (sea) group.add(sea.group);
   if (sea && water) sea.clip(water); // ikke vann inne i båten
-  const flight = level.flight ? createFlight(level) : null; // flyturen: flyet og byen under (world/flight-world.js); byen er 'groundFar'
+  const flight = level.flight ? createFlight(level, cityMade) : null; // flyturen: flyet og byen under (world/flight-world.js); byen er 'groundFar'
   if (flight) group.add(flight.group, flight.city.group);
-  const around = cityAroundPart(level, theme, cityMesh ? cityAround : null, cityMade); // byen rundt (world/city-around-world.js), 'groundFar'
+  const around = cityAroundPart(level, theme, cityMesh ? cityAround : null, flight ? null : cityMade); // byen rundt (world/city-around-world.js), 'groundFar'
   group.add(around.group);
   const beams = createBeams(level); // det snurrende lyset i fyret (world/lighthouse.js)
   if (beams) group.add(beams.group);
@@ -173,6 +165,8 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   // Bakken utenfor kartet klippes ikke i Noclip (world/clip.js): den skal gå forbi skjøtene, ut til horisonten.
   const outerGround = group.children.filter((o) => o.name === 'groundFar');
   for (const o of outerGround) o.traverse((m) => (m.userData.noClip = true));
+
+  restMatrices(group); // det som ikke flyttes, regnes ikke ut på nytt hvert bilde
 
   let lastTime = null;
   let boost = 1;

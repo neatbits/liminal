@@ -63,7 +63,9 @@ vec3 gloss(vec2 gUv, float amount, vec3 light, float tilt) {
   vec3 skew = (vec3(tileHash(c), tileHash(c + 17.0), tileHash(c + 41.0)) - 0.5) * tilt * (1.0 - far);
   N = normalize(N + skew - N * dot(N, skew));
   float fres = 0.05 + 0.95 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-  vec3 shine = (lampGlint(vPos, N, V, rough) + light * 0.25) * fres * mask;
+  // Myk kompresjon på lokalt lys så sterke nære lyskilder (som camp-lykta) ikke brenner ut blanke fliser i bloom.
+  vec3 softLight = light / (1.0 + light * 0.85);
+  vec3 shine = (lampGlint(vPos, N, V, rough) + softLight * 0.22) * fres * mask;
   #ifdef USE_FLOOR_MIRROR
   shine += floorReflection(vPos, vWorld, N, V, mask);
   #else

@@ -142,13 +142,14 @@ function planeModel() {
   };
 }
 
-/** { group, city, plane, seat, update(dt, time, camera), dispose() } – plane: tilstanden (world/microlight.js), seat: der man sitter; begge null uten fly. */
-export function createFlight(level) {
+/** { group, city, plane, seat, update(dt, time, camera), dispose() } – plane: tilstanden (world/microlight.js), seat: der man sitter; begge null uten fly.
+ * made: byen, når den er laget i bakgrunnen (world/city-remote.js). */
+export function createFlight(level, made = null) {
   const f = level.flight;
   const group = new THREE.Group();
   group.name = 'flight';
-  const layout = cityLayout(f, [level.w, level.h]);
-  const city = createFlightCity(layout, skyOf(level));
+  const layout = made?.city ?? cityLayout(f, [level.w, level.h]);
+  const city = createFlightCity(layout, skyOf(level), { made });
   const lights = f.route ? createFlightLights(f, cityIndex(layout)) : null;
   if (lights) group.add(lights.group);
   // Nivåene man går i byen (gen/city-levels.js) har ikke noe fly.

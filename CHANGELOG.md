@@ -6,6 +6,98 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+### Menybakgrunn og sømløs overgang inn i spillet
+- **Ingen glimt av editoren ved oppstart, spillstart eller retur til hovedmeny** (`app/index.html`, `styles/start-menu.css`, `app/menu-backdrop.js`, `app/app.js`): `#app` holdes skjult mens `body.menu-3d` eller oppstartsadvarselen vises (også før første bilde i Electron), og `body.game-walk` lar 3D-visningen dekke hele vinduet med svart bakgrunn straks et spill starter — også før fullskjerm slår inn eller når man går tilbake til hovedmenyen.
+- **Controls-menyen beholder 3D-bakgrunnen** (`ui/dialogs.js`, `app/start-menu.js`, `ui/settings-dialog.js`): `helpDialog` åpnes nå som fullverdig `start-screen start-page` med retro-topp både fra hovedmenyen og via *Settings → View controls …*, uten at editoren vises bak.
+- **Fast, romslig størrelse på Settings uten `All`-fane** (`ui/settings-dialog.js`, `styles/settings.css`): fjernet `All`-fanen (starter på `General`) og låste bredde/høyde (`760 × 780 px` opp til `86vh`) så vinduet aldri endrer størrelse ved fanebytte og krever minimalt med scrolling.
+
+### Arkadehallen på nivå 9
+- **Samme neoneffekter og arkadeinnredning som nivå 60 og 73** (`gen/scene-early.js`): nivå 9 (*The Arcade Behind the Wall*) har nå hengende glødende neonringer i taket (`neonring`), neonskilt og neonbølger langs veggene (`neonsign`, `neonwave`), opplyste premievegger bak disken (`prizewall`), kulebaner (`skeeball`), airhockeybord (`airhockey`), vekslemaskiner (`tokenmachine`), LED-glød langs alle fire vegger og neondrevet belysning uten skarpt hvitt taklysnett (beholder det låste personalrommet med sangen gjennom veggen).
+
+### Camp-lykta på reflekterende gulv
+- **Dempet overeksponert gjenskinn fra campinglykta** (`core/object-catalog-camp.js`, `view3d/noclip-camp.js`, `world/lantern-glow.js`, `world/gloss.js`, `world/floor-reflection.js`): reduserte lyktas bakte toppeffekt (`glow` 3.5 → 1.75, kanalforsterkning 1.45 → 1.1) og krympet halo-spriten så den ikke skjærer ned i gulvet, og la myk HDR-kompresjon på både glans- og speilgulvshaderen så blanke fliser og kjøpesentergulv beholder varm refleksjon uten å brenne ut i bloom.
+
+### 15 taktile interaksjoner i Noclip
+- **Nytt system for romspesifikke interaksjoner** (`gen/noclip-moments.js`, `view3d/noclip-moments.js`, `view3d/moment-fx.js`): fysisk utmating av 3D-billetter/boardingkort/kvitteringer (`feedTicket`), volumetriske lyskjegler, varmt punktlys, roterende bilvask-børster og reverserbare samlebånd (`world/objects.js`, `world/vista-motion.js`).
+- **7 naturlige fremdriftssteg:** billettautomat + sperreport før T-banen kjører (nivå 3), romnøkkel #204 fra nøkkelskapet bak resepsjonen (23), printe og skanne boardingkort ved Gate 14 (25), slå på rullebanelysene og starte propellen på tomgang før avgang (39), printe og skanne Gate 0-kort (62), slå på bryggelyset/havnelyset før båtturen (78) og hente taubanepass før avgang over kløften (91).
+- **8 fysiske romøyeblikk:** starte bilvask-børstene og heve bommen med blank kvittering (4), ringe i hotellbjella og høre svaret fra mørket (16), slå på kinoprojektoren med flimrende lyskjegle på lerretet (28), vippe viadukt-sikringen (34), tenne miniatyrlysene i modellbyen (38), slå inn `$34`-lampen på kassa i møbelbutikk-kopien (48), tenne den skarpe operasjonslampen over operasjonsbordet (53) og stoppe/reversere samlebåndene i pakkehallen (66).
+
+### Menyer, tastaturhjelp og språkinnstillinger
+- **Ryddet og fullstendig `Help → Keyboard & controller`** (`ui/dialogs.js`, `view3d/hud-walkbar.js`): delt opp i **Walking**, **Controller** og **Editor** så delte taster ikke kolliderer i én flat liste, og oppdatert med alle manglende taster (`Right-click / Wheel` for kikkert, `T` for telt, `L` for brev, `H` for skjul HUD, `Shift+P` for fotomodus, `Tab` for kart og `V` for kamerabytte i flyet).
+- **Språk og kontroller lettere å finne** (`app/start-menu.js`, `styles/start-menu.css`, `ui/settings-dialog.js`, `ui/translate-dom.js`): språkvelger (`EN / DE / FR / ES / PT`) og **Controls**-knapp rett på hovedmenyen, **General / Language** flyttet øverst i Settings, **View controls …**-knapp under *Settings → Controls*, og rettet `#mood-select`-oppslaget ved språkbytte.
+- **Ryddigere toppmeny i editoren** (`app/menu-config.js`, `core/lang/*.js`): den lange `View`-menyen er splittet i `View` og `Play`, og alle gjenværende toppmenypunkter er koblet til oversettelsessystemet på alle fire språk.
+
+### Buede gangbroer og balkonger (slutt på sikksakk-broer)
+- **Ekte, jevnt buede gangbroer og balkonger** (`core/curved-bridges.js`, `world/curved-bridges.js`): glatt buet dekke med sømløse gulvfliser, buet kantlist, sidekappe og underside, slanke runde støttesøyler, gjærede sammenhengende rekkverksrør langs hele buen, glatt kollisjon uten hakking og støtte på minikartet (`view3d/minimap-draw.js`).
+- **Nivå 94 (Minigolfen):** den trappete sikksakk-broen er erstattet av en jevnt buet S-bro på slanke søyler over hele kunstgresset, slik at hele minigolfbanen er åpen og synlig under broen (`gen/overlook-scenes-c.js`).
+- **Nivå 70 (Ballsalen):** de tre trappete utstikker-balkongene er erstattet av tre jevnt buede balkonger med trepanel-kappe, varmt balkonglys og sammenhengende buede rekkverk (`gen/overlook-scenes-c.js`).
+- **`diagbridge` i `gen/overlook-kit.js`** bruker også ekte buet S-bro i stedet for trappete ruter.
+- **Buet bro-verktøy i editoren (`Bridge`, hurtigtast `X`):** dra ut valgfrie buede broer i 2D-skissen med valg av bredde (2–5 m), høyde og støttesøyler (`core/curved-bridge-edit.js`, `editor/render-bridges.js`, `ui/tool-panel.js`). Starter eller ender broen på en hevet plattform/dekke, overtar den høyden og åpner plattformrekkverket automatisk; høyreklikk sletter broen, og både angre/gjør om (`core/history.js`) og lagring/deling (`core/serialize.js`) støttes.
+
+### Ny, omskrevet Noclip-historie (alle 100 brevene, kassettene og slutten)
+- **Hele Noclip-historien er skrevet om fra bunnen av** (`gen/letters-text-1.js`, `gen/letters-text-2.js`, `gen/noclip-ending.js`, `gen/surveyor-tapes.js`, `gen/story-more.js`) med en strammere, mer spennende rød tråd gjennom fem akter: Ellis følger etter ekspeditøren inn på lageret og faller inn i en endeløs betongby bygget rundt møbelbutikken.
+- **Byen og alle de nye spesialnivåene er vevd inn i historien:** T-banen inn til byen (3), takterrassen (22), boligkorridoren og viadukten (33–34), modellbyen med møbelbutikken i sentrum (38), propellflyturen over tårnene (39), stormbassenget (47), tvillingbassengene (52), operasjonssalen (53), gymsalen (65), pakkehallen (66), ballsalen (70), havet (78), hvalmuseet (83), taubanen (91), minigolfen (94), råbygget (95), den sovende ekspeditøren som drømmer frem lørdagen (97) og toppleiligheten (98) før den grå døren tilbake til lørdagsbutikken (100).
+- **Alle fire oversettelsespakkene** (`gen/letters-lang/de.js`, `fr.js`, `es.js`, `pt-br.js`) er oppdatert med den nye historien og slutteksten.
+- **Oppdaterte nivånavn i Noclip** (`gen/noclip-names.js`): 26 utdaterte nivånavn er rettet til å passe med den omskrevne historien, betongbyen og de nye håndbygde spesialnivåene (bl.a. *The Train to the City*, *Dust in the Projector*, *The City in Miniature*, *The Storm Pool*, *Two Pools, One Empty*, *The Operating Theatre*, *The Iron Conservatory*, *The Grand Ballroom*, *The Glass Skybridge*, *The Prize Vault*, *Beyond the Breakwater*, *Beneath the Whale*, *The Canyon Cable Car*, *The Turning Mill*, *Out of Blueprint* og *Who Dreamed Saturday*).
+
+### Kinosalen, museet og hotellene
+- **Noclip 28, kinosalen:** seterader helt fram til lerretet (før var over halve salen tomt gulv), høyere tak og større lerret, lys langs midtgangen, og teppe og vegger man kan se.
+- **Noclip 83 er et museum der alt er tatt bort** (`gen/museum.js`): sokler med støvringer og tomme glass, bildevegger med bleke merker, et elleve meter langt hvalskjelett i taket og én opplyst monter med et brev.
+- **Hotellene har vegglamper** langs korridorene (`gen/hotel-dress.js`, også i genererte hoteller). Noclip 23 har fått resepsjon med nøkkelskap, bagasjetraller, sofaer og fontene.
+- **Fontenene på 23 og 84 og kiosken på 31 manglet** (de fikk ikke plass der de var satt); nå står de der (`basin` i `gen/craft-kit.js`).
+- **Sju nye gjenstander** i objektvelgeren (`core/object-catalog-museum.js`).
+
+### Rettet i grafikken og gangene
+- **Svart blink når vinduet endret størrelse eller effektene ble slått på:** sluttpasset leste alltid den samme av kontaktskyggens to bufre. Skyggen var også ett bilde for gammel annethvert bilde (`view3d/ao-pass.js`).
+- **De uendelige gangene virker i Level 0 igjen:** teppet gikk ikke opp med tapetet og taket, så gangen ble aldri uendelig (`world/anomalies.js`).
+- **Lampeglorien fra nabonivået** klippes ved skjøten som alt annet (`world/lamp-halos.js`), og sprossene i vinduene på skolen og hotellet ligger ikke lenger i samme plan som glasslisten.
+- **Rammene rundt butikkvinduene** regnet med en glatt normal de ikke hadde. Det kunne gi ugyldige farger, og svart bilde der skjermkortet ikke skjuler det (`world/shine.js`).
+- **Nettlesersjekken** nådde aldri forbi Figure: tre bilder i ett svar lukket forbindelsen. De hentes nå ett om gangen (`scripts/check-figure.mjs`), og ryker forbindelsen, feiler resten med én gang.
+- **Testene:** de 17 som hadde feilet lenge, er gått gjennom. Nettlesersjekken går videre etter en feil og lister alle til slutt, i stedet for å stoppe ved den første.
+
+### Sju utsiktsnivåer i Noclip er blitt egne steder
+- **47:** en femmeter ut over et basseng i storm, med stupetårn, startpaller og tomme tribuner på andre siden. Fiskebåten er der fortsatt.
+- **52:** en bro midt mellom to bassenger: det ene fullt og stille, det andre tomt, med lyset fra bunnen rett opp.
+- **53:** en operasjonssal med benker i trinn rundt bordet og den store lampen (den låste døren er som før).
+- **65:** en gymsal med tribuner og en rist midt på banen der ballene har samlet seg.
+- **66:** en pakkehall: gangbroen svinger seg over tre samlebånd som fortsatt går, med esker gjennom skannere og ut gjennom veggen.
+- **70:** en ballsal sett fra tre balkonger: 60 dekkede bord, lysekroner, dansegulv og en scene.
+- **94:** innendørs minigolf under en buktende gang; mølla går.
+- **14 nye gjenstander** i objektvelgeren (`core/object-catalog-halls.js`, `world/props-halls-a.js`, `-b.js`). Nytt for gjenstander: `glowLow` (lyser som en søyle ned mot gulvet) og `wheel` (en del som går rundt et nav); `vista: { kind: 'belt' }` følger et bånd (`world/vista-motion.js`).
+- `buildOverlook` tar en funksjon som `shape`, så nivået tegner gangen sin selv. `scripts/level-shots.mjs` tar bilder fra bestemte steder i et nivå.
+
+### Noclip 19 forsvant når man gikk inn
+- **Rettet:** nivået ble stående 52 m unna etter skjøten, så man gikk i løse lufta over byen. Delene i et område fikk ikke vite at det var flyttet når noe spurte om plassen til en av dem i samme bilde (`world/still-matrix.js`). `scripts/check-crossing.mjs <nivå>` går inn i et nivå og sjekker at alt følger med.
+- `scripts/check-all-levels.mjs` går gjennom alle 100 nivåene over hver skjøt, sjekker at alt står på plass, og samler to bilder per nivå i ark.
+
+### Noclip samler ikke lenger opp teksturer
+- **Rettet:** teksturene til nivåer man har gått fra, ble liggende på skjermkortet hele turen (fra omtrent 150 til 520 på 18 nivåer, 0,6 → 1,5 GB). Nå tas de bort når ingen av områdene rundt bruker dem, noen få om gangen, og lastes opp igjen om man går tilbake (`view3d/zone-textures.js`).
+- `scripts/measure-noclip-growth.mjs` måler om en tur samler opp noe.
+- **Bildefrekvensen er 60 som standard** for nye spillere (før ubegrenset); lagrede innstillinger er som før.
+- **Rettet:** «60 per second» ga 48 bilder i sekundet på en skjerm på 143 Hz. Bildene følger nå en fast plan (`frameDue`).
+- **Pause tegner høyst 30 bilder i sekundet**, også med ubegrenset bildefrekvens (`view3d/display.js`), så maskinen får hvile. `scripts/measure-heat.mjs` måler strømgrense, klokke og CPU-ytelse før, under og etter spillet.
+
+### Arkademaskinene kan spilles
+- **Ti enkle spill, ett per maskin** (`core/arcade/`): STAR LANES (romskip), NEON RALLY (bilrally), DEEP SIGNAL (ubåt), CIRCUIT RUN (labyrint), LUNAR HAUL (månelanding), PRISM DROP (tre på rad), MOSS RELAY (plattform), IRON COMET (arena), SUNSET SERVE (tennis) og NOVA BUMPER (flipper).
+- **E foran en maskin** begynner, WASD/piltastene og mellomrom spiller, Esc eller E går fra den – uten pause. Håndkontroll: spak, A, og B for å gå. Virker i alle rom og moduser (`view3d/arcade-play.js`, `view3d/arcade-screen.js`).
+- **Poeng, liv, lyder og rekord** (`audio/arcade-blips.js`; rekorden lagres per spill i `liminal.arcade.v1`). Uten strøm er skjermen svart, og spillet står.
+
+### Flyplassen, skolen, sykehuset, arkaden og de store salene
+- **Store saler har vegger og tak:** pilastre, bjelker og ventilasjonskanaler i temaets farger (`gen/hall-trim.js`, `world/props-trim.js`; Noclip 17, 23, 25, 31, 37, 51, 54, 57, 60, 62, 66, 80 og 92).
+- **Noclip 37 er en ankomsthall** (`gen/arrivals-hall.js`): rullebånd med glassider, tre bagasjebånd med skjerm, seks gatedører, skranker, skilt i taket og vinduer mot rullebanen. 25, 54 og 62 har skilt, og 25 har ekte flyplasseter.
+- **Klasserommene har elevpulter og -stoler**, verdenskart, plakater, barnetegninger og knaggrekker (Noclip 29 og 80, og skolene som genereres). Eksamenssalen på 80 har 48 plasser, vendt mot tavla.
+- **Sykehuset har forheng på skinner, panel over sengene, dryppstativ og vaktskranke** (Noclip 53, 66 og 89, og de åpne sengesalene).
+- **Arkaden lyser av seg selv** (`gen/arcade-halls.js`): neonringer, neonformer, airhockey, kulebaner, vekslemaskiner og premievegg på Noclip 60 og 73. Neonet farger lyset i rommet etter utgaven (`glowColors`, `glowSources`).
+- **Forhallene på Noclip 2 er innredet** som et forlatt kontor (`gen/lobby-dress.js`).
+- **26 nye gjenstander** i objektvelgeren (`core/object-catalog-dress.js`).
+- **Rettet:** LED-stripene på Noclip 15, 60, 65 og 73 lå på gulvruter og viste ingenting. Arkademaskiner og stoler i ring (31, 55, 73) sto med ryggen mot midten (`face` i `gen/craft-kit.js`). Pultene på 80, skranken på 25 og disken på 92 vendte feil vei.
+
+### Supermarkedet og lyset i de høye salene
+- **Noclip 51 er en ekte engrosbutikk** (`gen/market-hall.js`): lange ganger med fulle reoler, kjøl langs den ene langveggen og frysedører langs den andre, pallreoler nesten til taket, frukt og grønt ved inngangen, kampanjetårn av ferskenbokser, seks kasser og skilt i lange stag. Én gang er mørk. Før var det en nesten tom hall med ni hyller.
+- **Noclip 99:** lageret har pallreoler, paller, handlevogner og lysende frysedører innerst i stedet for 304 tomme metallreoler. Lampene langs midtgangen er som før.
+- **Elleve nye gjenstander med varer** (`core/object-catalog-market.js`, `world/props-market*.js`, gruppen Supermarket i objektvelgeren): reol i seks avdelinger, kjølereol, fryseskap, frukt- og grøntdisk, kampanjetårn, to pallreoler, pall, handlevogn, vognrekke og avdelingsskilt. Etikettene er butikkens eget, oppdiktede merke. De genererte supermarkedene bruker dem også (`gen/furnish-biomes.js`).
+- **Gulvet er ikke lenger svart i de høye salene:** lyset i håndbygde saler over 4,4 m bakes fra 3,4 m over gulvet (`gen/craft-kit.js` `HANG`, `level.hang`; Noclip 17, 23, 25, 31, 37, 51, 57, 60, 73, 80, 84 og 92), og fra 4,2 m i det gigantiske lekerommet (27). 17, 23 og 57 har også sterkere lamper.
+
 ### Butikkene i kjøpesenteret
 - **Ti slags butikker med hvert sitt utseende, tydelig forskjellige fra gangene** (før fire, som lignet på hverandre): parfymeri med rosa teppe og blomstret tapet, leketøy, herreklær med fiskebensparkett og grønne striper, godteri i mint og rødt, platebutikk (*WAX & GROOVE* / *RECORD ROOM*) i varm 70-/80-talls terrakotta, sennepsoker og akustisk valnøttspilepanel, og klokke- og gullsmedbutikk (*AURELIA* / *THE GILDED HOUR*) i midnattsblå og gull med marmorfliser er nye; varehuset har fått petrolblå damask og marmor, kafeen kalkede vegger (`textures/boutique*.js`, `core/shop-interiors.js`, `core/shopfronts.js`).
 - **Mye mer i butikkene** (`gen/mall-shops.js`, `core/object-catalog-shops.js`, `world/props-boutique*.js`): opplyste montre med flakonger, vesker, leker, godteri, LP-utstillinger, veggklokker og smykkebyster; vinyl-blakasser og lyttestasjon med platespillere og hodetelefoner (`world/props-boutique-records.js`); glassmonter med klokker/ringesker og gulvstående pendelur (`world/props-boutique-jewel.js`); dresser på stang, utstillingsdukker, varebord, kakedisk og menytavle, skranke i butikkens farger, utstilling i vinduet og plakater. Også de fleste stengte butikkene står innredet bak glasset. Alt kan settes inn fra objektvelgeren (Shop & food).
@@ -49,6 +141,14 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
   - Lyset i gjenstandene og lyskartene regnes i bakgrunnstråder (`world/bake-remote.js`, `bake-worker.js`; samme tall: `vertex-bake.js`, `lightmap-bake.js`), som teksturene (`textures/remote.js`, `paint-worker.js`) og byen rundt (`world/city-remote.js`, `city-worker.js`, geometrien i `flight-city-geometry.js`).
   - Skyggeleggeren til byen har ett kall til vindusrommene (`cityGlazing`) i stedet for tre innlimte: 18 → under 5 s i D3D mens annet kompileres. Spillet sto stille i opptil 7 s når den trengtes før den var ferdig.
   - `view3d/compile.js`: kroppen, vannet med speiling, startområdet og området bak en kompileres på forhånd, og det som ikke er klart ved skjøten, kommer når det er det. Himmelbildet og modellteksturene lastes opp i striper, i én felles kø (`world/texture-strips.js`).
+- **Færre tegnekall i møblerte nivåer, uten lavere grafikk (omtrent halvert på Noclip 5, 34 og 35; målt i `docs/performance.md`):**
+  - Gjenstander bygget i kode slås nå sammen som modellene. De manglet indeks og ble derfor aldri samlet (`world/props-geo.js`), og ensfargede deler deler én palett på tvers av modeller (`world/object-parts.js`).
+  - Løse gjenstander og dører tegnes samlet så lenge de står stille; den som flyttes, tas ut av samlingen og tegnes for seg (`world/rest-batches.js`). Hva som aldri flyttes: `staysPut` i `core/loose-props.js`.
+  - Matrisene til ting som står stille, regnes ikke ut på nytt hver ramme (`world/still-matrix.js`).
+  - Portalene mellom områdene løser opp kantutjevningen én gang per bilde i stedet for fem (`view3d/zone-portal.js`).
+  - Byen på bynivåene regnes i bakgrunnstråden, som byen rundt de andre nivåene (`view3d/zone-world.js`, `world/flight-world.js`).
+  - Kontaktskyggen nederst på gjenstander måles fra gjenstandens egen fot (`aGround` i `world/object-shader.js`), så ting på hevet gulv kan se litt annerledes ut.
+- **Gjenstander som alt var slått sammen, ble tegnet en gang til i Noclip** når et område kom til syne (`view3d/zone-show.js`).
 - **Skummet på fossene i Noclip 26 ble ikke tegnet** (`world/waterfall-fx.js`): skyggeleggeren kompilerte ikke.
 - **Ballbinger i naboområdet ble alltid tegnet med alle detaljer** (`world/balls.js`): avstanden ble regnet i feil koordinater.
 - **Skilt fra nivået bak kunne henge i lufta når man begynte ved inngangen til et nivå** (`view3d/zone-show.js`): det ble ikke klippet før alle gjenstandene var lastet.

@@ -31,7 +31,9 @@ export const ROOM_ITEMS = ['double_bed', 'nightstand', 'desklamp', 'toilet', 'si
   'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'airportseats', 'hospitalbench', 'ventilator', 'computercart', 'cardbox', 'garbagebag', 'foldingchair', 'smallbookshelf', 'vase', 'figurine', 'receptiondesk',
   'lanerope', 'startblock', 'shower', // konkurransehallen og badehuset i Poolrooms (gen/pool-halls.js, gen/furnish-baths.js)
   'arcade2', 'pinball', 'trashcan', 'cardboxbig', 'luggage', // de tre nye hovedtemaene (gen/furnish-biomes.js)
-  'subwaycar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'aislesign', 'freezer', 'clawmachine', 'neonsign', 'popcorn', 'gardenbench', 'fountain'];
+  'subwaycar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'aislesign', 'freezer', 'clawmachine', 'neonsign', 'popcorn', 'gardenbench', 'fountain',
+  'marketaisle', 'chillerwall', 'freezerdoors', 'producestand', 'promostack', 'palletrack', 'palletracktall', 'palletstack', 'shoppingcart', 'cartrow', 'deptsign', 'checkout', 'basketstack', 'candyrack', // supermarkedet
+  'pupildesk', 'pupilchair', 'worldmap', 'classposter', 'paperrow', 'coatpegs', 'bedpanel', 'bedcurtain', 'ivstand', 'nursestation', 'neonwave', 'airhockey', 'skeeball', 'tokenmachine', 'prizewall']; // core/object-catalog-dress.js
 
 function bedroom(level, rand, r) {
   const [x, z] = r.bed;

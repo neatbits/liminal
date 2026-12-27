@@ -3,6 +3,9 @@
 // bagasjehallen, hyller i taxfree-butikken og en kiosk med bord. Ren logikk.
 import { put, cafeSet } from './furnish-sets.js';
 import { rotOf, edges, alongWalls } from './room-tools.js';
+import { ceilingAt } from '../core/heights.js';
+
+const SIGN_CEIL = 3.1; // m: skiltene henger 0,9 m ned fra taket
 
 /** Rommet sett langs `along`: u langs, v på tvers; near = siden mot `front` (åpningen, eller vinduene), far = motsatt. */
 function axes(r) {
@@ -23,7 +26,9 @@ function gate(level, rand, r) {
   for (let v = far + fs * 2; fs * (near - v) >= 2; v += fs * 2) {
     for (let u = u0 + 1; u <= u1 - 1; u += 2) if (Math.abs(u - aisle) > 0 && free(r, level, at(u, v))) put(level, 'airportseats', ...at(u, v), face);
   }
-  put(level, 'counter', ...at(u0 + 1, near - fs), face);
+  const desk = put(level, 'gatedesk', ...at(u0 + 2, near - fs), face);
+  if (desk) desk.v = 1 + Math.floor(rand() * 15);
+  else put(level, 'counter', ...at(u0 + 1, near - fs), face);
   put(level, 'fids', ...at(u1 - 1, near - fs), rotOf(r.front));
   for (const u of [u0, u1]) put(level, rand() < 0.5 ? 'pottedplant' : 'yucca', ...at(u, far), rotOf(across(A, fs)));
   if (rand() < 0.4) put(level, 'luggagecart', ...at(u0 + 2 + Math.floor(rand() * (u1 - u0 - 3)), near - fs * 2), Math.floor(rand() * 4));
@@ -37,6 +42,9 @@ function concourse(level, rand, r) {
     put(level, 'airportseats', ...at(u, mid + 1), rotOf(across(A, 1)));
     const side = rand() < 0.5 ? -1 : 1; // tavlen står ved den ene veggen og vender inn i gangen
     put(level, 'fids', ...at(u + 5, side < 0 ? v0 : v1), rotOf(across(A, -side)));
+    // Skiltet over gangen, der taket er høyt nok til å gå under.
+    const [sx, sz] = at(u + 3, mid);
+    if (ceilingAt(level, sx, sz) >= SIGN_CEIL) put(level, 'airsign', sx, sz, A ? 1 : 0);
   }
   alongWalls(level, rand, edges(level, r, r.fronts), ['pottedplant', 'soda', 'yucca', 'clock', 'soda', 'pottedpalm']);
 }
@@ -59,6 +67,7 @@ function baggage(level, rand, r) {
   const { u0, u1, mid, near, fs, at, A } = axes(r);
   for (let u = u0 + 4; u <= u1 - 4; u += 9) put(level, 'carousel', ...at(u, mid), A ? 0 : 1);
   put(level, 'fids', ...at(u0 + 2, near - fs), rotOf([-r.front[0], -r.front[1]]));
+  put(level, 'bagscreen', ...at(u0 + 8, mid), rotOf(r.front));
   alongWalls(level, rand, edges(level, r, r.fronts), ['luggagecart', 'luggagecart', 'luggagecart', 'waitingchairs', 'waitingchairs', 'clock']);
 }
 
@@ -80,4 +89,4 @@ function eatery(level, rand, r) {
 }
 
 export const AIRPORT_ROOMS = { gate, concourse, checkin, baggage, dutyfree, eatery };
-export const AIRPORT_ITEMS = ['fids', 'carousel', 'stanchion', 'checkin', 'luggagecart', 'waitingchairs', 'counter', 'register', 'shelf', 'kiosk', 'cafe', 'airportseats', 'gondola', 'cafetable', 'cafechair'];
+export const AIRPORT_ITEMS = ['gatedesk', 'airsign', 'bagscreen', 'fids', 'carousel', 'stanchion', 'checkin', 'luggagecart', 'waitingchairs', 'counter', 'register', 'shelf', 'kiosk', 'cafe', 'airportseats', 'gondola', 'cafetable', 'cafechair'];

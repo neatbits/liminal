@@ -26,7 +26,8 @@ const VERT = /* glsl */ `
     n = mat3(instanceMatrix) * n;
     #endif
     vWNorm = normalize(mat3(modelMatrix) * n);
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vec4 mvPosition = viewMatrix * wp; // navnet trengs for klippingen mellom Noclip-områdene (world/clip.js)
+    gl_Position = projectionMatrix * mvPosition;
   }`;
 
 const FRAG = /* glsl */ `

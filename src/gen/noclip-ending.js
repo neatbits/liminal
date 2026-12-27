@@ -18,10 +18,10 @@ export const ENDING = {
 
 /** Teksten på sluttsiden (ui/run-dialogs.js, noclipEndingDialog), avsnitt for avsnitt. */
 export const ENDING_TEXT = [
-  'The store is bright and warm, and full of Saturday. A trolley wheel squeaks somewhere. The chime before an announcement.',
-  'But there is no one at the tills, no one in the aisles, and no cars outside. You wait by the lamps, the way Ellis asked, and say it anyway, to the empty store: Ellis says hello.',
-  'The chime sounds again, closer this time. On the counter there is a reading lamp, still in its box, and a receipt dated today.',
-  'Thank you for carrying them out.',
+  'The grey door clicks shut behind you, and the concrete city is gone. The furniture store is flooded with warm, golden Saturday light. Somewhere down an aisle, a trolley wheel squeaks, followed by the soft chime before an announcement.',
+  'There is no one at the tills, no one in the aisles, and no cars on the lot outside. You walk up to the counter and wait by the lamps, the way Ellis asked, and say it out loud to the bright, empty room: Ellis says hello.',
+  'The chime sounds again — closer this time, clear and unhurried, as if a shift is finally beginning. Sitting on the counter beside the register is the reading lamp, still boxed, and a fresh receipt dated today.',
+  'The storeroom wall behind you is solid concrete again. Thank you for carrying the trail out into the daylight.',
 ];
 
 /** Slutteksten på aktivt språk (core/i18n.js). */

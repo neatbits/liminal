@@ -89,6 +89,20 @@ function collectTransparent(root) {
   return out;
 }
 
+function hasAncestor(mesh, set) {
+  for (let p = mesh.parent; p; p = p.parent) if (set.has(p)) return true;
+  return false;
+}
+
+/** Holder MSAA-oppløsningen av target tilbake til release(). Andre mål (speil, vann) tegnes som vanlig imens. */
+function holdResolve(renderer, gl, target) {
+  const { blitFramebuffer, invalidateFramebuffer } = gl;
+  const unless = (fn) => (...args) => { if (renderer.getRenderTarget() !== target) fn.apply(gl, args); };
+  gl.blitFramebuffer = unless(blitFramebuffer);
+  gl.invalidateFramebuffer = unless(invalidateFramebuffer);
+  return { release() { Object.assign(gl, { blitFramebuffer, invalidateFramebuffer }); } };
+}
+
 /**
  * Tegner scenen i Noclip med maskinvare-stencil i døråpningene:
  * 1) gjeldende sone (ugjennomsiktig + himmel + by + spillerkropp + sight-spørringer),
@@ -102,6 +116,8 @@ export class ZonePortals {
     this.westMesh = makePortalMesh(1);
     this.eastMesh = makePortalMesh(2);
     this.portalScene.add(this.westMesh, this.eastMesh);
+    this.front = new THREE.Scene(); // steg 4: bare de gjennomsiktige flatene, så resten av treet ikke gås gjennom en gang til
+    this.front.matrixAutoUpdate = this.front.matrixWorldAutoUpdate = false;
   }
 
   /** @returns {boolean} true når portalpasset tok seg av tegningen; false for vanlig RenderPass. */
@@ -155,11 +171,11 @@ export class ZonePortals {
     const prevChildren = scene.children.map((ch) => [ch, ch.visible]);
     // Three.js (updateMultisampleRenderTarget) kaller gl.invalidateFramebuffer(READ_FRAMEBUFFER, [COLOR_ATTACHMENT0])
     // etter hvert render()-kall med MSAA, som sletter steg 1s fargebuffer før steg 2–4. Hold den tilbake til siste delpass.
+    // Selve oppløsningen (blitFramebuffer, farge og dybde i full størrelse) trengs også bare etter det siste.
     const gl = renderer.getContext();
-    const origInvalidate = drawn.length && (target?.samples ?? 0) > 0 && typeof gl?.invalidateFramebuffer === 'function' ? gl.invalidateFramebuffer : null;
+    const held = drawn.length && (target?.samples ?? 0) > 0 && typeof gl?.invalidateFramebuffer === 'function' ? holdResolve(renderer, gl, target) : null;
 
     try {
-      if (origInvalidate) gl.invalidateFramebuffer = () => {};
       renderer.setRenderTarget(target);
       renderer.autoClear = false;
       sb.setLocked(false);
@@ -195,7 +211,7 @@ export class ZonePortals {
         }
         for (let k = 0; k < drawn.length; k++) {
           const a = drawn[k];
-          if (origInvalidate && k === drawn.length - 1 && !trans.length) gl.invalidateFramebuffer = origInvalidate;
+          if (k === drawn.length - 1 && !trans.length) held?.release();
           a.zone.world.group.visible = true;
           renderer.setRenderTarget(target);
           if (!a.throat) {
@@ -216,16 +232,20 @@ export class ZonePortals {
 
         // 4. Gjennomsiktige forgrunnsflater i gjeldende sone (glass, PVC-strimler, svingdørblad) over naboen.
         if (trans.length) {
-          if (origInvalidate) gl.invalidateFramebuffer = origInvalidate;
-          here.world.group.visible = true;
+          held?.release();
           renderer.setRenderTarget(target);
           camera.layers.set(LAYER_TRANS);
-          renderer.render(scene, camera);
+          this.front.fog = scene.fog;
+          const all = new Set(trans);
+          this.front.children = trans.filter((m) => !hasAncestor(m, all)); // de blir stående i sin egen forelder; de under en annen tegnes med den
+          renderer.render(this.front, camera);
+          this.front.children = [];
           camera.layers.set(0);
         }
       }
     } finally {
-      if (origInvalidate) gl.invalidateFramebuffer = origInvalidate;
+      held?.release();
+      this.front.children = [];
       sb.setLocked(false);
       sb.setTest(false);
       sb.setMask(0xff);

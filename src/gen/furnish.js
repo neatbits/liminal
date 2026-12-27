@@ -2,6 +2,7 @@
 // med sofa i kjellerstua, ender i bassengene, brusautomater i gangene, arkademaskiner i butikkene
 // – og bare en og annen forlatt TV, stol eller arkademaskin i de tommeste rommene. Oppsettene
 // ligger i furnish-sets.js. Ren logikk.
+import { wallLamps } from './hotel-dress.js';
 import { TILE, getTile } from '../core/level.js';
 import { placeObject, objectsAt, MAX_OBJECTS } from '../core/objects.js';
 import { PLAY_BALL_LIMIT } from '../core/play-balls.js';
@@ -169,6 +170,7 @@ export function furnish(level, rand, spawn = level.spawn, { deepEnds = true, den
       if (item.water ? placeObject(level, x, z, item.id) : place(level, rand, item, x, z)) k++;
     }
   }
+  if (level.theme === 'hotel') wallLamps(level, { skip: new Set([...baths, ...fronts]) });
   return level.objects.length - before;
 }
 

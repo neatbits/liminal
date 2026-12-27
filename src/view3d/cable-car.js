@@ -81,6 +81,14 @@ export class CableCar {
       this._go(spec); // kalt hit: den kommer tom
       return true;
     }
+    // Avgang fra vestre tårn krever taubanepass fra skranken (view3d/noclip-moments.js).
+    if (side === 0) {
+      const check = this.noclip.things?.moments?.checkRide(91);
+      if (check && !check.ok) {
+        this.v.hud.flash(check.hint, 5000);
+        return true;
+      }
+    }
     Object.assign(st, { aboard: true, t: 0 });
     [w.x, w.z, w.vx, w.vz] = [st.x, spec.z, 0, 0];
     w.seated = w.onGround = true; // man står i kabinen: se seg rundt, ikke gå (view3d/walker.js)

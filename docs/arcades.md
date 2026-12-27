@@ -28,3 +28,18 @@ Kontaktskyggen ligger fortsatt på selve gulvet. Hevede gulv får samme relative
 filbudsjett og senking. `scripts/check-arcades.mjs` kjører i den vanlige produksjonssjekken:
 alle ti design, materialdeling, bildenes orientering, synlig geometri og GPU-piksler.
 Forhåndsbildet lagres som `node_modules/.cache/arcade-variants.png`.
+
+## Spillene
+
+Hver maskin har sitt eget, enkle spill, valgt av motivet i `ARCADE_VARIANTS`. Spillene er rene
+(`src/core/arcade/<motiv>.js`): `start(rand)` gir tilstanden, `step(s, dt, inp, rand)` fører den videre, og
+`draw(s, pen, farger)` tegner i 240 × 204 (`kit.js`). `inp` er `{ x, y, fire, hit, tapX, tapY }`. Lydene
+legges i `s.sfx` og må finnes i `src/audio/arcade-blips.js`. `cabinet.js` har tittelbildet, GAME OVER og rekorden.
+
+`view3d/arcade-play.js` finner maskinen man står foran (`cabinetInFront`), stenger de andre tastene, flytter
+kameraet foran skjermen og slipper alt ved Esc/E, ny verden eller utgang. Skjermflaten (`SCREEN` i
+`arcade-screen.js`) er målt fra modellen – byttes modellen, må den måles på nytt. Rekordene ligger i
+`liminal.arcade.v1`. Ingen spill bruker andres navn, figurer eller regler som er kjennetegn på ett bestemt spill.
+
+Tester: `test/arcade-games.test.js` og `scripts/check-arcade-play.mjs` (`--only arcadeplay`; bilder i
+`node_modules/.cache/arcade-play/`).

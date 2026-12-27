@@ -1,11 +1,15 @@
 /* Innstillingsdialogen (ui/settings-dialog.js): faner, kort og sammenleggbar detaljgrafikk.
    Fungerer både i lys modal (editor/pause) og på den gule startskjermen (.start-page). */
-.modal:has(.settings) {
-  width: min(620px, calc(100vw - 32px));
+.modal:has(.settings),
+.modal.start-page:has(.settings) {
+  width: min(760px, calc(100vw - 40px));
+  height: min(86vh, 780px);
+  max-height: calc(100vh - 32px);
 }
 
 .settings {
   display: grid;
+  align-content: start;
   gap: 12px;
 }
 

@@ -12,11 +12,6 @@ export const PROP_INTERACTIONS = Object.freeze({
     sound: 'click',
     lines: ['The claw twitches two centimetres and stops.', 'A faint chime. The plushies inside do not move.'],
   },
-  arcade2: {
-    prompt: 'try the arcade machine',
-    sound: 'click',
-    lines: ['INSERT COIN. The coin slot is full of dust.', 'HIGH SCORE: 012500 · ELS.'],
-  },
   cardmachine: {
     prompt: 'check the ticket machine',
     sound: 'beep',

@@ -30,6 +30,7 @@ import { setAnisotropy } from '../textures/index.js';
 import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 import { ZoneProbe } from './zone-probe.js';
 import { uploadInStrips } from '../world/texture-strips.js';
+import { ArcadePlay } from './arcade-play.js';
 import { CLOUDS } from '../world/cloud-baker.js';
 
 export class Viewer {
@@ -52,6 +53,7 @@ export class Viewer {
     this.anisotropy = graphicsOptions(this.settings, renderer.capabilities.getMaxAnisotropy()).anisotropy;
 
     this.scene = new THREE.Scene();
+    this.scene.matrixAutoUpdate = false; // scenen selv flyttes aldri; ellers regnes alt under den ut på nytt (world/still-matrix.js)
     this.scene.fog = new THREE.FogExp2(0x000000, 0);
     this.scene.background = OVERVIEW_BG.clone();
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
@@ -92,6 +94,7 @@ export class Viewer {
     this.walk.mood = getMood(this.settings.mood);
     // Kassetter, strømbrudd og uendelige nivåer (dører til ingensteds) i gåmodus.
     this.explorer = new Explorer(this);
+    this.walk.arcade = new ArcadePlay(this); // arkademaskinene kan spilles i alle rom
     this.binoculars = new Binoculars(this); // kikkert som standard i Noclip (høyreklikk + scroll)
     this.storeys = new Storeys(this); // etasjene og trapperommene mellom dem
     this.walk.onExit = (door) => this.explorer.goDeeper({ door });
@@ -287,6 +290,7 @@ export class Viewer {
       this.fogLight.update(dt);
       this.storeys.follow(); // trapperom: bytt etasje midt på reposet
       if (!this.walk.paused) this.explorer.update(dt);
+      this.walk.arcade.update(dt); // sist: kameraet foran skjermen
     }
     else this.overview.update(dt);
     this.lookEase.update(dt);

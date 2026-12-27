@@ -21,6 +21,11 @@ export const OBJECT_GROUPS = [
   ['Play', ['playball', 'basketball', 'playground', 'softcube', 'softblock', 'softpillar', 'softbeam', 'softslab', 'softramp', 'softcylinder', 'softsteps', 'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'duckbelt', 'controldesk', 'sconce', 'rug', 'fireglow']],
   ['Library', ['librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'openbook']], // gen/furnish-library.js, gen/book-stacks.js
   ['Shop & food', ['kiosk', 'shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf', 'vhsshelf', 'minifridge', 'freezer', 'counter', 'gondola', 'displaytable', 'aislesign', 'popcorn', 'perfumewall', 'perfumebar', 'toywall', 'toytable', 'suitrail', 'mannequin', 'sweetwall', 'sweetbar', 'handbagwall', 'goodstable', 'cakecase', 'menuboard', 'recordwall', 'recordbin', 'listeningbar', 'jewelwall', 'jewelcase', 'clockstand', 'shopposter', 'plinth']],
+  ['Supermarket', ['marketaisle', 'chillerwall', 'freezerdoors', 'producestand', 'promostack', 'palletrack', 'palletracktall', 'palletstack', 'shoppingcart', 'cartrow', 'deptsign']], // gen/market-hall.js, gen/furnish-biomes.js
+  ['Walls & ceilings', ['pilaster', 'ceilingbeam', 'duct']], // gen/hall-trim.js
+  ['Terminal, classroom, ward & arcade', ['airsign', 'airsignhigh', 'gatedesk', 'gatedoor', 'bagscreen', 'walkbelt', 'walkrail', 'pupildesk', 'pupilchair', 'worldmap', 'classposter', 'paperrow', 'coatpegs', 'bedcurtain', 'ivstand', 'bedpanel', 'nursestation', 'neonwave', 'neonring', 'airhockey', 'skeeball', 'tokenmachine', 'prizewall']], // object-catalog-dress.js
+  ['Museum, hotel & cinema', ['museumplinth', 'museumpanel', 'lettercase', 'whalebones', 'hotelsconce', 'keyrack', 'steplight']], // object-catalog-museum.js
+  ['Pool hall, theatre, gym, ballroom & minigolf', ['divetower', 'basinlight', 'poolladder', 'tierbench', 'theatrelamp', 'bleacher', 'gymvent', 'conveyor', 'conveyorgate', 'balltable', 'chandelier', 'parquet', 'golflane', 'golfmill']], // object-catalog-halls.js
   ['Car wash, party & water park', ['washbrush', 'washarch', 'floorarrow', 'washsign', 'boomgate', 'balloons', 'bunting', 'partyset', 'cakebox', 'partysign', 'shutter', 'stairgate', 'bedsign', 'serverrack', 'lifeguard', 'paspeaker', 'microphone', 'rock', 'rockpool', 'waterfall']], // Noclip 4–8, 19, 26
   ['Camping', ['campkit', 'tent', 'camplight', 'campmat', 'campillow']], // leiren i Noclip (core/camp.js)
   ['Subway, cinema & conservatory', ['subwaycar', 'oldmetrocar', 'subwaytrack', 'subwayedge', 'turnstile', 'cardmachine', 'subwaysign', 'cinemaseat', 'cinemascreen', 'projectorbooth', 'movieposter', 'conservatoryarch', 'gazebo', 'fountain', 'gardenlamp', 'pottingbench']],
@@ -29,6 +34,8 @@ export const OBJECT_GROUPS = [
 
 export const OBJECT_ICONS = {
   liftportal: '🛗', liftdoor: '🛗', liftcab: '🛗', liftnum: '🔢', coldsign: '❄️', stripbar: '➖', pvcstrip: '🧊', frostunit: '❄️', traincar: '🚇', trainbench: '💺', trainstreak: '✨', revdrum: '🚪', revwings: '🔄', revcore: '⏺️', revpane: '🪟', checkout: '🛒', candyrack: '🍬', basketstack: '🧺', xraybelt: '🧳', traytable: '🗃️', detector: '🚥', detlamp: '🟢', secscreen: '🪟', boothfront: '📸', boothcurtain: '🎭', boothinside: '📸', boothback: '📸', flyrail: '🪢', ghostlight: '💡', stagecurtain: '🎭', proscenium: '🎭', stageboards: '🪵', spotbeam: '🔦', micstand: '🎤', footlights: '💡', rollshutter: '🏚️', wallguard: '🚧', oilstain: '⚫', nopark: '🚫', trafficcone: '🚧', tallmirror: '🪞', adframe: '🖼️', floorsign: '🔢', stairrail: '➖', cablecab: '🚡', metrocar: '🚇', metrosleeve: '⬛',
+  museumplinth: '🏛️', museumpanel: '🖼️', lettercase: '✉️', whalebones: '🐋', hotelsconce: '💡', keyrack: '🗝️', steplight: '💡',
+  divetower: '🏊', basinlight: '💡', poolladder: '🪜', tierbench: '🪑', theatrelamp: '💡', bleacher: '🏟️', gymvent: '▦', conveyor: '📦', conveyorgate: '📦', balltable: '🍽️', chandelier: '🕯️', parquet: '🟫', golflane: '⛳', golfmill: '⛳',
   plane: '🛩️', campkit: '🎒', tent: '⛺', camplight: '🏮', campmat: '🛏️', campillow: '💤',
   washbrush: '🧽', washarch: '🚿', floorarrow: '⬆️', washsign: '🚦', boomgate: '🚧', balloons: '🎈', bunting: '🎏', partyset: '🎉', cakebox: '🎂', partysign: '🪧', shutter: '🏬', stairgate: '🚧', bedsign: '🏷️', serverrack: '🖥️', lifeguard: '🛟', paspeaker: '📢', microphone: '🎙️', rock: '🪨', rockpool: '🪨', waterfall: '🌊',
   halfwall: '▰', glasswall: '🪟', copier: '🖨️', archiveshelf: '🗄️', elevator: '🛗',
@@ -45,6 +52,10 @@ export const OBJECT_ICONS = {
   tablelamp: '💡', tablelamplit: '💡', deskbell: '🛎️', bellcart: '🛒', suitcase: '🧳', fridge: '🧊', stove: '🍳', kettle: '🫖', homelamp: '💡', alarmclock: '⏰', vase: '🏺', figurine: '🐂',
   ventilator: '🩺', computercart: '🖥️', hospitalbench: '💺', receptiondesk: '🛎️', mopbucket: '🪣', streetlamp: '🏮', streetlampsign: '🏮', clothesline: '👕',
   trashcan: '🗑️', garbagebag: '🗑️', icecream: '🍦', airportseats: '💺', fusebox: '⚡', metalshelf: '🗄️', ringpink: '🛟', ringyellow: '🛟', ringorange: '🛟', ringmelon: '🍉',
+  pilaster: '🏛️', ceilingbeam: '➖', duct: '🌀', airsign: '🪧', airsignhigh: '🪧', gatedesk: '🛫', gatedoor: '🚪', bagscreen: '🖥️', walkbelt: '➡️', walkrail: '🪟',
+  pupildesk: '✏️', pupilchair: '🪑', worldmap: '🗺️', classposter: '🔤', paperrow: '🖍️', coatpegs: '🧥', bedcurtain: '🛏️', ivstand: '💧', bedpanel: '💡', nursestation: '🩺',
+  neonwave: '🌈', neonring: '⭕', airhockey: '🏒', skeeball: '🎳', tokenmachine: '🪙', prizewall: '🧸',
+  marketaisle: '🥫', chillerwall: '🥛', freezerdoors: '🧊', producestand: '🍎', promostack: '🍑', palletrack: '📦', palletracktall: '📦', palletstack: '📦', shoppingcart: '🛒', cartrow: '🛒', deptsign: '🪧',
   gondola: '🛒', displaytable: '🛍️', perfumewall: '🌸', perfumebar: '🌸', toywall: '🧸', toytable: '🚂', suitrail: '👔', mannequin: '👗', sweetwall: '🍬', sweetbar: '🍭', handbagwall: '👜', goodstable: '👚', cakecase: '🍰', menuboard: '📋', recordwall: '💿', recordbin: '📀', listeningbar: '🎧', jewelwall: '💎', jewelcase: '⌚', clockstand: '🕰️', shopposter: '🖼️', plinth: '🎁',
   table: '🗄️', fids: '🛫', departureboard: '🛫', metaldetector: '🔍', oldmetrocar: '🚃', checkin: '🛄', carousel: '🧳', stanchion: '🚧', luggagecart: '🛒',
   vhsshelf: '📼', vhsplayer: '📼', minifridge: '🧊',

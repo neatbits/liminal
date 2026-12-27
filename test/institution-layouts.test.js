@@ -54,7 +54,7 @@ describe('school, ward, garage and Level 0 layouts', () => {
   it('classrooms have rows of desks facing a board, off corridors with lockers', () => {
     const { level: l, rooms } = make('school', 'classrooms');
     expect(rooms.filter((r) => r.kind === 'classroom').length).toBeGreaterThan(6);
-    expect(ids(l).filter((id) => id === 'desk2').length).toBeGreaterThan(20);
+    expect(ids(l).filter((id) => id === 'pupildesk').length).toBeGreaterThan(20);
     expect(l.finish.includes(1)).toBe(true);
   });
 
@@ -73,7 +73,7 @@ describe('school, ward, garage and Level 0 layouts', () => {
     const x = seats.x0;
     const row = Array.from({ length: seats.z1 - seats.z0 }, (_, k) => topFloorAt(l, x, seats.z0 + k));
     for (let k = 1; k < row.length; k++) expect(row[k] - row[k - 1]).toBeCloseTo(0.3);
-    expect(ids(l).filter((id) => id === 'plasticchair').length).toBeGreaterThan(40);
+    expect(ids(l).filter((id) => id === 'foldingchair').length).toBeGreaterThan(40);
   });
 
   it('the library has rows of books', () => {

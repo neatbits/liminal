@@ -10,6 +10,7 @@ import { buildSurfaces } from '../src/world/surfaces.js';
 import { buildMallRoof } from '../src/world/mall-roof.js';
 import { presetById, generateLevel } from '../src/gen/index.js';
 import { mallLayout, MALL_DECK } from '../src/gen/mall.js';
+import { strayRegions } from './sealed-shops.js';
 import { labelRegions } from '../src/gen/util.js';
 import { levelFromJSON, levelToJSON } from '../src/core/serialize.js';
 import { Walker } from '../src/view3d/walker.js';
@@ -140,7 +141,7 @@ describe('mall side courts and return arcades', () => {
   it('adds connected perpendicular routes on both storeys without consuming the central atrium', () => {
     const l = presetById('mall').make({ seed: 7, layout: 'gallery' }),
       { shop, atrium } = mallLayout(l.w, l.h);
-    expect(labelRegions(l).sizes.length).toBe(1);
+    expect(strayRegions(l)).toEqual([]);
     for (const z of [2, l.h - 3])
       for (let x = 2; x < l.w - 2; x++) {
         expect(getTile(l, x, z)).toBe(TILE.FLOOR);

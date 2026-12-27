@@ -79,6 +79,7 @@ export function createLevel({ name = 'Untitled', theme = DEFAULT_THEME, w = 48, 
     bright: 1,
     spawn: { x: w / 2, z: h / 2, a: 0 },
     slides: [], // vannsklier (core/slides.js) – byttes ut, endres aldri på stedet
+    bridges: [], // buede gangbroer/balkonger (core/curved-bridges.js) – byttes ut, endres aldri på stedet
     objects: [], // gjenstander (core/objects.js) – byttes ut, endres aldri på stedet
     sky: null, // tiden på døgnet for lyset i vinduene (core/windows.js), null = dag
     tint: null, // lysfargen (core/tints.js), null = temaets

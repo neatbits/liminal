@@ -38,7 +38,7 @@ describe('30 skreddersydde utsiktsnivåer og Wildness-bølger', () => {
         if (!o.shiftHidden) expect(objectFits(level, o), `nivå ${depth}: ${o.id} passer ikke`).toBe(true);
         if (o.id === 'tallone') expect(o.vista, `nivå ${depth}: tallone skal ikke vandre`).toBeUndefined();
         if (o.vista) {
-          expect(o.vista.kind, `nivå ${depth}: ${o.id} skal bare bruke trygg bob`).toBe('bob');
+          expect(['bob', 'belt'], `nivå ${depth}: ${o.id} skal gynge eller følge båndet`).toContain(o.vista.kind);
           const tile = level.tiles[Math.floor(o.z) * level.w + Math.floor(o.x)];
           expect(tile === TILE.WATER || tile === TILE.FLOOR, `nivå ${depth}: ${o.id} står i vegg`).toBe(true);
         }

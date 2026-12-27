@@ -19,6 +19,10 @@ import { CAMP_OBJECTS } from './object-catalog-camp.js';
 import { SEAM_OBJECTS } from './object-catalog-seam.js';
 import { METRO_OBJECTS } from './object-catalog-metro.js';
 import { SHOP_OBJECTS } from './object-catalog-shops.js';
+import { MARKET_OBJECTS } from './object-catalog-market.js';
+import { DRESS_OBJECTS } from './object-catalog-dress.js';
+import { HALL_OBJECTS } from './object-catalog-halls.js';
+import { MUSEUM_OBJECTS } from './object-catalog-museum.js';
 import { applyLooseSpecs } from './loose-props.js';
 
 /**
@@ -254,6 +258,10 @@ export const OBJECTS = {
   ...CAMP_OBJECTS, // leiren i Noclip: sekken, teltet, bålet, liggeunderlaget, puten og veden (object-catalog-camp.js)
   ...SEAM_OBJECTS, // overgangene med en scene i Noclip: heisen, toget, svingdøra, kassa … (object-catalog-seam.js)
   ...SHOP_OBJECTS, // butikkene i kjøpesenteret (object-catalog-shops.js)
+  ...MARKET_OBJECTS, // supermarkedet: reoler med varer, kjøl, frys, pallreoler og handlevogner (object-catalog-market.js)
+  ...MUSEUM_OBJECTS, // museet, hotellene og kinosalen (object-catalog-museum.js)
+  ...HALL_OBJECTS, // salene under utsiktsnivåene i Noclip (object-catalog-halls.js)
+  ...DRESS_OBJECTS, // bjelker og pilastre, flyplassen, klasserommet, sykehuset og neonet i arkaden (object-catalog-dress.js)
   ...METRO_OBJECTS, // T-banevogna på nivå 3 i Noclip (object-catalog-metro.js)
 };
 

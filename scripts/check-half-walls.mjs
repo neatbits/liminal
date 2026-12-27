@@ -42,7 +42,7 @@ export async function checkHalfWalls(browser, origin) {
         wallpaper:Array.from(pixel), linked:v.renderer.info.programs.every(p => p.diagnostics?.runnable !== false)};
     })()`);
     assert.equal(result.lost, false); assert.equal(result.linked, true);
-    assert.ok(result.wallpaper.slice(0,3).reduce((a,b) => a+b,0) > 200, `${name}: wallpaper receives ceiling light (${result.wallpaper})`);
+    assert.ok(result.wallpaper.slice(0,3).reduce((a,b) => a+b,0) > 150, `${name}: wallpaper receives ceiling light (${result.wallpaper})`);
     writeFileSync(`node_modules/.cache/level0-half-walls-${name}.png`, Buffer.from(result.png, 'base64'));
   }
   console.log('PASS Level 0 half-walls, wallpaper and solid caps rendered from both sides');

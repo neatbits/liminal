@@ -4,6 +4,7 @@ import { ZONES } from '../core/zones.js';
 import { DOOR } from '../core/doors.js';
 import { CORNER } from '../core/corners.js';
 import { DEFAULT_SLIDE_COLOR } from '../core/slides.js';
+import { clampBridgeY, clampBridgeWidth } from '../core/curved-bridge-edit.js';
 import { OBJECT_IDS } from '../core/objects.js';
 import { toolById } from './tools.js';
 
@@ -19,6 +20,9 @@ export class ToolState {
     this.slideShape = 'open'; // nye sklier: åpen renne, lukket rør eller bølgesklie (core/slides.js addSlide) …
     this.escalatorDown = false;
     this.slideColor = DEFAULT_SLIDE_COLOR; // … og fargen (SLIDE_COLORS)
+    this.bridgeHeight = 4; // høyde for nye buede broer når man ikke starter på en plattform (m)
+    this.bridgeWidth = 3; // bredde på nye buede broer (2–5 m)
+    this.bridgePillars = true; // slanke støttesøyler under broen
     this.objectId = OBJECT_IDS[0]; // gjenstanden objektverktøyet setter inn
     this.ledColor = 1; // LED-stripens farge (1–8, se core/leds.js)
     this.panelType = 1; // lyspaneltype (1–3, se core/panels.js)
@@ -33,6 +37,7 @@ export class ToolState {
     if (t.kind === 'corner') return { ...t, value: this.cornerKind };
     if (t.kind === 'object') return { ...t, value: this.objectId };
     if (t.kind === 'slide') return { ...t, value: this.slideShape };
+    if (t.kind === 'bridge') return { ...t, y: this.bridgeHeight, width: this.bridgeWidth, pillars: this.bridgePillars };
     if (t.kind === 'led') return { ...t, value: this.ledColor };
     if (t.kind === 'panel') return { ...t, value: this.panelType };
     if (t.escalator) return { ...t, down: this.escalatorDown };
@@ -65,6 +70,21 @@ export class ToolState {
 
   setSlideColor(color) {
     this.slideColor = color;
+  }
+
+  setBridgeHeight(y) {
+    this.bridgeHeight = clampBridgeY(y);
+    this.invalidate();
+  }
+
+  setBridgeWidth(w) {
+    this.bridgeWidth = clampBridgeWidth(w);
+    this.invalidate();
+  }
+
+  setBridgePillars(on) {
+    this.bridgePillars = !!on;
+    this.invalidate();
   }
 
   setDoorState(state) {

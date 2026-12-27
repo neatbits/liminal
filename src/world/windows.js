@@ -78,9 +78,11 @@ export function buildWindows(level, field) {
     }
     if (bars) {
       const mid = (sill + head) / 2;
-      box(-0.015, 0.015, sill, mid - 0.018, DEPTH - 0.045, DEPTH - 0.01);
-      box(-0.015, 0.015, mid + 0.018, head, DEPTH - 0.045, DEPTH - 0.01);
-      box(-a, a, mid - 0.018, mid + 0.018, DEPTH - 0.045, DEPTH - 0.01);
+      const side = style?.flush ? 0 : 0.024; // mellom glasslistene, ikke inn i dem
+      const [y0, y1] = style?.flush ? [sill, head] : [sill + 0.039, head - side]; // fra glasslist til glasslist
+      box(-0.015, 0.015, y0, mid - 0.018, DEPTH - 0.045, DEPTH - 0.01);
+      box(-0.015, 0.015, mid + 0.018, y1, DEPTH - 0.045, DEPTH - 0.01);
+      box(-a + side, a - side, mid - 0.018, mid + 0.018, DEPTH - 0.045, DEPTH - 0.01);
     }
     // Butikkvindu (posts/transom): smale stolper omtrent hver `posts` m i et sammenhengende glassfelt, og en tverrpost
     // `transom` m over gulvet, så det ikke blir ett stort, blankt bånd.

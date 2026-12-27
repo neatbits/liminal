@@ -153,9 +153,13 @@ export function dressDoors(level, doors, field, shared) {
         meshes.push(new THREE.Mesh(geometry, materialFor(p)));
       }
       if (disposed) return;
-      for (const child of d.pivot.children) child.visible = false; // det bygde bladet og beslagene
+      for (const child of d.pivot.children) { // det bygde bladet og beslagene
+        child.visible = false;
+        child.userData.replaced = true;
+      }
       d.pivot.add(...meshes);
     }
+    await doors.batch(alive);
   }).catch((err) => console.warn(err));
   return {
     ready,

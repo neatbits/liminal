@@ -7,6 +7,7 @@ import { DOOR, setDoor } from '../core/doors.js';
 import { OBJECTS, objectFits } from '../core/objects.js';
 import { FACING } from '../core/object-pose.js';
 import { yawFromDir } from '../core/spawn.js';
+import { attachBridge, makeRibbonBridge } from '../core/curved-bridges.js';
 import { fillRect } from './util.js';
 
 /** Retningen (rot 0–3) som peker mest mot (dx, dz). */
@@ -22,6 +23,7 @@ export const facing = (dx, dz) => FACING.reduce((best, [fx, fz], k) => (fx * dx 
  *   pier      – gangbro med en bred utsikts-piren/T-balkong som stikker langt ut i en enorm hall
  *   canyon    – smal høy fjellhylle langs én side av en 14–15 m høy, dypt nedsenket kløft
  *   north/south – bred promenade langs nord- eller sørveggen
+ *   en funksjon (x, z, ruter) => boolean – nivået tegner gangen selv (gen/overlook-scenes-b.js og -c.js)
  *   dual/twinbridge/island/zigzag/archway – utstikkere, svevende øyer, doble sjakter og S-viadukter
  * Alle former har en 3 ruter bred forhøyet stripe i vest (x0..x0+2) og øst (x1-2..x1) så enhver skjøt treffer gulvet.
  */
@@ -39,6 +41,7 @@ export function buildOverlook({
   const W = 3; // bredde på gangen i endene og langs veggene
   const up = (x, z) => {
     if (x < x0 + W || x > x1 - W) return true; // vest- og østkantene: tar imot alle skjøter
+    if (typeof shape === 'function') return shape(x, z, { x0, x1, z0, z1, cx, cz }); // nivået tegner gangen sin selv
     if (shape === 'ring') return z < z0 + W || z > z1 - W;
     if (shape === 'north') return z < z0 + W + 1;
     if (shape === 'south') return z > z1 - W - 1;
@@ -72,13 +75,7 @@ export function buildOverlook({
       // Syltynn 2-ruters hengebro tvers gjennom midten av en gigantisk hall.
       return z === cz || z === cz - 1;
     }
-    if (shape === 'diagbridge') {
-      // Diagonal viadukt fra nordvest til sørøst tvers over hele den enorme salen.
-      const span = Math.max(1, x1 - x0 - W * 2);
-      const t = Math.max(0, Math.min(1, (x - (x0 + W)) / span));
-      const targetZ = Math.round((z0 + 5) + t * ((z1 - 5) - (z0 + 5)));
-      return Math.abs(z - targetZ) <= 1;
-    }
+    if (shape === 'diagbridge') return false; // legges som ekte buet gangbro (core/curved-bridges.js) under
     if (shape === 'colonnade') {
       // Høy midtbro med monumentale bue-/søyleåpninger langs begge kanter.
       return Math.abs(z - cz) <= 2;
@@ -105,6 +102,16 @@ export function buildOverlook({
     }
   }
 
+  // For 'diagbridge': jevnt buet S-viadukt mellom vest- og østavsatsen uten sikksakk-trinn.
+  if (shape === 'diagbridge') {
+    const [zA, zB] = [z0 + 5.5, z1 - 4.5];
+    attachBridge(level, makeRibbonBridge({
+      y: floor, halfWidth: 2.0, xStart: x0 + W, xEnd: x1 - W + 1,
+      zAt: (t) => zA + (zB - zA) * (3 * t * t - 2 * t * t * t),
+      segments: 56, pillars: [0.33, 0.67],
+    }));
+  }
+
   // For 'colonnade': plasser monumentale søyler langs begge kanter av himmelgangen så utsikten rammes inn som vinduer.
   if (shape === 'colonnade') {
     for (let x = x0 + W + 3; x <= x1 - W - 3; x += 5) {
@@ -118,7 +125,9 @@ export function buildOverlook({
     for (let x = x0; x <= x1; x++) {
       const i = z * w + x;
       if (up(x, z)) {
-        if ((x + z) % lampStep === 0 && (x === x0 + 1 || x === x1 - 1 || z === z0 + 1 || z === z1 - 1 || z === cz)) {
+        if (typeof shape === 'function') {
+          if ((x - x0) % lampStep === 1 && (z - z0) % lampStep === 1) level.lights[i] = LIGHT.ON;
+        } else if ((x + z) % lampStep === 0 && (x === x0 + 1 || x === x1 - 1 || z === z0 + 1 || z === z1 - 1 || z === cz)) {
           level.lights[i] = LIGHT.ON;
         }
       } else if (hallLamp > 0 && (x - x0) % hallLamp === 2 && (z - z0) % hallLamp === 2) {
@@ -197,7 +206,7 @@ export function paintBelow(level, x0, z0, x1, z1, fin) {
   }
 }
 
-/** Legger en farget LED-stripe langs ytterveggene i salen. */
+/** Legger en farget LED-stripe på nord- og sørveggen: z0 og z1 er veggrutene (en stripe på gulvruter vises ikke, core/leds.js). */
 export function rimLeds(level, x0, z0, x1, z1, color) {
   const { w } = level;
   for (let x = x0; x <= x1; x++) {

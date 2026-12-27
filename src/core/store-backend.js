@@ -10,6 +10,7 @@ export const STORAGE_KEYS = Object.freeze({
   DAILY: 'liminal.daily.v1', // Daily level er tatt ut, men rekordene får ligge (og flyttes med) om den kommer tilbake
   RUNS: 'liminal.runs.v1',
   CHALK: 'liminal.chalk.v1',
+  ARCADE: 'liminal.arcade.v1',
   PHOTOS: 'liminal.noclip.photos.v1',
 });
 

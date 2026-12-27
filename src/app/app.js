@@ -44,7 +44,9 @@ export class App {
         if (mode !== 'walk') {
           const back = this.afterGame; // spill startet fra hovedmenyen: tilbake dit (app/actions.js)
           this.afterGame = null;
+          if (back) this.menuBackdrop?.showNow?.();
           back?.();
+          document.body.classList.remove('game-walk');
           if (summary) runSummaryDialog(summary, { onBack: back }); // hvor langt man kom (view3d/run-summary.js)
         }
         $('#btn-walk-top').classList.toggle('active', mode === 'walk');
@@ -183,9 +185,15 @@ export class App {
 
   /** Går i rommet i fullskjerm (Esc tilbake). drift: drømmegange (view3d/drift.js). game: et spill starter (trenger ikke gulv i rommet). */
   walk({ drift = false, game = false } = {}) {
+    if (game) document.body.classList.add('game-walk');
     if (this.layout.layout === '2d') this.layout.set('split'); // bygger 3D om det var utsatt (_show3D)
     if (this._pending3D || this._stale3D) this._rebuild();
-    if (this.viewer.walkFullscreen({ anywhere: game }) && drift) this.viewer.walk.drift.set(true);
+    const ok = this.viewer.walkFullscreen({ anywhere: game });
+    if (game) {
+      if (ok) this.menuBackdrop?.hideNow?.();
+      else document.body.classList.remove('game-walk');
+    }
+    if (ok && drift) this.viewer.walk.drift.set(true);
   }
 
   _schedule3D(ms, throttle) {

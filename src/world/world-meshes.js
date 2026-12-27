@@ -17,6 +17,7 @@ import { buildOutdoorFence } from './outdoor-fence.js';
 import { buildSlides } from './slides.js';
 import { buildShopfronts } from './shopfronts.js';
 import { addGlassWalls } from './glass-walls.js';
+import { addCurvedBridges } from './curved-bridges.js';
 import { buildWindows } from './windows.js';
 import { buildWayfinding } from './wayfinding.js';
 import { buildWaterData } from './water/geometry.js';
@@ -44,6 +45,7 @@ export function buildWorldMeshes(level, field = createLightField(level, getTheme
     ...buildShopfronts(level, field),
   };
   addGlassWalls(level, meshes.shopGlass);
+  addCurvedBridges(level, meshes);
   const panes = buildWindows(level, field);
   meshes.windowFrame = panes.frame;
   meshes.windowGlass = panes.glass;

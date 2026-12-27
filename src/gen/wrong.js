@@ -97,7 +97,7 @@ const CHANGES = {
   /** En gjenstand står med forsiden mot veggen. */
   facingWall(level, rand) {
     const list = level.objects ?? [];
-    const turnable = list.map((o, k) => k).filter((k) => !OBJECTS[list[k].id].floats && !OBJECTS[list[k].id].surface && !OBJECTS[list[k].id].walk);
+    const turnable = list.map((o, k) => k).filter((k) => !OBJECTS[list[k].id].floats && !OBJECTS[list[k].id].surface && !OBJECTS[list[k].id].walk && !OBJECTS[list[k].id].keepFront);
     if (!turnable.length) return null;
     const turned = pick(rand, turnable);
     const o = list[turned];

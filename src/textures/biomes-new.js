@@ -173,9 +173,9 @@ export function conservatoryWall(rand) {
 export function cinemaCarpet(rand) {
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
-  ctx.fillStyle = '#47151c';
+  ctx.fillStyle = '#7c2430';
   ctx.fillRect(0, 0, S, S);
-  ctx.strokeStyle = 'rgba(176, 122, 64, 0.36)';
+  ctx.strokeStyle = 'rgba(206, 150, 82, 0.46)';
   ctx.lineWidth = 3;
   const step = 64;
   for (let y = -step; y <= S + step; y += step) {
@@ -195,12 +195,12 @@ export function cinemaCarpet(rand) {
 export function cinemaWall(rand) {
   const S = 512;
   const { canvas, ctx } = makeCanvas(S);
-  ctx.fillStyle = '#281519';
+  ctx.fillStyle = '#5a2a32';
   ctx.fillRect(0, 0, S, S);
   for (let x = 0; x < S; x += 16) {
-    ctx.fillStyle = '#170a0d'; ctx.fillRect(x, 0, 4, S);
-    ctx.fillStyle = '#3a2026'; ctx.fillRect(x + 4, 0, 3, S);
-    ctx.fillStyle = '#2e181d'; ctx.fillRect(x + 7, 0, 5, S);
+    ctx.fillStyle = '#351619'; ctx.fillRect(x, 0, 4, S);
+    ctx.fillStyle = '#75404a'; ctx.fillRect(x + 4, 0, 3, S);
+    ctx.fillStyle = '#643038'; ctx.fillRect(x + 7, 0, 5, S);
   }
   ctx.fillStyle = '#c49d5a'; ctx.fillRect(0, 319, S, 2);
   ctx.fillStyle = '#9c7a44'; ctx.fillRect(0, 321, S, 5);

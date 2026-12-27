@@ -5,7 +5,7 @@ import { SEED_MAX } from '../src/core/rng.js';
 import { mallPlan, MALL_PLANS } from '../src/gen/mall-shop-layout.js';
 import { mallLayout } from '../src/gen/mall.js';
 import { shopfronts } from '../src/core/shopfronts.js';
-import { labelRegions } from '../src/gen/util.js';
+import { strayRegions } from './sealed-shops.js';
 import { levelFromJSON, levelToJSON } from '../src/core/serialize.js';
 import { objectFits } from '../src/core/objects.js';
 import { mallTraffic } from '../src/gen/mall-traffic.js';
@@ -23,7 +23,7 @@ describe('mall layout families', () => {
           again = generateLevel(opts);
         expect(l.tiles).toEqual(again.tiles);
         expect(l.objects).toEqual(again.objects);
-        expect(labelRegions(l).sizes).toHaveLength(1);
+        expect(strayRegions(l)).toEqual([]);
         for (const o of l.objects) expect(objectFits(l, o), `${layout} ${o.id}`).toBe(true);
         expect(shopfronts(levelFromJSON(levelToJSON(l)))).toEqual(shopfronts(l));
         expect(l.tiles.some(t => t === TILE.STAIRS)).toBe(true);

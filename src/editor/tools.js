@@ -22,6 +22,7 @@ import { clearObjects } from '../core/object-pose.js';
 import { placeEscalator } from '../core/escalators.js';
 import { placeRamp } from '../core/ramps.js';
 import { addSlide, removeSlidesAt } from '../core/slides.js';
+import { addBridge, removeBridgesAt } from '../core/curved-bridge-edit.js';
 import { placeObject } from '../core/objects.js';
 import { paintWindows } from '../core/windows.js';
 import { setCorner } from '../core/corners.js';
@@ -57,6 +58,7 @@ export const TOOLS = [
   { id: 'elevator', label: 'Elevator', key: 'Y', kind: 'elevator' }, // sjakt gjennom bygget (core/elevators.js)
   { id: 'tiles', label: 'Floor finish', key: 'T', kind: 'zone', layer: 'finish' },
   { id: 'slide', label: 'Slide', key: 'L', kind: 'slide' },
+  { id: 'bridge', label: 'Bridge', key: 'X', kind: 'bridge' }, // buede gangbroer (core/curved-bridge-edit.js)
   { id: 'deck', label: 'Deck', key: 'K', kind: 'zone', layer: 'deck' },
   { id: 'object', label: 'Object', key: 'J', kind: 'object' },
   { id: 'window', label: 'Window', key: 'W', kind: 'window' },
@@ -174,6 +176,15 @@ export function extendSlidePath(points, cell) {
 /** Skliverktøyet: ny sklie langs ruten, eller (viskelær) fjern sklier over startruten. */
 export function applySlide(level, points, { shape, color }, erase) {
   return erase ? removeSlidesAt(level, points[0][0], points[0][1]) : addSlide(level, points, shape, color);
+}
+
+/** Broverktøyet: ny buet gangbro langs ruten, eller (viskelær) fjern broer under klikkpunktet. */
+export function applyBridge(level, points, opts, erase, at = null) {
+  if (erase) {
+    const [wx, wz] = at ?? [points[0][0] + 0.5, points[0][1] + 0.5];
+    return removeBridgesAt(level, wx, wz);
+  }
+  return addBridge(level, points, opts);
 }
 
 /** Plasserer startpunktet midt i ruten under pekeren. */

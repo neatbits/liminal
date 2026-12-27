@@ -15,6 +15,7 @@ import { NoclipNotes } from './noclip-notes.js'; // lappene fra andre (E) og hø
 import { NoclipProps } from './noclip-props.js'; // interaktive hverdagsgjenstander, Surveyor-kassetter og bak-ryggen-skift
 import { NoclipSense } from './noclip-sense.js'; // følgelys på utvalgte nivåer (gen/noclip-mutations.js)
 import { NoclipKinetic } from './noclip-kinetic.js'; // fysiske hendelser (flyvende stol, veltet lampe, rullende baller)
+import { NoclipMoments } from './noclip-moments.js'; // 15 taktile rom-interaksjoner (billetter, projektor, brytere …)
 
 const RING_NEAR = 16; // m: nærmere enn dette ringer telefonen
 const RING_EVERY = 3.4; // s mellom ringene
@@ -47,6 +48,7 @@ export class NoclipThings {
     this.props = new NoclipProps(noclip);
     this.sense = new NoclipSense(noclip);
     this.kinetic = new NoclipKinetic(noclip);
+    this.moments = new NoclipMoments(noclip);
     noclip.ex.v.walk.onStep = (surface, volume) => this.events.step(surface, volume);
   }
 
@@ -64,11 +66,12 @@ export class NoclipThings {
     this.notes.reset();
     this.sense.reset();
     this.kinetic.reset();
+    this.moments.reset();
   }
 
   /** Strømmen fra hendelsene og sperren (lyset som dupper), ganget inn i view3d/explore.js. */
   get power() {
-    return this.events.power * this.gate.power * this.kinetic.power;
+    return this.events.power * this.gate.power * this.kinetic.power * this.moments.power;
   }
 
   _level() {
@@ -99,6 +102,7 @@ export class NoclipThings {
     this.props.update();
     this.sense.update(dt);
     this.kinetic.update(dt);
+    this.moments.update(dt);
     const level = this._level();
     if (!level || this.v.walk.paused) return;
     const phone = level.objects.find((o) => o.ring && !o.answered);
@@ -118,7 +122,7 @@ export class NoclipThings {
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
     if (this._near((o) => o.ring && !o.answered)) return `${e} answer the phone`;
     if (this._near((o) => o.id === 'key' && !o.taken)) return `${e} take the key`;
-    const sub = this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
+    const sub = this.moments.prompt() ?? this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
     if (sub) return sub;
     const wd = this._near((o) => o.wrongDoor);
     if (wd) return `${e} ${wd.wrongDoor === 'tiny' ? 'knock on the tiny door' : 'try the tall door'}`;
@@ -128,7 +132,7 @@ export class NoclipThings {
 
   /** E: svarer telefonen, tar nøkkelen, banker på feil-størrelse-dør, ser på bildet eller snakker med ekspeditøren. */
   use() {
-    if (this.gate.use() || this.notes.use() || this.cashier.use()) return true;
+    if (this.moments.use() || this.gate.use() || this.notes.use() || this.cashier.use()) return true;
     const v = this.v;
     const phone = this._near((o) => o.ring && !o.answered);
     if (phone) {
@@ -171,6 +175,8 @@ export class NoclipThings {
 
   /** WalkMode.doorLock: «Locked» for den låste døren til man har nøkkelen; første gang den åpnes, er det en prestasjon. */
   doorLock(i) {
+    const moment = this.moments.doorLock(i);
+    if (moment) return moment;
     const gate = this.gate.doorLock(i);
     if (gate) return gate;
     const level = this._level();

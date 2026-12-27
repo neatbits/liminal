@@ -8,6 +8,7 @@ import { placeShiftProp } from './prop-interactions.js';
 import { placeSurveyorTape } from './surveyor-tapes.js';
 import { placeEllisTrace } from './ellis-traces.js';
 import { placeWayfinding } from './noclip-wayfinding.js';
+import { placeMomentProps } from './noclip-moments.js';
 import { placeSoundscape } from './noclip-soundscapes.js';
 import { TILE } from '../core/level.js';
 import { DOOR, doorInfo, setDoor } from '../core/doors.js';
@@ -232,6 +233,7 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   if (out.crawl) crawlSeam(level, level.w - SEAM.S, seams.exit);
   // Den låste døren i gangen ut på nøkkelnivåene (gen/noclip-gates.js hasGate); de andre nivåene har åpen gjennomgang.
   const gate = hasGate(depth) ? gateDoor(level, seams.exit, out) : null;
+  placeMomentProps(level, depth, startCell, seams.exit, out); // 15 taktile interaksjoner (gen/noclip-moments.js)
   if (zoneBase(depth)) raiseSeams(level, zoneBase(depth)); // døren ble satt på gulvhøyde 0
   placePieces(level, depth, seams, inn, out); // heisen, toget, svingdøra … i gangene (gen/seam-pieces.js)
   if (!level.scene && !level.mezzanine) addGallery(level, depth, [SEAM.S, level.w - SEAM.S - 1]); // en etasje til i et rom, i noen nivåer (gen/galleries.js)

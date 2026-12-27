@@ -10,7 +10,7 @@ export async function checkMallAtrium(browser) {
   const court=[];for(let x=5;x<level.w-5;x++)if(level.tiles[front*level.w+x]===TILE.FLOOR&&!level.meta[front*level.w+x])court.push(x);
   const courtX=court[Math.floor(court.length/2)]+.5;
   const result=await browser.evaluate(`(async()=>{
-    const v=liminal.viewer;v.mode='walk';v.updateSettings({effects:'full',grain:false,vhs:false,waterReflections:false});
+    const v=liminal.viewer;v.mode='walk';v.updateSettings({effects:'full',grain:false,vhs:false,waterReflections:false,ambientOcclusion:false}); // kontaktskyggen jevnes ut over flere bilder
     const g=v.world.group,roof=g.getObjectByName('mallRoofGlass'),spray=v.world.spray;
     const gl=v.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
     const capture=()=>{v.postfx.render(0);const a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return a;};

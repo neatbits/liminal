@@ -5,12 +5,17 @@ import { createLevel, TILE, LIGHT } from '../core/level.js';
 import { objectFits } from '../core/objects.js';
 import { yawFromDir } from '../core/spawn.js';
 
+/** I saler høyere enn TALL (m) bakes taklyset som fra lamper HANG over gulvet (world/lighting.js level.hang), ellers blir gulvet svart. */
+export const TALL = 4.4;
+export const HANG = 3.4;
+
 /** Nytt håndbygd bakkenivå med fulle vegger i utgangspunktet og gang-margin i vest/øst. */
 export function craftLevel({ theme, variant, w = 56, h = 32, height = 4.5, fog, bright, name = '', margin = 8 }) {
   const level = createLevel({ theme, w, h, height, name });
   if (variant) level.variant = variant;
   if (fog !== undefined) level.fog = fog;
   if (bright !== undefined) level.bright = bright;
+  if (height > TALL) level.hang = HANG;
   level.tiles.fill(TILE.WALL);
   level.scene = 'craft'; // håndbygd: stemningen og spesialrommene overskriver det ikke
   const cz = h >> 1;
@@ -57,6 +62,17 @@ export function cityWindows(level, side, fromX, toX, step = 3) {
   }
 }
 
+/** Et grunt vannbasseng (r ruter hver vei fra midten), som fontenene må stå i: 0,3 m dypt, uten lamper over. */
+export function basin(level, cx, cz, r, depth = 3) {
+  for (let z = cz - r; z <= cz + r; z++) for (let x = cx - r; x <= cx + r; x++) {
+    const i = z * level.w + x;
+    level.tiles[i] = TILE.WATER;
+    level.depths[i] = depth;
+    level.floors[i] = 0;
+    level.lights[i] = LIGHT.NONE;
+  }
+}
+
 /** Setter inn gjenstand trygt (bare hvis den passer). */
 export function put(level, o) {
   const next = [...level.objects, o];
@@ -65,7 +81,7 @@ export function put(level, o) {
   return o;
 }
 
-/** Retning (0..3) mot (dx, dz). */
+/** Retningen (rot) som har forsiden mot (dx, dz): 0 = +z, 1 = −x, 2 = −z, 3 = +x (FACING). */
 export function face(dx, dz) {
-  return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 1 : 3) : (dz >= 0 ? 2 : 0);
+  return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 3 : 1) : (dz >= 0 ? 0 : 2);
 }

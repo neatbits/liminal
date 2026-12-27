@@ -93,7 +93,7 @@ og da kjører Electron som vanlig Node: «does not provide an export named 'Brow
    og legg inn de 28 prestasjonene fra tabellen i `docs/steam-store.md`. Overlegget krever ofte ekstra
    Chromium-valg (f.eks. `--in-process-gpu`) og må prøves på ekte.
 4. **Skylagring**: lagringen skjer nå som rene JSON-filer i `saves/` (`rooms.json`, `draft.json`,
-   `settings.json`, `progress.json`, `daily.json`, `runs.json`, `chalk.json`, `noclip-photos.json`),
+   `settings.json`, `progress.json`, `daily.json`, `runs.json`, `chalk.json`, `arcade.json`, `noclip-photos.json`),
    med atomisk skriving og migrering fra eldre `localStorage`. Pek Steam Auto-Cloud dit (se `docs/steam-store.md`).
 5. **Steam Deck og håndkontroll**: Linux-bygget kjører direkte (og Windows-bygget via Proton).
    Håndkontroll (Xbox / PlayStation / Steam Deck via W3C Gamepad API) støttes nå i hele

@@ -54,7 +54,7 @@ export async function checkStartMenu(browser, origin) {
       pick('More ways to play');
       pick('Lights out'); // modusen er valgt: bare stemningen igjen, på en side i hele vinduet
       const page = document.querySelector('.modal[aria-label="Game mode"]');
-      const game = { title: page.querySelector('.start-title').textContent, cards: page.querySelectorAll('.card').length,
+      const game = { title: page.querySelector('.start-title').textContent, cards: page.querySelectorAll('.card:not(.size-card)').length,
         modes: [...page.querySelectorAll('.card-title')].some((c) => /Tape hunt|Lights out/.test(c.textContent)), page: page.classList.contains('start-page'), menu: menu() };
       esc();
       const esced = menu();

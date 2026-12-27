@@ -120,7 +120,7 @@ function arcadefloor(level, rand, r) {
     }
   }
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  const extra = [...Array(Math.min(10, Math.floor(walls.length / 4))).fill('arcade2'), 'clawmachine', 'clawmachine', 'clawmachine', 'neonsign', 'neonsign', 'neonsign', 'pinball', 'pinball', 'soda', 'soda', 'boombox', 'tv', 'exitsign'];
+  const extra = [...Array(Math.min(10, Math.floor(walls.length / 4))).fill('arcade2'), 'clawmachine', 'clawmachine', 'clawmachine', 'neonwave', 'neonwave', 'neonwave', 'neonsign', 'neonsign', 'tokenmachine', 'skeeball', 'skeeball', 'pinball', 'pinball', 'soda', 'soda', 'boombox', 'tv', 'exitsign'];
   alongWalls(level, rand, walls, extra);
 }
 
@@ -133,7 +133,7 @@ function snackbay(level, rand, r) {
     if (!r.fronts.has(z * level.w + x)) put(level, rand() < 0.55 ? 'dinerset' : 'cafetable', x, z, ax.alongRot);
   }
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  alongWalls(level, rand, walls, ['neonsign', 'clawmachine', 'counter', 'counter', 'displaytable', 'soda', 'soda', 'minifridge', 'trashcan', 'clock', 'exitsign']);
+  alongWalls(level, rand, walls, ['prizewall', 'prizewall', 'neonwave', 'neonsign', 'clawmachine', 'counter', 'counter', 'displaytable', 'soda', 'soda', 'minifridge', 'trashcan', 'clock', 'exitsign']);
   const c = level.objects.findLast((o) => o.id === 'counter');
   if (c) put(level, 'register', c.x, c.z, c.rot);
 }
@@ -144,27 +144,29 @@ function arcadelounge(level, rand, r) {
   for (let b = ax.b0 + 3; b <= ax.b1 - 3; b += 5) {
     for (let a = ax.a0 + 3; a <= ax.a1 - 3; a += 6) {
       const [x, z] = ax.at(a, b);
-      if (!r.fronts.has(z * level.w + x)) put(level, rand() < 0.5 ? 'dinerset' : 'cafetable', x, z, ax.alongRot);
+      if (!r.fronts.has(z * level.w + x)) put(level, rand() < 0.35 ? 'airhockey' : rand() < 0.5 ? 'dinerset' : 'cafetable', x, z, ax.alongRot);
     }
   }
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  alongWalls(level, rand, walls, ['neonsign', 'neonsign', 'clawmachine', 'clawmachine', 'arcade2', 'arcade2', 'pinball', 'pinball', 'sofa', 'soda', 'tvbench', 'boombox', 'trashcan', 'exitsign']);
+  alongWalls(level, rand, walls, ['neonwave', 'neonwave', 'neonsign', 'neonsign', 'clawmachine', 'clawmachine', 'arcade2', 'arcade2', 'pinball', 'pinball', 'sofa', 'soda', 'tvbench', 'boombox', 'trashcan', 'exitsign']);
 }
 
-/** Supermarkedgulv: lange, rette reolganger (gondola), frysedisker, hengende midtgangsskilt og kjøleskap langs veggene. */
+/** Supermarkedgulv: lange, rette reolganger med varer (én avdeling per rad), frysedisker, midtgangsskilt og kjøl og frys langs veggene. */
 function marketfloor(level, rand, r) {
   const ax = axes(r);
   let placed = 0;
   let aisleNum = 0;
   for (let b = ax.b0 + 3; b <= ax.b1 - 3 && placed < 56; b += 4, aisleNum++) {
     const useFreezer = aisleNum === 0 && ax.b1 - ax.b0 >= 12;
-    for (let a = ax.a0 + 3; a <= ax.a1 - 3 && placed < 56; a += 3) {
+    const empty = rand() < 0.2; // en rad her og der står tom
+    for (let a = ax.a0 + 3; a <= ax.a1 - 3 && placed < 56; a += useFreezer || empty ? 3 : 2) {
       if (Math.abs(a - Math.floor((ax.a0 + ax.a1) / 2)) <= 1) continue; // bred tverrgang midt gjennom butikken
       const [x, z] = ax.at(a, b);
-      if (!r.fronts.has(z * level.w + x) && put(level, useFreezer ? 'freezer' : 'gondola', x, z, ax.alongRot)) placed++;
+      if (r.fronts.has(z * level.w + x)) continue;
+      if (putItem(level, { id: useFreezer ? 'freezer' : empty ? 'gondola' : 'marketaisle', x, z, rot: ax.alongRot, ...(useFreezer || empty ? {} : { v: aisleNum % 6 }) })) placed++;
     }
     const [ex, ez] = ax.at(ax.a0 + 1, b);
-    if (!r.fronts.has(ez * level.w + ex) && rand() < 0.6) put(level, 'displaytable', ex, ez, ax.acrossRot);
+    if (!r.fronts.has(ez * level.w + ex) && rand() < 0.6) put(level, ['displaytable', 'promostack', 'producestand'][Math.floor(rand() * 3)], ex, ez, ax.acrossRot);
     // Hengende midtgangsskilt i gangen ved siden av reolen.
     if (b + 2 <= ax.b1 - 2) {
       const [sx, sz] = ax.at(Math.floor((ax.a0 + ax.a1) / 2), b + 2);
@@ -172,7 +174,7 @@ function marketfloor(level, rand, r) {
     }
   }
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  alongWalls(level, rand, walls, ['fridge', 'fridge', 'fridge', 'minifridge', 'soda', 'clock', 'exitsign', 'extinguisher', 'mopbucket']);
+  alongWalls(level, rand, walls, ['chillerwall', 'freezerdoors', 'chillerwall', 'soda', 'clock', 'exitsign', 'extinguisher', 'shoppingcart', 'mopbucket']);
 }
 
 /** Kasselinje foran i supermarkedet: jevne kassedisker med kasseapparater, hengende CHECKOUT-skilt og køstolper. */
@@ -187,10 +189,10 @@ function checkout(level, rand, r) {
   const [sx, sz] = ax.at(Math.floor((ax.a0 + ax.a1) / 2), midB);
   putItem(level, { id: 'aislesign', x: sx, z: sz, rot: ax.alongRot, v: 5 });
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  alongWalls(level, rand, walls, ['displaytable', 'displaytable', 'soda', 'trashcan', 'clock', 'exitsign', 'stanchion']);
+  alongWalls(level, rand, walls, ['cartrow', 'promostack', 'basketstack', 'soda', 'trashcan', 'clock', 'exitsign', 'stanchion']);
 }
 
-/** Engroslager / varehus: høye metallreoler og reolganger med store pappesker langs endene. */
+/** Engroslager / varehus: rader med pallreoler, og paller og store pappesker langs endene. */
 function warehousebay(level, rand, r) {
   const ax = axes(r);
   let placed = 0;
@@ -198,18 +200,18 @@ function warehousebay(level, rand, r) {
     for (let a = ax.a0 + 3; a <= ax.a1 - 3 && placed < 54; a += 3) {
       if (Math.abs(a - Math.floor((ax.a0 + ax.a1) / 2)) <= 1) continue;
       const [x, z] = ax.at(a, b);
-      const id = rand() < 0.6 ? 'metalshelf' : 'gondola';
+      const id = rand() < 0.75 ? 'palletrack' : 'palletstack';
       if (!r.fronts.has(z * level.w + x) && put(level, id, x, z, ax.alongRot)) placed++;
     }
   }
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  alongWalls(level, rand, walls, ['metalshelf', 'metalshelf', 'cardboxbig', 'cardboxbig', 'cardbox', 'fridge', 'mopbucket', 'extinguisher', 'exitsign']);
+  alongWalls(level, rand, walls, ['palletstack', 'metalshelf', 'cardboxbig', 'palletstack', 'cardbox', 'shoppingcart', 'mopbucket', 'extinguisher', 'exitsign']);
 }
 
 /** Baklager i supermarkedet: tett med metallreoler, pappesker, kjøleskap og vaskebøtte. */
 function marketstock(level, rand, r) {
   const walls = shuffled(rand, edges(level, r, r.fronts));
-  alongWalls(level, rand, walls, ['metalshelf', 'metalshelf', 'metalshelf', 'cardboxbig', 'cardboxbig', 'cardbox', 'fridge', 'mopbucket', 'fusebox', 'trashcan']);
+  alongWalls(level, rand, walls, ['metalshelf', 'palletstack', 'metalshelf', 'cardboxbig', 'palletstack', 'cardbox', 'fridge', 'mopbucket', 'fusebox', 'trashcan']);
 }
 
 export const BIOME_ROOMS = {

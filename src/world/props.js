@@ -39,6 +39,11 @@ import { waterfall } from './props-waterfall.js';
 import { campillow } from './props-camp.js';
 import { metrosleeve } from './props-metro.js';
 import * as boutique from './props-shops.js';
+import { DRESS, dressKey } from './props-dress.js';
+import * as hallsA from './props-halls-a.js';
+import * as museum from './props-museum.js';
+import * as hotel from './props-hotel.js';
+import { HALLS_B, GOLF_HOLES } from './props-halls-b.js';
 import * as seamA from './props-seam-a.js';
 import * as seamB from './props-seam-b.js';
 import * as seamC from './props-seam-c.js';
@@ -86,6 +91,10 @@ export function propKey(def, level, o) {
   if (def.build === 'counter' && o.v !== undefined) return `counter:${o.v}`; // butikktypen (gen/mall-shops.js)
   // Butikkene i kjøpesenteret (core/object-catalog-shops.js): butikktypen eller varene i o.v.
   if (boutique.VARIANTS[def.build]) return `${def.build}:${(o.v ?? (o.x * 7 + o.z * 13)) % boutique.VARIANTS[def.build]}`;
+  if (def.build === 'museumplinth' || def.build === 'museumpanel') return `${def.build}:${(o.v ?? (o.x * 7 + o.z * 13)) % 12}`;
+  if (def.build === 'balltable') return `balltable:${(o.v ?? 0) % 2}`;
+  if (def.build === 'golflane') return `golflane:${(o.v ?? (o.x * 7 + o.z * 13)) % GOLF_HOLES}`;
+  if (DRESS[def.build]) return dressKey(def, level, o);
   if (def.build !== 'kiosk') return def.build;
   // Kiosken er bygget inn i veggen (props-kiosk.js): skiltet, temaets tapet, høyden opp til taket der den står og tilstanden
   // (gitteret oppe halvparten av gangene, halvveis nede eller nede ellers; ett dødt lysrør hver tredje gang).
@@ -159,7 +168,7 @@ const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror
   subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign,
   schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp, towerface, rooftop, stairgate, citymodel, modeltower,
   washbrush, washarch, floorarrow, washsign, boomgate, balloons, bunting, partyset, cakebox, partysign, shutter, bedsign, serverrack, lifeguard, paspeaker, microphone, rock, waterfall,
-  campillow, metrosleeve, ...boutique.BUILD, ...SEAM_BUILDERS };
+  campillow, metrosleeve, ...boutique.BUILD, ...DRESS, ...hallsA, ...museum, ...hotel, ...HALLS_B, ...SEAM_BUILDERS };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

@@ -55,7 +55,7 @@ describe('de nyeste scenene fra brevene', () => {
     expect(token(level).id).toBe('corkboard');
     expect(OBJECTS.schoolclock.live).toBe(true);
     expect(of(level, 'schoolclock').length).toBeGreaterThanOrEqual(8);
-    expect(of(level, 'foldingchair').some((c) => c.off && c.rot === 2)).toBe(true);
+    expect(of(level, 'pupilchair').some((c) => c.off && c.rot === 2)).toBe(true);
     expect(level.meta.some((m, i) => level.tiles[i] === TILE.WALL && m & 1)).toBe(true); // vinduer ut
     // Viserne: kl. 3:00:00 står timeviseren en kvart omgang ut, minutt- og sekundviseren rett opp.
     const [h, m, s] = handAngles(new Date(2026, 0, 1, 15, 0, 0));

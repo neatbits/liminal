@@ -7,10 +7,13 @@ import { noclipGrime } from '../gen/noclip.js';
 import { NOCLIP_SEED } from '../gen/noclip-levels.js';
 import { zoneCity } from './zone-city.js';
 
-/** Teksturene til et nytt tema og byen rundt område i, laget i bakgrunnen. Løses når zoneWorld kan kalles uten et langt bilde. */
+/** Byen område i skal ha: nivåets egen (level.flight: flyturen og nivåene i byen) eller den rundt. */
+const citySpec = (list, i) => list[i].level.flight ?? zoneCity(list, i);
+
+/** Teksturene til et nytt tema og byen rundt (eller i) område i, laget i bakgrunnen. Løses når zoneWorld kan kalles uten et langt bilde. */
 export async function prepareZone(viewer, list, i) {
   const zone = list[i];
-  const city = cityRemote(zoneCity(list, i), [zone.level.w, zone.level.h]);
+  const city = cityRemote(citySpec(list, i), [zone.level.w, zone.level.h]);
   await warmTextures(zone.level, viewer.renderer, viewer.anisotropy, zone.prebuilt?.meshes);
   zone.cityMade = await city;
 }
@@ -18,7 +21,7 @@ export async function prepareZone(viewer, list, i) {
 /** Verdenen til område i, plassert (zone.offset, zone.y), ennå ikke i scenen. */
 export function zoneWorld(viewer, list, i) {
   const v = viewer, zone = list[i], spec = zoneCity(list, i);
-  const cityMade = zone.cityMade?.key === cityKey(spec) ? zone.cityMade : null; // en nabo kan ha kommet til imens
+  const cityMade = zone.cityMade?.key === cityKey(citySpec(list, i)) ? zone.cityMade : null; // en nabo kan ha kommet til imens
   const world = buildWorld(zone.level, { anisotropy: v.anisotropy, waterQuality: false, waterDetail: v.settings.waterDetail, waterWaves: v.settings.waterWaves, prebuilt: zone.prebuilt, grass: v.grassDensity, cityAround: spec, cityMade });
   zone.prebuilt = zone.cityMade = null; // geometrien eier arrayene nå; kastes området, lages flatene på nytt i bakgrunnen
   world.zone = true;

@@ -49,6 +49,7 @@ describe('variasjonen i de hundre nivåene (gen/noclip-levels.js)', () => {
     const last = {};
     for (const { depth, theme } of NOCLIP_LEVELS) {
       if (depth === FLIGHT.DEPTH) continue; // flyturen (gen/flight.js): betongbyen utenfra, ikke en betongsal
+      if (depth === 65) continue; // gymsalen (gen/overlook-scenes-b.js): en håndbygd sal, ulik aulaen på 69
       if (last[theme]) expect(depth - last[theme], `${theme} på ${last[theme]} og ${depth}`).toBeGreaterThanOrEqual(theme === 'backrooms' ? 3 : 5);
       last[theme] = depth;
     }

@@ -106,7 +106,7 @@ export class NoclipCamp {
 
   /** Den som faktisk lyser: kanalene i verdenen med leiren (world/build.js flickerOverride). */
   _flicker(values) {
-    return campFlicker(values, { lamps: this.lamps, fire: lanternFlicker(this.v.time, this.flame) * 1.45 });
+    return campFlicker(values, { lamps: this.lamps, fire: lanternFlicker(this.v.time, this.flame) * 1.1 });
   }
 
   update(dt) {

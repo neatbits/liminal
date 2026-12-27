@@ -10,7 +10,7 @@ export const CAMP_OBJECTS = {
     ...ccBy('Tent', 'Tactical_Gamer', 'https://sketchfab.com/3d-models/tent-9006af5d7af4491dbb573fdddaf8b30b', 'https://sketchfab.com/Tactical_Beard') },
   // Lykta: lyset sitter i glødenettet (glowAt). I leiren bakes det i sin egen kanal med lyktens farge (world/fire-tint.js), og lampene
   // i rommet slukkes når den er tent (core/camp.js); utenfor leiren lyser den fast.
-  camplight: { label: 'Camp lantern', file: 'camp_light', size: [0.282, 0.385, 0.2], glow: 3.5, glowAt: 0.3, fire: true,
+  camplight: { label: 'Camp lantern', file: 'camp_light', size: [0.282, 0.385, 0.2], glow: 1.75, glowAt: 0.3, fire: true,
     ...ccBy('Lantern for Camping', 'Bottle', 'https://sketchfab.com/3d-models/lantern-for-camping-bdfe29f759de447f95d06495fe419adf', 'https://sketchfab.com/sodatsu83', 'glass globe removed, own label on the gas can, simplified and optimized for real-time rendering') },
   campmat: { label: 'Air mattress', file: 'inflatable_mattress', turn: Math.PI / 2, size: [0.663, 0.169, 1.898], flat: true,
     ...ccBy('Ribbed Inflatable matress', 'paulina.liskova', 'https://sketchfab.com/3d-models/ribbed-inflatable-matress-c5d2b99990e34252b7c6645ff82a5542', 'https://sketchfab.com/paulina.liskova', 'coloured, simplified and optimized for real-time rendering') },

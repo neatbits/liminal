@@ -17,6 +17,7 @@ import {
 } from './level.js';
 import { THEMES, DEFAULT_THEME } from './themes.js';
 import { SLIDE, SLIDE_COLORS, DEFAULT_SLIDE_COLOR } from './slides.js';
+import { BRIDGE_EDIT, buildFreeBridge, clampBridgeY, clampBridgeWidth } from './curved-bridge-edit.js';
 import { objectsFromJSON } from './objects.js';
 import { SKIES } from './windows.js';
 import { TINTS } from './tints.js';
@@ -80,6 +81,21 @@ function slidesFromJSON(level, list) {
   });
 }
 
+/** Buede gangbroer (core/curved-bridge-edit.js): [{ cells, y, width, pillars? }]. */
+function bridgesFromJSON(level, list) {
+  if (list === undefined || list === null) return;
+  const bad = () => new Error('Invalid bridges in the room.');
+  if (!Array.isArray(list)) throw bad();
+  level.bridges = list.slice(0, BRIDGE_EDIT.MAX_BRIDGES).map((b) => {
+    const raw = Array.isArray(b?.cells) ? b.cells.slice(0, BRIDGE_EDIT.MAX_CELLS) : [];
+    const cells = raw.map((p) => [Math.trunc(Number(p?.[0])), Math.trunc(Number(p?.[1]))]);
+    if (cells.length < 2 || cells.some(([x, z]) => !inBounds(level, x, z))) throw bad();
+    const made = buildFreeBridge(level, cells, { y: clampBridgeY(b.y), width: clampBridgeWidth(b.width), pillars: b.pillars !== false });
+    delete made.length;
+    return made;
+  });
+}
+
 function rowsToLayer(level, rows, { key, min, max }, version) {
   if (rows === undefined || rows === null) return;
   if (!Array.isArray(rows) || rows.length !== level.h) throw new Error('The zones have the wrong number of rows.');
@@ -132,6 +148,7 @@ export function levelToJSON(level) {
     rows,
     ...Object.fromEntries(LAYERS.map((layer) => [layer.key, layerToRows(level, layer)])),
     slides: level.slides.length ? level.slides.map((s) => ({ points: s.points, ...(s.tube ? { tube: true } : {}), ...(s.wave ? { wave: true } : {}), color: s.color, ...(s.drop ? { drop: true } : {}) })) : undefined,
+    bridges: level.bridges?.some((b) => b.cells) ? level.bridges.filter((b) => b.cells).map((b) => ({ cells: b.cells, y: b.y, width: b.width ?? Math.round(b.halfWidth * 2), ...(b.hasPillars === false ? { pillars: false } : {}) })) : undefined,
     objects: level.objects?.length ? level.objects.map(({ id, x, z, rot, v, tip, lift, off, scale, legs }) => ({ id, x, z, rot, ...(v !== undefined ? { v } : {}), ...(tip ? { tip } : {}), ...(lift ? { lift } : {}), ...(off ? { off } : {}), ...(scale && scale !== 1 ? { scale } : {}), ...(legs ? { legs } : {}) })) : undefined,
     storeys: storeysToJSON(level, levelToJSON),
     spawnStorey: level.spawnStorey || undefined,
@@ -184,6 +201,7 @@ export function levelFromJSON(data) {
   }
   for (const layer of LAYERS) rowsToLayer(level, data[layer.key], layer, version);
   slidesFromJSON(level, data.slides);
+  bridgesFromJSON(level, data.bridges);
   level.objects = objectsFromJSON(level, data.objects);
   storeysFromJSON(level, data.storeys, levelFromJSON, { format: FORMAT, v: version });
   spawnStoreyFromJSON(level, data.spawnStorey);

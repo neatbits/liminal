@@ -27,7 +27,7 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
         expect(level.poolGlow).toBeTruthy();
       }
       if (depth === 69) {
-        expect(level.objects.filter((o) => o.id === 'plasticchair').length).toBeGreaterThanOrEqual(24);
+        expect(level.objects.filter((o) => o.id === 'foldingchair').length).toBeGreaterThanOrEqual(24);
       }
       if (depth === 87) {
         expect([...level.tiles].filter((t) => t === TILE.DOOR).length).toBeGreaterThanOrEqual(20);

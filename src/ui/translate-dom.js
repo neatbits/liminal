@@ -29,7 +29,7 @@ export function applyAppLanguage() {
   const viewLabels = document.querySelectorAll('#view-settings > label.view-setting > span');
   if (viewLabels[0]) viewLabels[0].textContent = t('Mood');
   if (viewLabels[1]) viewLabels[1].textContent = t('Light');
-  const moodSel = document.getElementById('sel-mood');
+  const moodSel = document.getElementById('mood-select');
   if (moodSel) {
     const map = { normal: 'Normal', abandoned: 'Abandoned', liminal: 'Liminal', uncanny: 'Uncanny', nightmare: 'Nightmare' };
     for (const opt of moodSel.options) if (map[opt.value]) opt.textContent = t(map[opt.value]);

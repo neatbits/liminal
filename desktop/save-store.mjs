@@ -14,6 +14,7 @@ export const SAVE_FILES = Object.freeze({
   'liminal.daily.v1': 'daily.json',
   'liminal.runs.v1': 'runs.json',
   'liminal.chalk.v1': 'chalk.json',
+  'liminal.arcade.v1': 'arcade.json',
   'liminal.noclip.photos.v1': 'noclip-photos.json',
 });
 

@@ -25,7 +25,7 @@ export async function checkBedding(browser, origin) {
     v.world.update(0,[1,1,1,1]);
     const gl=v.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
     const render=(unlit)=>{
-      v.world.objects.items[0].traverse(m=>{if(m.isMesh)m.material.uniforms.uUnlit.value=unlit;});
+      v.world.objects.group.traverse(m=>{if(m.isMesh&&m.material.uniforms?.uUnlit)m.material.uniforms.uUnlit.value=unlit;});
       v.postfx.render(0);
       const pixels=new Uint8Array(w*h*4); gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
       return pixels;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createLevel, TILE, WATER_SURFACE } from '../src/core/level.js';
 import { fillTiles, rectIndices } from '../src/core/ops.js';
 import { Floaters } from '../src/world/floaters.js';
-import { Wake } from '../src/world/ball-layout.js';
+import { Wake, WAKE_POINTS } from '../src/world/ball-layout.js';
 
 // Basseng 6 × 4 (x 2–7, z 2–5) i et rom på 10 × 8, med én and midt i.
 function pool(ducks = [[4, 3]]) {
@@ -86,7 +86,7 @@ describe('kjølvann i ballbingen', () => {
   it('husker bare de siste punktene', () => {
     const w = new Wake();
     for (let k = 0; k < 20; k++) w.touch(k, 0);
-    expect(w.points).toHaveLength(8);
-    expect(w.values().slice(0, 3)).toEqual(new Float32Array([12, 0, 1]));
+    expect(w.points).toHaveLength(WAKE_POINTS);
+    expect(w.values().slice(0, 3)).toEqual(new Float32Array([20 - WAKE_POINTS, 0, 1]));
   });
 });

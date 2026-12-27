@@ -17,6 +17,7 @@ export const PROP_BOUNCE = {
 export const VERT = /* glsl */ `
 attribute vec3 aLight;
 attribute vec4 aFlick;
+attribute float aGround; // foten av gjenstanden når flere er slått sammen (world/object-batches.js); ellers 0
 ${FLICK_PARS}
 uniform vec3 uTint;
 varying vec2 vUv;
@@ -38,7 +39,7 @@ void main() {
   vUv = uv;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   vNormal = normalize(mat3(modelMatrix) * normal);
-  vLocalY = position.y;
+  vLocalY = vWorld.y - modelMatrix[3].y - aGround; // m over foten, likt alene og samlet
   vLight = (aLight + ${flickLight('aFlick')}) * uTint; // lysfargen (core/tints.js)
   #ifdef DOUBLE_SIDED
   vBackLight = (aBackLight + ${flickLight('aBackFlick')}) * uTint;

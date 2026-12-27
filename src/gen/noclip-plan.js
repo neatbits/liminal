@@ -18,8 +18,8 @@ export const PLAN = [
   'playroom:glowpark', 'pool:cathedral', 'mall:dead', 'lot', 'bookstacks', // 48 møbelbutikken · 49 parkeringsplassen · 50 bokgangen
   'supermarket:wholesale', 'pool:deep', 'ward:sterile', 'airport:redeye', 'playroom:pickup', // 51 supermarkedet · 52 vannet når taket
   'school:exam', 'hotel:empty', 'garage:wet', 'meadow', 'arcade:retro', // 58 det våte parkeringshuset (før 39, der flyturen er nå) · 60 arkadehallen
-  'conservatory', 'airport:gate0', 'pool:night', 'basement:boiler', 'playroom:neon', // 61 vinterhagen (gen/conservatory.js) · 62 gate 0
-  'ward:old', 'cistern', 'mall:neon', 'school:night', 'hotel:night', // 67 cisternen (gen/cistern.js)
+  'conservatory', 'airport:gate0', 'pool:night', 'basement:boiler', 'school:old', // 61 vinterhagen (gen/conservatory.js) · 62 gate 0 · 65 gymsalen (gen/overlook-scenes-b.js; før playroom:neon)
+  'supermarket:wholesale', 'cistern', 'mall:neon', 'school:night', 'hotel:night', // 66 pakkehallen (før ward:old) · 67 cisternen (gen/cistern.js)
   'skybridge', 'playroom:nursery', 'arcade:afterhours', 'pool:steam', 'basement:cold', // 71 glassbroen · 72 barnetegningen · 73 arkadehallen
   'subway:lasttrain', 'playroom:bounce', 'sea', 'garage:sublevel', 'school:old', // 76 T-banen · 78 havet (gen/sea.js)
   'hotel:quiet', 'meadow', 'concrete', 'playroom:jungle', 'office:retro', // 81 hundre brev på gulvet · 83 betongsalene igjen

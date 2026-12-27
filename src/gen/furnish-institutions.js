@@ -3,6 +3,7 @@ import { FACING } from '../core/objects.js';
 import { put, tryPlace } from './furnish-sets.js';
 import { edges, alongWalls, rotOf, shuffled } from './room-tools.js';
 import { gym } from './furnish-gym.js';
+import { bedside } from './furnish-ward.js';
 
 const MAX_SEATS = 110; // stoler i aulaen
 const MAX_SHELVES = 48; // bokhyller i biblioteket
@@ -16,11 +17,11 @@ function classroom(level, rand, r) {
   for (let z = r.z0 + 2; z <= Math.min(r.z1 - 1, r.z0 + 6); z += 2) {
     for (let x = r.x0 + 1; x <= r.x1 - 1; x += 2) {
       if (r.fronts.has(z * level.w + x)) continue;
-      const desk = put(level, 'desk2', x, z, 0);
-      if (desk && rand() < 0.8) put(level, 'woodenchair', x, z + 1, 2);
+      const desk = put(level, 'pupildesk', x, z, 2);
+      if (desk && rand() < 0.8) put(level, 'pupilchair', x, z + 1, 2);
     }
   }
-  alongWalls(level, rand, edges(level, r, r.fronts), ['schoolcabinet', 'clock', rand() < 0.5 ? 'corkboard' : 'extinguisher']);
+  alongWalls(level, rand, edges(level, r, r.fronts), ['schoolcabinet', 'clock', rand() < 0.5 ? 'corkboard' : 'extinguisher', 'paperrow', rand() < 0.5 ? 'worldmap' : 'classposter', 'coatpegs']);
 }
 
 function changing(level, rand, r) {
@@ -83,20 +84,25 @@ function cafeteria(level, rand, r) {
   alongWalls(level, rand, edges(level, r, r.fronts), ['soda', 'soda', 'clock']);
 }
 
-/** Senger på rad langs begge langveggene, med forhenger og et vaktbord i midten. */
+/** Senger på rad langs begge langveggene, med panel over, forheng mellom og vaktskranken i midten. */
 function nightingale(level, rand, r) {
   const wide = r.x1 - r.x0 >= r.z1 - r.z0;
   const [a0, a1] = wide ? [r.x0, r.x1] : [r.z0, r.z1];
+  let number = 0;
   for (let a = a0 + 1; a <= a1 - 1; a += 3) {
     for (const [cell, rot] of wide ? [[[a, r.z0], 0], [[a, r.z1], 2]] : [[[r.x0, a], 3], [[r.x1, a], 1]]) {
       const [x, z] = cell;
       if (r.fronts.has(z * level.w + x) || !put(level, 'hospitalbed', x, z, rot)) continue;
       const [fx, fz] = FACING[rot];
-      if (rand() < 0.5) put(level, 'medicaltrolley', x + (wide ? 1 : 0) + fx * 2, z + (wide ? 0 : 1) + fz * 2, rot);
-      if (rand() < 0.4) put(level, 'medicalscreen', x + (wide ? -1 : 0) + fx * 2, z + (wide ? 0 : -1) + fz * 2, (rot + 1) % 4);
+      // Forhenget til neste seng, men ikke etter den siste i raden eller der døra er.
+      const [nx, nz] = wide ? [x + 1, z] : [x, z + 1];
+      const curtain = a + 2 <= a1 - 1 && !r.fronts.has(nz * level.w + nx) && rand() < 0.75 ? (rand() < 0.4 ? 1 : 0) : null;
+      bedside(level, x, z, rot, { number: ++number, curtain, drip: rand() < 0.3 });
+      if (rand() < 0.35) put(level, 'medicaltrolley', x + (wide ? 1 : 0) + fx * 3, z + (wide ? 0 : 1) + fz * 3, rot);
     }
   }
-  put(level, 'moderndesk', middle(r.x0, r.x1), middle(r.z0, r.z1), 0);
+  const centre = [middle(r.x0, r.x1), middle(r.z0, r.z1)];
+  if (!put(level, 'nursestation', ...centre, wide ? 0 : 1)) put(level, 'moderndesk', ...centre, 0);
   alongWalls(level, rand, edges(level, r, r.fronts), ['medicalcabinet', 'clock', rand() < 0.5 ? 'ventilator' : 'computercart', 'extinguisher']);
 }
 
