@@ -19,7 +19,6 @@ import './styles/letters-reader.css';
 import './styles/hud-pause.css';
 import './styles/warning.css';
 import './styles/overlays.css';
-import './styles/mobile-player.css';
 import './styles/start-screen.css';
 import './styles/start-menu.css';
 import './styles/settings.css';
@@ -30,7 +29,6 @@ import { setLanguage } from './core/i18n.js';
 import { applyAppLanguage } from './ui/translate-dom.js';
 import { presetById } from './gen/index.js';
 import { App } from './app/app.js';
-import { MobilePlayer } from './app/mobile-player.js';
 import { phoneLayout } from './core/phone.js';
 import { toast } from './ui/toast.js';
 import { newRoom, playGame, playRun, playPoolDay } from './app/actions.js';
@@ -79,6 +77,10 @@ function noclipJump() {
 }
 
 async function start() {
+  if (desktop()) {
+    window.addEventListener('error', (e) => window.liminalDesktop?.logError?.(e.error?.stack ?? `${e.message} @ ${e.filename}:${e.lineno}`));
+    window.addEventListener('unhandledrejection', (e) => window.liminalDesktop?.logError?.(e.reason?.stack ?? String(e.reason)));
+  }
   migrateLegacyStorage();
   setLanguage(loadSettings().language);
   applyAppLanguage();
@@ -88,7 +90,10 @@ async function start() {
   const preset = shared ? null : presetFromHash();
   const phone = !desktop() && phoneLayout({ coarse: matchMedia('(pointer: coarse)').matches,
     width: document.documentElement.clientWidth, height: innerHeight });
-  const app = phone ? new MobilePlayer({ initial: shared ?? preset ?? loadDraft(), game }) : new App();
+  const app = phone
+    ? await Promise.all([import('./app/mobile-player.js'), import('./styles/mobile-player.css')])
+      .then(([{ MobilePlayer }]) => new MobilePlayer({ initial: shared ?? preset ?? loadDraft(), game }))
+    : new App();
   window.liminal = app; // nyttig for feilsøking i konsollen
   startGamepad(() => app.viewer);
   bindFeedback({ endpoint: '../api/feedback.php', page: 'simulator' });

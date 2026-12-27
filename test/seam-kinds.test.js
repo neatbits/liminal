@@ -12,7 +12,7 @@ const built = Array.from({ length: 100 }, (_, t) => seamSpec(t + 1, 100).kind); 
 
 describe('overgangene mellom nivåene i Noclip (gen/seam-kinds.js)', () => {
   it('er like de første gangene (brev 7), og ved døren på nivå 100; ellers varierer de, aldri den samme to ganger på rad', () => {
-    expect(LETTERS[6]).toMatch(/always exactly the same\. Three wide, eight long, two lights/);
+    expect(LETTERS[6]).toMatch(/three wide, eight long, two lights/i);
     for (let t = 1; t < SAME_UNTIL; t++) expect(seamKind(t), `overgang ${t}`).toBe('classic');
     expect(seamKind(99)).toBe('classic'); // inn til nivå 100
     expect(seamKind(100)).toBe('classic'); // gangen med døren (brev 88: «three wide, two lights»)

@@ -89,6 +89,7 @@ export class ZoneProbe {
     const y0 = bounds.y0 ?? 0;
     const y1 = bounds.y1 ?? y0 + 6;
     const cy = Math.min(y0 + 1.65, (y0 + y1) * 0.5);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz)) return;
 
     if (this._face < 0) {
       if (!this.dirty && this._lastCenter.distanceToSquared(TMP_POS.set(cx, cy, cz)) < 144) return;
@@ -116,11 +117,14 @@ export class ZoneProbe {
     const prevXr = renderer.xr.enabled;
     renderer.xr.enabled = false;
     this.target.texture.generateMipmaps = face === 5;
-    renderer.setRenderTarget(this.target, face, 0);
-    renderer.render(scene, this.camera.children[face]);
-    renderer.setRenderTarget(prevRT, prevFace, prevMip);
-    renderer.xr.enabled = prevXr;
-    for (let i = 0; i < hide.length; i++) if (hide[i]) hide[i].visible = prevVis[i];
+    try {
+      renderer.setRenderTarget(this.target, face, 0);
+      renderer.render(scene, this.camera.children[face]);
+    } finally {
+      renderer.setRenderTarget(prevRT, prevFace, prevMip);
+      renderer.xr.enabled = prevXr;
+      for (let i = 0; i < hide.length; i++) if (hide[i]) hide[i].visible = prevVis[i];
+    }
 
     this._face = face + 1;
     if (this._face < 6) {

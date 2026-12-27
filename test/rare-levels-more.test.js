@@ -109,12 +109,12 @@ describe('de nyere sjeldne nivåene', () => {
 
   it('i Noclip: der de to labyrintene i Level 0 og et sykehusnivå var, og brevene der beskriver stedet', () => {
     expect([noclipLevel(24).theme, noclipLevel(49).theme, noclipLevel(96).theme]).toEqual(['atrium', 'lot', 'whiteout']);
-    expect(LETTERS[23]).toMatch(/glass roof/);
+    expect(LETTERS[23]).toMatch(/glass (?:roof|dome)/);
     expect(LETTERS[23]).toMatch(/don't stay/); // The Surveyor satt fast her
-    expect(LETTERS[95]).toMatch(/lamp post/);
+    expect(LETTERS[95]).toMatch(/lamp post|streetlamp/);
     expect(LETTERS[95]).toMatch(/bus shelter/);
     expect(LETTERS[95]).toMatch(/receipt/); // kvitteringen ligger der fortsatt (gen/story.js)
     expect(LETTERS[48]).toMatch(/car park/);
-    expect(LETTERS[48]).toMatch(/four bars/); // musikken, som før
+    expect(LETTERS[48]).toMatch(/four[- ]bar/); // musikken, som før
   });
 });

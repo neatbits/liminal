@@ -277,10 +277,7 @@ export class Explorer {
     this.v.hud.fade(false);
   }
 
-  /**
-   * Om strømmen kan gå her. Lights out styrer strømmen selv; i Noclip kommer strømbruddene først når brevene forteller om dem, og
-   * ikke i alle stemninger (gen/noclip.js). Under åpen himmel (landskapet, core/terrain.js) går ikke sola ut.
-   */
+  /** Om strømmen kan gå her (Lights out styrer selv; i Noclip etter brevene; aldri utendørs). */
   _blackoutsOn() {
     const zones = this.noclip?.active && this.noclip.zones;
     const outdoor = this.v.level && isOutdoor(this.v.level);

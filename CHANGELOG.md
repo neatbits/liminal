@@ -6,6 +6,14 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+### Arkitektur, ytelse og Steam-robusthet
+- **Felles helsesjekk (`npm run verify` / `verify:fast`) og `jsconfig.json`** (`scripts/verify.mjs`, `package.json`): kontrollerer 300-linjersgrensen, ren logikk i `src/core` og `src/gen`, ingen stille `catch {}`, gyldige relative importer, hele Vitest-suiten og produksjonsbygg i én kommando.
+- **Krasjhåndtering, feillogg og `.bak`-sikkerhetskopier i Electron** (`desktop/crash-log.mjs`, `desktop/main.mjs`, `desktop/preload.cjs`, `desktop/save-store.mjs`, `src/main.js`, `test/desktop-safety.test.js`): roterende krasjlogg i `userData/logs/liminal.log` for både hovedprosess, GPU-prosess og renderer, gjenopprettingsdialog (*Reload / Quit*) ved `render-process-gone`, og automatisk `.bak`-backup med fallback hvis en lagringsfil skulle bli korrupt.
+- **Shader-rydding og robust `ZoneProbe`** (`world/gloss.js`, `world/city-street-glsl.js`, `world/basement-city-surfaces.js`, `world/city-windows-glsl.js`, `view3d/zone-probe.js`): rettet ANGLE/HLSL-advarsler (`X4000` uinitialiserte returvariabler i by-shaderen og `X3595` loop-gradient i `gloss.js`) og sikret `ZoneProbe.capture` med `Number.isFinite`-sjekk og `try/finally`.
+- **Raskere oppstart og slankere bunter** (`vite.config.js`, `src/main.js`, `view3d/arcade-play.js`): dynamisk lazy-loading av arkadespillene (`arcade-*.js`) og mobilspilleren (`mobile-player-*.js`), samt oppdeling i egne cachebare domene-bunter (`app`, `gen`, `letters`, `world`, `props`, `three`) slik at hovedbunten krympet fra 1,91 MB til ~612 kB.
+- **Optimalisert `hotel_bed.glb` og VRAM-kommando** (`3dmodels/hotel_bed/model.json`, `package.json`): reduserte `hotel_bed.glb` fra 5,45 MB / ~1 mill. trekanter til 405 kB / ~25 000 trekanter (97,5 % færre trekanter, identisk størrelse) og la til `npm run vram:check`.
+- **Ryddet dokumentasjon og siste filer over 300 linjer** (`CLAUDE.md`, `docs/architecture.md`, `view3d/noclip-camp.js`, `core/ball-pit-sim.js`, `view3d/explore.js`): flyttet delsystem-referansen ut i `docs/architecture.md` og brakte alle 1 289 kode- og testfiler innenfor filstørrelsesgrensene.
+
 ### Menybakgrunn og sømløs overgang inn i spillet
 - **Ingen glimt av editoren ved oppstart, spillstart eller retur til hovedmeny** (`app/index.html`, `styles/start-menu.css`, `app/menu-backdrop.js`, `app/app.js`): `#app` holdes skjult mens `body.menu-3d` eller oppstartsadvarselen vises (også før første bilde i Electron), og `body.game-walk` lar 3D-visningen dekke hele vinduet med svart bakgrunn straks et spill starter — også før fullskjerm slår inn eller når man går tilbake til hovedmenyen.
 - **Controls-menyen beholder 3D-bakgrunnen** (`ui/dialogs.js`, `app/start-menu.js`, `ui/settings-dialog.js`): `helpDialog` åpnes nå som fullverdig `start-screen start-page` med retro-topp både fra hovedmenyen og via *Settings → View controls …*, uten at editoren vises bak.

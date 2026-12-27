@@ -1,11 +1,6 @@
-// Leiren i Noclip (core/camp.js): campingsettet ligger foran firkanten i lageret (gen/noclip.js) og må tas med (E) før man kan gå
-// gjennom. Etter 20 minutter blir man trøtt – blunk som blir lengre, tyngre skritt – og da kan man slå leir (E) der det er plass
-// (view3d/camp-spot.js: omrisset på gulvet, eller hvorfor ikke; uten leiren: sove på gulvet): skjermen blir svart, området bygges på nytt med teltet, lykta og
-// luftmadrassen (view3d/zone-replace.js), fyrstikken strykes, lykta suser opp, og så slukkes alle lampene i rommet: bare lykta lyser.
-// Ved lykta kan man sitte (og slukke/tenne den) og på madrassen sove (view3d/camp-rest.js); E ved sekken eller teltet pakker leiren.
-// Sekken henger på ryggen til kroppen (view3d/player-body.js, walker.pack) når man bærer den. Leiren man lar stå, blir stående (også
-// når man fortsetter turen senere).
-// F8: feilsøking – trøtt med en gang (og videre: helt utslitt, uthvilt).
+// Leiren i Noclip (core/camp.js, gen/camp-site.js): campingsettet i lageret må tas med (E) før avgang;
+// ved trøtthet (eller T) bygges området på nytt med telt, lykt og madrass (view3d/zone-replace.js) og rommets lamper slukkes.
+// Sitte/sove: view3d/camp-rest.js · omriss: camp-spot.js · F8: debug trøtthet.
 import { CAMP, fatigue, readCamp, freshCamp, campFlicker, lanternFlicker, nextBlink } from '../core/camp.js';
 import { campLevel, packedLevel } from '../gen/camp-site.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
@@ -52,13 +47,8 @@ export class NoclipCamp {
     this._onKey = (e) => this._key(e);
   }
 
-  get v() {
-    return this.noclip.ex.v;
-  }
-
-  get has() {
-    return this.state.has;
-  }
+  get v() { return this.noclip.ex.v; }
+  get has() { return this.state.has; }
 
   /** Turen begynner: en ny tur fra butikken (sekken ligger der), en man fortsetter (det som var), eller en testtur (sekken med). */
   start({ resume = null, test = false } = {}) {
@@ -105,9 +95,7 @@ export class NoclipCamp {
   }
 
   /** Den som faktisk lyser: kanalene i verdenen med leiren (world/build.js flickerOverride). */
-  _flicker(values) {
-    return campFlicker(values, { lamps: this.lamps, fire: lanternFlicker(this.v.time, this.flame) * 1.1 });
-  }
+  _flicker(values) { return campFlicker(values, { lamps: this.lamps, fire: lanternFlicker(this.v.time, this.flame) * 1.1 }); }
 
   update(dt) {
     const v = this.v, zones = this.noclip.zones;
@@ -210,20 +198,10 @@ export class NoclipCamp {
     return this.rest.prompt(e);
   }
 
-  /** Det man kan gjøre der man står, når ingenting annet er nær: slå leir (eller hvorfor ikke), eller sove på gulvet. */
-  lastPrompt() {
-    return this.spot.prompt();
-  }
-
-  use() {
-    const kit = this._kit();
-    if (kit) return this._take(kit), true;
-    return this.rest.use();
-  }
-
-  lastUse() {
-    return this.spot.use();
-  }
+  /** Det man kan gjøre der man står, når ingenting annet er nær: slå leir, eller sove på gulvet. */
+  lastPrompt() { return this.spot.prompt(); }
+  use() { const kit = this._kit(); return kit ? (this._take(kit), true) : this.rest.use(); }
+  lastUse() { return this.spot.use(); }
 
   /** E ved sekken i butikken: den er din (og borte fra gulvet). */
   _take(o) {

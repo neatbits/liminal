@@ -124,6 +124,7 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
   if (slope.x > 0.0) kk.x = (S.x - q.x) / slope.x; else if (slope.x < 0.0) kk.x = -q.x / slope.x;
   if (slope.y > 0.0) kk.y = (S.y - q.y) / slope.y; else if (slope.y < 0.0) kk.y = -q.y / slope.y;
   float side = min(kk.x, kk.y);
+  vec3 outCol = vec3(0.0);
   if (side < CITY_REVEAL) {
     vec2 r = q + slope * side;
     vec3 nr = kk.x < kk.y ? vec3(-sign(slope.x), 0.0, 0.0) : vec3(0.0, -sign(slope.y), 0.0);
@@ -131,35 +132,37 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
     vec2 out2 = r + sunF.xy / max(sunF.z, 0.001) * side;
     float sunny = step(0.001, sunF.z) * step(0.0, dot(nr, sunF)) * step(0.0, out2.x) * step(out2.x, S.x) * step(0.0, out2.y) * step(out2.y, S.y);
     float sun = max(0.0, dot(nw, uSun)) * sunny * citySun;
-    return stone * (CITY_AMB_W * cityAmb * cityAmbTint * 0.7 + CITY_SUN_W * sun * vec3(1.04, 1.0, 0.94)) * (0.75 + 0.25 * side / CITY_REVEAL);
-  }
-  vec2 g = q + slope * CITY_REVEAL;
-  vec3 emit = vec3(0.0), room = vec3(0.0);
-  bool covered = false;
-  float kind = hash(vec2(seed, 11.0)), cover = 0.2 + 0.5 * hash(vec2(seed, 12.0));
-  vec3 o = vec3(off + g, 0.0), d = vec3(v.xy, inward);
-  if (kind < 0.15) {
-    vec3 c = o + d * (0.14 / d.z);
-    float x = (c.x - off.x) / S.x;
-    if ((hash(vec2(seed, 13.0)) > 0.5 ? step(x, cover) : step(1.0 - cover, x)) > 0.5) {
-      vec3 cloth = mix(vec3(0.78, 0.72, 0.6), vec3(0.66, 0.7, 0.72), hash(vec2(seed, 14.0))) * (0.86 + 0.14 * sin(c.x * 38.0));
-      room = cloth * 0.36 * cityAmb * mix(vec3(1.0), uStone * 1.25, 0.3);
-      covered = true;
-      emit += cloth * CITY_LAMP * 0.75 * lit;
+    outCol = stone * (CITY_AMB_W * cityAmb * cityAmbTint * 0.7 + CITY_SUN_W * sun * vec3(1.04, 1.0, 0.94)) * (0.75 + 0.25 * side / CITY_REVEAL);
+  } else {
+    vec2 g = q + slope * CITY_REVEAL;
+    vec3 emit = vec3(0.0), room = vec3(0.0);
+    bool covered = false;
+    float kind = hash(vec2(seed, 11.0)), cover = 0.2 + 0.5 * hash(vec2(seed, 12.0));
+    vec3 o = vec3(off + g, 0.0), d = vec3(v.xy, inward);
+    if (kind < 0.15) {
+      vec3 c = o + d * (0.14 / d.z);
+      float x = (c.x - off.x) / S.x;
+      if ((hash(vec2(seed, 13.0)) > 0.5 ? step(x, cover) : step(1.0 - cover, x)) > 0.5) {
+        vec3 cloth = mix(vec3(0.78, 0.72, 0.6), vec3(0.66, 0.7, 0.72), hash(vec2(seed, 14.0))) * (0.86 + 0.14 * sin(c.x * 38.0));
+        room = cloth * 0.36 * cityAmb * mix(vec3(1.0), uStone * 1.25, 0.3);
+        covered = true;
+        emit += cloth * CITY_LAMP * 0.75 * lit;
+      }
+    } else if (kind < 0.24) {
+      vec3 c = o + d * (0.06 / d.z);
+      float y = (c.y - off.y) / S.y;
+      if (y > 1.0 - cover && fract(c.y / 0.055) > 0.25) {
+        room = vec3(0.7, 0.69, 0.66) * (0.3 + 0.15 * fract(c.y / 0.055)) * cityAmb * mix(vec3(1.0), uStone * 1.25, 0.3);
+        covered = true;
+        emit += vec3(0.55) * CITY_LAMP * lit * 0.6;
+      }
     }
-  } else if (kind < 0.24) {
-    vec3 c = o + d * (0.06 / d.z);
-    float y = (c.y - off.y) / S.y;
-    if (y > 1.0 - cover && fract(c.y / 0.055) > 0.25) {
-      room = vec3(0.7, 0.69, 0.66) * (0.3 + 0.15 * fract(c.y / 0.055)) * cityAmb * mix(vec3(1.0), uStone * 1.25, 0.3);
-      covered = true;
-      emit += vec3(0.55) * CITY_LAMP * lit * 0.6;
-    }
+    if (!covered) room = cityRoom(o, d, C, seed, lit, emit);
+    float fresnel = 0.05 + 0.95 * pow(1.0 - inward, 5.0);
+    vec3 sky = mix(stone * 0.32, CITY_SKY * 0.85, smoothstep(-0.3, 0.25, v.y));
+    cityEmit += emit * (1.0 - fresnel) * 0.9;
+    outCol = mix(room, sky, fresnel) * (0.92 + 0.08 * noise(g * 9.0 + seed));
   }
-  if (!covered) room = cityRoom(o, d, C, seed, lit, emit);
-  float fresnel = 0.05 + 0.95 * pow(1.0 - inward, 5.0);
-  vec3 sky = mix(stone * 0.32, CITY_SKY * 0.85, smoothstep(-0.3, 0.25, v.y));
-  cityEmit += emit * (1.0 - fresnel) * 0.9;
-  return mix(room, sky, fresnel) * (0.92 + 0.08 * noise(g * 9.0 + seed));
+  return outCol;
 }
 `;

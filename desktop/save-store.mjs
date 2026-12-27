@@ -30,15 +30,22 @@ function fileForKey(userData, key) {
   return name ? path.join(saveDir(userData), name) : null;
 }
 
-/** Leser én rå JSON-streng, eller null hvis filen ikke finnes eller ikke kan leses. */
-export function readSave(userData, key) {
-  const file = fileForKey(userData, key);
-  if (!file) return null;
+function readValidJson(file) {
   try {
-    return fs.readFileSync(file, 'utf8');
+    const raw = fs.readFileSync(file, 'utf8');
+    if (!raw) return null;
+    JSON.parse(raw);
+    return raw;
   } catch {
     return null;
   }
+}
+
+/** Leser én gyldig JSON-streng, med automatisk fallback til .bak hvis hovedfilen er korrupt eller tom. */
+export function readSave(userData, key) {
+  const file = fileForKey(userData, key);
+  if (!file) return null;
+  return readValidJson(file) ?? readValidJson(`${file}.bak`);
 }
 
 /** Leser alle eksisterende lagringsfiler inn i et oppslagsverk { [key]: raw }. */
@@ -52,16 +59,24 @@ export function loadAllSaves(userData) {
 }
 
 /**
- * Skriver én rå JSON-streng atomisk (.tmp → rename). Returnerer true bare når filen faktisk ble
- * skrevet på plass; ukjente nøkler, ikke-strenger eller skrivefeil gir false.
+ * Skriver én gyldig JSON-streng atomisk (.tmp → rename) med .bak-sikkerhetskopi av forrige gyldige versjon.
+ * Returnerer true bare når filen faktisk ble skrevet på plass; ukjente nøkler, ugyldig JSON eller skrivefeil gir false.
  */
 export function writeSave(userData, key, value) {
   const file = fileForKey(userData, key);
   if (!file || typeof value !== 'string') return false;
+  try {
+    JSON.parse(value);
+  } catch {
+    return false;
+  }
   const dir = saveDir(userData);
   const tmp = `${file}.${process.pid}.tmp`;
   try {
     fs.mkdirSync(dir, { recursive: true });
+    if (readValidJson(file) !== null) {
+      try { fs.copyFileSync(file, `${file}.bak`); } catch { /* fortsett selv om .bak feilet */ }
+    }
     fs.writeFileSync(tmp, value, 'utf8');
     fs.renameSync(tmp, file);
     return true;

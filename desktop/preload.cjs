@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('liminalDesktop', {
   quit: () => ipcRenderer.send('liminal:quit'),
   toggleFullscreen: () => ipcRenderer.send('liminal:fullscreen'),
   unlockAchievement: (id) => ipcRenderer.send('liminal:achievement', id),
+  logError: (detail) => ipcRenderer.send('liminal:logError', String(detail ?? '').slice(0, 4000)),
   store: {
     getItem(key) {
       return cache.has(key) ? cache.get(key) : null;

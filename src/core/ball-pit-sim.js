@@ -265,28 +265,18 @@ export class BallPitSim {
       }
       const v2 = vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i];
       if (grounded && v2 < SLEEP_V2 * 2) {
-        if (++still[i] >= SLEEP_FRAMES) {
-          vx[i] = vy[i] = vz[i] = 0;
-          awake[i] = 0;
-          this.awakeCount--;
-        }
-      } else {
-        still[i] = 0;
-      }
+        if (++still[i] >= SLEEP_FRAMES) { vx[i] = vy[i] = vz[i] = 0; awake[i] = 0; this.awakeCount--; }
+      } else still[i] = 0;
     }
-
     return this.clatter;
   }
 
   _worldCollide(i) {
     const { level, x, y, z, vx, vy, vz, r } = this;
-    const cx = Math.floor(x[i]);
-    const cz = Math.floor(z[i]);
-    const tile = getTile(level, cx, cz);
-    const isPit = tile === TILE.WATER;
+    const cx = Math.floor(x[i]), cz = Math.floor(z[i]);
+    const isPit = getTile(level, cx, cz) === TILE.WATER;
     const minY = (isPit ? PIT_BED : floorAt(level, cx, cz)) + r;
     let grounded = false;
-
     if (y[i] <= minY) {
       y[i] = minY;
       if (vy[i] < -0.5) vy[i] = -vy[i] * BOUNCE;
@@ -294,16 +284,12 @@ export class BallPitSim {
       vx[i] *= FLOOR_FRIC;
       vz[i] *= FLOOR_FRIC;
     }
-
     // Sjekk fire naboruter for vegger eller bingekant (hvis ballen er under gulvnivået ved kanten).
     const solidAt = (nx, nz) => {
       const t = getTile(level, nx, nz);
-      if (t === TILE.WALL || t === TILE.PILLAR) return true;
-      if (isPit && t !== TILE.WATER && y[i] - r < floorAt(level, nx, nz) - 0.03) return true;
-      return false;
+      return t === TILE.WALL || t === TILE.PILLAR || (isPit && t !== TILE.WATER && y[i] - r < floorAt(level, nx, nz) - 0.03);
     };
-    const lx = x[i] - cx;
-    const lz = z[i] - cz;
+    const lx = x[i] - cx, lz = z[i] - cz;
     if (lx < r && solidAt(cx - 1, cz)) { x[i] = cx + r; if (vx[i] < 0) vx[i] = -vx[i] * WALL_BOUNCE; }
     else if (lx > 1 - r && solidAt(cx + 1, cz)) { x[i] = cx + 1 - r; if (vx[i] > 0) vx[i] = -vx[i] * WALL_BOUNCE; }
     if (lz < r && solidAt(cx, cz - 1)) { z[i] = cz + r; if (vz[i] < 0) vz[i] = -vz[i] * WALL_BOUNCE; }

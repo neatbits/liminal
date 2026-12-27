@@ -5,7 +5,7 @@
 // Bygging og Steam: docs/desktop.md.
 // --check (npm run desktop:check): åpner programmet usynlig, sjekker 3D, lagring, font, modeller,
 // startmenyen og tilbakemeldingene, og avslutter med PASS/FAIL.
-import { app, BrowserWindow, protocol, net, shell, ipcMain } from 'electron';
+import { app, BrowserWindow, protocol, net, shell, ipcMain, dialog } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ import { SCHEME, START, FEEDBACK, fileFor, isFeedback, isExternal, insteadOfFron
 import { loadWindowState, saveWindowState } from './window-state.mjs';
 import { loadAllSaves, readSave, writeSave } from './save-store.mjs';
 import { initSteam } from './steam.mjs';
+import { appendCrashLog, logFile } from './crash-log.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..', 'dist');
@@ -91,6 +92,21 @@ function createWindow() {
     fs.mkdirSync(dir, { recursive: true });
     item.setSavePath(path.join(dir, item.getFilename()));
   });
+  webContents.on('render-process-gone', (_e, details) => {
+    const userData = app.getPath('userData');
+    appendCrashLog(userData, 'render-process-gone', `${details.reason} (exitCode=${details.exitCode})`);
+    if (check || details.reason === 'clean-exit') return;
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'error',
+      title: 'Liminal Simulator',
+      message: 'The graphics process stopped unexpectedly.',
+      detail: `Reason: ${details.reason}\nA log was written to ${logFile(userData)}`,
+      buttons: ['Reload', 'Quit'],
+      defaultId: 0,
+    });
+    if (choice === 0) win.loadURL(START);
+    else app.quit();
+  });
   win.loadURL(START);
   return win;
 }
@@ -161,6 +177,9 @@ else {
   });
   app.whenReady().then(async () => {
     const userData = app.getPath('userData');
+    process.on('uncaughtException', (err) => appendCrashLog(userData, 'uncaughtException', err));
+    process.on('unhandledRejection', (err) => appendCrashLog(userData, 'unhandledRejection', err));
+    app.on('child-process-gone', (_e, details) => appendCrashLog(userData, 'child-process-gone', `${details.type}:${details.reason} (${details.exitCode})`));
     const steam = await initSteam(userData, { enabled: !check });
     protocol.handle(SCHEME, serve);
     ipcMain.on('liminal:quit', () => app.quit());
@@ -176,6 +195,9 @@ else {
     });
     ipcMain.on('liminal:achievement', (_e, id) => {
       steam.unlock(id);
+    });
+    ipcMain.on('liminal:logError', (_e, detail) => {
+      appendCrashLog(userData, 'renderer', detail);
     });
     const win = createWindow();
     if (check) win.webContents.once('did-finish-load', () => selfCheck(win));

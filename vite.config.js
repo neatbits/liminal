@@ -12,8 +12,19 @@ export default defineConfig({
     // Tre sider: forsiden (index.html), simulatoren (app/) og About & credits (about/).
     rolldownOptions: {
       input: { main: 'index.html', app: 'app/index.html', about: 'about/index.html' },
-      // Biblioteket kan bufres mellom endringer i appen; unngå én stor app-pakke.
-      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
+      // Bibliotek og store domener får egne cachebare pakker; unngå én stor app-pakke.
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules[\\/]three[\\/]/ },
+            { name: 'letters', test: /src[\\/]gen[\\/]letters/ },
+            { name: 'arcade', test: /src[\\/](?:core[\\/]arcade|audio[\\/]arcade-blips)/ },
+            { name: 'props', test: /src[\\/]world[\\/]props/ },
+            { name: 'world', test: /src[\\/]world[\\/]/ },
+            { name: 'gen', test: /src[\\/]gen[\\/]/ },
+          ],
+        },
+      },
     },
   },
   test: {

@@ -109,50 +109,62 @@ vec3 cityTank(vec3 p, float r, float h, vec3 normal) {
 // Monolithic concrete cylinder (cooling towers, dishes): horizontal cast-in-place ribs, damp base, no windows.
 vec3 cityConcreteDrum(vec3 p, float r, vec3 normal, float id) {
   float around = (atan(p.z, p.x) / 6.2832 + 0.5) * 6.2832 * r;
-  if (normal.y > 0.5) return cityConcrete(p.xz, normal, id, 2.0) * 0.66;
-  vec3 col = cityConcrete(vec2(around, p.y), normal, id, 2.0) * 0.9;
-  float rib = lineAt(abs(fract(p.y / 3.2) - 0.5), 0.025);
-  return col * (1.0 - 0.14 * rib) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 5.0, p.y)));
+  vec3 outCol = vec3(0.0);
+  if (normal.y > 0.5) {
+    outCol = cityConcrete(p.xz, normal, id, 2.0) * 0.66;
+  } else {
+    vec3 col = cityConcrete(vec2(around, p.y), normal, id, 2.0) * 0.9;
+    float rib = lineAt(abs(fract(p.y / 3.2) - 0.5), 0.025);
+    outCol = col * (1.0 - 0.14 * rib) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 5.0, p.y)));
+  }
+  return outCol;
 }
 vec3 cityFacade(vec3 p, vec3 size, vec3 normal, float id, float row, float part, vec3 rd) {
   vec2 uv = vec2(abs(normal.x) > 0.5 ? p.z : p.x, p.y + size.y);
-  if (part > 4.5) return cityMachine(p, size, normal, uv, id);
-  vec3 stone = cityStone(uv, id, row);
-  vec3 col = stone * cityLight(normal), concrete = col;
-  if (normal.y > 0.5) { // the roof: gravel, slab seams, a pale coping round the edge, stains where water stands
-    float seam = max(lineAt(abs(mod(p.x, 3.5) - 1.75), 0.025), lineAt(abs(mod(p.z, 3.5) - 1.75), 0.025));
-    float edge = max(abs(p.x) - size.x, abs(p.z) - size.z);
-    float coping = step(-0.45, edge);
-    float puddle = smoothstep(0.62, 0.75, noise(p.xz * 0.11 + id)) * (1.0 - coping);
-    col *= (0.68 - seam * 0.12) * (0.9 + 0.1 * noise(p.xz * 3.0)) * (1.0 - 0.18 * puddle);
-    return mix(col, concrete * 0.86, coping);
+  vec3 outCol = vec3(0.0);
+  if (part > 4.5) {
+    outCol = cityMachine(p, size, normal, uv, id);
+  } else {
+    vec3 stone = cityStone(uv, id, row);
+    vec3 col = stone * cityLight(normal), concrete = col;
+    if (normal.y > 0.5) { // the roof: gravel, slab seams, a pale coping round the edge, stains where water stands
+      float seam = max(lineAt(abs(mod(p.x, 3.5) - 1.75), 0.025), lineAt(abs(mod(p.z, 3.5) - 1.75), 0.025));
+      float edge = max(abs(p.x) - size.x, abs(p.z) - size.z);
+      float coping = step(-0.45, edge);
+      float puddle = smoothstep(0.62, 0.75, noise(p.xz * 0.11 + id)) * (1.0 - coping);
+      col *= (0.68 - seam * 0.12) * (0.9 + 0.1 * noise(p.xz * 3.0)) * (1.0 - 0.18 * puddle);
+      outCol = mix(col, concrete * 0.86, coping);
+    } else if (normal.y < -0.5) {
+      outCol = col * 0.48;
+    } else {
+      vec3 T = abs(normal.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      float h = uv.y, top = size.y * 2.0;
+      // Massive walls: precast panels, only some small, square, deep windows.
+      vec2 cell = vec2(2.7, 3.15), grid = uv / cell, f = fract(grid), aa = max(fwidth(grid), vec2(0.002));
+      vec2 a = vec2(0.33, 0.31), b = vec2(0.67, 0.65);
+      vec2 lo = smoothstep(a - aa, a + aa, f), hi = 1.0 - smoothstep(b - aa, b + aa, f);
+      float blank = step(0.55, hash(floor(grid) + vec2(id * 7.0, row * 13.0)));
+      float pane = lo.x * lo.y * hi.x * hi.y * blank;
+      if (part > 1.5) pane = 0.0; // slabs and bridges: no windows
+      // Weathering: rain streaks under the sills, the damp base, streaks from the coping, panel joints.
+      float underSill = blank * step(a.x + 0.02, f.x) * step(f.x, b.x - 0.02) * smoothstep(0.02, a.y, f.y) * step(f.y, a.y);
+      col *= 1.0 - underSill * 0.22 * (0.4 + 0.6 * noise(uv * vec2(13.0, 0.7)));
+      col *= 1.0 - 0.2 * (1.0 - smoothstep(1.0, 3.5 + 2.5 * noise(uv * vec2(0.4, 1.0)), h));
+      col *= 1.0 - 0.14 * smoothstep(top - 7.0, top - 0.7, h) * noise(vec2(uv.x * 2.2, 0.5));
+      col = mix(col, concrete * 0.8, max(lineAt(abs(f.y - 0.98), 0.008), lineAt(min(f.x, 1.0 - f.x), 0.006)) * step(h, top - 0.8));
+      col = mix(col, concrete * 1.08, blank * lineAt(abs(f.y - a.y + 0.012), 0.012) * step(a.x - 0.03, f.x) * step(f.x, b.x + 0.03)); // sill
+      col = mix(col, concrete * 1.1, step(top - 0.6, h)); // coping
+      col = mix(col, concrete * 0.55, lineAt(abs(h - (top - 0.62)), 0.03)); // its shadow
+      cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 37.0)), id, 731.0);
+      if (cityStreet < 4.4 && part < 1.5) {
+        cityPane = 0.0;
+        col = cityRecess(uv.x, cityStreet, normal, rd, concrete);
+      }
+      if (part > 1.5) col *= 0.83;
+      outCol = col;
+    }
   }
-  if (normal.y < -0.5) return col * 0.48;
-  vec3 T = abs(normal.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-  float h = uv.y, top = size.y * 2.0;
-  // Massive walls: precast panels, only some small, square, deep windows.
-  vec2 cell = vec2(2.7, 3.15), grid = uv / cell, f = fract(grid), aa = max(fwidth(grid), vec2(0.002));
-  vec2 a = vec2(0.33, 0.31), b = vec2(0.67, 0.65);
-  vec2 lo = smoothstep(a - aa, a + aa, f), hi = 1.0 - smoothstep(b - aa, b + aa, f);
-  float blank = step(0.55, hash(floor(grid) + vec2(id * 7.0, row * 13.0)));
-  float pane = lo.x * lo.y * hi.x * hi.y * blank;
-  if (part > 1.5) pane = 0.0; // slabs and bridges: no windows
-  // Weathering: rain streaks under the sills, the damp base, streaks from the coping, panel joints.
-  float underSill = blank * step(a.x + 0.02, f.x) * step(f.x, b.x - 0.02) * smoothstep(0.02, a.y, f.y) * step(f.y, a.y);
-  col *= 1.0 - underSill * 0.22 * (0.4 + 0.6 * noise(uv * vec2(13.0, 0.7)));
-  col *= 1.0 - 0.2 * (1.0 - smoothstep(1.0, 3.5 + 2.5 * noise(uv * vec2(0.4, 1.0)), h));
-  col *= 1.0 - 0.14 * smoothstep(top - 7.0, top - 0.7, h) * noise(vec2(uv.x * 2.2, 0.5));
-  col = mix(col, concrete * 0.8, max(lineAt(abs(f.y - 0.98), 0.008), lineAt(min(f.x, 1.0 - f.x), 0.006)) * step(h, top - 0.8));
-  col = mix(col, concrete * 1.08, blank * lineAt(abs(f.y - a.y + 0.012), 0.012) * step(a.x - 0.03, f.x) * step(f.x, b.x + 0.03)); // sill
-  col = mix(col, concrete * 1.1, step(top - 0.6, h)); // coping
-  col = mix(col, concrete * 0.55, lineAt(abs(h - (top - 0.62)), 0.03)); // its shadow
-  cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 37.0)), id, 731.0);
-  if (cityStreet < 4.4 && part < 1.5) {
-    cityPane = 0.0;
-    col = cityRecess(uv.x, cityStreet, normal, rd, concrete);
-  }
-  if (part > 1.5) col *= 0.83;
-  return col;
+  return outCol;
 }
 // Vertical cylinder around (c.x, c.z) with radius r from y0 to y1, flat roof: distance or 1e5.
 float drumHit(vec3 ro, vec3 rd, vec3 c, float r, float y0, float y1, out vec3 normal) {
@@ -175,32 +187,35 @@ float drumHit(vec3 ro, vec3 rd, vec3 c, float r, float y0, float y1, out vec3 no
 // p relative to the tower's foot; a whole number of window bays around, so the seam never shows.
 vec3 cityDrum(vec3 p, float r, vec3 normal, float id, float row, vec3 rd) {
   float circ = 6.2832 * r, around = atan(p.z, p.x) / 6.2832 + 0.5, bays = max(6.0, floor(circ / 2.5));
+  vec3 outCol = vec3(0.0);
   if (normal.y > 0.5) {
     vec3 roof = cityConcrete(p.xz, normal, id, row);
-    return mix(roof * 0.7, roof * 0.88, step(r - 0.45, length(p.xz))); // flat roof with pale coping
+    outCol = mix(roof * 0.7, roof * 0.88, step(r - 0.45, length(p.xz))); // flat roof with pale coping
+  } else {
+    vec2 uv = vec2(around * circ, p.y), cell = vec2(circ / bays, 3.15);
+    vec3 stone = cityStone(uv, id, row), col = stone * cityLight(normal), concrete = col;
+    vec2 grid = uv / cell, f = fract(grid);
+    vec2 aa = max(vec2(length(fwidth(p.xz)) / cell.x, fwidth(grid.y)), vec2(0.002));
+    vec2 a = vec2(0.24, 0.28), b = vec2(0.76, 0.66);
+    vec2 lo = smoothstep(a - aa, a + aa, f), hi = 1.0 - smoothstep(b - aa, b + aa, f);
+    float blank = step(0.18, hash(floor(grid) + vec2(id * 3.0, row)));
+    float pane = lo.x * lo.y * hi.x * hi.y * blank;
+    // Weathering, sills, horizontal spandrel shadow and pale parapet ring between storeys.
+    float underSill = blank * step(a.x + 0.02, f.x) * step(f.x, b.x - 0.02) * smoothstep(0.02, a.y, f.y) * step(f.y, a.y);
+    col *= 1.0 - underSill * 0.2 * (0.4 + 0.6 * noise(uv * vec2(11.0, 0.7)));
+    col = mix(col, concrete * 1.08, blank * lineAt(abs(f.y - a.y + 0.012), 0.012) * step(a.x - 0.03, f.x) * step(f.x, b.x + 0.03));
+    col = mix(col, concrete * 0.5, lineAt(abs(f.y - (b.y + 0.012)), 0.016)); // shadow under the spandrel lip
+    col = mix(col, concrete * 1.08, lineAt(abs(f.y - 0.97), 0.014)); // pale parapet edge
+    col *= 1.0 - 0.2 * (1.0 - smoothstep(1.0, 4.0, p.y)); // damp base
+    vec3 T = normalize(vec3(-normal.z, 0.0, normal.x));
+    cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 53.0)), id, 517.0);
+    if (cityStreet < 4.4) {
+      cityPane = 0.0;
+      col = cityRecess(around * circ, cityStreet, normal, rd, concrete);
+    }
+    outCol = col;
   }
-  vec2 uv = vec2(around * circ, p.y), cell = vec2(circ / bays, 3.15);
-  vec3 stone = cityStone(uv, id, row), col = stone * cityLight(normal), concrete = col;
-  vec2 grid = uv / cell, f = fract(grid);
-  vec2 aa = max(vec2(length(fwidth(p.xz)) / cell.x, fwidth(grid.y)), vec2(0.002));
-  vec2 a = vec2(0.24, 0.28), b = vec2(0.76, 0.66);
-  vec2 lo = smoothstep(a - aa, a + aa, f), hi = 1.0 - smoothstep(b - aa, b + aa, f);
-  float blank = step(0.18, hash(floor(grid) + vec2(id * 3.0, row)));
-  float pane = lo.x * lo.y * hi.x * hi.y * blank;
-  // Weathering, sills, horizontal spandrel shadow and pale parapet ring between storeys.
-  float underSill = blank * step(a.x + 0.02, f.x) * step(f.x, b.x - 0.02) * smoothstep(0.02, a.y, f.y) * step(f.y, a.y);
-  col *= 1.0 - underSill * 0.2 * (0.4 + 0.6 * noise(uv * vec2(11.0, 0.7)));
-  col = mix(col, concrete * 1.08, blank * lineAt(abs(f.y - a.y + 0.012), 0.012) * step(a.x - 0.03, f.x) * step(f.x, b.x + 0.03));
-  col = mix(col, concrete * 0.5, lineAt(abs(f.y - (b.y + 0.012)), 0.016)); // shadow under the spandrel lip
-  col = mix(col, concrete * 1.08, lineAt(abs(f.y - 0.97), 0.014)); // pale parapet edge
-  col *= 1.0 - 0.2 * (1.0 - smoothstep(1.0, 4.0, p.y)); // damp base
-  vec3 T = normalize(vec3(-normal.z, 0.0, normal.x));
-  cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 53.0)), id, 517.0);
-  if (cityStreet < 4.4) {
-    cityPane = 0.0;
-    col = cityRecess(around * circ, cityStreet, normal, rd, concrete);
-  }
-  return col;
+  return outCol;
 }
 // The streets (world/city-streets.js gives the same measures): asphalt with a dashed centre line, a stop line and a zebra crossing
 // before each junction, a pale kerb, pavements of large precast slabs, and the forecourts between the buildings in big concrete

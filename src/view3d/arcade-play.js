@@ -5,12 +5,19 @@ import * as THREE from 'three';
 import { arcadeVariant, ARCADE_VARIANTS } from '../core/arcades.js';
 import { FACING } from '../core/objects.js';
 import { OBJECTS } from '../core/object-catalog.js';
-import { Cabinet } from '../core/arcade/cabinet.js';
 import { loadArcade, saveArcade } from '../core/storage.js';
-import { arcadeBlip } from '../audio/arcade-blips.js';
 import { ArcadeScreen, SCREEN } from './arcade-screen.js';
 import { holdEscape, letGoEscape } from './boat-escape.js';
 import { posed } from './pose-cache.js';
+
+let arcadeMod = null;
+let arcadeLoading = null;
+function loadArcadeMod() {
+  if (arcadeMod) return Promise.resolve(arcadeMod);
+  return (arcadeLoading ??= Promise.all([import('../core/arcade/cabinet.js'), import('../audio/arcade-blips.js')]).then(
+    ([{ Cabinet }, { arcadeBlip }]) => (arcadeMod = { Cabinet, arcadeBlip }),
+  ));
+}
 
 const ID = 'arcade2';
 export const ARCADE = {
@@ -64,6 +71,7 @@ export class ArcadePlay {
   prompt() {
     if (this.on) return `${this.on.cabinet.game.keys} · Esc – leave`;
     const near = this._near();
+    if (near) loadArcadeMod();
     return near ? `${this.v.walk.session?.touch ? 'Tap Use to' : 'E –'} play ${ARCADE_VARIANTS[arcadeVariant(near.o)].name}` : null;
   }
 
@@ -72,16 +80,26 @@ export class ArcadePlay {
     if (this.on) return this.release(), true;
     const near = this._near(), { walk } = this.v;
     if (!near || !walk.world?.group) return false;
+    if (!arcadeMod) {
+      loadArcadeMod().then(() => !this.on && this._open(near));
+      return true;
+    }
+    this._open(near);
+    return true;
+  }
+
+  _open(near) {
+    const { walk } = this.v;
+    if (!walk.world?.group || !arcadeMod) return;
     const v = arcadeVariant(near.o), { motif } = ARCADE_VARIANTS[v];
     const screen = new ArcadeScreen(near.pose, near.o.scale ?? 1);
     walk.world.group.add(screen.group);
-    this.on = { o: near.o, motif, cabinet: new Cabinet(v, loadArcade()[motif]), screen, world: walk.world, t: 0 };
+    this.on = { o: near.o, motif, cabinet: new arcadeMod.Cabinet(v, loadArcade()[motif]), screen, world: walk.world, t: 0 };
     this.saved = this.on.cabinet.high;
     walk.input.reset();
     window.addEventListener('keydown', this._key, true);
     holdEscape();
     this._sound('tick');
-    return true;
   }
 
   release(byEscape = false) {
@@ -96,7 +114,7 @@ export class ArcadePlay {
   }
 
   _sound(name) {
-    if (this.v.walk.sound) arcadeBlip(this.v.audio, name);
+    if (this.v.walk.sound && arcadeMod) arcadeMod.arcadeBlip(this.v.audio, name);
   }
 
   /** Rekorden, når den er slått (ved GAME OVER og når man går). */

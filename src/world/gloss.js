@@ -36,7 +36,9 @@ vec3 lampGlint(vec3 p, vec3 N, vec3 V, float rough) {
   if (any(lessThan(hit, vec2(0.0))) || any(greaterThanEqual(hit, uLampGrid))) return vec3(0.0);
   vec4 lamp = lampAt(hit);
   if (lamp.r < 0.5) return vec3(0.0);
-  for (int k = 1; k < 4; k++) if (lampAt(mix(from, hit, float(k) * 0.25)).a < 0.5) return vec3(0.0);
+  bool blocked = false;
+  for (int k = 1; k < 4; k++) if (lampAt(mix(from, hit, float(k) * 0.25)).a < 0.5) blocked = true;
+  if (blocked) return vec3(0.0);
   vec2 cell = floor(hit);
   t = (lamp.b * ${(255 * LAMP_STEP).toFixed(2)} - p.y) / R.y;
   vec2 d = abs(p.xz + R.xz * t - cell - 0.5) / uLampHalf;
