@@ -13,15 +13,15 @@ export function snow(rand) {
   const fine = fbm(S, 64, 2, rand); // pudderkorn
   pixelPass(ctx, S, (x, y, i, d) => {
     const k = y * S + x;
-    const hollow = Math.max(0, 0.56 - drift[k]) * 1.4; // kjølig blålig skygge i snødalene
-    const ridge = Math.max(0, drift[k] - 0.54) * 0.45 + (ripple[k] - 0.5) * 0.14;
-    const grain = (fine[k] - 0.5) * 0.08;
-    const shade = 0.90 + 0.06 * broad[k] + ridge + grain - hollow * 0.16;
-    const sparkle = rand() < 0.0055 ? 0.09 : 0;
-    // Kjøligere blåtone i skyggene (hollow), ren varmhvit på vindryggene.
-    d[i] = Math.min(255, Math.max(168, (236 - hollow * 34) * shade + 255 * sparkle));
-    d[i + 1] = Math.min(255, Math.max(182, (242 - hollow * 18) * shade + 255 * sparkle));
-    d[i + 2] = Math.min(255, Math.max(204, (250 - hollow * 4) * shade + 255 * sparkle));
+    const hollow = Math.max(0, 0.54 - drift[k]) * 1.1; // svak kjølig blålig skygge i snødalene
+    const ridge = Math.max(0, drift[k] - 0.52) * 0.35 + (ripple[k] - 0.5) * 0.1;
+    const grain = (fine[k] - 0.5) * 0.05;
+    const shade = 0.965 + 0.035 * broad[k] + ridge + grain - hollow * 0.09;
+    const sparkle = rand() < 0.007 ? 0.08 : 0;
+    // Frisk, kritthvit snø med bare et svakt kjølig skjær i skyggene.
+    d[i] = Math.min(255, Math.max(216, (250 - hollow * 20) * shade + 255 * sparkle));
+    d[i + 1] = Math.min(255, Math.max(224, (252 - hollow * 11) * shade + 255 * sparkle));
+    d[i + 2] = Math.min(255, Math.max(236, (255 - hollow * 3) * shade + 255 * sparkle));
     d[i + 3] = 255;
   });
   return canvas;

@@ -4,6 +4,9 @@ import { TILE } from '../src/core/level.js';
 import { FINISH } from '../src/core/zones.js';
 import { terrainAt, terrainCorner } from '../src/core/terrain.js';
 import { meadowCover, COVER_RES } from '../src/world/meadow-cover.js';
+import { microSurface } from '../src/world/props-microtex.js';
+import { createLevel, TILE } from '../src/core/level.js';
+import { FINISH } from '../src/core/finishes.js';
 import { patchNoise, PATCH_SIZE } from '../src/world/meadow-patches.js';
 import { groundHeight, buildOutdoorGround, GROUND_Y, BRINK } from '../src/world/outdoor-ground.js';
 import { CITY_AROUND, cityAroundSpec } from '../src/world/city-around.js';
@@ -116,5 +119,23 @@ describe('engen: runde åser, gress, blomster og åsene utenfor (gen/meadow.js, 
     expect(lots.length).toBeGreaterThan(100);
     for (const b of lots) for (const [x, z] of [[b[0], b[2]], [b[3], b[5]], [b[0], b[5]], [b[3], b[2]]]) expect(h(x, z), String(b)).toBeLessThan(G);
     for (let z = -150; z < 0; z += 3) expect(Math.abs(h(30, z) - h(30, z - 0.5)), String(z)).toBeLessThan(1.1); // bratt bak kammen, men uten sprang
+  });
+
+  it('innendørs FINISH.LAWN får eget rolig 3D-gresskart, og props-microtex gir teksturer for alle overflater', () => {
+    const level = createLevel({ w: 12, h: 12, theme: 'hotel' });
+    for (let z = 2; z < 10; z++) for (let x = 2; x < 10; x++) {
+      level.tiles[z * 12 + x] = TILE.FLOOR;
+      if (x >= 4 && x <= 7 && z >= 4 && z <= 7) level.finish[z * 12 + x] = FINISH.LAWN;
+    }
+    const cov = meadowCover(level, null);
+    expect(cov?.indoor).toBe(true);
+    const W = 12 * COVER_RES;
+    expect(cov.ground[(11 * W + 11) * 4 + 1]).toBeGreaterThan(0.8); // midt på innendørs gress
+    expect(cov.ground[(5 * W + 5) * 4 + 1]).toBe(0); // utenfor gresset
+    for (const k of ['chrome', 'steel', 'brass', 'paint', 'wood', 'fabric', 'matte']) {
+      const s = microSurface(k);
+      expect(s.map.image.width).toBe(128);
+      expect(s.arm.image.width).toBe(128);
+    }
   });
 });

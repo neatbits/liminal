@@ -1,9 +1,22 @@
 // WebAudio-syntese for den generative ambient-musikken (core/harmonic-music.js).
 // Én global 10-sekunders taktklokke for hele økten, myk crossfade mellom tema-familier,
-// subtil båndsvaj (wow) og varmt stereo-ekko. Styres av Music (audio/music.js).
+// ni distinkte klangstemmer (pad, ep, bell, harp, organ, musicbox, synth, glass, drone),
+// båndsvaj (wow) og varmt stereo-ekko som tilpasser seg rommets størrelse.
 import { BAR_SECONDS, FAMILIES, familyForTheme, midiToHz, planBar } from '../core/harmonic-music.js';
 
 const MASTER_LEVEL = 0.52;
+
+const VOICES = {
+  pad: { att: 2.3, rel: 2.6, partials: [[0.997, 1, 'triangle'], [1.003, 0.9, 'sine']] },
+  ep: { att: 0.014, rel: 1.6, partials: [[1, 1, 'sine'], [2, 0.18, 'triangle'], [4, 0.04, 'sine']] },
+  bell: { att: 0.012, rel: 2.4, partials: [[1, 1, 'sine'], [2, 0.28, 'sine'], [3, 0.09, 'sine']] },
+  harp: { att: 0.01, rel: 1.5, partials: [[1, 1, 'triangle'], [2, 0.24, 'sine'], [3, 0.06, 'sine']] },
+  organ: { att: 0.35, rel: 1.4, partials: [[1, 0.85, 'sine'], [2, 0.38, 'sine'], [3, 0.14, 'triangle']] },
+  musicbox: { att: 0.005, rel: 1.9, partials: [[1, 1, 'sine'], [2.756, 0.22, 'sine'], [5.404, 0.06, 'sine']] },
+  synth: { att: 0.06, rel: 1.35, partials: [[0.996, 0.55, 'sawtooth'], [1.004, 0.55, 'triangle'], [2, 0.12, 'sine']] },
+  glass: { att: 1.4, rel: 2.8, partials: [[1, 0.9, 'sine'], [1.5, 0.26, 'sine'], [2.003, 0.18, 'sine']] },
+  drone: { att: 2.8, rel: 3.2, partials: [[1, 1, 'sine'], [0.5, 0.42, 'sine'], [1.002, 0.3, 'triangle']] },
+};
 
 export class HarmonicMusic {
   constructor(ctx, destination) {
@@ -22,10 +35,10 @@ export class HarmonicMusic {
     this.lp = ctx.createBiquadFilter();
     this.lp.type = 'lowpass';
     this.lp.frequency.value = 1000;
-    this.lp.Q.value = 0.5;
+    this.lp.Q.value = 0.55;
     this.lp.connect(this.out);
 
-    // Mykt stereo-ekko for romfølelse.
+    // Mykt stereo-ekko med romtilpasset forsinkelse og feedback per tema.
     this.echoSend = ctx.createGain();
     this.echoSend.gain.value = 0.35;
     this.delay = ctx.createDelay(1.5);
@@ -55,7 +68,6 @@ export class HarmonicMusic {
     this.enabled = !!on;
     this.volume = Math.max(0, Math.min(1, Number(volume) || 0));
     this.overrideFamily = overrideFamily ?? null;
-    // Umiddelbar musikalsk respons når musikken slås på eller når klangfarge byttes på kontrollbordet i Pool Day.
     if (this.enabled && (!wasOn || prevOverride !== this.overrideFamily)) {
       this.lastBar = -1;
       this.t0 = this.ctx.currentTime;
@@ -79,6 +91,8 @@ export class HarmonicMusic {
       const cfg = FAMILIES[fam] ?? FAMILIES.backrooms;
       this.lp.frequency.setTargetAtTime(cfg.cutoff, now, 1.4);
       this.echoSend.gain.setTargetAtTime(cfg.echo, now, 1.4);
+      this.delay.delayTime.setTargetAtTime(cfg.delay ?? 0.55, now, 1.8);
+      this.fb.gain.setTargetAtTime(cfg.fb ?? 0.38, now, 1.4);
       this.wowGain.gain.setTargetAtTime(cfg.wow, now, 1.4);
     }
     const elapsed = Math.max(0, now - this.t0);
@@ -105,34 +119,24 @@ export class HarmonicMusic {
       pan.connect(this.lp);
     }
     const dest = pan ?? this.lp;
+    const v = VOICES[ev.voice] ?? VOICES.ep;
+    const stopAt = start + v.att + ev.dur + v.rel;
 
-    const partials = ev.voice === 'pad'
-      ? [[0.997, 1, 'triangle'], [1.003, 0.9, 'sine']]
-      : ev.voice === 'bell'
-        ? [[1, 1, 'sine'], [2, 0.28, 'sine'], [3, 0.09, 'sine']]
-        : ev.voice === 'harp'
-          ? [[1, 1, 'triangle'], [2, 0.22, 'sine']]
-          : [[1, 1, 'sine'], [2, 0.18, 'triangle'], [4, 0.04, 'sine']]; // ep
-
-    const att = ev.voice === 'pad' ? 2.4 : 0.015;
-    const rel = ev.voice === 'pad' ? 2.6 : ev.voice === 'bell' ? 2.2 : 1.5;
-    const stopAt = start + att + ev.dur + rel;
-
-    for (const [ratio, level, type] of partials) {
+    for (const [ratio, level, type] of v.partials) {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = type;
       osc.frequency.value = f * ratio;
       this.wowGain.connect(osc.detune);
       g.gain.setValueAtTime(0.0001, start);
-      g.gain.linearRampToValueAtTime(vol * level, start + att);
-      g.gain.setTargetAtTime(0.0001, start + att + ev.dur * 0.55, rel * 0.45);
+      g.gain.linearRampToValueAtTime(vol * level, start + v.att);
+      g.gain.setTargetAtTime(0.0001, start + v.att + ev.dur * 0.55, v.rel * 0.45);
       osc.connect(g).connect(dest);
       osc.onended = () => {
         try { this.wowGain.disconnect(osc.detune); } catch { /* allerede frakoblet */ }
         osc.disconnect();
         g.disconnect();
-        if (pan && ratio === partials[0][0]) pan.disconnect();
+        if (pan && ratio === v.partials[0][0]) pan.disconnect();
       };
       osc.start(start);
       osc.stop(stopAt);

@@ -34,7 +34,7 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform vec3 uStone, uGround, uSun, uAtmosphere;
-uniform vec4 uLayout, uEventWin;
+uniform vec4 uLayout, uEventWin, uEventData;
 uniform float uNight, uLight, uTime, uSunW;
 uniform vec3 uHoleLo[${HOLES}], uHoleHi[${HOLES}];
 varying vec3 vLocal, vSize, vKey, vNormal, vPos, vWorld;
@@ -130,6 +130,7 @@ export function createFlightCity(city, sky, { haze = null, made = null } = {}) {
       uSunW: { value: dusk.sunW },
       uTime: { value: 0 },
       uEventWin: { value: new THREE.Vector4(0, -9999, 0, 0) },
+      uEventData: { value: new THREE.Vector4(0, 0, 0, 0) },
       uHoleLo: { value: Array.from({ length: HOLES }, () => new THREE.Vector3()) },
       uHoleHi: { value: Array.from({ length: HOLES }, () => new THREE.Vector3()) },
   }]);
@@ -158,7 +159,7 @@ export function createFlightCity(city, sky, { haze = null, made = null } = {}) {
   const group = new THREE.Group();
   group.name = 'groundFar';
   const extras = createCityExtras(city, sky); // varsellysene og drivende tåkeslør
-  const winEvent = createWindowEvent(cityIndex(city), material.uniforms.uEventWin.value);
+  const winEvent = createWindowEvent(cityIndex(city), material.uniforms.uEventWin.value, material.uniforms.uEventData.value);
   group.add(mesh, extras.group);
   return {
     group,

@@ -32,12 +32,20 @@ export class App {
     this.drafts = new DraftSaver(() => this.level, () => toast('Could not autosave – export your room to keep a copy.', { error: true, ms: 6000 }));
     this.editor = new Editor($('#editor-canvas'), {
       onChange: (kind) => this.changed(kind),
-      onHover: (cell) => ($('#hover-info').textContent = hoverText(this.editor.level, cell)),
+      onHover: (cell) => {
+        $('#hover-info').textContent = hoverText(this.editor.level, cell);
+        this.viewer?.setHoverCell?.(cell);
+      },
       onStorey: () => this._refreshUI(),
       onHint: (text) => toast(text, { ms: 4500 }),
+      onPick: (sample) => this.applyPick(sample),
+      onSelection: () => this._syncTool(),
+      onObjectPlaced: (id) => this.sidebar?.tools.object.remember(id),
     });
+    this._toast = (text) => toast(text, { ms: 2600 });
     this.editor.grid = this.settings.grid;
     this.editor.rulers = this.settings.rulers;
+    this.editor.showBelow = this.settings.showBelow !== false;
     this.viewer = createViewer($('#viewport3d'), {
       settings: this.settings,
       onModeChange: (mode, summary) => {
@@ -45,9 +53,9 @@ export class App {
           const back = this.afterGame; // spill startet fra hovedmenyen: tilbake dit (app/actions.js)
           this.afterGame = null;
           if (back) this.menuBackdrop?.showNow?.();
-          back?.();
-          document.body.classList.remove('game-walk');
           if (summary) runSummaryDialog(summary, { onBack: back }); // hvor langt man kom (view3d/run-summary.js)
+          else back?.();
+          document.body.classList.remove('game-walk');
         }
         $('#btn-walk-top').classList.toggle('active', mode === 'walk');
         $('#view-settings').hidden = mode === 'walk'; // gåmodus har egne knapper i HUD-en
@@ -183,12 +191,12 @@ export class App {
     this.editor.invalidate();
   }
 
-  /** Går i rommet i fullskjerm (Esc tilbake). drift: drømmegange (view3d/drift.js). game: et spill starter (trenger ikke gulv i rommet). */
-  walk({ drift = false, game = false } = {}) {
+  /** Går i rommet i fullskjerm (Esc tilbake). drift: drømmegange (view3d/drift.js). fromView: start ved 3D-kameraets mål. */
+  walk({ drift = false, game = false, fromView = false } = {}) {
     if (game) document.body.classList.add('game-walk');
     if (this.layout.layout === '2d') this.layout.set('split'); // bygger 3D om det var utsatt (_show3D)
     if (this._pending3D || this._stale3D) this._rebuild();
-    const ok = this.viewer.walkFullscreen({ anywhere: game });
+    const ok = this.viewer.walkFullscreen({ anywhere: game, fromView });
     if (game) {
       if (ok) this.menuBackdrop?.hideNow?.();
       else document.body.classList.remove('game-walk');

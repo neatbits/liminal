@@ -1,50 +1,76 @@
-// Sjelden «nesten-tom»-hendelse i naboblokken rett overfor spilleren (world/flight-city-mesh.js):
-// Når man ser ut mot en nærliggende fasade (12–72 m unna), kan ett enkelt vindu enten:
-//  - lyse et drøyt sekund mens du ser på det og så plutselig slukkes (mode 'off'), eller
-//  - flimre kaldt og ujevnt blåhvitt som en forlatt TV i et mørkt rom (mode 'tv').
-// Lang nedkjøling (42–68 s), slik at byen fortsatt oppleves tom og stille.
+// Levende, sjeldne vindushendelser i naboblokkene (world/flight-city-mesh.js, world/city-windows-glsl.js):
+// Når spilleren ser mot en fasade (spesielt med kikkerten, opp til 180 m unna), kan ett enkelt vindu få:
+//   1 (off)        – varmt lys som slukkes brått mens du ser på det
+//   2 (tv)         – kaldt, ujevnt blåhvitt TV-flimmer i et mørkt rom
+//   3 (flashlight) – en lommelykt-kjegle som sveiper over vegger og møbler inne i et mørkt rom
+//   4 (shadow)     – en menneskelig skygge som glir sakte forbi i et opplyst rom / bak gardinen
+//   5 (blind)      – en persienne som trekkes brått ned etter et drøyt sekund
+//   6 (morse)      – en bordlampe som blinker S-O-S (... --- ...) i rytme i mørket
 import * as THREE from 'three';
 
 const MIN_DIST = 12;
-const MAX_DIST = 72;
+const MAX_DIST = 82;
+const MAX_DIST_ZOOM = 185; // med kikkert aktiv (lav FOV) fanger man opp hendelser også på fjerne blokker
 const STEP = 2.5;
-const PROBE_EVERY = 0.45; // s mellom hvert blikk-søk
+const PROBE_EVERY = 0.4;
+
+// S-O-S morsesekvens (tidsenhet = 0,22 s): 3 korte, pause, 3 lange, pause, 3 korte, lang pause.
+const SOS = [1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0];
+const MODES = [
+  { id: 1, dur: [16, 22] }, // off
+  { id: 2, dur: [12, 18] }, // tv
+  { id: 3, dur: [10, 15] }, // flashlight
+  { id: 4, dur: [7, 10] },  // shadow
+  { id: 5, dur: [14, 20] }, // blind
+  { id: 6, dur: [14, 20] }, // morse
+];
 
 /**
  * @param index cityIndex(city)
- * @param uniform THREE.Vector4 (uEventWin): xyz = punkt på fasaden, w > 0 kaldt TV-flimmer, w < 0 slukket
+ * @param posUniform  THREE.Vector4 (uEventWin): xyz = punkt på fasaden, w = radius (0 = av)
+ * @param dataUniform THREE.Vector4 (uEventData): x = mode (1..6), y = phase (0..1), z = aux, w = retning (-1|+1)
  */
-export function createWindowEvent(index, uniform) {
+export function createWindowEvent(index, posUniform, dataUniform) {
   const dir = new THREE.Vector3();
-  let nextTry = 16 + Math.random() * 14;
+  let nextTry = 10 + Math.random() * 10;
   let lastProbe = -1;
-  let active = null; // { x, y, z, mode: 'off' | 'tv', start, end }
+  let lastMode = 0;
+  let active = null; // { x, y, z, mode, start, dur, sign }
+
+  function pickMode() {
+    let pick = MODES[Math.floor(Math.random() * MODES.length)];
+    if (pick.id === lastMode) pick = MODES[(MODES.indexOf(pick) + 1 + Math.floor(Math.random() * (MODES.length - 1))) % MODES.length];
+    lastMode = pick.id;
+    return pick;
+  }
 
   function probe(cam, time) {
     cam.getWorldDirection(dir);
-    if (Math.abs(dir.y) > 0.72) return null; // ser rett opp eller rett ned
-    const ox = cam.position.x;
-    const oy = cam.position.y;
-    const oz = cam.position.z;
-    for (let d = MIN_DIST; d <= MAX_DIST; d += STEP) {
+    if (Math.abs(dir.y) > 0.72) return null;
+    const zoomed = (cam.fov ?? 65) < 32;
+    const maxD = zoomed ? MAX_DIST_ZOOM : MAX_DIST;
+    const ox = cam.position.x, oy = cam.position.y, oz = cam.position.z;
+    for (let d = MIN_DIST; d <= maxD; d += STEP) {
       const x = ox + dir.x * d;
       const y = oy + dir.y * d;
       const z = oz + dir.z * d;
       if (y < index.ground + 6) continue;
       for (const b of index.at(x, z)) {
-        if (b.length !== 7 || b[6] !== 0) continue; // bare vanlige bygg med vinduer
+        if (b.length !== 7 || b[6] !== 0) continue;
         if (x > b[0] && x < b[3] && y > b[1] + 5 && y < b[4] - 2 && z > b[2] && z < b[5]) {
-          // Liten tilfeldig sideforskyvning (1–2 vindusruter) så det skjer i synsfeltet, ikke alltid dødt i senter.
-          const jitter = (Math.random() - 0.5) * 5;
-          const mode = Math.random() < 0.5 ? 'off' : 'tv';
-          const dur = mode === 'off' ? 20 : 12 + Math.random() * 7;
+          // Med kikkert plasseres hendelsen tettere på siktepunktet så den faktisk skjer i kikkertfeltet.
+          const spread = zoomed ? 3.2 : 5.5;
+          const jitter = (Math.random() - 0.5) * spread;
+          const pick = pickMode();
+          const dur = pick.dur[0] + Math.random() * (pick.dur[1] - pick.dur[0]);
           return {
             x: x - dir.x * STEP * 0.5 + (Math.abs(dir.z) > Math.abs(dir.x) ? jitter : 0),
-            y: Math.max(b[1] + 6, Math.min(b[4] - 3, y + (Math.random() - 0.5) * 4)),
+            y: Math.max(b[1] + 6, Math.min(b[4] - 3, y + (Math.random() - 0.5) * (zoomed ? 2.4 : 4))),
             z: z - dir.z * STEP * 0.5 + (Math.abs(dir.x) >= Math.abs(dir.z) ? jitter : 0),
-            mode,
+            mode: pick.id,
             start: time,
-            end: time + dur,
+            dur,
+            sign: Math.random() < 0.5 ? 1 : -1,
           };
         }
       }
@@ -54,26 +80,33 @@ export function createWindowEvent(index, uniform) {
 
   return {
     update(time, camera) {
+      const zoomed = (camera?.fov ?? 65) < 32;
       if (active) {
-        if (time >= active.end) {
+        const age = time - active.start;
+        if (age >= active.dur) {
           active = null;
-          uniform.set(0, -9999, 0, 0);
-          nextTry = time + 42 + Math.random() * 26;
+          posUniform.set(0, -9999, 0, 0);
+          dataUniform.set(0, 0, 0, 0);
+          // Kortere ventetid når man aktivt kikker rundt med kikkerten.
+          nextTry = time + (zoomed ? 9 + Math.random() * 9 : 28 + Math.random() * 22);
           return;
         }
-        const age = time - active.start;
-        if (active.mode === 'off') {
-          // Lyser varmt i ~1,15 s mens du ser på det, og klikker så brått av.
-          uniform.set(active.x, active.y, active.z, age < 1.15 ? 0.35 : -1.0);
-        } else {
-          // Kaldt, ujevnt TV-flimmer (2.0..3.0 i w-komponenten signaliserer kaldt lys til shaderen).
+        const phase = Math.max(0, Math.min(1, age / active.dur));
+        let aux = 0;
+        if (active.mode === 2) {
           const flick = 0.55 + 0.45 * Math.sin(time * 11.3) * Math.cos(time * 27.1 + 1.4);
-          const pulse = Math.sin(time * 3.7) > -0.6 ? flick : 0.25;
-          uniform.set(active.x, active.y, active.z, 2.0 + Math.max(0.15, pulse));
+          aux = Math.sin(time * 3.7) > -0.6 ? Math.max(0.18, flick) : 0.22;
+        } else if (active.mode === 6) {
+          aux = SOS[Math.floor(age / 0.22) % SOS.length];
         }
+        posUniform.set(active.x, active.y, active.z, 2.2);
+        dataUniform.set(active.mode, phase, aux, active.sign);
         return;
       }
-      if (!camera || time < nextTry || time - lastProbe < PROBE_EVERY) return;
+      if (!camera) return;
+      // Zoomer man inn med kikkert mens nedkjølingen er lang, trekk neste hendelse litt nærmere.
+      if (zoomed && nextTry - time > 11) nextTry = time + 5 + Math.random() * 6;
+      if (time < nextTry || time - lastProbe < PROBE_EVERY) return;
       lastProbe = time;
       const hit = probe(camera, time);
       if (hit) active = hit;

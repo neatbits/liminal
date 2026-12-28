@@ -42,6 +42,15 @@ export function sidebarActions(app) {
     generate: (seed, floors) => generateInto(app, seed, floors),
     grid: (on) => app.setHelper('grid', on),
     rulers: (on) => app.setHelper('rulers', on),
+    showBelow: (on) => app.setHelper('showBelow', on),
+    toggleMirror: (axis) => app.toggleMirror(axis),
+    copySelection: () => app.copySelection(),
+    startPaste: () => app.startPaste(),
+    rotateClipboard: () => app.rotateClipboard(),
+    flipClipboard: (axis) => app.flipClipboard(axis),
+    deleteSelection: () => app.deleteSelection(),
+    updateObject: (patch) => app.updateSelectedObject(patch),
+    rotateObject: () => app.rotateSelectedObject(),
   };
 }
 
@@ -82,6 +91,7 @@ export function bindButtons(app) {
   $('#view-actions').addEventListener('click', (e) => {
     const view = e.target.closest('[data-view]')?.dataset.view;
     if (view === 'photo') app.viewer.photoMode();
+    else if (view === 'walk-here') app.walk({ fromView: true });
     else if (view) app.viewer.view(view);
   });
 }

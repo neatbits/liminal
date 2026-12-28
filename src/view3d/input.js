@@ -73,6 +73,10 @@ export class WalkInput {
     return this.keys.has('Space') || this.buttons.has('Space') || this.padJump;
   }
 
+  get diving() {
+    return this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.buttons.has('KeyC');
+  }
+
   /** Henter og nullstiller akkumulert musebevegelse. */
   consumeLook() {
     const out = [this.lookX, this.lookY];
@@ -99,7 +103,7 @@ export class WalkInput {
   _bind() {
     const el = this.element;
     this._onKeyDown = (e) => {
-      if (!this.enabled || typingTarget(e) || e.ctrlKey || e.metaKey) return;
+      if (!this.enabled || typingTarget(e) || (e.ctrlKey && e.code !== 'ControlLeft') || e.metaKey) return;
       if (this._toggleRun && !e.repeat && RUN.includes(e.code)) this._runToggled = !this._runToggled;
       this.keys.add(e.code);
       if (MOVE_KEYS.has(e.code)) e.preventDefault();

@@ -128,6 +128,8 @@ export const CRAFT_A = {
     carve(level, [cx + 12, cz - 4, x1, cz + 4], { ceil: 42, finish: FINISH.RETAIL, lamp: 6 });
     put(level, { id: 'icecream', x: cx - 7, z: 6, rot: 0 });
     put(level, { id: 'kiosk', x: cx + 7, z: 3, rot: 0 });
+    put(level, { id: 'malldirectory', x: cx - 10, z: cz - 3, rot: 3 });
+    put(level, { id: 'payphone', x: cx + 10, z: cz - 3, rot: 1 });
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
       const x = Math.round(cx + Math.cos(a) * 4);

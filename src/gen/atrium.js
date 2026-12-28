@@ -80,6 +80,10 @@ function garden(level, rand, yard, pool) {
   const mx = Math.floor((pool.x0 + pool.x1) / 2);
   put(level, { id: 'mallbench', x: mx, z: pool.z0 - 3, rot: 0 }); // nord for fontenen, vendt mot den
   put(level, { id: 'mallbench', x: mx, z: pool.z1 + 3, rot: 2 });
+  // Ønskemynter ved benkene rundt fontenen (view3d/ball-carry.js).
+  for (const [x, z] of [[mx - 1, pool.z0 - 2], [mx + 1, pool.z0 - 2], [mx - 1, pool.z1 + 2], [mx + 1, pool.z1 + 2]]) {
+    put(level, { id: 'coin', x, z, rot: 0 });
+  }
 }
 
 /** Et plantebed over rektangelet r, om alle rutene er vanlig gulv i gården (ikke under balkongen). */

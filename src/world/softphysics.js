@@ -13,7 +13,7 @@ import { pillarInfo } from '../core/pillars.js';
 import { submergedPillar } from '../core/pillar-water.js';
 import { getTheme } from '../core/themes.js';
 import { pitBallSupport } from '../core/play-balls.js';
-import { ballMaterial, addBallSupport, BALL_GROUP } from './ball-physics.js';
+import { ballMaterial, addBallSupport, applyBuoyancy, BALL_GROUP } from './ball-physics.js';
 import { ObjectSplashes } from './object-splashes.js';
 import { addSoftShape } from './soft-shapes.js';
 import { halfWalls } from '../core/half-walls.js';
@@ -89,7 +89,7 @@ export class SoftPhysics {
       });
       world.addBody(body);
       // Lette ting er åpne (bein, sete): man kommer nærmere enn ytterkanten før man stoppes.
-      this.blocks.push({ i, body, com, radius, give: def.loose ? GIVE : 0, start: body.position.clone() });
+      this.blocks.push({ i, body, com, radius, buoyant: !!(def.buoyant || def.loose?.buoyant), give: def.loose ? GIVE : 0, start: body.position.clone() });
       x0 = Math.min(x0, o.x);
       z0 = Math.min(z0, o.z);
       x1 = Math.max(x1, o.x);
@@ -209,8 +209,8 @@ export class SoftPhysics {
     }
   }
 
-  /** Ett steg. player = { x, y, z, vx, vz } (gåerens føtter og fart), eller null. */
-  step(dt, player = null) {
+  /** Ett steg. player = { x, y, z, vx, vz } (gåerens føtter og fart), eller null. wave = { lift, slope } for flytende baller. */
+  step(dt, player = null, wave = null) {
     if (!this.blocks.length || dt <= 0) return;
     if (player) {
       this.player.position.set(player.x, player.y, player.z);
@@ -218,6 +218,7 @@ export class SoftPhysics {
     } else {
       this.player.position.set(-100, -100, -100);
     }
+    applyBuoyancy(this.blocks, this.level, Math.min(dt, 0.1), wave);
     this.world.step(1 / 60, Math.min(dt, 0.1), 4);
   }
 

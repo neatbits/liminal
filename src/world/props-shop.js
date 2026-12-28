@@ -28,10 +28,10 @@ const COUNTERS = [
 /** Skranken med tre fyllinger i fronten, list under plata og sokkel. */
 function shopCounter(body, panel, trim, top) {
   return parts([
-    { color: body, geoms: [box(1.8, 0.95, 0.62, 0, 0.475, 0)] },
-    { color: panel, geoms: [-0.58, 0, 0.58].map((x) => box(0.5, 0.62, 0.02, x, 0.5, 0.312)) },
-    { color: trim, geoms: [box(1.8, 0.03, 0.02, 0, 0.9, 0.316), box(1.8, 0.03, 0.02, 0, 0.125, 0.316), ...[-0.29, 0.29].map((x) => box(0.02, 0.62, 0.014, x, 0.5, 0.313))] },
-    { color: top, geoms: [box(1.86, 0.05, 0.72, 0, 0.975, 0)] },
+    { color: body, finish: 'paint', geoms: [box(1.8, 0.95, 0.62, 0, 0.475, 0)] },
+    { color: panel, finish: 'wood', geoms: [-0.58, 0, 0.58].map((x) => box(0.5, 0.62, 0.02, x, 0.5, 0.312)) },
+    { color: trim, finish: 'brass', geoms: [box(1.8, 0.03, 0.02, 0, 0.9, 0.316), box(1.8, 0.03, 0.02, 0, 0.125, 0.316), ...[-0.29, 0.29].map((x) => box(0.02, 0.62, 0.014, x, 0.5, 0.313))] },
+    { color: top, finish: 'wood', geoms: [box(1.86, 0.05, 0.72, 0, 0.975, 0)] },
   ]);
 }
 

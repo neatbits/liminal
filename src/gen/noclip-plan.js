@@ -16,7 +16,7 @@ export const PLAN = [
   'meadow', 'airport:fog', 'mall:opening', 'concrete', 'office:gutted', // 38 modellbyen (gen/city-model.js) · 39 flyturen over betongbyen (gen/flight.js) · 40 inne i et tårn (gen/city-tower.js)
   'ward:classic', 'concrete', 'garage', 'backrooms:dim', 'hotel:amber', // 41 sykehuset · 42 betongsalene (gen/concrete-halls.js) · 43 balkongen rundt tårnet (gen/city-gallery.js)
   'playroom:glowpark', 'pool:cathedral', 'mall:dead', 'lot', 'bookstacks', // 48 møbelbutikken · 49 parkeringsplassen · 50 bokgangen
-  'supermarket:wholesale', 'pool:deep', 'ward:sterile', 'airport:redeye', 'playroom:pickup', // 51 supermarkedet · 52 vannet når taket
+  'supermarket:wholesale', 'pool:deep', 'ward:sterile', 'airport:redeye', 'poolday', // 51 supermarkedet · 52 vannet når taket · 55 svømmehallen bak glass (gen/scene-poolday.js)
   'school:exam', 'hotel:empty', 'garage:wet', 'meadow', 'arcade:retro', // 58 det våte parkeringshuset (før 39, der flyturen er nå) · 60 arkadehallen
   'conservatory', 'airport:gate0', 'pool:night', 'basement:boiler', 'school:old', // 61 vinterhagen (gen/conservatory.js) · 62 gate 0 · 65 gymsalen (gen/overlook-scenes-b.js; før playroom:neon)
   'supermarket:wholesale', 'cistern', 'mall:neon', 'school:night', 'hotel:night', // 66 pakkehallen (før ward:old) · 67 cisternen (gen/cistern.js)
@@ -24,6 +24,6 @@ export const PLAN = [
   'subway:lasttrain', 'playroom:bounce', 'sea', 'garage:sublevel', 'school:old', // 76 T-banen · 78 havet (gen/sea.js)
   'hotel:quiet', 'meadow', 'concrete', 'playroom:jungle', 'office:retro', // 81 hundre brev på gulvet · 83 betongsalene igjen
   'pool:pastel', 'mall:opening', 'concrete', 'ward:night', 'dunes', // 86 det grunne bassenget · 88 gangbroen i byen (gen/city-bridge.js) · 90 dynene (gen/dunes.js)
-  'airport:dawn', 'school:summer', 'library', 'playroom:blank', 'office:night', // 93 biblioteket (magasinet)
+  'airport:dawn', 'school:summer', 'library', 'playroom:neon', 'office:night', // 93 biblioteket (magasinet) · 94 80-talls neon-minigolf
   'whiteout', 'backrooms', 'hotel', 'supermarket:nightstock', 'backrooms:classic', // 96 snøfeltet · 97 mezzaninen · 98 loungen på toppen av et tårn i byen (gen/city-penthouse.js) · 99 supermarkedet · 100 døren tilbake
 ];

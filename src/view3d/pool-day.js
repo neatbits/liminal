@@ -27,6 +27,8 @@ import { PoolGallery } from './pool-gallery.js';
 import { PoolDebug } from './pool-debug.js';
 import { PoolLife } from './pool-life.js';
 import { PoolRace } from './pool-race.js';
+import { PoolExtras } from './pool-extras.js';
+import { lockMood, quietMood } from './mood.js';
 
 export const POOL_DAY_RUN = { SEED: 1957, PUSH: 0.65, PLOP: 14, HINT: 'Nobody else is coming. Take the slide, or just watch the ducks.', BACK: 'The water is still warm.' };
 
@@ -45,6 +47,7 @@ export class PoolDayRun {
     this.debug = new PoolDebug(this); // F9: hopp til det sjeldne (view3d/pool-debug.js)
     this.life = new PoolLife(this); // personlighetene og andemøtet (view3d/pool-life.js)
     this.race = new PoolRace(this); // andeløpet på kontrollbordet (view3d/pool-race.js)
+    this.extras = new PoolExtras(this); // stupebrett-svikt, dykkeringer, badering, badstue, utebasseng, LED og regn
   }
 
   get active() {
@@ -60,6 +63,7 @@ export class PoolDayRun {
     const kept = this.keep.start(); // klokka går videre der den slapp
     this.run = { t: kept.t, level };
     ex.arrive(level, mulberry32(POOL_DAY_RUN.SEED), { loops: false });
+    lockMood(v, true); // Pool Day er alltid Normal og god stemning (ingen stemningsvelger på pause / X)
     ex.tapes.clear();
     ex.found = ex.total = 0;
     v.hud.title('POOL DAY', 'Somewhere in the mountains');
@@ -115,6 +119,7 @@ export class PoolDayRun {
     this.rest.attach(world, sample);
     this.fog.attach(world, this.keep.rec?.fog, this.keep.reply); // det man tegnet før, og kanskje et svar (view3d/pool-keep.js)
     this.gallery.attach(world, sample);
+    this.extras.attach(world, level);
   }
 
   _clear() {
@@ -135,12 +140,12 @@ export class PoolDayRun {
     if (!parts) return;
     const t0 = run.t;
     const speed = this.controls?.timeSpeed ?? 1;
-    run.t += dt * speed * (speed === 1 ? this.rest.timeScale : 1); // kontrollbordet kan holde klokka eller spole; den som sitter, ser den gå
+    run.t += dt * speed * (speed === 1 ? Math.max(this.rest.timeScale, this.extras.timeScale) : 1); // kontrollbordet kan holde klokka eller spole; den som sitter eller flyter, ser den gå
     const day = this._day(run.t, parts);
     this.wonders.update(run.t, day, parts, dt);
     const jets = this.controls?.update(dt, parts) ?? { pushers: [], upper: [], lower: [] };
     this.life.update(run.t, day);
-    this.loop.update(dt, [...this._pushers(), ...jets.pushers]);
+    this.loop.update(dt, [...this._pushers(), ...jets.pushers, ...this.extras.pushers()]);
     const slope = this.controls?.amp > 0 ? (x, z) => this.controls.slopeAt(x, z) : null; // bølgene: det som flyter, vipper etter dem
     parts.ducks.update(this.loop.ducks, v.time, slope);
     this.beltClock = (this.beltClock ?? 0) + dt * this.loop.beltSpeed;
@@ -149,6 +154,7 @@ export class PoolDayRun {
     parts.toy.update(this.loop.boat, v.time, slope);
     this.boat.update(dt); // kameraet bak båten når man styrer den (sist: etter gåmodus)
     this.rest.update(dt, v.time); // på setet til man reiser seg, og de gjemte endene
+    this.extras.update(dt, run.t, day, parts);
     this._fog(dt, day, parts);
     this.gallery.update(v.time);
     this.keep.update(dt, t0, run.t, day, parts); // tellerne, samlingen, øyeblikkene og tavla
@@ -239,12 +245,13 @@ export class PoolDayRun {
   /** E ved kontrollbordet (view3d/explore.js interact). */
   use() {
     if (this.boat.active) return true; // ikke bordet mens man styrer båten
+    if (this.extras.floating) return this.extras.use();
     if (this.rest.seated) return this.rest.use(); // E reiser en opp
-    return (this.controls?.use() ?? false) || this.rest.use(); // skjermen man ser på, ellers setet, vedkurven eller en gjemt and
+    return (this.controls?.use() ?? false) || this.extras.use() || this.rest.use();
   }
 
   prompt() {
-    return this.boat.prompt() ?? this.controls?.prompt() ?? this.rest.prompt() ?? this.fog.prompt(this.ex.v.camera) ?? null;
+    return this.boat.prompt() ?? this.controls?.prompt() ?? this.extras.prompt() ?? this.rest.prompt() ?? this.fog.prompt(this.ex.v.camera) ?? null;
   }
 
   /** Gålinjen: tiden på dagen. */
@@ -269,21 +276,24 @@ export class PoolDayRun {
     if (!this.run) return;
     clearTimeout(this._hint);
     this.keep.stop(); // lagrer klokka, bordet og endene: før de ryddes bort
+    this.extras.stop();
     this.wonders.stop();
     this.rest.stop();
     this.fog.dispose();
     this.gallery.stop();
     this.race.stop();
     this.debug.stop();
+    const w = this.ex.v.walk.walker;
     this.ex.v.walk.doorLock = null;
+    Object.assign(w, { seated: false, seatYaw: null, seatDrop: 0 });
+    this.ex.v.hud.root.classList.remove('resting');
+    lockMood(this.ex.v, false);
+    if (this.mood) { quietMood(this.ex.v, this.mood); this.mood = null; }
     this.ex.v.flicker.pin(this.run.level.dayGroup, null);
     this.boat.release();
     this.controls?.stop();
-    this.controls = null;
+    this.controls = this.loop = this.run = this.ex.tapeCount = null;
     this.beltClock = 0;
     this._clear();
-    this.loop = null;
-    this.run = null;
-    this.ex.tapeCount = null;
   }
 }

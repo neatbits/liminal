@@ -34,7 +34,7 @@ export const STORY_OBJECTS = {
   // Radioen som spiller langt borte i noen nivåer (gen/noclip-events.js); E slår den av og på (view3d/noclip-events.js).
   radio: { label: 'Old radio', file: 'old_radio', scale: 0.011, size: [0.339, 0.23, 0.145], ...ccBy('Old Radio', 'gorzi', 'https://sketchfab.com/3d-models/old-radio-60279aff8aae432a9933b9fb6374c2f1', 'https://sketchfab.com/gorzi90') },
   // En enslig gummiand på tørt gulv (gen/noclip-events.js og gen/special-rooms-more.js): samme CC0-modell som duck, uten floats.
-  dryduck: { label: 'Rubber duck (dry)', file: 'rubber_duck', size: [0.214, 0.286, 0.3], credit: 'Rubber Duck Toy – Poly Haven (CC0)' },
+  dryduck: { label: 'Rubber duck (dry)', file: 'rubber_duck', size: [0.214, 0.286, 0.3], throwable: true, buoyant: true, credit: 'Rubber Duck Toy – Poly Haven (CC0)' },
   // Den høye ved døren på nivå 100 (gen/zones.js): en skannet skulptur, malt svart i modellsteget (model.json color) – uten
   // kunstnerens maling og uten ansikt, som i brevene. Står (ingen skjelett å forme). Så høy at den nesten når taket i gangen (2,6 m).
   // Til de håndbygde scenene (gen/noclip-scenes.js, world/props-scenes.js): skoleklokka med visere som går etter den virkelige

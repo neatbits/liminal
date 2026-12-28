@@ -90,13 +90,12 @@ export class WalkMode {
     }
   }
 
-  /** Starter gåing fra rommets startpunkt. Returnerer false hvis rommet ikke har gulv (unntatt anywhere: et spill som bytter rommet). */
-  enter({ anywhere = false } = {}) {
+  /** Starter gåing fra rommets startpunkt (eller et gitt punkt). */
+  enter({ anywhere = false, spawn: custom = null, storey = null } = {}) {
     this.climb?.stop();
     this.stairsDown?.stop();
-    this.beforeEnter?.(); // etasje 0 (view3d/storeys.js)
-    // anywhere: et spill starter (view3d/game-mode.js) og bytter rommet straks – da trenger ikke rommet i editoren gulv.
-    const spawn = resolveSpawn(this.level) ?? (anywhere ? { ...this.level.spawn } : null);
+    this.beforeEnter?.(storey);
+    const spawn = custom ?? resolveSpawn(this.level) ?? (anywhere ? { ...this.level.spawn } : null);
     if (!spawn) return false;
     this.walker.reset(this.level, spawn);
     this.loops = this._loops(this.theme);
@@ -111,6 +110,7 @@ export class WalkMode {
 
   exit() {
     this.arcade?.release();
+    this.limen?.release();
     this.boat.release();
     this.sea?.release();
     this.plane?.release();
@@ -174,7 +174,7 @@ export class WalkMode {
 
   /** E: åpner eller lukker døren man står foran – eller går gjennom en dør til ingensteds. */
   useDoor() {
-    if (!this.active || this.paused || this.arcade?.use() || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return; // E ved en arkademaskin, lekebåten, en stige, en heis eller et skap
+    if (!this.active || this.paused || this.limen?.use() || this.arcade?.use() || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.putter.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return;
     const w = this.walker;
     const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     if (!door || this.rider.active) return;
@@ -195,7 +195,7 @@ export class WalkMode {
   }
 
   _prompt() {
-    const climb = !this.rider.active && (this.arcade?.prompt() || this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
+    const climb = !this.rider.active && (this.limen?.prompt() || this.arcade?.prompt() || this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.putter.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
     if (climb) return this.hud.setPrompt(climb);
     const w = this.walker;
     const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
@@ -210,7 +210,6 @@ export class WalkMode {
   _maybeSlide() {
     const w = this.walker;
     if (this.input.forward <= 0) return;
-    // En sklie her, eller en sklie ned til etasjen under (dropAt bytter etasje, view3d/storeys.js).
     const path = (this.level.slides.length && slideEntry(this.level, w.x, w.z, groundAt(this.level, w.x, w.z, w.floorY))) || this.dropAt?.(w);
     if (!path) return;
     this.rider.start(path, Math.hypot(w.vx, w.vz));
@@ -238,7 +237,7 @@ export class WalkMode {
   update(dt, camera, flickerValues, changedGroups) {
     if (!this.active || this.paused || !this.level) return;
     // Det store kartet i Noclip (view3d/minimap.js) kan ta tastene og musa: da står man stille.
-    const held = this.arcade?.active || this.steer?.(dt, this.input); // eller en arkademaskin (view3d/arcade-play.js, settes av viewer.js)
+    const held = this.limen?.active || this.arcade?.active || this.steer?.(dt, this.input);
     const input = held ? STILL : this.input;
     if (this.climb?.active) {
       this.climb.update(dt, input, camera);
@@ -269,8 +268,9 @@ export class WalkMode {
     camera.position.y += this.base; // etasjen man går i (view3d/storeys.js)
     this.flashlight.update(dt, camera);
     this.chalk.update(this); // krittstreken der man ser, mens R holdes
-    this.play.update(dt, this.walker, this.rider.active);
-    this.boat.update(dt, camera); // kameraet bak lekebåten når man styrer den (etter gåeren)
+    this.play.update(dt, this.walker, this.rider.active, camera);
+    this.boat.update(dt, camera);
+    this.limen?.update(dt);
 
     if (this.sound) {
       for (const g of changedGroups) {

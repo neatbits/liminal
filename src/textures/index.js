@@ -5,11 +5,12 @@ import { wallpaperYellow, carpetDamp, ceilingTiles, levelZeroCeiling } from './y
 import { poolTiles, poolTilesBlue, officeWall, officeCarpet, tileWallWhite, tileFloorGrey } from './tiles.js';
 import { concreteWall, concreteFloor, garagePaint } from './concrete.js';
 import { concretePink, concretePinkFloor } from './concrete-halls.js';
-import { hotelCarpet, hotelWallpaper, hotelWood, plaster } from './hotel.js';
-import { carpetClean, paintBeige } from './basement.js';
+import { hotelCarpet, hotelWallpaper, hotelWood, hotelCeiling, plaster } from './hotel.js';
+import { carpetClean, paintBeige, basementCeiling } from './basement.js';
 import { doorPanel, doorLouver, doorFlat } from './doors.js';
 import { foamMat, playWall, playStripe, ballBed } from './playroom.js';
-import { mallFloor, mallWall, mallStone, mallCeiling, shopCarpet } from './mall.js';
+import { mallFloor, mallWall, mallStone, mallCeiling, mallFascia, shopCarpet } from './mall.js';
+import { mallBanners } from './mall-banners.js';
 import { schoolFloor, blockWall, schoolPaint, lockers, wardFloor, wardMint } from './school.js';
 import { mallSigns, playSigns, schoolSigns } from './signs.js';
 import { mallMosaic, fountainStone } from './fountains.js';
@@ -24,11 +25,11 @@ import { meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wall
 import { liftSteel, liftFloor } from './lift.js';
 import { sand } from './sand.js';
 import { asphalt } from './asphalt.js';
-import { libraryCarpet, libraryWall, bookWall } from './library.js';
+import { libraryCarpet, libraryWall, libraryCeiling, bookWall } from './library.js';
 import { snow } from './snow.js';
 import { atriumStone } from './atrium.js';
 import { courtFloor } from './court.js';
-import { spaSlats } from './spa.js';
+import { spaSlats, spaStone } from './spa.js';
 import { subwayTile, subwayStripe, subwayPlatform, arcadeCeiling, marketFloor, marketWall, mossStone, conservatoryWall, cinemaCarpet, cinemaWall } from './biomes-new.js';
 import { reliefStrength, reliefCanvas, isGlazed } from './relief.js';
 
@@ -38,7 +39,7 @@ const PAINTERS = {
   meadowGrass, meadowGravel, sidingWhite, roofShingles, floorboards, wallpaperHome, // landskapet (textures/meadow.js)
   sand, // dynene (textures/sand.js, gen/dunes.js)
   asphalt, // parkeringsplassen (textures/asphalt.js, gen/empty-lot.js)
-  libraryCarpet, libraryWall, bookWall, // biblioteket og bokgangen (textures/library.js, gen/library.js, gen/book-stacks.js)
+  libraryCarpet, libraryWall, libraryCeiling, bookWall, // biblioteket og bokgangen (textures/library.js, gen/library.js, gen/book-stacks.js)
   snow, // snøfeltet (textures/snow.js, gen/whiteout.js)
   atriumStone, // glassgården (textures/atrium.js, gen/atrium.js)
   arcadeCarpet, arcadeWall, arcadePanel,
@@ -46,7 +47,7 @@ const PAINTERS = {
   perfumeCarpet, perfumeWall, perfumePanel, departmentFloor, departmentWall, departmentPanel, sweetsFloor, sweetsWall, sweetsPanel, // textures/boutique.js
   toyCarpet, toyWall, toyPanel, toyCeiling, tailorFloor, tailorWall, recordFloor, recordWall, recordPanel, jewelFloor, jewelWall, jewelPanel,
   courtFloor, // idrettsgulvet (textures/court.js)
-  spaSlats, // ribbepanelet i svømmehallen i Pool Day (textures/spa.js)
+  spaSlats, spaStone, // ribbepanelet og varme natursteinsfliser i svømmehallen i Pool Day (textures/spa.js)
   subwayTile, subwayStripe, subwayPlatform, arcadeCeiling, marketFloor, marketWall, mossStone, conservatoryWall, cinemaCarpet, cinemaWall,
   shopSigns,
   mallMosaic,
@@ -70,9 +71,11 @@ const PAINTERS = {
   hotelCarpet,
   hotelWallpaper,
   hotelWood,
+  hotelCeiling,
   plaster,
   carpetClean,
   paintBeige,
+  basementCeiling,
   tileWallWhite,
   tileFloorGrey,
   liftSteel, liftFloor, // heisene (textures/lift.js)
@@ -84,6 +87,8 @@ const PAINTERS = {
   mallWall,
   mallStone,
   mallCeiling,
+  mallFascia,
+  mallBanners,
   shopCarpet,
   schoolFloor,
   blockWall,

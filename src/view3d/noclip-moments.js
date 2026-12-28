@@ -276,6 +276,8 @@ export class NoclipMoments {
   _unlockDoor(zone) {
     const d = zone.level?.momentDoor;
     if (d == null) return;
+    if (zone.level?.meta) zone.level.meta[d] = (zone.level.meta[d] & ~3) | DOOR.OPEN;
+    if (this.v.walk.level?.meta) this.v.walk.level.meta[d] = (this.v.walk.level.meta[d] & ~3) | DOOR.OPEN;
     zone.world?.doors?.set(d, DOOR.OPEN);
     if (this.v.walk.sound) this.v.audio.door(true);
   }

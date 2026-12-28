@@ -1,5 +1,5 @@
-# Nettstedet er stengt: simulatoren er bare i programmet. Alt sendes til vedlikeholdssiden (index.html), også gamle adresser
-# (app/, about/, delingslenker). Virker også i en undermappe (neatbits.no/liminal/): stiene er relative til mappen.
+# Offisielt nettsted for liminalsimulator.com (og neatbits.no/liminal/).
+# Simulatoren er kun i PC-programmet; gamle adresser (app/, about/, delingslenker) sendes til forsiden (index.html).
 RewriteEngine On
 
 # Send alle besøk over http:// til https:// (one.com sender ikke videre selv). X-Forwarded-Proto dekker en proxy foran Apache.
@@ -7,14 +7,12 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# Alt annet enn siden selv, forhåndsbildet og tilbakemeldingsskjemaet (api/feedback.php: programmet sender dit,
-# desktop/files.mjs) viser vedlikeholdssiden.
-RewriteCond %{REQUEST_URI} !/index\.html$
-RewriteCond %{REQUEST_URI} !/og-image\.jpg$
-RewriteCond %{REQUEST_URI} !/api/feedback\.php$
+# La ekte filer i dist-web/ (site.css, shots/*.jpg, og-image.jpg, api/feedback.php) gå rett gjennom;
+# alt annet (gamle /app/-lenker o.l.) viser forsiden.
+RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^.+$ index.html [L]
 
-# Ikke mellomlagre siden lenge, så den kan byttes ut igjen.
+# Ikke mellomlagre HTML lenge, så Steam-lenke og oppdateringer slår gjennom med én gang.
 <IfModule mod_headers.c>
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"

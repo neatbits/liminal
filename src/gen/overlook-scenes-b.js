@@ -66,6 +66,8 @@ export const OVERLOOK_B = {
       const a = k * 2.4, r = 2.3 + (k / 26) ** 2 * 7;
       safeAdd(level, { id: 'basketball', x: Math.floor(b.cx + 0.5 + Math.cos(a) * r), z: Math.floor(cz + 0.5 + Math.sin(a) * r * 0.8), rot: 0, fixed: true });
     }
+    // Tre løse basketballer oppe på galleriet for langskudd ned i kurvene.
+    for (const dx of [-5, 0, 5]) safeAdd(level, { id: 'basketball', x: b.cx + dx, z: b.z1 - 1, rot: 0 });
     for (const x of [b.x0 + 4, b.x1 - 4]) safeAdd(level, { id: 'softslab', x, z: b.z1 - 5, rot: 1 });
     // Rader med lamper over banen; bare de over risten er helt mørke.
     for (let z = court[1] + 2; z <= court[3] - 1; z += 6) for (let x = b.x0 + 6; x <= b.x1 - 5; x += 6) {

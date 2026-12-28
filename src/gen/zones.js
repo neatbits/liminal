@@ -28,6 +28,7 @@ import { gateItem } from './gate-items.js';
 import { noclipLevel, levelSeed, LAST_LEVEL } from './noclip-levels.js';
 import { RHYTHM } from './noclip-rhythm.js';
 import { PHONE_LEVELS, LOCK_LEVELS, placePhone, lockDoor } from './noclip-things.js';
+import { placeThrowables } from './noclip-throwables.js';
 import { cctvLevel, placeTv } from './cctv.js';
 import { photoFrom, placePhoto } from './noclip-photos.js';
 import { WRONG_DOORS, placeWrongDoor } from './noclip-doors.js';
@@ -252,6 +253,7 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   // Småting (gen/noclip-things.js): en telefon som ringer, eller en låst dør med nøkkelen et annet sted. Innenfor gangene (krypegangene).
   const inside = seams.entry !== null ? [SEAM.S, seams.entry + inMid] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
   if (PHONE_LEVELS.includes(depth)) placePhone(level, inside);
+  placeThrowables(level, depth, inside);
   if (LOCK_LEVELS.includes(depth)) lockDoor(level, mulberry32(levelSeed(depth) + 9191), inside, [level.w - SEAM.S - 1, seams.exit + outMid], depth);
   if (cctvLevel(depth) || gateItem(depth)?.event === 'feed') placeTv(level, inside); // TV-en som viser deg selv (gen/cctv.js), om møbleringen ikke ga en
   if (photoFrom(depth)) placePhoto(level, inside, photoFrom(depth)); // bildet fra et nivå man var på (gen/noclip-photos.js)

@@ -49,15 +49,20 @@ vec3 cityGlazing(vec3 col, vec3 normal, vec3 rd) {
   float on = step(hl, mix(0.004, uAtmosphere.z, uNight));
   float blink = step(hl, 0.006) * step(0.35, sin(CITY_TIME * (0.05 + 0.06 * fract(hl * 97.0)) + hl * cityPanePhase));
   float litW = max(on, blink);
+  vec4 ev = vec4(0.0);
   #ifdef CITY_EVENT_WIN
-  float evHit = step(length(vPos - uEventWin.xyz), 2.1);
-  if (evHit > 0.5 && uEventWin.w < -0.5) litW = 0.0;
-  else if (evHit > 0.5 && uEventWin.w > 0.1 && uEventWin.w < 1.5) litW = 1.0;
+  if (uEventWin.w > 0.1 && length(vPos - uEventWin.xyz) < uEventWin.w) {
+    ev = vec4(uEventData.xyz, 1.0);
+    if (ev.x < 1.5) litW = ev.y < 0.08 ? 1.0 : 0.0; // off: lyser litt og klikker av
+    else if (ev.x < 3.5) litW = 0.0; // tv & flashlight: mørkt rom
+    else if (ev.x < 5.5) litW = 1.0; // shadow & blind: opplyst rom
+    else litW = ev.z; // morse: blinker S-O-S
+  }
   #endif
   vec3 before = cityEmit;
-  vec3 glass = cityWindow(cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell, v, sunF, T, normal, cityPaneStone, hl * 113.0 + cityPaneId, litW);
+  vec3 glass = cityWindow(cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell, v, sunF, T, normal, cityPaneStone, hl * 113.0 + cityPaneId, litW, ev);
   #ifdef CITY_EVENT_WIN
-  if (evHit > 0.5 && uEventWin.w > 1.5) cityEmit += vec3(0.55, 0.78, 1.15) * (uEventWin.w - 2.0) * 0.9;
+  if (ev.w > 0.5 && ev.x > 1.5 && ev.x < 2.5) cityEmit += vec3(0.55, 0.78, 1.15) * ev.z * 0.95;
   #endif
   cityEmit = mix(before, cityEmit, cityPane);
   return mix(col, glass, cityPane);

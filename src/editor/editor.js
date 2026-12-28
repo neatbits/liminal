@@ -8,6 +8,7 @@ import { getTheme } from '../core/themes.js';
 import { zoneLabels } from '../core/zones.js';
 import { stairCells } from '../core/stairs.js';
 import { normRect } from '../core/ops.js';
+import { copyRegion, rotateClip, flipClip, clearRegion, editObjectAt } from '../core/selection.js';
 import { Viewport } from './viewport.js';
 import { drawPlan, RULER_LEFT, RULER_TOP } from './render.js';
 import { planImage } from './plan-image.js';
@@ -43,14 +44,19 @@ export class Editor extends ToolState {
     this.storey = 0;
     this.history.clear();
     this.stroke = null;
+    this.selection = null;
+    this.pasting = false;
+    this.selectedObject = -1;
     if (!keepView) this.fit();
     this.refresh();
     this.options.onStorey?.(0);
+    this.options.onSelection?.();
   }
 
   /** Kalles når rommet er endret utenfra (tema, størrelse, generering). */
   refresh() {
     if (this.room) this.level = storeyLevel(this.room, (this.storey = Math.min(this.storey, storeyCount(this.room) - 1)));
+    if (this.level && this.selectedObject >= (this.level.objects?.length ?? 0)) this.selectedObject = -1;
     this._image = null;
     this._zones = null;
     this._wells = null;
@@ -61,8 +67,75 @@ export class Editor extends ToolState {
   setStorey(k) {
     this.storey = Math.max(0, k);
     this.stroke = null;
+    this.selectedObject = -1;
     this.refresh();
     this.options.onStorey?.(this.storey);
+    this.options.onSelection?.();
+  }
+
+  copySelection() {
+    if (!this.level || !this.selection) return false;
+    this.clipboard = copyRegion(this.level, this.selection);
+    this.options.onSelection?.();
+    return true;
+  }
+
+  startPaste() {
+    if (!this.clipboard) return false;
+    this.setTool('select');
+    this.pasting = true;
+    this.selectedObject = -1;
+    this.options.onSelection?.();
+    this.invalidate();
+    return true;
+  }
+
+  rotateClipboard() {
+    if (!this.clipboard) return false;
+    this.clipboard = rotateClip(this.clipboard);
+    this.options.onSelection?.();
+    this.invalidate();
+    return true;
+  }
+
+  flipClipboard(axis) {
+    if (!this.clipboard) return false;
+    this.clipboard = flipClip(this.clipboard, axis);
+    this.options.onSelection?.();
+    this.invalidate();
+    return true;
+  }
+
+  deleteSelection() {
+    if (!this.level) return false;
+    if (this.selectedObject >= 0) return this.updateSelectedObject({ delete: true });
+    if (!this.selection) return false;
+    this.checkpoint();
+    const n = clearRegion(this.level, this.selection);
+    this.settle();
+    if (n) this.changed('commit');
+    return n > 0;
+  }
+
+  cancelSelection() {
+    if (this.pasting) this.pasting = false;
+    else {
+      this.selection = null;
+      this.selectedObject = -1;
+    }
+    this.options.onSelection?.();
+    this.invalidate();
+  }
+
+  updateSelectedObject(patch) {
+    if (!this.level || this.selectedObject < 0) return false;
+    this.checkpoint();
+    const res = editObjectAt(this.level, this.selectedObject, patch);
+    this.selectedObject = res.index;
+    this.settle();
+    if (res.ok) this.changed('commit');
+    this.options.onSelection?.();
+    return res.ok;
   }
 
   undo() {
@@ -173,6 +246,14 @@ export class Editor extends ToolState {
       erase: this.stroke?.erase ?? false,
       grid: this.grid,
       rulers: this.rulers,
+      showBelow: this.showBelow,
+      mirrorX: this.mirrorX,
+      mirrorZ: this.mirrorZ,
+      selection: this.selection,
+      selectDrag: this.stroke?.type === 'select' && this.stroke.moved ? normRect(...this.stroke.a, ...this.stroke.b) : null,
+      clipboard: this.clipboard,
+      pasting: this.pasting,
+      selectedObject: this.selectedObject,
       highlight: this._highlight,
     });
   }

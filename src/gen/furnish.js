@@ -9,6 +9,7 @@ import { PLAY_BALL_LIMIT } from '../core/play-balls.js';
 import { softBuild } from './softplay.js';
 import { doorFrontCells } from './door-space.js';
 import { addDivingBoards } from './diving.js';
+import { addPoolLadders } from './pool-ladders.js';
 import { scatterPlayBalls } from './play-balls.js';
 import { patient } from './furnish-medical.js';
 import { mallTraffic } from './mall-traffic.js';
@@ -50,7 +51,7 @@ const PLANS = {
   // her bare gangene og atriet, så butikkmodellene aldri havner i ferdselsårene.
   // Biblioteket møbleres etter rommene (gen/furnish-library.js); av listen her bare småting (LOOSE).
   library: [{ set: 'desk', every: 4000, rooms: true }, { id: 'clock', every: 500 }, { id: 'pottedplant', every: 900 }, { id: 'exitsign', every: 900 }, { id: 'extinguisher', every: 1400 }],
-  mall: [{ id: 'mallbench', open: true, every: 350, min: 2, rooms: true }, { id: 'pottedpalm', open: true, every: 650, min: 1, rooms: true }, { id: 'pottedtree', open: true, every: 450, min: 1, rooms: true }, { id: 'palmplant', every: 700, rooms: true }, { id: 'pottedplant', every: 600, rooms: true }, { id: 'leafyplant', every: 900, rooms: true }, { set: 'foodspot', every: 900, min: 1, rooms: true }, { set: 'table', open: true, every: 250, rooms: true }, { id: 'soda', every: 700, rooms: true }, { id: 'boombox', every: 1500, rooms: true }, { id: 'watercooler', every: 1400, rooms: true }, { id: 'icecream', open: true, every: 3000, rooms: true }, { id: 'exitsign', every: 1500 }],
+  mall: [{ id: 'mallbench', open: true, every: 350, min: 2, rooms: true }, { id: 'payphone', every: 950, min: 1, rooms: true }, { id: 'pottedpalm', open: true, every: 550, min: 2, rooms: true }, { id: 'pottedtree', open: true, every: 450, min: 1, rooms: true }, { id: 'palmplant', every: 650, rooms: true }, { id: 'pottedplant', every: 600, rooms: true }, { id: 'leafyplant', every: 900, rooms: true }, { set: 'foodspot', every: 900, min: 1, rooms: true }, { set: 'table', open: true, every: 250, rooms: true }, { id: 'soda', every: 700, rooms: true }, { id: 'boombox', every: 1500, rooms: true }, { id: 'watercooler', every: 1400, rooms: true }, { id: 'icecream', open: true, every: 3000, rooms: true }, { id: 'exitsign', every: 1500 }],
   school: [{ id: 'wallboard', every: 180, rooms: true }, { id: 'schoolcabinet', every: 240, rooms: true }, { id: 'whiteboard', every: 700, rooms: true }, { set: 'foodspot', every: 2500, min: 1, rooms: true }, { set: 'table', open: true, every: 600, rooms: true }, { set: 'desk', every: 110, rooms: true }, { id: 'soda', every: 800 }, { id: 'clock', every: 150, rooms: true }, { id: 'tv', every: 700, rooms: true }, { id: 'boombox', every: 1500, rooms: true }, { id: 'watercooler', every: 1800 }, { id: 'stool', every: 1500, rooms: true }, { id: 'corkboard', every: 400, rooms: true }, { id: 'exitsign', every: 900, rooms: true }, { id: 'extinguisher', every: 1200, rooms: true }, { id: 'mopbucket', every: 3000, rooms: true }],
   ward: [{ set: 'patient', every: 150, min: 1, rooms: true }, { id: 'medicalcabinet', every: 450, rooms: true }, { id: 'medicaltrolley', every: 800, rooms: true }, { id: 'sofa', every: 1400, rooms: true }, { set: 'chairs', every: 400 }, { set: 'foodspot', every: 3000, rooms: true }, { id: 'soda', every: 900 }, { id: 'clock', every: 220, rooms: true }, { set: 'tvstand', every: 600, rooms: true }, { id: 'tv', every: 400, rooms: true }, { set: 'desk', every: 900, rooms: true }, { id: 'pottedplant', every: 1100 }, { id: 'yucca', every: 1600 }, { id: 'slimplant', every: 2200 }, { id: 'wheelchair', every: 700, rooms: true }, { id: 'watercooler', every: 1500 }, { id: 'filecabinet', every: 1500, rooms: true }, { id: 'stool', every: 2000, rooms: true }, { id: 'ventilator', every: 900, rooms: true }, { id: 'computercart', every: 900, rooms: true }, { id: 'extinguisher', every: 900 }, { id: 'exitsign', every: 900 }, { id: 'mopbucket', every: 2500 }],
   subway: [{ set: 'desk', every: 4000, rooms: true }, { id: 'mallbench', open: true, every: 380 }, { id: 'indoorbench', every: 500 }, { id: 'cardmachine', every: 700 }, { id: 'fids', every: 800 }, { id: 'soda', every: 900 }, { id: 'clock', every: 600 }, { id: 'trashcan', every: 650 }, { id: 'exitsign', every: 900 }, { id: 'extinguisher', every: 1400 }, { id: 'fusebox', every: 1600 }],
@@ -171,6 +172,7 @@ export function furnish(level, rand, spawn = level.spawn, { deepEnds = true, den
     }
   }
   if (level.theme === 'hotel') wallLamps(level, { skip: new Set([...baths, ...fronts]) });
+  if (level.theme === 'pool') addPoolLadders(level, rand);
   return level.objects.length - before;
 }
 

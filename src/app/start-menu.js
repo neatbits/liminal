@@ -9,7 +9,6 @@ import { bindMenuBackdrop } from './menu-backdrop.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
 import { loadRuns, saveSettings } from '../core/storage.js';
 import { achievementsDialog } from '../ui/achievements-dialog.js';
-import { helpDialog } from '../ui/dialogs.js';
 import { applyAppLanguage } from '../ui/translate-dom.js';
 import { LANGUAGES, getLanguage, setLanguage, t } from '../core/i18n.js';
 
@@ -31,19 +30,18 @@ function pages(app) {
     main: [
       { label: t('Play'), sub: t('An ordinary store. A wall in the back that isn’t'), run: () => playRun(app, 'noclip', home) },
       { label: t('Pool Day'), sub: t('A warm pool hall in the mountains. Snow outside. Nobody else'), run: () => playPoolDay(app, home) },
-      { label: t('More ways to play'), sub: t('Tape hunt, The Descent, Spot the wrong, Lights out, Night Shift'), to: 'more' },
+      { label: t('More ways to play'), sub: t('Night Shift, Spot the wrong, The Descent, Endless'), to: 'more' },
       { label: t('Create'), sub: t('Build your own – continue “{name}”, or draw something new', { name: app.level.name }), to: 'create' },
-      { label: t('Achievements'), sub: t('{got} of {total} unlocked – Noclip and Pool Day', { got, total: ACHIEVEMENTS.length }), run: () => achievementsDialog({ earned: loadRuns().achievements ?? {}, onBack: home.back }) },
+      { label: t('Achievements'), sub: t('{got} of {total} unlocked', { got, total: ACHIEVEMENTS.length }), run: () => achievementsDialog({ earned: loadRuns().achievements ?? {}, onBack: home.back }) },
       { label: t('Settings'), sub: t('Graphics, controls, sound, language'), run: () => openSettings(app, home) },
       { label: t('About & credits'), sub: t('Who made what'), run: () => (location.href = '../about/') },
       { label: t('Quit'), sub: t('The lights stay on without you'), run: () => window.liminalDesktop.quit() },
     ],
     more: [
-      { label: t('Tape hunt'), sub: t('Endless levels – find every tape to open the door'), run: () => playGame(app, 'tapes', more) },
-      { label: t('The Descent'), sub: t('One life, one battery, ever deeper'), run: () => playRun(app, 'descent', more) },
-      { label: t('Spot the wrong'), sub: t('The same corridor. Is anything different?'), run: () => playRun(app, 'spot', more) },
-      { label: t('Lights out'), sub: t('The power is gone – find the fuse boxes'), run: () => playGame(app, 'lights', more) },
       { label: t('Night Shift'), sub: t('Watch the cameras. Keep it away from the door'), run: () => playRun(app, 'shift', more) },
+      { label: t('Spot the wrong'), sub: t('The same corridor. Is anything different?'), run: () => playRun(app, 'spot', more) },
+      { label: t('The Descent'), sub: t('One life, one battery, ever deeper'), run: () => playRun(app, 'descent', more) },
+      { label: t('Endless'), sub: t('Random levels – hunt tapes, restore power, or just walk'), run: () => playGame(app, 'tapes', more) },
       { label: t(BACK), to: 'main' },
     ],
     // Første gang man går inn i editoren herfra, tilbys opplæringen (ui/tutorial.js).
@@ -122,13 +120,6 @@ export function startMenu(app, first = 'main') {
         onclick: () => pickLang(code),
       }),
     ),
-    h('span', { class: 'start-util-sep', text: '·' }),
-    h('button', {
-      type: 'button',
-      class: 'start-util-btn',
-      text: t('Controls'),
-      onclick: () => { modal.close(); helpDialog({ onBack: () => startMenu(app, page), startPage: true }); },
-    }),
   );
 
   const body = h(

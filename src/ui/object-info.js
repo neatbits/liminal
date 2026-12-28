@@ -16,11 +16,11 @@ export const OBJECT_GROUPS = [
   ['From the letters', ['peachtin', 'blanket', 'bellstand', 'walldrawer', 'drawing', 'receipt', 'letterrows', 'tallone', 'shoes', 'pen', 'chalkstick', 'note', 'clipboard', 'pricetag', 'boxname', 'fidsgate0', 'speaker', 'schoolclock', 'sheetchair', 'sheetarmchair', 'sheetsofa', 'sheetwardrobe', 'sheetpiano', 'sheetlamp']], // Noclip (gen/story.js, gen/story-more.js)
   ['People', ['cashier']],
   ['Electronics', ['tv', 'pc', 'retropcdesktop', 'retropctower', 'retropccompact', 'retropcterminal', 'laptop', 'console', 'gamepad', 'boombox', 'hifi', 'walkman', 'vhsplayer', 'cassette', 'arcade2', 'clawmachine', 'pinball', 'neonsign', 'register', 'soda', 'clock', 'fan']],
-  ['Pool & water', ['divingboard', 'flamingo', 'donut', 'duck', 'toyboat', 'boat', 'pier', 'lighthouse', 'lanerope', 'startblock', 'shower', 'ringpink', 'ringyellow', 'ringorange', 'ringmelon']],
+  ['Pool & water', ['divingboard', 'swimladder', 'flamingo', 'donut', 'duck', 'toyboat', 'boat', 'pier', 'lighthouse', 'lanerope', 'startblock', 'shower', 'ringpink', 'ringyellow', 'ringorange', 'ringmelon']],
   ['Plants', ['pottedpalm', 'pottedplant', 'pottedtree', 'yucca', 'palmplant', 'slimplant', 'leafyplant', 'pothos']],
   ['Play', ['playball', 'basketball', 'playground', 'softcube', 'softblock', 'softpillar', 'softbeam', 'softslab', 'softramp', 'softcylinder', 'softsteps', 'trampoline', 'trampolinesmall', 'trampolinelong', 'trampolinebig', 'duckbelt', 'controldesk', 'sconce', 'rug', 'fireglow']],
   ['Library', ['librarystack', 'librarybookcase', 'librarycabinet', 'librarytable', 'librarychair', 'libraryarmchair', 'bankerslamp', 'openbook']], // gen/furnish-library.js, gen/book-stacks.js
-  ['Shop & food', ['kiosk', 'shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf', 'vhsshelf', 'minifridge', 'freezer', 'counter', 'gondola', 'displaytable', 'aislesign', 'popcorn', 'perfumewall', 'perfumebar', 'toywall', 'toytable', 'suitrail', 'mannequin', 'sweetwall', 'sweetbar', 'handbagwall', 'goodstable', 'cakecase', 'menuboard', 'recordwall', 'recordbin', 'listeningbar', 'jewelwall', 'jewelcase', 'clockstand', 'shopposter', 'plinth']],
+  ['Shop & food', ['malldirectory', 'payphone', 'mallclock', 'kiosk', 'shelf', 'wallshelf', 'cosmeticsshelf', 'pharmacyshelf', 'vhsshelf', 'minifridge', 'freezer', 'counter', 'gondola', 'displaytable', 'aislesign', 'popcorn', 'perfumewall', 'perfumebar', 'toywall', 'toytable', 'suitrail', 'mannequin', 'sweetwall', 'sweetbar', 'handbagwall', 'goodstable', 'cakecase', 'menuboard', 'recordwall', 'recordbin', 'listeningbar', 'jewelwall', 'jewelcase', 'clockstand', 'shopposter', 'plinth']],
   ['Supermarket', ['marketaisle', 'chillerwall', 'freezerdoors', 'producestand', 'promostack', 'palletrack', 'palletracktall', 'palletstack', 'shoppingcart', 'cartrow', 'deptsign']], // gen/market-hall.js, gen/furnish-biomes.js
   ['Walls & ceilings', ['pilaster', 'ceilingbeam', 'duct']], // gen/hall-trim.js
   ['Terminal, classroom, ward & arcade', ['airsign', 'airsignhigh', 'gatedesk', 'gatedoor', 'bagscreen', 'walkbelt', 'walkrail', 'pupildesk', 'pupilchair', 'worldmap', 'classposter', 'paperrow', 'coatpegs', 'bedcurtain', 'ivstand', 'bedpanel', 'nursestation', 'neonwave', 'neonring', 'airhockey', 'skeeball', 'tokenmachine', 'prizewall']], // object-catalog-dress.js
@@ -60,6 +60,7 @@ export const OBJECT_ICONS = {
   table: '🗄️', fids: '🛫', departureboard: '🛫', metaldetector: '🔍', oldmetrocar: '🚃', checkin: '🛄', carousel: '🧳', stanchion: '🚧', luggagecart: '🛒',
   vhsshelf: '📼', vhsplayer: '📼', minifridge: '🧊',
   hifi: '🎶', walkman: '📼', retropcdesktop: '🖥️', retropctower: '🖥️', retropccompact: '🖥️', retropcterminal: '🖥️',
+  malldirectory: '🗺️', payphone: '📞', mallclock: '🕰️',
   mallbench: '🪑', indoorbench: '🪑', woodstove: '🔥', fireplace: '🔥', logbasket: '🪵', duckshelf: '🦆', dryduck: '🦆', pottedpalm: '🌴', pottedplant: '🪴', pottedtree: '🌳', yucca: '🪴', palmplant: '🌿', slimplant: '🌱', leafyplant: '🌿', pothos: '🪴',
   moderndesk: '🗄️', mug: '☕', desklamp: '💡', schoolcabinet: '🗃️', whiteboard: '📋', wallboard: '📋',
   hospitalbed: '🛏️', waitingchairs: '💺', medicalscreen: '🏥', medicalcabinet: '🗄️', medicaltrolley: '🏥',
@@ -68,7 +69,7 @@ export const OBJECT_ICONS = {
   sofa: '🛋️', desk: '🗄️', desk2: '🗄️', officechair: '💺', dinerchair: '🪑', dinerset: '🍽️', plasticchair: '🪑', woodenchair: '🪑',
   deckchair: '🏖️', tvbench: '📺', cafe: '☕', tv: '📺', pc: '🖥️', laptop: '💻', console: '🎮', gamepad: '🕹️',
   boombox: '📻', cassette: '📼', arcade2: '👾', register: '💵', soda: '🥤', clock: '🕒', fan: '🌀',
-  divingboard: '🤸', flamingo: '🦩', donut: '🍩', duck: '🦆', toyboat: '⛵', boat: '🛥️', pier: '🪵', lighthouse: '🗼', lanerope: '🏊', startblock: '🏁', shower: '🚿', playground: '🛝',
+  divingboard: '🤸', swimladder: '🪜', flamingo: '🦩', donut: '🍩', duck: '🦆', toyboat: '⛵', boat: '🛥️', pier: '🪵', lighthouse: '🗼', lanerope: '🏊', startblock: '🏁', shower: '🚿', playground: '🛝',
   trampoline: '🤸', trampolinesmall: '🤸', trampolinelong: '🤸', trampolinebig: '🤸',
   softcube: '🟥', softblock: '🟦', softpillar: '🟨', softbeam: '🟩',
   softslab: '🟪', softramp: '🔺', softcylinder: '🟠', softsteps: '🪜', kiosk: '🏪', shelf: '🛒', wallshelf: '🧺', cosmeticsshelf: '🧴', pharmacyshelf: '💊', counter: '🧾',
@@ -96,6 +97,7 @@ export function objectInfo(id) {
   const [w, h, d] = o.size;
   const traits = [
     o.walk && 'Walk out on it and jump (Space)',
+    id === 'swimladder' && 'Climb in and out of the pool (E)',
     o.floats && 'Floats in the water',
     o.mount === 'ceiling' && 'Hangs from the ceiling',
     o.mount === 'wall' && 'Hangs on the wall behind it',

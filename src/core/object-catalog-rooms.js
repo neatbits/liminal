@@ -47,7 +47,7 @@ export const ROOM_OBJECTS = {
   darkwindow: { label: 'Dark window', build: 'darkwindow', size: [1.6, 1.05, 0.08], mount: 'wall', lift: 1.15 },
   floorvent: { label: 'Floor vent', build: 'floorvent', size: [0.3, 0.012, 0.14] },
   // Firkanten på lagerveggen i Noclip (gen/noclip.js): tegnet som en dør, med skrå streker.
-  noclipmark: { label: 'Wall marking', build: 'noclipmark', size: [1, 2.1, 0.04], mount: 'wall', lift: 0.01 },
+  noclipmark: { label: 'Wall marking', build: 'noclipmark', size: [1, 2.1, 0.04], mount: 'wall', lift: 0.01, shell: true },
   // Bildene i Noclip (gen/noclip-photos.js): et innrammet fotografi i øyehøyde. photo: bildet settes inn i gåmodus (view3d/noclip-photos.js).
   photo: { label: 'Photograph', build: 'photo', photo: true, size: [0.62, 0.48, 0.035], mount: 'wall', lift: 1.15 },
   // En dør i veggen som ikke går opp (Noclip: bitte liten nede ved gulvet eller altfor høy, gen/noclip-doors.js).

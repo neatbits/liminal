@@ -2,6 +2,10 @@
 // hullet ovenfra: man står på stigen og vender mot den, på siden mot utgangen (stigen står mot motsatt
 // kant), W klatrer opp, S ned. Øverst går man av bakover, ut på kanten man kom fra, nederst av
 // stigen. Etasjebyttet går gjennom view3d/storeys.js (enter), så høyden regnes om som i trapperommene. Musen ser seg rundt som ellers.
+import { PoolClimb } from './pool-climb.js';
+import { divePrompt } from '../core/dive.js';
+import { t } from '../core/i18n.js';
+
 const SPEED = 1.5; // m/s
 const REACH = 1.0; // så nær stigen (foten) man må stå for å ta tak
 const STAND = 0.06; // man står så langt fra midten av ruten, mot utgangen (bort fra stigen)
@@ -15,10 +19,11 @@ export class Climb {
   constructor(storeys) {
     this.s = storeys;
     this.on = null; // stigen man er på: { k, x, z, dir, gap }
+    this.pool = new PoolClimb(storeys.v.walk);
   }
 
   get active() {
-    return this.on !== null;
+    return this.on !== null || this.pool.active;
   }
 
   get walk() {
@@ -27,6 +32,7 @@ export class Climb {
 
   stop() {
     this.on = null;
+    this.pool.stop();
   }
 
   /** Stigen man kan ta tak i her: { ladder, down } – foten i denne etasjen, eller hullet ovenfra. */
@@ -49,16 +55,21 @@ export class Climb {
 
   /** Teksten nederst, eller null. */
   prompt() {
+    if (this.pool.active) return this.pool.prompt();
     if (this.on) return 'W / S – climb';
     const n = this.near();
-    return n && `${this.walk.session.touch ? 'Tap Use to' : 'E –'} climb ${n.down ? 'down' : 'up'}`;
+    const ladder = (n && `${this.walk.session.touch ? 'Tap Use to' : 'E –'} climb ${n.down ? 'down' : 'up'}`) || this.pool.prompt();
+    if (ladder) return ladder;
+    const dive = divePrompt(this.walk.walker, this.walk.level, this.walk.session.touch);
+    return dive && t(dive);
   }
 
   /** E: ta tak i stigen her (returnerer true), ellers false (da er E for dører). */
   use() {
+    if (this.pool.active) return this.pool.use();
     if (this.on) return true;
     const n = this.near();
-    if (!n) return false;
+    if (!n) return this.pool.use();
     const { ladder } = n;
     if (n.down) this.s.enter(ladder.k); // ned i etasjen med stigen: gåeren står da i høyden gap
     const w = this.walk.walker;
@@ -73,6 +84,7 @@ export class Climb {
 
   /** Ett steg på stigen; kameraet som gåerens. */
   update(dt, input, camera) {
+    if (this.pool.active) return this.pool.update(dt, input, camera);
     const w = this.walk.walker;
     const [lx, ly] = input.consumeLook();
     const sens = 0.0022 * w.sensitivity;

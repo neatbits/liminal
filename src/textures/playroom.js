@@ -1,7 +1,7 @@
 // Teksturer for lekerommet: puslematter i skumgummi, lys malt vegg, et fargebånd nederst og
 // bunnen av ballbingene.
-import { fbm } from './noise.js';
-import { makeCanvas, pixelPass, shade } from './paint.js';
+import { fbm, periodicNoise } from './noise.js';
+import { makeCanvas, shade } from './paint.js';
 
 const MATS = ['#d46466', '#468bb0', '#d8a632', '#4ca360'];
 
@@ -52,52 +52,100 @@ export function foamMat(rand, MAT = MATS) {
   return canvas;
 }
 
-/** pal: bunn, to ulike flekker (textures/looks.js). */
+/** Øvre vegg (6 × 3 m, 2:1): 1024 × 512 rullemalt gips med svake gipsplateskjøter og skarpe, bleke sol- og skymotiver. */
 export function playWall(rand, pal = ['#efe9de', '#e6cd87', '#dae1df']) {
-  const S = 256;
-  const { canvas, ctx } = makeCanvas(S);
+  const [W, H] = [1024, 512];
+  const { canvas, ctx } = makeCanvas(H);
+  canvas.width = W;
+  canvas.height = H;
   ctx.fillStyle = pal[0];
-  ctx.fillRect(0, 0, S, S);
-  // Faded clouds and a sun above the padded wall band; a quiet, empty indoor playground.
+  ctx.fillRect(0, 0, W, H);
+  // Svake vertikale gipsplateskjøter hver 1,2 m (5 paneler over 6 m).
+  for (let k = 0; k < 5; k++) {
+    const sx = Math.round((k * W) / 5);
+    ctx.fillStyle = 'rgba(70,62,52,0.035)';
+    ctx.fillRect(sx, 0, 2, H);
+    ctx.fillStyle = 'rgba(255,252,245,0.045)';
+    ctx.fillRect((sx + 2) % W, 0, 2, H);
+  }
+  // Bleke skyer og sol høyt oppe over de polstrede veggputene; ekte sirkel siden 1024 × 512 matcher 6 × 3 m.
   ctx.fillStyle = pal[1];
   ctx.beginPath();
-  ctx.ellipse(S * 0.26, S * 0.24, S * 0.0375, S * 0.075, 0, 0, Math.PI * 2);
+  ctx.arc(W * 0.26, H * 0.24, H * 0.075, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = pal[2];
   for (const [x, y] of [[0.58, 0.24], [0.84, 0.43]]) {
     ctx.beginPath();
-    ctx.ellipse(S * x, S * y, S * 0.085, S * 0.035, 0, 0, Math.PI * 2);
-    ctx.ellipse(S * (x - 0.025), S * (y - 0.025), S * 0.035, S * 0.045, 0, 0, Math.PI * 2);
+    ctx.ellipse(W * x, H * y, W * 0.085, H * 0.036, 0, 0, Math.PI * 2);
+    ctx.ellipse(W * (x - 0.025), H * (y - 0.025), W * 0.035, H * 0.046, 0, 0, Math.PI * 2);
+    ctx.ellipse(W * (x + 0.028), H * (y - 0.016), W * 0.03, H * 0.034, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  const n = fbm(S, 32, 2, rand);
-  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.97 + (n[y * S + x] - 0.5) * 0.05));
-  return canvas;
-}
-
-/** Fargebånd nederst på veggen: blokker i rødt, gult, blått og grønt. */
-export function playStripe(rand, colors = ['#d9473b', '#e8b52c', '#2f78bd', '#45995a']) {
-  const S = 256;
-  const { canvas, ctx } = makeCanvas(S);
-  for (let k = 0; k < 4; k++) {
-    ctx.fillStyle = colors[k];
-    ctx.fillRect((k * S) / 4, 0, S / 4, S);
-    const pad = ctx.createLinearGradient(k * S / 4, 0, (k + 1) * S / 4, 0);
-    pad.addColorStop(0, 'rgba(12,20,30,0.22)');
-    pad.addColorStop(0.12, 'rgba(255,255,255,0.1)');
-    pad.addColorStop(0.8, 'rgba(0,0,0,0)');
-    pad.addColorStop(1, 'rgba(12,20,30,0.2)');
-    ctx.fillStyle = pad;
-    ctx.fillRect(k * S / 4, 0, S / 4, S);
+  // Fin rullemalt gips-/eggeskallstruktur uten store blurry flekker.
+  const fine = periodicNoise(256, 128, rand);
+  const soft = periodicNoise(64, 32, rand);
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const f = fine((x / W) * 256, (y / H) * 128) - 0.5;
+      const s = soft((x / W) * 64, (y / H) * 32) - 0.5;
+      const stipple = (rand() - 0.5) * 0.018;
+      shade(d, (y * W + x) * 4, 0.992 + f * 0.032 + s * 0.024 + stipple);
+    }
   }
-  const n = fbm(S, 16, 2, rand);
-  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.95 + (n[y * S + x] - 0.5) * 0.08));
+  ctx.putImageData(img, 0, 0);
   return canvas;
 }
 
-/** Bunnen av ballbingen: mørkere, tett pakkede baller lenger ned (synes i glippene). */
+/** Polstrede veggputer nederst (2 × 1,1 m): 512 × 512 matt vinyl med skarpe vertikale skjøter, fin narv og hvite sting som matcher gulvmattene. */
+export function playStripe(rand, colors = ['#d9473b', '#e8b52c', '#2f78bd', '#45995a']) {
+  const S = 512;
+  const P = S / 4; // 128 px per pute (50 cm bred)
+  const { canvas, ctx } = makeCanvas(S);
+  const rgb = colors.map((hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]);
+  const pores = fbm(S, 64, 2, rand);
+  const grain = fbm(S, 128, 2, rand);
+  const img = ctx.createImageData(S, S);
+  const d = img.data;
+  const GROOVE = 0.4; // stram, delikat fuge mellom hvert polstret panel
+  const BEVEL = 3.8; // ren, avrundet skumkant langs panelkanten
+  const BEVEL_Y = 7; // myk polstret kant mot listen oppe og gulvet nede
+  const STITCH_AT = 6.0; // fin hvit vinylsøm tett innenfor kanten av hvert panel
+  for (let y = 0; y < S; y++) {
+    const dy = Math.min(y, S - 1 - y);
+    const domeY = Math.min(1, dy / BEVEL_Y);
+    const smoothY = domeY * domeY * (3 - 2 * domeY);
+    const topLight = 1 + (0.5 - y / S) * 0.04;
+    for (let x = 0; x < S; x++) {
+      const k = Math.floor(x / P);
+      const lx = x - k * P;
+      const dx = Math.min(lx, P - 1 - lx);
+      const [r, g, b] = rgb[k];
+      const domeX = Math.max(0, Math.min(1, (dx - GROOVE) / (BEVEL - GROOVE)));
+      const smoothX = domeX * domeX * (3 - 2 * domeX);
+      const pillow = (0.34 + 0.66 * smoothX) * (0.88 + 0.12 * smoothY);
+      const nearEdge = Math.max(0, 1 - dx / 14);
+      const wrinkle = (pores[y * S + x] - 0.5) * (0.036 + nearEdge * 0.05);
+      const n = wrinkle + (grain[y * S + x] - 0.5) * 0.025 + (rand() - 0.5) * 0.015;
+      const sideSheen = 1 + (0.5 - lx / P) * 0.04;
+      const mul = pillow * (0.98 + n) * topLight * sideSheen;
+      const onStitch = Math.abs(dx - STITCH_AT) < 0.65 && dy > 6 && (y % 6) < 3;
+      const stitch = onStitch ? 0.25 : 0;
+      const i = (y * S + x) * 4;
+      d[i] = Math.min(255, Math.max(0, Math.round(r * mul + (245 - r * mul) * stitch)));
+      d[i + 1] = Math.min(255, Math.max(0, Math.round(g * mul + (242 - g * mul) * stitch)));
+      d[i + 2] = Math.min(255, Math.max(0, Math.round(b * mul + (232 - b * mul) * stitch)));
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
+/** Bunnen av ballbingen: mørkere, tett pakkede baller lenger ned (512 px). */
 export function ballBed(rand) {
-  const S = 256;
+  const S = 512;
   const { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = '#231d19';
   ctx.fillRect(0, 0, S, S);
@@ -105,7 +153,7 @@ export function ballBed(rand) {
   for (let k = 0; k < 420; k++) {
     const x = rand() * S;
     const y = rand() * S;
-    const r = 7 + rand() * 3;
+    const r = 14 + rand() * 6;
     const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
     g.addColorStop(0, colors[Math.floor(rand() * colors.length)]);
     g.addColorStop(1, '#120e0c');

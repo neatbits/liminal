@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { NOCLIP_MOMENTS, MOMENT_DEPTHS, MOMENT_DOOR_LEVELS } from '../src/gen/noclip-moments.js';
 import { makeZone } from '../src/gen/zones.js';
+import { cloneLevel } from '../src/core/level.js';
+import { DOOR, doorInfo, closedLeafBox } from '../src/core/doors.js';
 import { objectFits } from '../src/core/objects.js';
 import { beltPoint } from '../src/world/vista-motion.js';
 import { NoclipMoments } from '../src/view3d/noclip-moments.js';
@@ -21,6 +23,7 @@ function fakeEnv(depth, level) {
   const doorsSet = [];
   const added = [];
   const walker = { x: 0, z: 0 };
+  const walkLevel = cloneLevel(level);
   const world = {
     group: { add(m) { added.push(m); }, remove() {} },
     objects: { setBeltRate(r) { beltRates.push(r); }, items: [] },
@@ -30,10 +33,10 @@ function fakeEnv(depth, level) {
   const noclip = {
     run: true,
     zones: { active: true, zone: { level, world } },
-    ex: { depth, v: { walk: { walker, sound: false, paused: false }, hud: { flash(t) { flashes.push(t); } } } },
+    ex: { depth, v: { walk: { walker, level: walkLevel, sound: false, paused: false }, hud: { flash(t) { flashes.push(t); } } } },
     _live() { return {}; },
   };
-  return { noclip, walker, world, flashes, beltRates, doorsSet, added };
+  return { noclip, walker, walkLevel, world, flashes, beltRates, doorsSet, added };
 }
 
 describe('15 taktile Noclip-interaksjoner', () => {
@@ -90,6 +93,11 @@ describe('15 taktile Noclip-interaksjoner', () => {
     expect(m25.use()).toBe(true);
     expect(m25.doorLock(z25.level.momentDoor)).toBeNull();
     expect(e25.doorsSet.length).toBe(1);
+    const d25 = z25.level.momentDoor;
+    const [dx25, dz25] = [d25 % z25.level.w, Math.floor(d25 / z25.level.w)];
+    expect(doorInfo(e25.walkLevel, dx25, dz25)?.state).toBe(DOOR.OPEN);
+    expect(closedLeafBox(doorInfo(e25.walkLevel, dx25, dz25))).toBeNull();
+    expect(doorInfo(z25.level, dx25, dz25)?.state).toBe(DOOR.OPEN);
 
     // Nivå 66: samlebånd sykler -1 → 0 → 1.
     const z66 = makeZone({ index: 65, letter: 65 });

@@ -3,6 +3,8 @@ import { HEIGHT_MIN, HEIGHT_MAX, DEPTH_MIN, DEPTH_MAX, FLOOR_MAX, DECK_MIN, DECK
 import { DOOR } from '../core/doors.js';
 
 export const SWATCH = {
+  select: 'repeating-linear-gradient(135deg, #d7efec 0 3px, #1f7a72 3px 4px)',
+  eyedropper: 'radial-gradient(circle, #1f7a72 0 36%, #e7f3f1 38% 68%, #1f7a72 70%)',
   wall: '#5a5d62',
   water: '#8ccbe0',
   pillar: 'radial-gradient(circle, #45474b 0 38%, #efe4b8 40%)',
@@ -50,15 +52,17 @@ export const familyOf = (toolId) => Object.keys(TOOL_FAMILIES).find((f) => TOOL_
 
 /** Knappene i sidepanelet, gruppert: [overskrift, [verktøy- eller familie-id, …]]. */
 export const TOOL_GROUPS = [
-  ['Build', ['floor', 'wall', 'corner', 'water', 'pillar', 'window', 'crawl']],
+  ['Build', ['floor', 'wall', 'corner', 'water', 'pillar', 'window', 'crawl', 'select', 'eyedropper']],
   ['Heights', ['ceiling', 'depth', 'raise', 'steps', 'floors', 'deck', 'bridge', 'slide']],
   ['Lights', ['lights', 'led', 'panel']],
   ['Details', ['doors', 'tiles', 'object', 'spawn']],
 ];
 
-export const HINT = 'Right-click erases. Rectangle and fill with a light tool place lights in an even pattern.';
+export const HINT = 'Right-click erases. Hold Shift while brushing for straight lines. Rectangle and fill with a light tool place lights evenly.';
 
 export const HINTS = {
+  select: 'Drag a rectangle to select cells and objects (Ctrl+C copy, Ctrl+V paste, R rotate, H/V flip, Delete clear). Click an object to inspect its scale, rotation and pose. Right-click or Esc cancels.',
+  eyedropper: 'Click any cell or object on the plan to pick its tool and settings.',
   ladder: 'Click a floor cell under the floor above: the ladder goes up through a hole in the floor there, and you step off where the arrow points. Click it again to turn it, right-click to remove it. While walking, press E at the ladder (or at the hole) and climb with W and S.',
   elevator: 'Needs two or more floors. Click to place a 4 × 4 m elevator shaft through the whole building – the arrow shows where the doors open. It stops on every floor with floor in front of the doors, and passes the others as a solid shaft. Click again to turn it, right-click to remove it. While walking, press E at the doors to call it, then E (or a number key) inside to choose a floor.',
   crawl: 'Paint a low, dark passage through a wall, 0.9 m high. Keep walls on both sides so it stays a tunnel. While walking, press C to get down and crawl through – you stand up again when there is room. Right-click turns it back into wall.',

@@ -79,6 +79,11 @@ function lampRoad(level, rand) {
   road.forEach(([x, z], k) => put(level, { id: 'snowlamp', x, z: z + (k % 2 ? 2 : -2), rot: k % 2 ? 2 : 0 }));
   const [ex, ez] = road[road.length - 1];
   put(level, { id: 'busshelter', x: ex + 5, z: ez, rot: 1 }); // forsiden mot vest, der lyktene kommer fra
+  // Snøballer langs veien man kan plukke opp og kaste på lykter, trær og busskur.
+  for (let k = 0; k < Math.min(5, road.length); k++) {
+    const [x, z] = road[Math.floor((k * road.length) / Math.min(5, road.length))];
+    put(level, { id: 'snowball', x: x + 1, z: z + (k % 2 ? -1 : 1), rot: 0 });
+  }
   return road;
 }
 

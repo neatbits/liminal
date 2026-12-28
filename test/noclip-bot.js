@@ -12,6 +12,7 @@ import { carriedLevel } from '../src/gen/city-cablecar.js'; // taubanen (91): ka
 import { SEAM_KINDS } from '../src/gen/seam-kinds.js';
 import { blocked, open, stepOk, footShare, FOOT_SHARE } from '../src/gen/zone-paths.js';
 import { Walker } from '../src/view3d/walker.js';
+import { diveCeilingAt } from '../src/core/dive.js';
 import { GATE_VIEW } from '../src/view3d/noclip-gate.js';
 
 const DT = 1 / 30;
@@ -48,7 +49,7 @@ function route(level, stop, [sx, sz], goal) {
 /** Går veien med spillets gange. Returnerer null når den kom fram, ellers rutene der den stod fast. */
 function walk(level, walker, path, theme) {
   const { w } = level;
-  const input = { forward: 1, strafe: 0, running: false, jumping: false, consumeLook: () => [0, 0] };
+  const input = { forward: 1, strafe: 0, running: false, jumping: false, diving: false, consumeLook: () => [0, 0] };
   let k = 1;
   let since = 0;
   while (k < path.length) {
@@ -62,6 +63,10 @@ function walk(level, walker, path, theme) {
     }
     const here = getTile(level, Math.floor(walker.x), Math.floor(walker.z));
     walker.wantDown = here === TILE.CRAWL || getTile(level, tx - 0.5, tz - 0.5) === TILE.CRAWL;
+    const under = path.slice(k, k + 3).some((j) => diveCeilingAt(level, j % w, Math.floor(j / w)) !== null)
+      || diveCeilingAt(level, Math.floor(walker.x), Math.floor(walker.z)) !== null;
+    input.diving = under && (!walker.diving || walker.diveEye > -1.35);
+    input.jumping = !under && walker.diving;
     walker.yaw = Math.atan2(-(tx - walker.x), -(tz - walker.z));
     walker.update(DT, input, level, theme);
     since += DT;

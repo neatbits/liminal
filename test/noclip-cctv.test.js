@@ -6,8 +6,9 @@ import { GATES } from '../src/gen/gate-items.js';
 import { makeZone } from '../src/gen/zones.js';
 import { objectPose, FACING } from '../src/core/objects.js';
 import { lineOfSight, cellHeights } from '../src/world/sightline.js';
-import { CALLS, CALL_SOUNDS } from '../src/audio/phone-calls.js';
-import { voiceBuffer, phrase, juneBuffer, murmurBuffer, countingBuffer, breathBuffer, dialToneBuffer } from '../src/audio/phone-voice.js';
+import { CALLS, CALL_SOUNDS, callForDepth } from '../src/audio/phone-calls.js';
+import { PHONE_LEVELS } from '../src/gen/noclip-things.js';
+import { voiceBuffer, phrase, juneBuffer, murmurBuffer, countingBuffer, breathBuffer, dialToneBuffer, pickupBuffer, hangupBuffer, chimeSlowBuffer, rotaryBellBuffer, shopBellBuffer } from '../src/audio/phone-voice.js';
 import { GATE_SOUNDS } from '../src/audio/gate.js';
 import { EERIE_SOUNDS } from '../src/audio/eerie.js';
 
@@ -54,8 +55,11 @@ describe('TV-ene som viser deg selv', () => {
 });
 
 describe('telefonen', () => {
-  it('hver samtale har lyder som finnes, og det teksten sier, hører man', () => {
+  it('hver ringende telefon i Noclip har en unik samtale, og det teksten sier, hører man', () => {
     const known = new Set([...CALL_SOUNDS, ...GATE_SOUNDS, ...EERIE_SOUNDS]);
+    const assigned = PHONE_LEVELS.map((d) => callForDepth(d));
+    expect(new Set(assigned).size).toBe(PHONE_LEVELS.length);
+    expect(new Set(assigned.map((i) => CALLS[i].text)).size).toBe(PHONE_LEVELS.length);
     for (const call of CALLS) {
       expect(call.text).toMatch(/^[A-Z"…]/);
       for (const [name] of call.sounds) expect(known.has(name), name).toBe(true);
@@ -67,8 +71,10 @@ describe('telefonen', () => {
     expect(said(/counting/)).toContain('counting');
   });
 
-  it('stemmen: hørbar, i stavelser med pauser, og et spørsmål stiger mot slutten', () => {
-    for (const make of [juneBuffer, murmurBuffer, countingBuffer, breathBuffer, dialToneBuffer]) expect(peak(make(ctx))).toBeGreaterThan(0.2);
+  it('stemmen og telefonlydene: hørbare, i stavelser med pauser, og et spørsmål stiger mot slutten', () => {
+    for (const make of [juneBuffer, murmurBuffer, countingBuffer, breathBuffer, dialToneBuffer, pickupBuffer, hangupBuffer, chimeSlowBuffer, rotaryBellBuffer, shopBellBuffer]) {
+      expect(peak(make(ctx))).toBeGreaterThan(0.2);
+    }
     const q = phrase(['ue'], { f0: 150, rise: 40 });
     expect(q.at(-1).to).toBeGreaterThan(q.at(-1).f0);
     const s = phrase(['ao', 'ei', 'a'], { rand: () => 0.5 });

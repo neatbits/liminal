@@ -120,12 +120,14 @@ export class Sidebar {
 
     this.gridToggle = h('input', { type: 'checkbox', class: 'switch', onchange: (e) => a.grid(e.target.checked) });
     this.rulerToggle = h('input', { type: 'checkbox', class: 'switch', onchange: (e) => a.rulers(e.target.checked) });
+    this.belowToggle = h('input', { type: 'checkbox', class: 'switch', onchange: (e) => a.showBelow(e.target.checked) });
     const helpers = section(
       'Drawing aids',
       false,
       h('label', { class: 'row-toggle' }, h('span', { text: 'Grid' }), this.gridToggle),
       h('label', { class: 'row-toggle' }, h('span', { text: 'Rulers' }), this.rulerToggle),
-      h('p', { class: 'side-hint', text: '1 cell = 1 × 1 metre. Hold Space and drag to pan; the wheel zooms.' }),
+      h('label', { class: 'row-toggle' }, h('span', { text: 'Show floor below' }), this.belowToggle),
+      h('p', { class: 'side-hint', text: '1 cell = 1 × 1 metre. Hold Space to pan, Shift while brushing for straight lines, wheel zooms.' }),
     );
     this.root = root;
     this.tabs = Object.fromEntries(TABS.map(([id, text]) => [id, h('button', {
@@ -246,8 +248,9 @@ export class Sidebar {
     this.stats.replaceChildren(...rows.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]));
   }
 
-  syncHelpers({ grid, rulers }) {
+  syncHelpers({ grid, rulers, showBelow }) {
     this.gridToggle.checked = grid;
     this.rulerToggle.checked = rulers;
+    this.belowToggle.checked = showBelow !== false;
   }
 }

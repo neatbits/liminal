@@ -2,6 +2,7 @@
 // sylindre, slått sammen til én geometri per farge/materiale.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { microSurface } from './props-microtex.js';
 
 /** Geometrien med indeks (den samme, eller punktene i rekkefølge): uten indeks tegnes gjenstandene ikke samlet (object-batches.js). */
 export function withIndex(g) {
@@ -29,29 +30,23 @@ export const FINISH = {
   steel: [0.32, 1],
   brass: [0.28, 1],
   paint: [0.42, 0],
+  wood: [0.62, 0],
+  fabric: [0.88, 0],
 };
-const arms = new Map();
-/** En 1 × 1 ARM-tekstur (ao, ruhet, metall), delt for samme overflate så delene fortsatt slås sammen (world/object-parts.js). */
-function finishArm(name) {
-  if (!arms.has(name)) {
-    const [rough, metal] = FINISH[name];
-    const t = new THREE.DataTexture(new Uint8Array([255, Math.round(rough * 255), Math.round(metal * 255), 255]), 1, 1, THREE.RGBAFormat);
-    t.needsUpdate = true;
-    arms.set(name, t);
-  }
-  return arms.get(name);
-}
 
 /**
- * Slår sammen geometriene for hver del: [{ geometry, color, map, unlit, overhang, photo, glass, finish }]. glass: gjennomsiktig (0–1 dekker). overhang: delen
- * stikker utenfor fotavtrykket (kioskens markise) og teller ikke når gjenstanden sentreres. photo: bildet i en ramme (PHOTO i
- * world/object-shader.js; setPhoto i world/objects.js). finish: blankt metall eller lakk (FINISH), ellers matt.
+ * Slår sammen geometriene for hver del: [{ geometry, color, map, arm, unlit, overhang, photo, glass, finish }].
+ * glass: gjennomsiktig (0–1 dekker). overhang: delen stikker utenfor fotavtrykket og teller ikke ved sentrering.
+ * photo: bildet i en ramme. finish: metall, lakk, tre eller stoff (FINISH); deler uten egen tekstur får delt
+ * mikrotekstur og ARM-ruhet (world/props-microtex.js) så prosedyrelle flater ikke ser ut som glatt plast.
  */
 export function parts(groups) {
-  return groups.map(({ geoms, color, map = null, unlit = false, overhang = false, photo = false, glass = 0, finish = null }) => {
+  return groups.map(({ geoms, color, map = null, arm = null, unlit = false, overhang = false, photo = false, glass = 0, finish = null }) => {
     const geometry = mergeGeometries(geoms.map(withIndex));
     for (const g of geoms) g.dispose();
-    const arm = finish && !unlit ? finishArm(finish) : null;
-    return { geometry, map, arm, color: new THREE.Color(color), alphaTest: 0, side: glass ? THREE.DoubleSide : THREE.FrontSide, unlit, overhang, photo, glass };
+    const surf = !unlit && !glass && !photo ? microSurface(finish ?? 'matte') : null;
+    const finalMap = map ?? (surf && geometry.attributes.uv ? surf.map : null);
+    const finalArm = arm ?? (surf ? surf.arm : null);
+    return { geometry, map: finalMap, arm: finalArm, color: new THREE.Color(color), alphaTest: 0, side: glass ? THREE.DoubleSide : THREE.FrontSide, unlit, overhang, photo, glass };
   });
 }

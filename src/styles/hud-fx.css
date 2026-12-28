@@ -285,8 +285,12 @@
   width: 96px;
 }
 
-.photo-fov-out {
-  min-width: 34px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.photo-fov-out { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Undervannsfilter ved dykking (view3d/underwater.js): dempet blågrønn vignettering. */
+.hud.underwater::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(36, 148, 162, 0.08) 38%, rgba(6, 46, 56, 0.52) 100%);
 }

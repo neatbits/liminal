@@ -65,11 +65,11 @@ export function arcadeWall(rand) {
 }
 
 export function arcadePanel(rand) {
-  const S = 256, { canvas, ctx } = makeCanvas(S);
+  const S = 512, { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = '#24252c'; ctx.fillRect(0, 0, S, S);
-  for (let x = 0; x < S; x += 16) {
-    ctx.fillStyle = '#191a23'; ctx.fillRect(x, 0, 2, S);
-    ctx.fillStyle = '#30303b'; ctx.fillRect(x + 2, 0, 1, S);
+  for (let x = 0; x < S; x += 32) {
+    ctx.fillStyle = '#191a23'; ctx.fillRect(x, 0, 4, S);
+    ctx.fillStyle = '#323240'; ctx.fillRect(x + 4, 0, 2, S);
   }
   pixelPass(ctx, S, (x, y, i, d) => shade(d, i, .95 + rand() * .1));
   return canvas;

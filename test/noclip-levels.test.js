@@ -23,7 +23,7 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
     expect(noclipLevel(101)).toBeNull();
     NOCLIP_LEVELS.forEach((l, i) => {
       // Alle vanlige temaer – og de skjulte: betongsalene (gen/concrete-halls.js) og de sjeldne nivåene (gen/rare-levels.js).
-      if (l.theme !== HALLS_THEME && l.theme !== SEA_THEME && !RARE_THEMES_IDS.includes(l.theme)) expect(THEME_IDS, `nivå ${i + 1}`).toContain(l.theme);
+      if (l.theme !== HALLS_THEME && l.theme !== SEA_THEME && l.theme !== 'poolday' && !RARE_THEMES_IDS.includes(l.theme)) expect(THEME_IDS, `nivå ${i + 1}`).toContain(l.theme);
       if (l.variant) expect(VARIANTS[l.theme].map((v) => v.id), `nivå ${i + 1}`).toContain(l.variant);
       if (i) expect(l.theme, `nivå ${i + 1}`).not.toBe(NOCLIP_LEVELS[i - 1].theme);
     });
@@ -79,8 +79,8 @@ describe('de hundre nivåene i Noclip (gen/noclip-levels.js)', () => {
       const from = index ? [SEAM.S / 2 + 1.5, zone.entry + 1.5] : [level.spawn.x, level.spawn.z];
       const goal = [level.w - SEAM.S, zone.exit + 1];
       expect(walkReach(carriedLevel(level), ...from)[goal[1] * level.w + goal[0]], label).toBe(1);
-      // Ingenting murt inne av gangene ved kantene (gen/zone-paths.js reconnect); resten er mellom pultene i kontorlandskapene.
-      expect(openShare(carriedLevel(level), ...from), `${label}: ikke murt inne`).toBeGreaterThan(0.85);
+      // Ingenting murt inne av gangene ved kantene (gen/zone-paths.js reconnect); unntak: nivå 55 (poolday) er et visningsgalleri bak glass.
+      if (level.theme !== 'poolday') expect(openShare(carriedLevel(level), ...from), `${label}: ikke murt inne`).toBeGreaterThan(0.85);
       expect(zone.last, label).toBe(false); // bare butikken etter nivå 100 er sist (gen/end-store.js)
     }
   }, 300000);

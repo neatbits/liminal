@@ -6,7 +6,7 @@ import { makeCanvas } from './paint.js';
 const BAR = 0.035; // sprossenes tykkelse (andel av ruten)
 
 export function skyCanvas([top, bottom], bars = '#d9d6cc') {
-  const S = 256;
+  const S = 512;
   const { canvas, ctx } = makeCanvas(S);
   const g = ctx.createLinearGradient(0, 0, 0, S);
   g.addColorStop(0, top);
@@ -51,11 +51,11 @@ export function skyCanvas([top, bottom], bars = '#d9d6cc') {
 
 /** Solflekken: hvit midt i, myk mot kantene, med skyggen av sprossekrysset (om det er sprosser). */
 export function sunCanvas(bars = true) {
-  const S = 128;
+  const S = 256;
   const { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, S, S);
-  ctx.filter = 'blur(3px)';
+  ctx.filter = 'blur(5px)';
   ctx.fillStyle = '#fff';
   ctx.fillRect(S * 0.06, S * 0.06, S * 0.88, S * 0.88);
   ctx.fillStyle = '#000';

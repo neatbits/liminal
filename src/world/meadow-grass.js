@@ -22,6 +22,8 @@ function bladeGeometry() {
 
 const BLADE_VERT = /* glsl */ `
 ${COVER_VERT}
+uniform float uHeightScale;
+uniform float uWindScale;
 varying vec3 vColor;
 varying float vTip;
 #include <fog_pars_vertex>
@@ -36,15 +38,15 @@ void main() {
   vec4 m = meadowPatch(p);
   float t = position.y;
   vTip = t;
-  // Tuer og enkelte lengre strå i klumper over enga.
+  // Tuer og enkelte lengre strå i klumper over enga (kortere og ryddigere på innendørs gressflater).
   float clump = meadowNoise(p * 6.0).b;
-  float height = mix(0.16, 0.56, aRand.z * aRand.z) * (0.58 + 0.88 * clump) * (1.12 - 0.28 * m.w) * keep;
+  float height = mix(0.16, 0.56, aRand.z * aRand.z) * (0.58 + 0.88 * clump) * (1.12 - 0.28 * m.w) * uHeightScale * keep;
   float width = mix(0.015, 0.030, aRand.w) * step(0.001, keep);
   float yaw = aRand.x * 6.2831853;
   vec2 across = vec2(cos(yaw), sin(yaw));
-  // Rullende vindbølger over hele enga som både bøyer stråene og fanger lyset i toppene.
+  // Rullende vindbølger over hele enga (dempet innendørs).
   float gust = 0.5 + 0.5 * sin(dot(p, vec2(0.19, 0.12)) - uTime * 1.4 + sin(p.x * 0.07 - p.y * 0.09) * 2.0);
-  vec2 wind = coverWind(p) * (0.75 + 0.85 * gust);
+  vec2 wind = coverWind(p) * (0.75 + 0.85 * gust) * uWindScale;
   vec2 lean = vec2(-across.y, across.x) * (aRand.y - 0.5) * 1.65 + wind;
   vec2 bend = lean * t * t * height;
   vec3 pos = vec3(p.x + across.x * position.x * width + bend.x, g.x - 0.02 + t * height * (1.0 - 0.22 * dot(lean, lean)),
@@ -105,16 +107,22 @@ export function createMeadowCover(cover, shared, density = 1) {
   const light = floatTexture(cover.light, cover.w, cover.h);
   const group = new THREE.Group();
   group.name = 'meadowCover';
-  const count = Math.round(GRASS.tile * GRASS.tile * GRASS.perM2 * density);
+  const count = Math.round(GRASS.tile * GRASS.tile * GRASS.perM2 * density * (cover.indoor ? 0.65 : 1));
   const geometry = scatter(bladeGeometry(), count, GRASS.tile, 11);
-  const uniforms = { ...coverUniforms(cover, shared, ground, light), uTile: { value: GRASS.tile }, uReach: { value: new THREE.Vector2(...GRASS.reach) } };
+  const uniforms = {
+    ...coverUniforms(cover, shared, ground, light),
+    uTile: { value: GRASS.tile },
+    uReach: { value: new THREE.Vector2(...GRASS.reach) },
+    uHeightScale: { value: cover.indoor ? 0.44 : 1.0 },
+    uWindScale: { value: cover.indoor ? 0.12 : 1.0 },
+  };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: BLADE_VERT, fragmentShader: BLADE_FRAG, side: THREE.DoubleSide, fog: true });
   const blades = new THREE.Mesh(geometry, material);
   blades.frustumCulled = false; // flyttes i shaderen
   group.add(blades);
-  const flowers = createFlowers(coverUniforms(cover, shared, ground, light), density);
-  group.add(flowers.mesh);
-  const cams = [uniforms.uCam.value, flowers.uniforms.uCam.value];
+  const flowers = cover.indoor ? null : createFlowers(coverUniforms(cover, shared, ground, light), density);
+  if (flowers) group.add(flowers.mesh);
+  const cams = flowers ? [uniforms.uCam.value, flowers.uniforms.uCam.value] : [uniforms.uCam.value];
   const local = new THREE.Vector3();
   let shown = false;
   return {
@@ -136,7 +144,7 @@ export function createMeadowCover(cover, shared, density = 1) {
     dispose() {
       geometry.dispose();
       material.dispose();
-      flowers.dispose();
+      flowers?.dispose();
       ground.dispose();
       light.dispose();
     },

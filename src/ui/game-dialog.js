@@ -1,16 +1,16 @@
 // Spillsidene: før man starter et spill vises en side i hele vinduet, i samme stil som startmenyen, så
-// editoren ikke er innom. Tape hunt og Lights out velger stemning (modusen er valgt allerede), så rett
-// inn på Level 1 (view3d/game-mode.js).
+// editoren ikke er innom. Endless samler Tape hunt, Lights out og Free walk med valg av mål, størrelse og stemning.
 import { h } from './dom.js';
 import { openModal } from './modal.js';
 import { MOODS } from '../gen/moods.js';
 import { LEVEL_SIZES, DEFAULT_LEVEL_SIZE } from '../gen/sizes.js';
 import { t } from '../core/i18n.js';
 
-const MODES = {
-  tapes: ['Tape hunt', 'The doors stay locked until you find every VHS tape – listen for the hum.'],
-  lights: ['Lights out', 'The power is out. Find the fuse boxes and switch the lights back on to open the doors.'],
-};
+const GOALS = [
+  { id: 'tapes', label: 'VHS Tapes', hint: 'Find every humming tape to unlock the doors.' },
+  { id: 'lights', label: 'Lights Out', hint: 'The power is out. Flip every fuse box to open the doors.' },
+  { id: 'free', label: 'Free Walk', hint: 'No locked doors, no objectives. Just keep walking.' },
+];
 const COVER = 400; // ms: siden blir stående til fullskjermen har tatt over, så editoren ikke blinker fram
 
 /**
@@ -101,21 +101,48 @@ export function sizeCards(first = DEFAULT_LEVEL_SIZE) {
   return { list, value: () => chosen };
 }
 
-/** @param o { mood, levelSize, mode ('tapes' | 'lights'), onStart(mood, levelSize), onBack } */
+/** Målet i Endless (VHS Tapes · Lights Out · Free Walk). Returnerer { list, value() }. */
+export function goalCards(first = 'tapes') {
+  let chosen = GOALS.some((g) => g.id === first) ? first : 'tapes';
+  const list = h('div', { class: 'card-list' });
+  for (const g of GOALS) {
+    list.append(h(
+      'button',
+      {
+        type: 'button',
+        class: g.id === chosen ? 'card selected' : 'card',
+        'aria-pressed': String(g.id === chosen),
+        onclick: (e) => {
+          chosen = g.id;
+          for (const c of list.children) {
+            c.classList.toggle('selected', c === e.currentTarget);
+            c.setAttribute('aria-pressed', String(c === e.currentTarget));
+          }
+        },
+      },
+      h('div', { class: 'card-main' }, h('div', { class: 'card-title', text: t(g.label) }), h('div', { class: 'card-sub', text: t(g.hint) })),
+    ));
+  }
+  return { list, value: () => chosen };
+}
+
+/** @param o { mood, levelSize, mode ('tapes' | 'lights' | 'free'), onStart(mood, levelSize, goal), onBack } */
 export function gameModeDialog({ mood, levelSize, mode = 'tapes', onStart, onBack }) {
-  const [title, text] = MODES[mode] ?? MODES.tapes;
+  const goals = goalCards(mode);
   const moods = moodCards(MOODS[mood] ? mood : 'liminal');
   const sizes = sizeCards(levelSize);
   const body = h(
     'div',
     { class: 'start-body' },
     h('p', { class: 'start-kicker', text: 'REC ● 03:14 AM' }),
-    h('h1', { class: 'start-title', text: t(title) }),
-    h('p', { class: 'start-lead', text: t(text) }),
+    h('h1', { class: 'start-title', text: t('Endless') }),
+    h('p', { class: 'start-lead', text: t('Randomly generated levels, one door after another. Pick a goal, level size and mood.') }),
+    h('div', { class: 'side-label', text: t('Goal') }),
+    goals.list,
     h('div', { class: 'side-label', text: t('Level size') }),
     sizes.list,
     h('div', { class: 'side-label', text: t('Mood') }),
     moods.list,
   );
-  startPage({ title: 'Game mode', body, start: 'Start', onStart: () => onStart(moods.value(), sizes.value()), onBack });
+  startPage({ title: 'Game mode', body, start: 'Start', onStart: () => onStart(moods.value(), sizes.value(), goals.value()), onBack });
 }

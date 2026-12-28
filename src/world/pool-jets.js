@@ -84,8 +84,11 @@ export function createPoolJets(pd) {
   const disc = new THREE.CircleGeometry(LAMPS.radius, 16);
   const lower = { ...pd.lower, y: WATER_SURFACE - LAMPS.depth };
   const upper = { ...pd.basin, y: pd.basin.water - 0.18 };
-  for (const pool of [lower, upper]) {
+  const pools = [lower, upper];
+  if (pd.outdoor) pools.push({ ...pd.outdoor, y: pd.outdoor.water - 0.55 });
+  for (const pool of pools) {
     for (const [x, z, nx, nz] of poolLamps(pool)) {
+      if (pool === pools[2] && nx === 1 && z >= 6 && z <= 8) continue; // ingen lampe i svømmekanal-åpningen
       const lamp = new THREE.Mesh(disc, lampMat);
       lamp.position.set(x + nx * 0.01, pool.y, z + nz * 0.01);
       lamp.rotation.y = Math.atan2(nx, nz);

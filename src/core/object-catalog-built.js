@@ -7,7 +7,22 @@ export const BUILT_OBJECTS = {
   halfwall: { label: 'Half wall', build: 'halfwall', structural: true,
     size: [HALF_WALL.width, HALF_WALL.height, HALF_WALL.depth] },
   playball: { label: 'Play ball', build: 'playball', size: [0.15, 0.15, 0.15], pit: true,
-    loose: { mass: 0.035, com: 0.075, radius: 0.075, restitution: 0.48 } },
+    loose: { mass: 0.035, com: 0.075, radius: 0.075, restitution: 0.48 }, throwable: true },
+  // Kastbare smågjenstander (world/props-throw.js, view3d/ball-carry.js): kontor, basseng, snøfelt, arkade, fontene, hav og minigolf.
+  paperball: { label: 'Paper ball', build: 'paperball', size: [0.11, 0.11, 0.11],
+    loose: { mass: 0.025, com: 0.055, radius: 0.055, restitution: 0.24 }, throwable: true },
+  beachball: { label: 'Beach ball', build: 'beachball', size: [0.42, 0.42, 0.42],
+    loose: { mass: 0.16, com: 0.21, radius: 0.21, restitution: 0.82, buoyant: true }, throwable: true },
+  snowball: { label: 'Snowball', build: 'snowball', size: [0.12, 0.12, 0.12],
+    loose: { mass: 0.18, com: 0.06, radius: 0.06, restitution: 0.08 }, throwable: true },
+  arcball: { label: 'Arcade ball', build: 'arcball', size: [0.11, 0.11, 0.11],
+    loose: { mass: 0.28, com: 0.055, radius: 0.055, restitution: 0.45 }, throwable: true },
+  coin: { label: 'Coin', build: 'coin', size: [0.09, 0.03, 0.09],
+    loose: { mass: 0.04, com: 0.025, radius: 0.03, restitution: 0.35 }, throwable: true },
+  pebble: { label: 'Skipping stone', build: 'pebble', size: [0.11, 0.05, 0.1],
+    loose: { mass: 0.12, com: 0.03, radius: 0.04, restitution: 0.32 }, throwable: true },
+  golfball: { label: 'Golf ball', build: 'golfball', size: [0.09, 0.09, 0.09],
+    loose: { mass: 0.06, com: 0.045, radius: 0.045, restitution: 0.84 }, throwable: true },
   kiosk: { label: 'Food kiosk', build: 'kiosk', size: [3, 2.6, 1.5], glow: 0.22, backWall: true }, // bygget inn i veggen: mot en hel vegg
   cafe: { label: 'Café table', build: 'cafe', size: [1.7, 0.92, 1.7] },
   shelf: { label: 'Shop shelf', build: 'shelf', size: [2.1, 1.62, 0.9] },
@@ -41,6 +56,7 @@ export const BUILT_OBJECTS = {
   // lavt nok i fotavtrykket til at man svømmer over det; o.v er lengden i meter.
   lanerope: { label: 'Lane rope', build: 'lanerope', size: [1, 0.1, 0.2], inWater: true },
   startblock: { label: 'Starting block', build: 'startblock', size: [0.5, 0.75, 0.55] },
+  swimladder: { label: 'Pool edge ladder', build: 'swimladder', size: [0.56, 0.74, 0.56], structural: true, thin: true, shell: true },
   // Baneoppmerkingen i gymsalen (world/props-court.js): tilpasses idrettsgulvet rundt ruten den står i (core/court.js), flat.
   courtlines: { label: 'Court lines', build: 'courtlines', size: [1, 0.003, 1], flat: true },
   // Parkeringsplassen og snøfeltet (world/props-lot.js, gen/empty-lot.js, gen/whiteout.js). glowAt: lyset sitter i lykthodet, så høyt
@@ -63,6 +79,10 @@ export const BUILT_OBJECTS = {
   duckshelf: { label: 'Duck shelf', build: 'duckshelf', size: [1.6, 1.85, 0.32] }, // andestua i Pool Day (gen/pool-gallery.js)
   logbasket: { label: 'Log basket', build: 'logbasket', size: [0.56, 0.46, 0.4] }, // ved vedovnen i Pool Day: E legger på en kubbe
   fireglow: { label: 'Glow in the stove', build: 'fireglow', size: [0.1, 0.1, 0.1], flat: true, glow: 0.9, glowAt: 0.4, fire: true },
+  saunastove: { label: 'Sauna stove', build: 'saunastove', size: [1.15, 0.92, 0.72], glow: 0.32, glowAt: 0.8, glowColor: '#ff7a3c' },
+  saunabench: { label: 'Sauna bench', build: 'saunabench', size: [1.8, 1.46, 0.95] },
+  limenboard: { label: 'LIMEN board table', build: 'limenboard', size: [0.94, 0.84, 0.94] },
+  limenlamp: { label: 'LIMEN pendant lamp', build: 'limenlamp', size: [0.46, 0.34, 0.46], lift: 2.04, glow: 3.0, glowAt: 0.06, glowColor: '#ffe0a8' },
   // Betongbyen under broene i Noclip 39 og 79 (gen/overlook-city.js, world/props-city.js): fasaden står i ruten foran blokken og reiser
   // seg langs veggen (o.face: lengde, høyde, stil, lys); alt er overhang, og den kaster ingen kontaktskygge (flat).
   towerface: { label: 'Building facade', build: 'towerface', size: [1, 3, 0.2], flat: true },
@@ -70,4 +90,8 @@ export const BUILT_OBJECTS = {
   // Arkitektmodellen av byen (Noclip 38, world/props-model-city.js): et bord på 4 × 4 m; o.v velger biten, v ≥ 1000 har en tom tomt.
   citymodel: { label: 'City model table', build: 'citymodel', size: [4, 2.1, 4] },
   modeltower: { label: 'Model tower', build: 'modeltower', size: [0.31, 1.15, 0.25] }, // tårnet som mangler i modellen
+  // 1985 shopping mall centrepieces (world/props-mall80s.js).
+  malldirectory: { label: 'Mall directory', build: 'malldirectory', size: [0.96, 2.18, 0.42], glow: 0.26, glowAt: 1.4, glowColor: '#ffe4f2' },
+  payphone: { label: '80s payphone', build: 'payphone', size: [0.74, 2.08, 0.56], glow: 0.14, glowAt: 1.95, glowColor: '#c8f8ff' },
+  mallclock: { label: 'Atrium clock', build: 'mallclock', size: [0.76, 3.3, 0.76], glow: 0.24, glowAt: 2.75, glowColor: '#fff2d6' },
 };

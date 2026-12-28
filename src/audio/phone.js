@@ -11,21 +11,26 @@ export function ringBuffer(ctx) {
   }, 0.5);
 }
 
-/** Suset i røret: støy som kommer og går, og en svak tone langt borte. */
+/** Suset i røret: varm linjestøy med små analoge knepp og svak 50/60 Hz nettsumming. */
 export function staticBuffer(ctx) {
   let lp = 0;
-  return make(ctx, 4, (t) => {
-    lp += 0.2 * (noise() - lp);
-    const swell = 0.6 + 0.4 * Math.sin(t * 1.7) * Math.sin(t * 0.6);
-    return lp * swell * Math.min(1, t * 6, (4 - t) * 2) + 0.05 * Math.sin(2 * Math.PI * 440 * t) * Math.sin(t * 0.9);
-  }, 0.35);
+  let pop = 0;
+  return make(ctx, 4.2, (t) => {
+    lp += 0.16 * (noise() - lp);
+    if (Math.random() < 0.00055) pop = (Math.random() - 0.5) * 2.2;
+    pop *= 0.88;
+    const swell = 0.55 + 0.45 * Math.sin(t * 1.4) * Math.sin(t * 0.55);
+    const env = Math.min(1, t * 8, (4.2 - t) * 2.5);
+    const hum = 0.04 * Math.sin(2 * Math.PI * 100 * t) + 0.025 * Math.sin(2 * Math.PI * 200 * t);
+    return (lp * swell * 0.75 + pop * 0.35 + hum) * env;
+  }, 0.32);
 }
 
 /**
- * Spiller bufferen fra pan (−1 … 1) med gain og et lavpass (Hz) – bare når lyden er på og man går (som AudioEngine._oneShot). delay:
- * sekunder til den begynner (det man hører i røret kommer etter hverandre, audio/phone-calls.js).
+ * Spiller bufferen fra pan (−1 … 1) med gain og et lavpass (Hz) – bare når lyden er på og man går (som AudioEngine._oneShot).
+ * Når `handset` er sann, legges ekte telefonrør-båndpass (320–2900 Hz + karbonmikrofon-resonans ved 1400 Hz) på.
  */
-export function playPhone(engine, buffer, pan, gain, lowpass = 9000, delay = 0) {
+export function playPhone(engine, buffer, pan, gain, lowpass = 9000, delay = 0, handset = false) {
   const { ctx, graph } = engine;
   if (!ctx || !graph || !engine.enabled || !engine.playing) return;
   const src = ctx.createBufferSource();
@@ -37,10 +42,27 @@ export function playPhone(engine, buffer, pan, gain, lowpass = 9000, delay = 0) 
   g.gain.value = gain;
   const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
   if (p) p.pan.value = Math.max(-1, Math.min(1, pan));
-  const out = src.connect(lp).connect(g);
+  let head = src;
+  let hp = null;
+  let mid = null;
+  if (handset) {
+    hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 320;
+    mid = ctx.createBiquadFilter();
+    mid.type = 'peaking';
+    mid.frequency.value = 1450;
+    mid.Q.value = 1.4;
+    mid.gain.value = 5.5;
+    head = src.connect(hp).connect(mid);
+  }
+  const out = head.connect(lp).connect(g);
   (p ? out.connect(p) : out).connect(graph.stepBus);
-  src.onended = () => { // hele kjeden kobles fra, så nodene ikke blir hengende på bussen
+  src.onended = () => {
     src.disconnect();
+    hp?.disconnect();
+    mid?.disconnect();
+    lp.disconnect();
     (p ?? g).disconnect();
   };
   src.start(ctx.currentTime + delay);

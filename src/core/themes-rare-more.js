@@ -69,14 +69,14 @@ export const MORE_RARE_THEMES = {
     tiles: { floor: { tex: 'snow', size: [3, 3] }, step: 'snow' },
     defaultHeight: 4,
     lightSpacing: 4,
-    light: { color: '#fff0d6', intensity: 0.9, falloff: 3, radius: 10, ambient: '#5c6066' },
-    daylight: { sun: '#ffffff', sunPower: 0.04, sky: '#e8edf2', skyPower: 1.05, dome: 1, own: true },
+    light: { color: '#fff2dc', intensity: 0.9, falloff: 3, radius: 10, ambient: '#969da6' },
+    daylight: { sun: '#ffffff', sunPower: 0.08, sky: '#f4f7fb', skyPower: 1.28, dome: 1, own: true },
     fixture: { shape: 'disc', size: [0.4, 0.07, 0.4], color: '#fff0d8', glow: 2.4, frame: null },
     door: { frame: '#d8dde2', leaf: 'doorPanelWhite', knob: '#a8adb2', handle: 'knob' },
     railing: { rail: '#d8dde2', bars: '#d8dde2' },
     window: { frame: '#d8dde2', sill: 0.9, head: 2.1 },
-    fog: { color: '#e4e8ec', density: 0.05 }, // tett: man ser bare den neste lykten
-    exposure: 1.0,
+    fog: { color: '#f2f5f8', density: 0.05 }, // tett: man ser bare den neste lykten
+    exposure: 1.12,
     bloom: 0.3,
     water: { tint: '#5a6a72', absorb: [1.2, 0.9, 0.9], wave: 0.2 },
     sound: { hum: 0, buzz: 0, room: 0.001, reverb: 0.02, reverbTime: 0.4, step: 'snow',

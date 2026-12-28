@@ -8,6 +8,7 @@ import { Floaters } from '../world/floaters.js';
 import { Ripples } from '../world/ripples.js';
 import { SoftPlay } from './softplay.js';
 import { BallCarry } from './ball-carry.js';
+import { MinigolfPutter } from './minigolf-putter.js';
 import { roomSwell, roomScale, roomWild, swellAt, swellSlope, waterFade } from '../world/swell.js';
 import { seaCalm } from '../world/sea.js';
 
@@ -25,11 +26,13 @@ export class WaterPlay {
       if (walk.sound) walk.audio.splash(strength * 2, gain);
     };
     this.hands = new BallCarry(walk, this.soft); // basketballen: E og kast (view3d/ball-carry.js)
+    this.putter = new MinigolfPutter(walk, this.soft); // minigolf-putteren i nivå 94 (view3d/minigolf-putter.js)
     this.level = null;
     this.objects = null;
     this.balls = null;
     this.floaters = null;
     this.water = null;
+    this.poolWave = null; // bølgefelt fra Pool Day-kontrollbordet (view3d/pool-controls.js)
     this.ripples = new Ripples();
     this._clatterIn = 0;
   }
@@ -50,6 +53,7 @@ export class WaterPlay {
     if (!this.level) return;
     this.soft.reset();
     this.hands.reset(this.level);
+    this.putter.reset(this.level, this.objects);
     this.balls?.reset?.();
     this.ripples = new Ripples();
     this.water?.setRipples(this.ripples.values());
@@ -64,12 +68,13 @@ export class WaterPlay {
     if (this.water) this.ripples.splash(x, z, strength);
   }
 
-  update(dt, walker, riding) {
+  update(dt, walker, riding, camera = null) {
     if (!this.floaters) return;
     this.hands.update(dt);
-    this.soft.update(dt, walker, riding);
+    this.putter.update(dt, camera);
     const player = riding ? null : { x: walker.x, z: walker.z, vx: walker.vx, vz: walker.vz, r: BODY_RADIUS };
     this._waves(walker);
+    this.soft.update(dt, walker, riding, this.poolWave ?? this.floaters.wave);
     if (this.floaters.bodies.length) {
       this.floaters.step(dt, player);
       this._apply();
@@ -85,8 +90,8 @@ export class WaterPlay {
       }
     }
     if (this.water) {
-      // Ringer der man vasser eller svømmer (ikke oppe på stupebrettet eller i lufta over vannet).
-      if (inPool && walker.floorY < WATER_SURFACE && !walker.vy) this.ripples.wade(walker.x, walker.z, Math.hypot(walker.vx, walker.vz));
+      // Ringer der man vasser eller svømmer i overflaten (ikke oppe på stupebrettet, i lufta eller dypt under vann).
+      if (inPool && walker.floorY < WATER_SURFACE && !walker.vy && !walker.diving) this.ripples.wade(walker.x, walker.z, Math.hypot(walker.vx, walker.vz));
       this.ripples.step(dt);
       this.water.setRipples(this.ripples.values());
     }

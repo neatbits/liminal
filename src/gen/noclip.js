@@ -95,6 +95,7 @@ export function markWall(level) {
       if (!objectFits(level, mark, [...level.objects, mark])) continue; // søyler eller gjenstander i naboruten
       level.objects = [...level.objects, mark];
       level.noclip = { x, z, dx, dz };
+      level.noclipOpen = true;
       level.spawn = { x: x + 0.5 - dx * 0.1, z: z + 0.5 - dz * 0.1, a: yawFromDir(-dx, -dz) };
       return true;
     }
@@ -115,6 +116,39 @@ export function againstMark(mark, { x, z, yaw }) {
   const side = dx ? Math.abs(z - (mz + 0.5)) : Math.abs(x - (mx + 0.5));
   const facing = -Math.sin(yaw) * dx - Math.cos(yaw) * dz; // blikket mot veggen (Walker: fremover = (−sin, −cos))
   return gap >= 0 && gap < NOCLIP.REACH && side < 0.45 && facing > 0.7;
+}
+
+/** Har spilleren gått inn i veggflaten innenfor den svarte rammen? */
+export function enteredMark(mark, { x, z }, margin = 0.09) {
+  if (!mark) return false;
+  const { x: mx, z: mz, dx, dz } = mark;
+  const face = dx ? mx + (dx > 0 ? 1 : 0) : mz + (dz > 0 ? 1 : 0);
+  const gap = dx ? (face - x) * dx : (face - z) * dz;
+  const side = dx ? Math.abs(z - (mz + 0.5)) : Math.abs(x - (mx + 0.5));
+  return gap <= margin && gap >= -0.8 && side < 0.46;
+}
+
+/** Posisjon, blikk og hastighet når man kommer sømløst ut av veggen på den andre siden (fromMark → toMark). */
+export function portalExit(fromMark, toMark, walker, out = 0.24) {
+  const { x: fx, z: fz, dx: fdx, dz: fdz } = fromMark;
+  const { x: tx, z: tz, dx: tdx, dz: tdz } = toMark;
+  // Sideforskyvning langs rammen (høyre hånd sett i gangretningen (dx, dz): (-dz, dx)).
+  const rawSide = (walker.x - (fx + 0.5)) * -fdz + (walker.z - (fz + 0.5)) * fdx;
+  const side = Math.max(-0.18, Math.min(0.18, rawSide));
+  const face = tdx ? tx + (tdx > 0 ? 1 : 0) : tz + (tdz > 0 ? 1 : 0);
+  const ox = -tdx, oz = -tdz; // ut fra den nye veggen
+  const x = tdx ? face + ox * out : tx + 0.5 + -oz * side;
+  const z = tdz ? face + oz * out : tz + 0.5 + ox * side;
+  const inYaw = yawFromDir(fdx, fdz);
+  const outYaw = yawFromDir(ox, oz);
+  let dYaw = (walker.yaw ?? inYaw) - inYaw;
+  while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+  while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+  const rot = outYaw - inYaw;
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const vx = (walker.vx ?? 0) * c + (walker.vz ?? 0) * s;
+  const vz = -(walker.vx ?? 0) * s + (walker.vz ?? 0) * c;
+  return { x, z, a: outYaw + dYaw, pitch: walker.pitch ?? 0, vx, vz };
 }
 
 /**
@@ -159,13 +193,19 @@ export const noclipBlackoutTimes = (mood, own) => (mood === 'nightmare' ? NOCLIP
 export const NOCLIP_DARK = { BLACKOUTS: 21, ZONES: 16, BROKEN: [13, 21] };
 
 /**
- * Det stemningen mood får gjøre med nivå depth (gen/moods.js moodLevel: { dark, broken, wrong }). Abandoned kommer etter Liminal og
- * beholder rommene som ikke stemmer (MOODS.abandoned har ingen «Make it wrong» alene), så hvert trinn blir verre enn det før.
+ * Det stemningen mood får gjøre med nivå depth (gen/moods.js moodLevel: { dark, broken, patches, wrong }).
+ * Abandoned beholder rommene som ikke stemmer fra Liminal, og Uncanny beholder en tydelig andel døde lys i klynger fra Abandoned
+ * (ellers skrus nesten alle taklampene plutselig på igjen på nivå 21, siden MOODS.uncanny har broken: 0.08).
  */
 export function noclipChanges(depth, mood) {
   const [from, to] = NOCLIP_DARK.BROKEN;
   const ramp = Math.max(0, Math.min(1, (depth - from) / (to - from)));
-  return { dark: depth >= NOCLIP_DARK.ZONES, broken: 0.5 + 0.5 * ramp, ...(mood === 'abandoned' && { wrong: 'subtle' }) };
+  return {
+    dark: depth >= NOCLIP_DARK.ZONES,
+    broken: mood === 'uncanny' ? 4.5 : 0.5 + 0.5 * ramp,
+    ...(mood === 'uncanny' && { patches: true }),
+    ...(mood === 'abandoned' && { wrong: 'subtle' }),
+  };
 }
 
 /** Om stemningen mood har strømbrudd på nivå depth. Ikke i Liminal: der er det rommene som er feil, lyset står på (Normal har ingen). */

@@ -7,6 +7,7 @@ import { STORY } from '../src/gen/story.js';
 import { PHONE_LEVELS, LOCK_LEVELS, THINGS } from '../src/gen/noclip-things.js';
 import { reachableCells } from '../src/gen/tapes.js';
 import { TILE } from '../src/core/level.js';
+import { voidCell } from '../src/core/sky-cells.js';
 import { DOOR, doorInfo } from '../src/core/doors.js';
 import { ceilingAt } from '../src/core/heights.js';
 import { withFact, achievementStats, newAchievements } from '../src/core/achievements.js';
@@ -79,6 +80,8 @@ describe('den høye der brevene nevner ham (gen/story.js)', () => {
       const tall = level.objects.find((o) => o.id === 'tallone');
       expect(tall?.vanish, `nivå ${n + 1}`).toBe(true);
       expect(tall.x >= SEAM.S && tall.x < level.w - SEAM.S).toBe(true);
+      expect(voidCell(level, tall.z * level.w + tall.x), `nivå ${n + 1}: skal ikke sveve i luft`).toBe(false);
+      if (n === 21) expect(level.floors[tall.z * level.w + tall.x], 'nivå 22: må stå på takdekket').toBeGreaterThan(0);
       expect(2.4 * (tall.scale ?? 1)).toBeLessThan(ceilingAt(level, tall.x, tall.z));
     }
   }, 60000);

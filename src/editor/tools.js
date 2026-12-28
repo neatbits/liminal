@@ -28,6 +28,7 @@ import { paintWindows } from '../core/windows.js';
 import { setCorner } from '../core/corners.js';
 import { paintLeds, ledFillCells } from '../core/leds.js';
 import { paintPanels } from '../core/panels.js';
+import { mirrorPoints, mirrorRects, mirrorDir } from '../core/mirror-edit.js';
 import { paintPillars } from './pillars.js';
 
 // Soneverktøyene (kind 'zone') maler en høyde i meter, og dørverktøyet (kind 'door') setter
@@ -36,6 +37,8 @@ import { paintPillars } from './pillars.js';
 // og trappe- og skliverktøyet (kind 'stairs' / 'slide') på en dragning,
 // uansett form.
 export const TOOLS = [
+  { id: 'select', label: 'Select', key: 'M', kind: 'select' },
+  { id: 'eyedropper', label: 'Pick', key: 'I', kind: 'eyedropper' },
   { id: 'floor', label: 'Floor', key: '1', kind: 'tile', value: TILE.FLOOR, erase: TILE.WALL },
   { id: 'wall', label: 'Wall', key: '2', kind: 'tile', value: TILE.WALL, erase: TILE.FLOOR },
   { id: 'water', label: 'Water', key: '3', kind: 'tile', value: TILE.WATER, erase: TILE.FLOOR },
@@ -82,11 +85,7 @@ export function toolById(id) {
   return TOOLS.find((t) => t.id === id) ?? TOOLS[0];
 }
 
-/**
- * Pensel på én rute. Lysverktøy setter ett lys (penselstørrelse gjelder bare viskelær). (fx, fz):
- * hvor i ruten man klikket (0–1) – hjørneverktøyet former hjørnet nærmest.
- */
-export function paintAt(level, tool, x, z, brush, erase, fx = 0.5, fz = 0.5) {
+function paintSingle(level, tool, x, z, brush, erase, fx = 0.5, fz = 0.5) {
   if (tool.id === 'pillar') return paintPillars(level, brushCells(x, z, brush), tool.diameter, erase);
   if (tool.kind === 'corner') return setCorner(level, x, z, erase ? 0 : tool.value, fx, fz);
   if (tool.kind === 'tile') return paintTiles(level, brushCells(x, z, brush), erase ? tool.erase : tool.value);
@@ -103,15 +102,38 @@ export function paintAt(level, tool, x, z, brush, erase, fx = 0.5, fz = 0.5) {
   return 0;
 }
 
-/** Pensel langs en linje (så raske musebevegelser ikke etterlater hull). */
-export function paintLine(level, tool, from, to, brush, erase) {
+/**
+ * Pensel på én rute. Lysverktøy setter ett lys (penselstørrelse gjelder bare viskelær). (fx, fz):
+ * hvor i ruten man klikket (0–1) – hjørneverktøyet former hjørnet nærmest. mirror: { mirrorX, mirrorZ }.
+ */
+export function paintAt(level, tool, x, z, brush, erase, fx = 0.5, fz = 0.5, mirror = null) {
+  if (!mirror || (!mirror.mirrorX && !mirror.mirrorZ)) return paintSingle(level, tool, x, z, brush, erase, fx, fz);
   let n = 0;
-  for (const [x, z] of lineCells(from[0], from[1], to[0], to[1])) n += paintAt(level, tool, x, z, brush, erase);
+  let primaryRot = null;
+  for (const { x: mx, z: mz, flipX, flipZ } of mirrorPoints(level, x, z, mirror)) {
+    const before = level.objects?.length ?? 0;
+    const hit = paintSingle(level, tool, mx, mz, brush, erase, flipX ? 1 - fx : fx, flipZ ? 1 - fz : fz);
+    n += hit;
+    if (tool.kind === 'object' && !erase && hit) {
+      const added = (level.objects?.length ?? 0) > before ? level.objects[level.objects.length - 1] : null;
+      if (!flipX && !flipZ && added) primaryRot = added.rot;
+      else if (added && primaryRot !== null) {
+        const mir = { ...added, rot: mirrorDir(primaryRot, flipX, flipZ) };
+        level.objects = level.objects.map((o, idx) => (idx === level.objects.length - 1 ? mir : o));
+      }
+    }
+  }
   return n;
 }
 
-/** Rektangel: fyller ruter, eller legger lys i jevnt mønster innenfor rektangelet. */
-export function applyRect(level, tool, rect, erase, spacing) {
+/** Pensel langs en linje (så raske musebevegelser ikke etterlater hull). */
+export function paintLine(level, tool, from, to, brush, erase, mirror = null) {
+  let n = 0;
+  for (const [x, z] of lineCells(from[0], from[1], to[0], to[1])) n += paintAt(level, tool, x, z, brush, erase, 0.5, 0.5, mirror);
+  return n;
+}
+
+function applyRectSingle(level, tool, rect, erase, spacing) {
   const cells = rectIndices(level, rect);
   if (tool.id === 'pillar') return paintPillars(level, cells.map(i => [i % level.w, Math.floor(i / level.w)]), tool.diameter, erase);
   if (tool.kind === 'tile') return fillTiles(level, cells, erase ? tool.erase : tool.value);
@@ -125,6 +147,14 @@ export function applyRect(level, tool, rect, erase, spacing) {
     return autoLights(level, { region, spacing, state: tool.value });
   }
   return 0;
+}
+
+/** Rektangel: fyller ruter, eller legger lys i jevnt mønster innenfor rektangelet. */
+export function applyRect(level, tool, rect, erase, spacing, mirror = null) {
+  if (!mirror || (!mirror.mirrorX && !mirror.mirrorZ)) return applyRectSingle(level, tool, rect, erase, spacing);
+  let n = 0;
+  for (const r of mirrorRects(level, rect, mirror)) n += applyRectSingle(level, tool, r, erase, spacing);
+  return n;
 }
 
 /** Fyll: bytter sammenhengende flate eller sone, eller fyller et helt rom med lys. */

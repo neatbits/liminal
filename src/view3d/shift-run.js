@@ -17,6 +17,7 @@ import { ShiftScreen } from './shift-screen.js';
 import { shadowFigure } from './shift-figure.js';
 import { ShiftMonitor } from './shift-monitor.js';
 import { ShadowPath } from './shift-drift.js';
+import { noteAchievements } from './achievements.js';
 
 export const NIGHTS_TOTAL = 7;
 /** Hørte den lyden, kommer fjerne fottrinn fra den kanten litt etter (s, styrke, lavpass Hz). Ellers ingenting. */
@@ -242,9 +243,14 @@ export class ShiftRun {
   finish() {
     const { night, end, t } = this.run;
     const runs = loadRuns();
-    const before = runs.shift ?? { reached: 1, won: 0 };
-    const shift = { reached: Math.min(NIGHTS_TOTAL, Math.max(before.reached ?? 1, end.won ? night + 1 : night)), won: (before.won ?? 0) + (end.won ? 1 : 0) };
+    const before = runs.shift ?? { reached: 1, won: 0, cleared: 0 };
+    const shift = {
+      reached: Math.min(NIGHTS_TOTAL, Math.max(before.reached ?? 1, end.won ? night + 1 : night)),
+      won: (before.won ?? 0) + (end.won ? 1 : 0),
+      cleared: Math.max(before.cleared ?? 0, end.won ? night : 0),
+    };
     const saved = saveRuns({ ...runs, shift });
+    noteAchievements(this.ex.v);
     this._end();
     this.ex.stats.skip();
     this.ex.v.exitWalk(false);

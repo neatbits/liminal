@@ -98,6 +98,7 @@ function railing(out, level, x, z, side) {
   tube(out.rail, top(ends[0], RAIL_HEIGHT), top(ends[1], RAIL_HEIGHT), RAIL_R, 12);
   const count = stairs ? 2 * stairs.n : 4;
   if (hasAtrium(level) && side.kind === 'guard' && !stairs) {
+    tube(out.rail, top(ends[0], 0.08), top(ends[1], 0.08), RAIL_R * 0.72, 10); // brass bottom shoe rail for glass balustrade
     faceQuad(out.railGlass, [top(ends[0], 0.1), top(ends[1], 0.1), top(ends[1], RAIL_HEIGHT - RAIL_R), top(ends[0], RAIL_HEIGHT - RAIL_R)], [side.dx, 0, side.dz]);
   } else {
     if (!stepped) tube(out.rail, top(ends[0], LOW_RAIL), top(ends[1], LOW_RAIL), BAR_R * 1.15, 8); // den nedre listen

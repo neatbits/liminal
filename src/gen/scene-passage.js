@@ -50,8 +50,11 @@ export function passageLevel(rand, name, { margin = 8 } = {}) {
   }
   fit(level, 'fountain', dc, MID, 0);
   for (const [dx, dz, rot] of [[0, -4, 0], [0, 4, 2], [-4, 0, 3], [4, 0, 1]]) fit(level, 'mallbench', dc + dx, MID + dz, rot);
-  // En stengt iskiosk i vestenden, kafébord utenfor en av butikkene, og en og annen søppelkasse.
+  fit(level, 'malldirectory', dc - 6, MID, 3);
+  fit(level, 'mallclock', dc + 6, MID, 0);
+  // En stengt iskiosk i vestenden, kafébord utenfor en av butikkene, telefonkiosker og en og annen søppelkasse.
   fit(level, 'icecream', x0 + 10, z1 - 3, 0);
+  for (const x of [x0 + 36, x0 + 76]) fit(level, 'payphone', x, z1, 2);
   // Kaffebaren med gitteret halvveis oppe: disken er trukket fram, og kassa står på den (sperretingen).
   put(level, 'counter', x0 + 22, front + 1, 0);
   put(level, 'register', x0 + 22, front + 1, 0, { gateSpot: true });

@@ -1,12 +1,15 @@
-// Pakker alle 85 romtypene (84 vanlige + sjeldent rom med Den Høye) i én liten 22 × 85 RGBA-DataTexture (uRoomTex),
+// Pakker alle romtypene (84 vanlige + 8 sjeldne spesialrom) i én liten 22 × 92 RGBA-DataTexture (uRoomTex),
 // så fragmentshaderen (world/city-windows-glsl.js) kompilerer på < 30 ms uten store if/else-grener i ANGLE/FXC.
 import * as THREE from 'three';
 import { CITY_ROOMS_1 } from './city-rooms-data.js';
-import { CITY_ROOMS_2, RARE_TALL_ROOM } from './city-rooms-data-b.js';
+import { CITY_ROOMS_2 } from './city-rooms-data-b.js';
 import { CITY_ROOMS_3 } from './city-rooms-data-c.js';
 import { CITY_ROOMS_4 } from './city-rooms-data-d.js';
+import { CITY_ROOMS_RARE } from './city-rooms-rare.js';
 
-export const CITY_ROOMS = [...CITY_ROOMS_1, ...CITY_ROOMS_2, ...CITY_ROOMS_3, ...CITY_ROOMS_4, RARE_TALL_ROOM];
+export const COMMON_ROOM_COUNT = CITY_ROOMS_1.length + CITY_ROOMS_2.length + CITY_ROOMS_3.length + CITY_ROOMS_4.length;
+export const RARE_ROOM_COUNT = CITY_ROOMS_RARE.length;
+export const CITY_ROOMS = [...CITY_ROOMS_1, ...CITY_ROOMS_2, ...CITY_ROOMS_3, ...CITY_ROOMS_4, ...CITY_ROOMS_RARE];
 export const ROOM_TEX_W = 22; // 4 metadata-teksler + 6 bokser × 3 teksler
 export const ROOM_TEX_H = CITY_ROOMS.length;
 

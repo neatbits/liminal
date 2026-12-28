@@ -37,10 +37,20 @@ describe('prestasjonene (core/achievements.js)', () => {
     const all = { noclip: { letters: [...Array(100).keys()], finished: 1, bestDepth: 100 } };
     const got = ids(newAchievements(all));
     for (const id of ['ALL_LETTERS', 'ELLIS_SAYS_HELLO', 'PEACHES', 'IT_LOOKS_TIRED', 'FIFTY_LETTERS']) expect(got).toContain(id);
-    for (const a of ACHIEVEMENTS.filter((q) => q.secret)) expect(['ALL_LETTERS', 'ELLIS_SAYS_HELLO', 'PEACHES', 'IT_LOOKS_TIRED', 'IT_ONLY_ARRIVES']).toContain(a.id);
+    for (const a of ACHIEVEMENTS.filter((q) => q.secret)) expect(['ALL_LETTERS', 'ELLIS_SAYS_HELLO', 'PEACHES', 'IT_LOOKS_TIRED', 'IT_ONLY_ARRIVES', 'LIMEN_CHECKMATE']).toContain(a.id);
     // Brevene prestasjonene peker på, har tingene i området (gen/story.js).
     expect(STORY[30].some((i) => i.id === 'peachtin')).toBe(true);
     expect(achievementStats(all).depth).toBe(100); // den høye sitter ved døren på nivå 100 (gen/zones.js)
     expect(ids(newAchievements({ noclip: { bestDepth: 99 } }))).not.toContain('IT_LOOKS_TIRED');
+  });
+
+  it('tjenes også i de øvrige spillmodusene (Night Shift, Spot the wrong, The Descent, Lights Out)', () => {
+    expect(ids(newAchievements({ shift: { won: 7, cleared: 6 } }))).toEqual(['SHIFT_FIRST']);
+    expect(ids(newAchievements({ shift: { won: 7, cleared: 7 } }))).toEqual(['SHIFT_FIRST', 'SHIFT_ALL']);
+    expect(ids(newAchievements({ spot: { wins: 1, bestTime: 210 } }))).toEqual(['SPOT_ESCAPE']);
+    expect(ids(newAchievements({ spot: { wins: 1, bestTime: 165 } }))).toEqual(['SPOT_ESCAPE', 'SPOT_FAST']);
+    expect(ids(newAchievements({}, { descentDepth: 5 }))).toEqual(['DESCENT_DEEP']);
+    expect(ids(newAchievements({ descent: { bestDepth: 10 } }))).toEqual(['DESCENT_DEEP', 'DESCENT_ABYSS']);
+    expect(ids(newAchievements(withFact({}, { lightsCleared: 1 })))).toEqual(['ENDLESS_LIGHTS']);
   });
 });

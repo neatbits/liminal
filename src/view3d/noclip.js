@@ -3,9 +3,8 @@
 // nivåer (gen/noclip-levels.js), og plutselig er man et annet sted. Man kan gå tilbake, og på det første nivået fører en firkant
 // til butikken. På nivå 100 fører en dør rett inn i butikken (gen/end-store.js) – men den har forandret seg (view3d/noclip-ending.js).
 // Stemningen blir verre jo lenger inn man er, uten å røre spillerens valg (quietMood).
-import { NOCLIP, storeLevel, storeReturn, againstMark, recordNoclip, withResume } from '../gen/noclip.js';
+import { storeLevel, recordNoclip, withResume } from '../gen/noclip.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
-import { waitWhileWalking } from './walk-session.js';
 import { quietMood, lockMood } from './mood.js';
 import { Zones } from './zones.js';
 import { Minimap } from './minimap.js';
@@ -25,6 +24,7 @@ import { NoclipChalk } from './noclip-chalk.js';
 import { NoclipCamp } from './noclip-camp.js';
 import { SeamPieces } from './seam-pieces.js';
 import { Rides } from './noclip-rides.js';
+import { NoclipPortal } from './noclip-portal.js';
 import { jumpTo, testKeys } from './noclip-jump.js';
 import { landmarkBreath } from '../audio/handling.js';
 
@@ -46,6 +46,7 @@ export class NoclipRun {
     this.camp = new NoclipCamp(this); // campingsettet, trøttheten og leiren (view3d/noclip-camp.js)
     this.pieces = new SeamPieces(this); // heisen, toget, svingdøra … i overgangene (view3d/seam-pieces.js)
     this.rides = new Rides(this); // taubanen på nivå 91 og T-banen på nivå 3 (view3d/noclip-rides.js)
+    this.portal = new NoclipPortal(this); // sømløs gjennomgang gjennom den svarte rammen i lageret (uten loading)
     explorer.v.walk.doorLock = (i) => this.things.doorLock(i);
     this.zones.letterFor = (i) => (this.run ? this.letters.forZone(i) : null);
     // Et brev man har tatt, er borte fra området, også om det bygges på nytt når man går tilbake.
@@ -77,6 +78,7 @@ export class NoclipRun {
     ex.tapeCount = () => 0; // ingen kassetter: målet er å komme langt
     ex.v.walk.noDrift = true;
     clearTimeout(this._hint);
+    this.portal.clear();
     this.ending.reset();
     this.things.reset();
     this.things.photos.start({ fresh: !resume, save: !test }); // bildene fra forrige tur er borte (view3d/noclip-photos.js)
@@ -144,6 +146,7 @@ export class NoclipRun {
     ex.depth = 0;
     this.ending.prepare(this.run.store); // gjennom døren på nivå 100 (eller fullført før): lørdag ettermiddag
     ex.arrive(this.run.store);
+    this.portal.preload(); // forhåndsbygg Level 0 i bakgrunnen så vegg-gjennomgangen skjer uten loading
   }
 
   update(dt) {
@@ -178,12 +181,7 @@ export class NoclipRun {
       run.far = Math.max(run.far, this.zones.distance);
       this.map.update(dt, this.zones, { depth: this.ex.depth, best: run.best, distance: this.zones.distance });
     } else this.map.show(false);
-    const mark = this.zones.c === 0 ? v.walk.level.noclip : null; // firkanten finnes bare i butikken og på det første nivået
-    run.push = againstMark(mark, v.walk.walker) ? run.push + dt : 0;
-    if (run.push >= NOCLIP.PUSH) {
-      run.push = 0;
-      if (this.zones.active || this.camp.mayLeave()) this.through(); // ikke ut av butikken uten campingsettet
-    }
+    this.portal.update(dt); // gå rett gjennom den svarte rammen i veggen uten loading
   }
 
   /**
@@ -204,44 +202,9 @@ export class NoclipRun {
     if (v.walk.sound) v.audio.door(false);
   }
 
-  /** Gjennom veggen: fra butikken inn i Level 0, eller fra det første nivået tilbake til butikken. */
-  async through() {
-    const ex = this.ex;
-    const v = ex.v;
-    const inside = this.zones.active;
-    const transition = {};
-    ex._transition = transition;
-    const current = () => ex._transition === transition;
-    ex.busy = true;
-    v.hud.glitch();
-    v.hud.fade(true);
-    try {
-      if (!(await waitWhileWalking(v, inside ? 700 : 900, current))) return;
-      if (inside) {
-        this.run.store.spawn = storeReturn(this.run.store);
-        this.ending.arrived = false;
-        noteAchievements(v, { returnedFrom: this.run.best }, this._live()); // Saturday, still
-        this._toStore();
-        this._save(null); // tilbake der alt er normalt: ingen tur å fortsette
-        await objectsReady(v, 'Loading the store …'); // svart til møblene er på plass
-        if (!current()) return;
-        v.hud.title('THE STORE', 'Back where everything is normal');
-      } else {
-        this.letters.reset(); // nye områder: brevene som lå ute, kan legges ut igjen
-        this.intro.finish(); // man har funnet ut av det viktigste
-        this.zones.begin(ex);
-        await objectsReady(v, 'Loading …'); // svart til halvveggene og det andre er på plass: ellers usynlige vegger
-        if (!current()) return;
-        this.run.best = Math.max(this.run.best, 1);
-        this._noteLevel(); // You noclipped, og Level 0-varianten
-        this._save(this.zones.resume); // en ny tur: den forrige kan ikke lenger fortsettes
-        v.hud.title('YOU NOCLIPPED', 'Level 0 – keep walking');
-        setTimeout(() => this.zones.active && v.hud.flash(v.walk.session?.touch ? 'Tap the map to make it big.' : 'Press M for the big map.', 4000), 5000);
-      }
-      await waitWhileWalking(v, 250, current);
-    } finally {
-      if (current()) ex._cancelTransition();
-    }
+  /** Gjennom veggen (sømløst uten loading): fra butikken inn i Level 0, eller tilbake til butikken. */
+  through() {
+    this.portal.cross();
   }
 
   /** Turen så langt, til prestasjonene (lagres i rekorden først når den slutter). */
@@ -267,6 +230,7 @@ export class NoclipRun {
     const ex = this.ex;
     lockMood(ex.v, false);
     ex.v.hud.root.classList.remove('noclip-active');
+    this.portal.clear();
     if (this.run) {
       if (this.zones.active) this._save(this.zones.resume);
       if (this.run.best && !this.run.test) {

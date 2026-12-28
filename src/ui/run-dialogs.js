@@ -26,7 +26,7 @@ const NOCLIP_HINTS = {
   liminal: 'From level 6 the rooms are subtly wrong, and further in some corners go dark – but the power never fails.',
   abandoned: 'As Liminal, and from level 13 many lights are dead. From level 21 the power goes out now and then.',
   uncanny: 'As Abandoned, and from level 21 the rooms go properly wrong, the power fails often, and something dark shows itself far away. It never comes for you.',
-  nightmare: 'As Uncanny – but from level 21 it comes for you. When the lights go out or the rooms go dark, run, or hide in a crawlway. If it catches you, you wake at the way into the level.',
+  nightmare: 'As Uncanny, with thicker fog and darker rooms – and from level 21 it comes for you. When the lights go out or the rooms go dark, run, or hide in a crawlway. If it catches you, you wake at the way into the level.',
 };
 
 /** @param o { records ({ wins, bestTime, bestStreak }), onStart, onBack } */
@@ -61,7 +61,7 @@ export function noclipDialog({ records = {}, mood = NOCLIP_DEFAULT_MOOD, onStart
   const resume = noclipResume(records);
   const moods = moodCards(NOCLIP_MOOD_CHOICES.includes(mood) ? mood : NOCLIP_DEFAULT_MOOD, NOCLIP_MOOD_CHOICES, NOCLIP_HINTS);
   const body = page('Noclip',
-    h('p', { text: t('A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – lean against it.') }),
+    h('p', { text: t('A furniture store on an ordinary afternoon. Look around. Somewhere in the storeroom, a square is drawn on the wall – walk right through it.') }),
     h('p', { text: t('Behind it the yellow rooms begin: a hundred levels, one after another, with no doors out – just further in. The further you go, the stranger it gets.') }),
     h('p', { text: t('Someone called Ellis went in before you, and pinned a letter at the way into every level. At the very end, there is a door.') }),
     h('p', { text: t('Take the chalk in the storeroom. Hold R to draw on the walls, so you know where you have been – what you draw is still there next time.') }),

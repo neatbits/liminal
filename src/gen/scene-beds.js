@@ -47,6 +47,7 @@ export function bedsLevel(rand, name, { margin = 8 } = {}) {
   }
   store(level);
   court(level);
+  fit(level, 'payphone', x0 + 8, HALL[1], 2); // 1985-telefonkiosk langs sentergangen
   // Lysene i gangen, og en svak heismusikk fra høyttalerne.
   for (let x = x0 + 2; x <= x1; x += 4) if (x < COURT.x0 || x > COURT.x1) lamp(level, x, Math.floor((HALL[0] + HALL[1]) / 2), x % 12 === 2 ? LIGHT.FLICKER : LIGHT.ON);
   level.soundSpots = [{ kind: 'mallmuzak', x: (COURT.x0 + COURT.x1) / 2, y: 3.5, z: HALL[0] + 1, level: 0.6 }];
@@ -65,6 +66,8 @@ function court(level) {
   fit(level, 'mallbench', px0 - 2, pz0 + 2, 3);
   fit(level, 'mallbench', px1 + 2, pz0 + 1, 1);
   for (const [x, z] of [[x0 + 1, z0 + 2], [x1 - 1, z0 + 2], [x0 + 1, z1 - 2], [x1 - 1, z1 - 2]]) fit(level, 'pottedtree', x, z, 0);
+  fit(level, 'malldirectory', x0 + 2, pz0 - 3, 0);
+  fit(level, 'mallclock', x1 - 2, pz1 + 3, 0);
   fit(level, 'trashcan', px1 + 3, pz1 + 3, 0);
   for (const [x, z] of [[x0 + 3, z0 + 4], [x1 - 3, z0 + 4], [x0 + 3, z1 - 4], [x1 - 3, z1 - 4]]) lamp(level, x, z);
 }

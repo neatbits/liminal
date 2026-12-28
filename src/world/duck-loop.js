@@ -127,7 +127,7 @@ export class DuckLoop {
     this.time += dt;
     this.ring = this.meeting ? ringSlots(this.ducks, this.basin) : null; // andemøtet (world/duck-traits.js)
     for (const d of this.all) {
-      if (d.away) continue; // borte (den som bare kommer fram om natten): står der den står, usynlig
+      if (d.away || d.state === 'held' || d.state === 'thrown' || d.state === 'landed') continue; // borte eller løftet/kastet av spilleren
       if (d.state === 'upper' || d.state === 'lower') this._float(d, dt, pushers);
       else if (d.state === 'slide') this._slide(d, dt);
       else if (d.state === 'belt') this._belt(d, dt);

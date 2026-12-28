@@ -13,7 +13,7 @@ export const POOLDAY_THEMES = {
       // Ribbepanel i eik nederst på veggene, med en smal, mørk hylle på toppen (textures/spa.js).
       wall2: { tex: 'spaSlats', size: [1, 1], split: 2.4, trim: { h: 0.05, color: '#5b3d26' } },
       base: { h: 0.12, color: '#7d6a58' },
-      floor: { tex: 'mallStone', size: [2, 2], gloss: { amount: 0.45, grid: 8 } },
+      floor: { tex: 'spaStone', size: [2, 2], gloss: { amount: 0.42, grid: 8 } },
       ceiling: { tex: 'hotelWood', size: [2, 2] },
       basin: { tex: 'poolTilesBlue', size: [1, 1] },
     },

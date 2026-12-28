@@ -7,7 +7,9 @@ import { reachableCells } from '../src/gen/tapes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { nextLevel } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
-import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK, NOCLIP_NIGHTMARE, noclipLook, noclipBlackoutTimes } from '../src/gen/noclip.js';
+import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, enteredMark, portalExit, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK, NOCLIP_NIGHTMARE, noclipLook, noclipBlackoutTimes } from '../src/gen/noclip.js';
+import { moveCircle } from '../src/world/collision.js';
+import { EVENTS } from '../src/gen/noclip-events.js';
 import { MOODS, moodLevel } from '../src/gen/moods.js';
 import { LAST_LEVEL } from '../src/gen/noclip-levels.js';
 import { makeZone } from '../src/gen/zones.js';
@@ -82,6 +84,30 @@ describe('veggen man går gjennom', () => {
     expect(-Math.sin(back.a) * dx - Math.cos(back.a) * dz).toBeLessThan(-0.9); // blikket bort fra veggen
     expect(store.tiles[Math.floor(back.z) * store.w + Math.floor(back.x)]).toBe(TILE.FLOOR);
   });
+
+  it('åpen ramme lar spilleren gå rett inn i veggen innenfor rammen, men stopper utenfor og når den er stengt', () => {
+    const store = storeLevel();
+    store.objects = store.objects.filter((o) => o.id !== 'campkit');
+    const { x: mx, z: mz } = store.noclip;
+    // Stengt (noclipOpen ikke satt): stopper 0,28 m foran veggflaten z = mz + 1.
+    let [px, pz] = moveCircle(store, mx + 0.5, mz + 0.5, 0, 0.8, 0.28);
+    expect(pz).toBeLessThan(mz + 0.75);
+    expect(enteredMark(store.noclip, { x: px, z: pz })).toBe(false);
+    // Åpen (campingsett tatt): sklir rett inn til veggflaten innenfor rammen og utløser overgang.
+    store.noclipOpen = true;
+    [px, pz] = moveCircle(store, mx + 0.5, mz + 0.5, 0, 0.45, 0.28);
+    expect(pz).toBeGreaterThan(mz + 0.91);
+    expect(enteredMark(store.noclip, { x: px, z: pz })).toBe(true);
+    // Utenfor rammen (nabovegruten): fortsatt helt solid.
+    const [, sideZ] = moveCircle(store, mx + 1.5, mz + 0.5, 0, 0.8, 0.28);
+    expect(sideZ).toBeLessThan(mz + 0.75);
+    // Utgangen på andre siden peker bort fra den nye veggen og bevarer sideposisjon og fart.
+    const target = { x: 10, z: 10, dx: -1, dz: 0 };
+    const exit = portalExit(store.noclip, target, { x: mx + 0.55, z: mz + 0.95, yaw: Math.PI, pitch: 0.1, vx: 0, vz: 1.5 });
+    expect(exit.x).toBeCloseTo(10.24, 2);
+    expect(exit.vx).toBeGreaterThan(1.4);
+    expect(exit.pitch).toBeCloseTo(0.1, 4);
+  });
 });
 
 describe('innover', () => {
@@ -137,9 +163,12 @@ describe('innover', () => {
     // Strømbrudd langt inne: ikke i Normal (har ingen) eller Liminal (lyset står på), men i Abandoned og Uncanny.
     const cuts = (cap) => { const m = noclipMood(40, cap); return noclipBlackouts(40, m) && !!MOODS[m].blackout; };
     expect(['normal', 'liminal', 'abandoned', 'uncanny'].map(cuts)).toEqual([false, false, true, true]);
-    // Abandoned beholder rommene som ikke stemmer fra Liminal (MOODS.abandoned har ingen «Make it wrong» alene).
+    // Abandoned beholder rommene som ikke stemmer fra Liminal, og Uncanny beholder døde lys i klynger fra Abandoned.
     expect(noclipChanges(15, 'abandoned').wrong).toBe('subtle');
     expect(noclipChanges(15, 'liminal').wrong).toBeUndefined();
+    expect(noclipChanges(21, 'uncanny').broken).toBeGreaterThan(3);
+    expect(noclipChanges(21, 'uncanny').patches).toBe(true);
+    expect(EVENTS.silhouette).toEqual({ from: 21, moods: ['uncanny'] });
     expect(moodLevel(storeLevel(), 'normal', mulberry32(1))).toBeNull();
     expect(moodLevel(storeLevel(), 'normal', mulberry32(1), { wrong: 'subtle' })).not.toBeNull();
   });

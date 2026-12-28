@@ -1,10 +1,10 @@
 // Kikkert som standardutstyr i alle gåmoduser: høyreklikk tar den opp (raskt klikk slår den av/på, eller hold
-// høyreklikk nede for å kikke og slipp for å ta den ned) og rullehjulet zoomer mellom 2× og 12×.
+// høyreklikk nede for å kikke og slipp for å ta den ned) og rullehjulet zoomer mellom 2× og 15×.
 // Musefølsomheten dempes i takt med zoomen så man kan studere fjerne tårn og vinduer rolig.
 import { binoClick } from '../audio/handling.js';
 
 const MIN_ZOOM = 2.0;
-const MAX_ZOOM = 12.0;
+const MAX_ZOOM = 15.0;
 const START_ZOOM = 3.5;
 const CLICK_MS = 240; // raskere enn dette = klikk-toggle; lengre = hold-og-slipp
 
@@ -136,7 +136,7 @@ export class Binoculars {
 
     const baseFov = this.v.settings.fov;
     const effZoom = 1 + (this.zoom - 1) * this.blend;
-    const fov = Math.max(4.5, baseFov / effZoom);
+    const fov = Math.max(3.4, baseFov / effZoom);
     if (this._lastFov === null || Math.abs(fov - this._lastFov) > 0.01) {
       this.v.camera.fov = fov;
       this.v.camera.updateProjectionMatrix();
@@ -145,7 +145,7 @@ export class Binoculars {
     // Dempet musefølsomhet i takt med forstørrelsen for stødig sikting, pluss subtil optisk dybdeskarphet og håndpust på høy zoom.
     this.v.walk.walker.sensitivity = this.v.settings.sensitivity * (fov / baseFov);
     this._swayT += dt;
-    const sway = this.blend * Math.max(0, (this.zoom - 2.2) / 10) * 0.0024;
+    const sway = this.blend * Math.min(1.0, Math.max(0, (this.zoom - 2.2) / 11)) * 0.0022;
     if (sway > 0.0001) {
       this.v.camera.rotation.x += Math.sin(this._swayT * 1.45) * sway;
       this.v.camera.rotation.y += Math.cos(this._swayT * 0.95) * sway * 0.7;

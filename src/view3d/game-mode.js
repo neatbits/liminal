@@ -28,7 +28,7 @@ export function startRun(viewer, run, enterWalk = () => viewer.walkFullscreen(),
   return true;
 }
 
-/** mode: 'tapes' (finn kassettene) eller 'lights' (Lights out: slå på strømmen, view3d/lights-out.js). */
+/** mode: 'tapes' (finn kassettene), 'lights' (Lights out: slå på strømmen) eller 'free' (fri vandring uten låste dører). */
 export function startGame(viewer, mood, enterWalk = () => viewer.walkFullscreen(), mode = 'tapes') {
   viewer.setMood(mood);
   viewer.hud.fade(true, true); // svart med en gang: rommet i editoren skal ikke vises først
@@ -37,6 +37,7 @@ export function startGame(viewer, mood, enterWalk = () => viewer.walkFullscreen(
     return false;
   }
   if (mode === 'lights') viewer.explorer.lightsOut.start(); // etter enterWalk (den går ut av forrige modus)
+  else if (mode === 'free') viewer.explorer.tapeCount = () => 0;
   viewer.explorer.goDeeper({ wait: 450 });
   return true;
 }

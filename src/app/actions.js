@@ -75,8 +75,7 @@ function startedGame(app, started, back) {
 }
 
 /**
- * Tape hunt og Lights out (forsiden → app/#play, app/#lights, og menyene): velg stemning, så rett inn på
- * Level 1. back: fra hovedmenyen; Back, Esc og å gå ut av spillet går tilbake dit, ikke til editoren.
+ * Endless (VHS Tapes, Lights Out eller Free Walk – app/#play, app/#lights og menyene): velg mål, størrelse og stemning.
  */
 export function playGame(app, mode = 'tapes', { back } = {}) {
   gameModeDialog({
@@ -84,12 +83,12 @@ export function playGame(app, mode = 'tapes', { back } = {}) {
     levelSize: app.settings.levelSize,
     mode,
     onBack: back,
-    onStart: (mood, levelSize) => {
+    onStart: (mood, levelSize, goal = mode) => {
       if (levelSize && levelSize !== app.settings.levelSize) {
         app.settings.levelSize = levelSize;
         saveSettings(app.settings);
       }
-      startedGame(app, startGame(app.viewer, mood, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), mode), back);
+      startedGame(app, startGame(app.viewer, mood, () => (app.walk({ game: true }), app.viewer.mode === 'walk'), goal), back);
     },
   });
 }

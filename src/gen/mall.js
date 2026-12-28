@@ -7,10 +7,12 @@ import { fillZone } from '../core/zones.js';
 import { placeEscalator } from '../core/escalators.js';
 import { DOOR, setDoor } from '../core/doors.js';
 import { getTheme } from '../core/themes.js';
+import { objectFits } from '../core/objects.js';
 import { fillInterior, fillRect } from './util.js';
 import { furnishShops } from './mall-shops.js';
 import { arcadeLayout, prepareArcades } from './mall-arcades.js';
 import { mallShopRows, MALL_PLANS } from './mall-shop-layout.js';
+import { mallTraffic } from './mall-traffic.js';
 import { buildLayout } from './layouts.js';
 
 export const MALL_DECK = 4.4; // gulvet i andre etasje
@@ -100,4 +102,22 @@ export function mall(level, rand, { layout } = {}) {
   }
   for (const [x, z] of doors) setDoor(level, x, z, rand() < 0.7 ? DOOR.CLOSED : DOOR.AJAR);
   furnishShops(level, rand, rows.flatMap((r) => r.list));
+  // 1985 atrium centrepieces: pedestal clock in the plaza, backlit directory kiosks and end-wall payphones (clear of traffic axes).
+  const traffic = mallTraffic(level);
+  const placeAt = (id, x, z, rot = 0) => {
+    if (traffic([x, z])) return false;
+    const o = { id, x, z, rot };
+    const next = [...(level.objects ?? []), o];
+    if (!objectFits({ ...level, objects: next }, o, next)) return false;
+    level.objects = next;
+    return true;
+  };
+  const midZ = Math.floor((atrium.z0 + atrium.z1) / 2);
+  for (const [cx, cz] of [[mid, midZ], [mid, atrium.z0 + 1], [mid, atrium.z1 - 1], [mid - 2, atrium.z0 + 1], [mid + 2, atrium.z1 - 1]]) {
+    if (placeAt('mallclock', cx, cz, 0)) break;
+  }
+  placeAt('malldirectory', atrium.x0 - 1, atrium.z0, 3);
+  placeAt('malldirectory', atrium.x1 + 1, atrium.z1, 1);
+  placeAt('payphone', 2, atrium.z0 + 1, 3);
+  placeAt('payphone', w - 3, atrium.z1 - 1, 1);
 }

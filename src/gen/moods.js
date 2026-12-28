@@ -141,7 +141,7 @@ export function decayLights(level, broken, flicker, rand, patches = false) {
  * dark: false gir ingen mørke deler; broken ganges med stemningens andel døde lys; wrong: «Make it wrong» i stedet for stemningens
  * (Noclip: gen/noclip.js noclipChanges).
  */
-export function moodLevel(level, moodId, rand, { home = false, dark: darkOk = true, broken = 1, wrong: ownWrong } = {}) {
+export function moodLevel(level, moodId, rand, { home = false, dark: darkOk = true, broken = 1, patches, wrong: ownWrong } = {}) {
   const mood = getMood(moodId);
   const wrong = home ? mood.wrong.home : ownWrong ?? mood.wrong.gen;
   // Lys brytes bare i egne rom når stemningen er sterkere enn Liminal (ellers er rommet ditt).
@@ -157,7 +157,7 @@ export function moodLevel(level, moodId, rand, { home = false, dark: darkOk = tr
   const keep = walked && linkCells(walked.levels, walked.wells);
   [out, ...(out.storeys ?? [])].forEach((floor, k) => {
     floor.objects = [...(floor.objects ?? [])];
-    if (lights) decayLights(floor, mood.broken * broken, mood.flicker, rand, mood.patches);
+    if (lights) decayLights(floor, mood.broken * broken, mood.flicker, rand, patches ?? mood.patches);
     // Noen bassenger blir dype (2,4–3 m) – man ser ikke bunnen.
     if (deep && !k) for (const cells of basins(out)) if (rand() < deep) fillZone(out, 'depth', cells, 2.4 + Math.round(rand() * 6) / 10);
     if (wrong) makeWrong(floor, wrong, rand, keep?.[k]);

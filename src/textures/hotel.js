@@ -119,12 +119,51 @@ export function hotelWood(rand) {
   return canvas;
 }
 
+/** 512 px: finpusset gips med svak sparkling og diskré plateskjøt (brukes bl.a. på sykehusets øvre vegg). */
 export function plaster(rand) {
-  const S = 256;
+  const S = 512;
   const { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = '#ded8cc';
   ctx.fillRect(0, 0, S, S);
+  for (const x of [0, S / 2]) {
+    ctx.fillStyle = 'rgba(95,90,82,0.12)'; ctx.fillRect(x, 0, 2, S);
+    ctx.fillStyle = 'rgba(255,254,248,0.2)'; ctx.fillRect(x + 2, 0, 1.5, S);
+  }
   const n = fbm(S, 4, 4, rand);
-  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.95 + 0.08 * n[y * S + x] + (rand() - 0.5) * 0.03));
+  const fine = fbm(S, 48, 2, rand);
+  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.95 + 0.07 * n[y * S + x] + 0.03 * (fine[y * S + x] - 0.5) + (rand() - 0.5) * 0.025));
+  return canvas;
+}
+
+/** 512 px = 2 × 2 m: klassisk hotell-himling i varm kremgips med doble stukkaturrammer og hjørnerosetter. */
+export function hotelCeiling(rand) {
+  const S = 512;
+  const C = S / 2;
+  const { canvas, ctx } = makeCanvas(S);
+  ctx.fillStyle = '#dfd6c6';
+  ctx.fillRect(0, 0, S, S);
+  for (let ty = 0; ty < 2; ty++) {
+    for (let tx = 0; tx < 2; tx++) {
+      const x = tx * C, y = ty * C;
+      // Outer recessed stucco frame + warm bevel highlight + inner fillet molding
+      ctx.strokeStyle = 'rgba(110,96,76,0.34)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(x + 12, y + 12, C - 24, C - 24);
+      ctx.strokeStyle = 'rgba(255,250,240,0.52)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 17, y + 17, C - 34, C - 34);
+      ctx.strokeStyle = 'rgba(128,112,86,0.28)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 30, y + 30, C - 60, C - 60);
+      // Subtle diamond corner rosettes
+      ctx.fillStyle = 'rgba(138,120,90,0.34)';
+      for (const [rx, ry] of [[x + 30, y + 30], [x + C - 30, y + 30], [x + 30, y + C - 30], [x + C - 30, y + C - 30]]) {
+        diamond(ctx, rx, ry, 7);
+        ctx.fill();
+      }
+    }
+  }
+  const n = fbm(S, 8, 3, rand);
+  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.95 + 0.07 * n[y * S + x] + (rand() - 0.5) * 0.03));
   return canvas;
 }

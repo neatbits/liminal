@@ -112,6 +112,7 @@ export class Explorer {
     this._cancelTransition();
     this.lastSummary = this._summary(); // før modusene stopper: de har tallene
     for (const r of [...this.runs, this.lightsOut]) r.stop();
+    this.tapeCount = null;
     this.tapes.clear();
     this.hunt.stop();
     this.windowGhost.reset();
@@ -237,22 +238,22 @@ export class Explorer {
    */
   arrive(level, rand = Math.random, { loops = true } = {}) {
     const v = this.v;
+    const activeWalk = v.walk.active && !v.walk.paused;
     this.stats.leaving(v.walk.walker); // avstanden på nivået man forlater (walk.enter nullstiller den)
     v.setLevel(level, { explorer: true });
     v.walk.enter();
+    if (activeWalk) v.walk.lock();
     this.blackout = this._newBlackout();
     this.scary.reset(true);
     this.shifts.reset();
     this.windowGhost.reset();
     this._placeTapes(rand, loops);
     if (this.lightsOut.active) {
-      // Lights out: ingen kassetter – sikringsskapene er målet.
       this.tapes.clear();
       this.found = this.total = 0;
       this.lightsOut.arrive();
     }
     if (this.spot.active) {
-      // Spot the wrong: bare gangen. Ingen kassetter, ingen hendelser.
       this.tapes.clear();
       this.found = this.total = 0;
     }

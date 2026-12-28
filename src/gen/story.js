@@ -9,6 +9,7 @@ import { reachableCells } from './tapes.js';
 import { findRooms } from './specials.js';
 import { clearObjects } from './safe-change.js';
 import { ceilingAt } from '../core/heights.js';
+import { voidCell } from '../core/sky-cells.js';
 
 // Krittet på veggene (world/props-story.js tegner dem; v = plassen her). Linjene som de står i brevene.
 export const CHALK = [
@@ -198,7 +199,7 @@ function placeTallUnder(level, item, start, floorX, room) {
   const reachable = [];
   for (let i = 0; i < reach.length; i++) {
     const [x, z] = [i % level.w, Math.floor(i / level.w)];
-    if (getTile(level, x, z) !== TILE.FLOOR || x < floorX || x >= level.w - floorX || ceilingAt(level, x, z) < room) continue;
+    if (getTile(level, x, z) !== TILE.FLOOR || voidCell(level, i) || x < floorX || x >= level.w - floorX || ceilingAt(level, x, z) < room) continue;
     (reach[i] ? reachable : unreachable).push([x, z]);
   }
   const near = (pool, keep) => pool.filter(keep).sort((a, b) => d(a) - d(b));

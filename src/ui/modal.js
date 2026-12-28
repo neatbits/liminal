@@ -14,7 +14,9 @@ export function openModal({ title, body, actions = [], onClose, onEscape, classN
   const previousFocus = document.activeElement;
   let closed = false;
   // I fullskjerm (gåmodus, view3d/pause-settings.js) synes bare det som ligger inni fullskjermelementet.
-  const root = document.fullscreenElement ?? document.getElementById('modal-root');
+  // Startskjermsider (.start-screen) hører alltid hjemme i #modal-root – også i det øyeblikket exitFullscreen() fortsatt avslutter.
+  const isStart = /\bstart-screen\b/.test(className);
+  const root = !isStart && document.fullscreenElement ? document.fullscreenElement : document.getElementById('modal-root');
   const close = () => {
     if (closed) return;
     closed = true;

@@ -53,10 +53,17 @@ export function hoverText(level, cell) {
   return parts.join(' · ');
 }
 
-export function toolText({ tool, shape, brush, zone, doorState, slideShape, slideColor, bridgeHeight, bridgeWidth, objectId, escalatorDown }) {
+export function toolText({ tool, shape, brush, zone, doorState, slideShape, slideColor, bridgeHeight, bridgeWidth, objectId, escalatorDown, mirrorX, mirrorZ, pasting, clipboard }) {
+  const sym = [mirrorX && 'Mirror X', mirrorZ && 'Mirror Z'].filter(Boolean).join(' + ');
+  const tag = (text) => (sym && !['select', 'eyedropper', 'spawn', 'stairs', 'slide', 'bridge', 'ladder', 'elevator'].includes(tool.kind) ? `${text} · ${sym}` : text);
+  if (tool.kind === 'select') {
+    if (pasting && clipboard) return `Paste ${clipboard.w} × ${clipboard.h} m · click to stamp · R rotate · H/V flip · Esc cancel`;
+    return 'Select · drag a region (Ctrl+C/V) or click an object to inspect';
+  }
+  if (tool.kind === 'eyedropper') return 'Pick · click any cell or object to sample its tool';
   if (tool.kind === 'spawn') return `${tool.label} · click and drag to aim`;
-  if (tool.kind === 'door') return `${tool.label} (${DOOR_NAMES[doorState].toLowerCase()}) · click a wall or doorway`;
-  if (tool.kind === 'object') return `${tool.label} (${OBJECTS[objectId]?.label}) · click a floor cell, click again to turn`;
+  if (tool.kind === 'door') return tag(`${tool.label} (${DOOR_NAMES[doorState].toLowerCase()}) · click a wall or doorway`);
+  if (tool.kind === 'object') return tag(`${tool.label} (${OBJECTS[objectId]?.label}) · click a floor cell, click again to turn`);
   if (tool.escalator) return `${tool.label} (${escalatorDown ? 'down' : 'up'}) · drag from lower to upper landing, ${brush} m wide`;
   if (tool.kind === 'ladder') return `${tool.label} · click a floor cell under the floor above, click again to turn it`;
   if (tool.kind === 'elevator') return `${tool.label} · click to place a 4 × 4 m shaft through the building, click again to turn it`;
@@ -65,7 +72,7 @@ export function toolText({ tool, shape, brush, zone, doorState, slideShape, slid
   if (tool.kind === 'bridge') return `${tool.label} (${bridgeWidth ?? 3} m, ${m(bridgeHeight ?? 4)}) · drag a curved path`;
   const shapeLabel = SHAPES.find((s) => s.id === shape)?.label;
   const label = tool.layer === 'finish' ? `${tool.label} (${FINISHES[zone.finish]?.label})` : tool.kind === 'zone' ? `${tool.label} ${m(zone[tool.layer])}` : tool.label;
-  return `${label} · ${shapeLabel}, ${brush} m`;
+  return tag(`${label} · ${shapeLabel}, ${brush} m`);
 }
 
 export function renderBadge(level, dirty) {

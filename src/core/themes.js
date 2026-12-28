@@ -140,7 +140,7 @@ export const THEMES = {
       wall2: { tex: 'hotelWood', size: [1, 0.95], split: 0.95, trim: { h: 0.05, color: '#3d2615' } },
       base: { h: 0.1, color: '#2b1a10' },
       floor: { tex: 'hotelCarpet', size: [1.2, 1.2] },
-      ceiling: { tex: 'plaster', size: [2, 2] },
+      ceiling: { tex: 'hotelCeiling', size: [2, 2] },
       basin: { tex: 'hotelCarpet', size: [1.2, 1.2] },
     },
     defaultHeight: 2.6,

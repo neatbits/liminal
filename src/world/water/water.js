@@ -58,7 +58,7 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     uHullW: { value: new Float32Array(HULL_SHAPE.LEVELS * (HULL_BINS + 1)) },
     uGlow: { value: new THREE.Color(0, 0, 0) }, // lys under vann (lineær farge), 0 = av
   });
-  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true });
+  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'water';
   mesh.rotation.x = -Math.PI / 2;
@@ -66,7 +66,7 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
   mesh.renderOrder = 2;
   // Havet utenfor kartet (world/sea.js seaRing): samme stoff, speiling og brytning, men uklippet og bare der man står – som bakken
   // utenfor landskapet (groundFar, world/build.js og view3d/zone-clip.js).
-  const far = data.ring?.vertexCount ? new THREE.Mesh(toGeometry(data.ring), new THREE.ShaderMaterial({ uniforms, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true })) : null;
+  const far = data.ring?.vertexCount ? new THREE.Mesh(toGeometry(data.ring), new THREE.ShaderMaterial({ uniforms, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true, side: THREE.DoubleSide })) : null;
   if (far) {
     Object.assign(far, { name: 'groundFar', renderOrder: 2 });
     far.userData.noClip = true;
@@ -100,15 +100,16 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
   let mirror = true;
   let high = quality;
   let fine = detail;
+  let under = false;
   let size = [512, 512];
   // Bare der det er vann i bildet, og bare når det synes (world/water/visible.js). Havet går ut til horisonten: hele bildet.
   const blocks = far ? null : waterBlocks(data.pos);
   const sight = blocks ? new WaterSight(blocks) : null;
   if (sight) mesh.add(sight.mesh);
 
-  // Før vannet tegnes: tegn speil- og brytningsbildet (med vannet selv skjult).
+  // Før vannet tegnes: tegn speil- og brytningsbildet (med vannet selv skjult). Under vann hoppes speil/brytning over.
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    if (!high || (sight && !sight.visible(camera))) return;
+    if (!high || camera.position.y < mesh.matrixWorld.elements[13] || (sight && !sight.visible(camera))) return;
     const rect = blocks ? waterRect(blocks, mesh.matrixWorld, camera, uniforms.uSwell.value * 2) : [0, 0, 1, 1];
     if (!rect) return;
     const farShown = far?.visible;
@@ -129,8 +130,8 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
       else delete m.defines.USE_RT;
       if (fine) m.defines.USE_DETAIL = '';
       else delete m.defines.USE_DETAIL;
-      m.transparent = !high;
-      m.depthWrite = high;
+      m.transparent = !high || under;
+      m.depthWrite = high && !under;
       m.needsUpdate = true;
     }
     if (sight) sight.mesh.visible = high;
@@ -196,6 +197,16 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
     /** Lys under vann: [r, g, b] lineært (0 = av). Pool Day: kontrollbordet. */
     setGlow(rgb) {
       uniforms.uGlow.value.setRGB(rgb[0], rgb[1], rgb[2]);
+    },
+    /** Under vann: vannflaten gjøres halvgjennomsiktig sett nedenfra (Snells vindu). */
+    setUnderwater(on) {
+      const next = Boolean(on);
+      if (next === under) return;
+      under = next;
+      for (const m of materials) {
+        m.transparent = !high || under;
+        m.depthWrite = high && !under;
+      }
     },
     /** Ringene i vannet (Ripples.values()). */
     setRipples(values) {

@@ -8,6 +8,10 @@ import { bridgeProblem } from '../core/curved-bridge-edit.js';
 import { dropTarget, removeDropsAt } from '../core/slide-drops.js';
 import { toggleLadder } from '../core/ladders.js';
 import { toggleElevator } from '../core/elevators.js';
+import { objectsAt } from '../core/objects.js';
+import { snapLine } from '../core/mirror-edit.js';
+import { pasteClip, sampleAt } from '../core/selection.js';
+import { pasteOrigin } from './render-selection.js';
 import { paintAt, paintLine, applyRect, applyFill, applyStairs, applySlide, applyBridge, extendSlidePath, placeSpawn, aimSpawn } from './tools.js';
 
 const OBJECT_HELP = 'Objects stand on floor cells (not on water, stairs, pillars or in doorways).';
@@ -25,6 +29,10 @@ function spacing(ed) {
   return getTheme(ed.level.theme).lightSpacing;
 }
 
+function mirrorOf(ed) {
+  return ed.mirrorX || ed.mirrorZ ? { mirrorX: ed.mirrorX, mirrorZ: ed.mirrorZ } : null;
+}
+
 function onDown(ed, e) {
   if (!ed.level || ed.stroke) return;
   ed.canvas.setPointerCapture(e.pointerId);
@@ -39,6 +47,31 @@ function onDown(ed, e) {
   const cell = [Math.floor(wx), Math.floor(wz)];
   const { level } = ed;
   const tool = ed.activeTool;
+  if (tool.kind === 'eyedropper') {
+    if (!erase) {
+      const hit = sampleAt(level, cell[0], cell[1]);
+      if (hit) ed.options.onPick?.(hit);
+    }
+    return;
+  }
+  if (tool.kind === 'select') {
+    if (erase) {
+      ed.cancelSelection();
+      return;
+    }
+    if (ed.pasting && ed.clipboard) {
+      ed.checkpoint();
+      const [ox, oz] = pasteOrigin(ed.clipboard, cell);
+      if (pasteClip(level, ed.clipboard, ox, oz)) {
+        ed.settle();
+        ed.changed('commit');
+      } else ed.settle();
+      return;
+    }
+    ed.stroke = { type: 'select', a: cell, b: cell, moved: false };
+    ed.invalidate();
+    return;
+  }
   if (tool.kind === 'spawn') {
     ed.checkpoint();
     placeSpawn(level, wx, wz);
@@ -61,7 +94,9 @@ function onDown(ed, e) {
   } else if (tool.kind === 'door' || tool.kind === 'object' || tool.kind === 'corner') {
     ed.checkpoint();
     const help = { door: DOOR_HELP, object: OBJECT_HELP, corner: CORNER_HELP }[tool.kind];
-    if (!paintAt(level, tool, cell[0], cell[1], 1, erase, wx - cell[0], wz - cell[1]) && !erase) ed.options.onHint?.(help);
+    const hit = paintAt(level, tool, cell[0], cell[1], 1, erase, wx - cell[0], wz - cell[1], mirrorOf(ed));
+    if (!hit && !erase) ed.options.onHint?.(help);
+    if (hit && tool.kind === 'object' && !erase) ed.options.onObjectPlaced?.(tool.value);
     ed.settle();
     ed.changed('commit');
   } else if (ed.shape === 'rect') {
@@ -73,8 +108,8 @@ function onDown(ed, e) {
     ed.changed('commit');
   } else {
     ed.checkpoint();
-    ed.stroke = { type: 'brush', last: cell, erase };
-    if (paintAt(level, tool, cell[0], cell[1], ed.brush, erase)) ed.changed('live');
+    ed.stroke = { type: 'brush', anchor: cell, last: cell, erase };
+    if (paintAt(level, tool, cell[0], cell[1], ed.brush, erase, 0.5, 0.5, mirrorOf(ed))) ed.changed('live');
   }
   ed.invalidate();
 }
@@ -93,10 +128,15 @@ function onMove(ed, e) {
     s.x = sx;
     s.y = sy;
   } else if (s?.type === 'brush') {
-    if (cell[0] !== s.last[0] || cell[1] !== s.last[1]) {
-      if (paintLine(ed.level, ed.activeTool, s.last, cell, ed.brush, s.erase)) ed.changed('live');
-      s.last = cell;
+    const target = e.shiftKey ? snapLine(s.anchor, cell) : cell;
+    if (!e.shiftKey) s.anchor = cell;
+    if (target[0] !== s.last[0] || target[1] !== s.last[1]) {
+      if (paintLine(ed.level, ed.activeTool, s.last, target, ed.brush, s.erase, mirrorOf(ed))) ed.changed('live');
+      s.last = target;
     }
+  } else if (s?.type === 'select') {
+    if (cell[0] !== s.a[0] || cell[1] !== s.a[1]) s.moved = true;
+    s.b = cell;
   } else if (s?.type === 'rect' || s?.type === 'stairs') {
     s.b = cell;
   } else if ((s?.type === 'slide' || s?.type === 'bridge') && !s.erase) {
@@ -111,6 +151,18 @@ function onUp(ed) {
   const s = ed.stroke;
   ed.stroke = null;
   if (!s || s.type === 'pan') return ed.invalidate();
+  if (s.type === 'select') {
+    const hits = !s.moved ? objectsAt(ed.level, s.a[0], s.a[1]) : [];
+    if (hits.length) {
+      ed.selectedObject = hits[0];
+      ed.selection = null;
+    } else {
+      ed.selection = normRect(...s.a, ...s.b);
+      ed.selectedObject = -1;
+    }
+    ed.options.onSelection?.();
+    return ed.invalidate();
+  }
   if (s.type === 'stairs') {
     ed.checkpoint();
     applyStairs(ed.level, s.a, s.b, ed.brush, s.erase, s);
@@ -137,7 +189,7 @@ function onUp(ed) {
     else applyBridge(ed.level, s.points, opts, s.erase, s.at);
   } else if (s.type === 'rect') {
     ed.checkpoint();
-    applyRect(ed.level, ed.activeTool, normRect(...s.a, ...s.b), s.erase, spacing(ed));
+    applyRect(ed.level, ed.activeTool, normRect(...s.a, ...s.b), s.erase, spacing(ed), mirrorOf(ed));
   }
   ed.settle();
   ed.changed('commit');

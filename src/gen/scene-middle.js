@@ -93,8 +93,10 @@ export function showroomLevel(rand, name, { margin = 8 } = {}) {
   for (let x = sx + 2; x + 1 <= sx + 31; x += 3) if (Math.abs(x - mid) > 3) put(level, 'glasswall', x, sz, 0);
   lightGrid(level, [sx + 1, sz + 1, sx + 32, z1], [4, 4], [1, 1]);
   level.bright = BRIGHT;
-  // Promenaden: benker og palmer på midten, glissent lys der halvparten ikke virker.
+  // Promenaden: benker, palmer, senterkart og telefonkiosk, glissent lys der halvparten ikke virker.
   const zc = Math.floor((wz0 + wz1) / 2);
+  put(level, 'malldirectory', x0 + 4, wz0 + 1, 0);
+  put(level, 'payphone', x1 - 5, wz0 + 1, 0);
   for (let x = x0 + 6; x <= x1 - 6; x += 10) {
     put(level, 'mallbench', x, zc, 0);
     put(level, 'pottedpalm', x + 4, zc, 0);

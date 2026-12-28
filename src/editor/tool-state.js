@@ -26,6 +26,13 @@ export class ToolState {
     this.objectId = OBJECT_IDS[0]; // gjenstanden objektverktøyet setter inn
     this.ledColor = 1; // LED-stripens farge (1–8, se core/leds.js)
     this.panelType = 1; // lyspaneltype (1–3, se core/panels.js)
+    this.mirrorX = false; // symmetritegning over midtlinjen i X
+    this.mirrorZ = false; // symmetritegning over midtlinjen i Z
+    this.showBelow = true; // etasjen under som onion-skinning
+    this.selection = null; // merket rektangel { x0, z0, x1, z1 }
+    this.clipboard = null; // utklipp fra copyRegion()
+    this.pasting = false; // lim-inn-modus (viser skygge under pekeren)
+    this.selectedObject = -1; // indeks i level.objects for objektinspektøren
   }
 
   /** Aktivt verktøy; sone- og dørverktøy får høyden/dørtilstanden de skal bruke som `value`. */
@@ -46,6 +53,21 @@ export class ToolState {
 
   setTool(id) {
     this.tool = toolById(id);
+    if (this.tool.kind !== 'select') {
+      this.pasting = false;
+      this.selectedObject = -1;
+    }
+    this.invalidate();
+  }
+
+  setMirror(axis, on) {
+    if (axis === 'x') this.mirrorX = !!on;
+    else this.mirrorZ = !!on;
+    this.invalidate();
+  }
+
+  setShowBelow(on) {
+    this.showBelow = !!on;
     this.invalidate();
   }
 

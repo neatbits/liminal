@@ -10,13 +10,17 @@ import { addSlide } from '../core/slides.js';
 import { paintWindows } from '../core/windows.js';
 import { yawFromDir } from '../core/spawn.js';
 import { addGallery, GALLERY } from './pool-gallery.js';
+import { addSauna, addOutdoorPool, outdoorWaterCells, OUTDOOR, SAUNA } from './pool-sauna.js';
 
 /** Hallen: rutene er [x0, z0, x1, z1] (begge med). Høyder i meter. */
 export const POOL_DAY = Object.freeze({
   W: 36,
   H: 28,
   HEIGHT: 6,
-  LOWER: { x0: 3, z0: 3, x1: 15, z1: 15, depth: 1.4 }, // det store bassenget
+  LOWER: { x0: 3, z0: 3, x1: 15, z1: 15, depth: 1.4, deepDepth: 2.6, midDepth: 2.0 }, // det store bassenget (dyp ende mot nordvest)
+  DEEP: { x0: 3, z0: 3, x1: 10, z1: 10 }, // 2,6 m dypt under stupebrettet (fri dykking)
+  DIVING_BOARD: [8, 2, 0], // fjærende stupebrett på nordkanten ut over den dype enden
+  RAIN_ZONE: { x0: 4, z0: 11.5, x1: 8.5, z1: 14.5 }, // varm regndusj-kaskade (kontrollbordets 14. knapp)
   TERRACE: { x0: 21, z0: 1, x1: 34, z1: 14, floor: 1.8 },
   BASIN: { x0: 22, z0: 3, x1: 32, z1: 12, floor: 1.4, water: 1.72 }, // det grunne bassenget i terrassen (vannet står 0,32 m)
   NOTCH: [21, 4], // hakket i kanten der sklien går ut av bassenget (samme bunn som bassenget)
@@ -40,29 +44,38 @@ const index = (level, cs) => cs.map(([x, z]) => z * level.w + x);
 
 /** Hallen i Pool Day, med `poolDay` (bassengene, båndet, sklien) for strømmen og endene. */
 export function poolDayLevel() {
-  const { W, H, HEIGHT, LOWER, TERRACE, BASIN, NOTCH, SLIDE, BELT, STAIRS, SPAWN } = POOL_DAY;
-  // H er hallen; under den (bak sørveggen) ligger andestua (gen/pool-gallery.js), så rommet er høyere enn hallen.
-  const level = createLevel({ name: 'Pool Day', theme: 'poolday', w: W, h: GALLERY.ROOM.z1 + 2, height: HEIGHT });
-  for (const [x, z] of cells({ x0: 1, z0: 1, x1: W - 2, z1: H - 2 })) level.tiles[z * W + x] = TILE.FLOOR;
+  const { W, H, HEIGHT, LOWER, DEEP, TERRACE, BASIN, NOTCH, SLIDE, BELT, STAIRS, SPAWN } = POOL_DAY;
+  // H er hallen; under den (bak sørveggen) ligger andestua + glassbadstua, og øst for østveggen ligger utebassenget.
+  const level = createLevel({ name: 'Pool Day', theme: 'poolday', w: OUTDOOR.LEVEL_W, h: GALLERY.ROOM.z1 + 2, height: HEIGHT });
+  const lw = level.w;
+  for (const [x, z] of cells({ x0: 1, z0: 1, x1: W - 2, z1: H - 2 })) level.tiles[z * lw + x] = TILE.FLOOR;
   const lower = cells(LOWER);
-  for (const [x, z] of lower) level.tiles[z * W + x] = TILE.WATER;
+  for (const [x, z] of lower) level.tiles[z * lw + x] = TILE.WATER;
   fillZone(level, 'depth', index(level, lower), LOWER.depth);
+  // Gradvis overgang til 2,6 m dyp ende under stupebrettet, så spilleren kan dykke fritt under bølgene.
+  const mid = [];
+  for (let z = DEEP.z0; z <= DEEP.z1 + 1; z++) mid.push([DEEP.x1 + 1, z]);
+  for (let x = DEEP.x0; x <= DEEP.x1; x++) mid.push([x, DEEP.z1 + 1]);
+  fillZone(level, 'depth', index(level, mid), LOWER.midDepth);
+  fillZone(level, 'depth', index(level, cells(DEEP)), LOWER.deepDepth);
   fillZone(level, 'floor', index(level, cells(TERRACE)), TERRACE.floor);
   const basin = [...cells(BASIN), NOTCH];
   fillZone(level, 'floor', index(level, basin), BASIN.floor); // senket 0,4 m: ikke noe vern, man går rett ned i det
   placeStairs(level, STAIRS.from, STAIRS.to, STAIRS.width);
-  // Glass langs hele nordveggen og østveggen ved terrassen.
+  // Glass langs hele nordveggen og østveggen ved terrassen (utenom utgangen til utebassenget ved z = 3..10).
   const north = Array.from({ length: W - 2 }, (_, k) => [k + 1, 0]);
-  const east = Array.from({ length: TERRACE.z1 }, (_, k) => [W - 1, k + 1]);
+  const east = [1, 2, 11, 12, 13, 14].map((z) => [W - 1, z]);
   paintWindows(level, [...north, ...east], true);
   // Lampene: et rutenett i taket, ikke over glasset.
-  for (let z = 4; z < H - 1; z += 4) for (let x = 2; x < W - 1; x += 4) level.lights[z * W + x] = LIGHT.ON;
+  for (let z = 4; z < H - 1; z += 4) for (let x = 2; x < W - 1; x += 4) level.lights[z * lw + x] = LIGHT.ON;
   addSlide(level, SLIDE, 'open', 'white');
   level.slides = level.slides.map((s) => ({ ...s, inlet: true })); // åpen i starten: ingen balje eller håndtak (world/slides.js)
   // Båndet går over terrassekanten: ikke noe vern der (core/railings.js openEdges).
   level.openEdges = [`${TERRACE.x0},${Math.floor(BELT.z)},-1,0`];
   level.objects = furniture();
   addGallery(level); // andestua bak sørveggen, med den låste døren (view3d/pool-gallery.js)
+  addSauna(level); // glass-badstua bak sørøstveggen (gen/pool-sauna.js)
+  addOutdoorPool(level); // svømmekanalen med plaststrimler ut til det dampende utebassenget
   level.sky = 'day';
   level.view = 'alpine'; // utsikten (core/window-views.js), ikke temaets
   level.dayGroup = 3; // dagslyset fra vinduene bakes i blinkegruppe 3, så det kan dempes når dagen går (world/lighting.js)
@@ -70,7 +83,11 @@ export function poolDayLevel() {
   level.fireGroup = 1; // og gløden fra vedovnen i gruppe 1, så peisen kan tennes og flakke
   level.poolDay = {
     lower: { ...LOWER, y: 0 },
-    basin: { ...BASIN, notch: NOTCH },
+    deep: { ...DEEP },
+    basin: { ...BASIN, notch: NOTCH, extra: outdoorWaterCells() },
+    outdoor: { ...OUTDOOR.POOL, deck: OUTDOOR.DECK, curtainX: OUTDOOR.CURTAIN_X, curtainZ: OUTDOOR.CURTAIN_Z },
+    sauna: { ...SAUNA.ROOM, stove: SAUNA.STOVE, door: SAUNA.DOOR },
+    rain: { ...POOL_DAY.RAIN_ZONE },
     belt: BELT.line.map(([x, y]) => [x, y, BELT.z]), // linjen endene kjøres opp langs: [x, y, z]
     mouth: [SLIDE[0][0] + 0.9, SLIDE[0][1] + 0.5], // munningen på sklien: strømmen trekker endene inn her
     hide: [14.55, 9.2], // under enden av sklien i det store bassenget: der den sky anda ligger (world/duck-traits.js)
@@ -102,6 +119,8 @@ function soundSpots() {
     spot('belt', (BELT.line[0][0] + BELT.line[1][0]) / 2, 1, BELT.z),
     spot('wind', W / 2, 3, 0.6, { off: true }),
     spot('wind', W - 1.6, TERRACE.floor + 2, (TERRACE.z0 + TERRACE.z1) / 2, { off: true }),
+    spot('poolrain', (POOL_DAY.RAIN_ZONE.x0 + POOL_DAY.RAIN_ZONE.x1) / 2, 0.8, (POOL_DAY.RAIN_ZONE.z0 + POOL_DAY.RAIN_ZONE.z1) / 2, { off: true }),
+    spot('outwind', (OUTDOOR.POOL.x0 + OUTDOOR.POOL.x1 + 1) / 2, OUTDOOR.POOL.water + 0.9, (OUTDOOR.POOL.z0 + OUTDOOR.POOL.z1 + 1) / 2, { off: false, level: 0.4 }),
   ];
 }
 
@@ -119,6 +138,13 @@ function furniture() {
   put('palmplant', 19, 2, 0);
   put('palmplant', 33, 2, 0);
   put('controldesk', 16, 16, 0); // kontrollbordet ved hjørnet av det store bassenget: man står sør for det (view3d/control-desk.js)
+  put('swimladder', 7, 16, 2); // klatrebar bassengstige på sørkanten av det store bassenget
+  put('swimladder', 16, 6, 1); // og én på østkanten
+  put('swimladder', 2, 5, 3); // og én i den dype enden mot vest
+  put('divingboard', ...POOL_DAY.DIVING_BOARD); // fjærende stupebrett ut over den dype enden
+  put('beachball', 5, 16, 0); // kastbare badeballer og gummiand langs bassengkanten
+  put('beachball', 13, 16, 0);
+  put('dryduck', 10, 16, 2);
   put('duckbelt', 19, 12, 0); // båndet: rammen og beltet (world/props-poolday.js), endene og skovlene tegnes av view3d/pool-day.js
   lounge(put);
   return out;
@@ -135,9 +161,9 @@ function lounge(put) {
   for (const z of [5, 9, 13, 20, 26]) put('sconce', 1, z, 3); // vestveggen
   for (const x of [4, 8, 12, 16, 20, 24, 28, 32]) put('sconce', x, S, 2); // sørveggen
   for (const z of [18, 22]) put('sconce', E, z, 1); // østveggen, sør for terrassen
-  for (const x of [8, 12, 16, 20, 24, 28]) put('indoorbench', x, S, 2);
+  for (const x of [8, 12, 16, 20, 24]) put('indoorbench', x, S, 2);
   const plants = ['leafyplant', 'yucca', 'slimplant'];
-  [6, 10, 14, 22, 26, 30].forEach((x, k) => put(plants[k % plants.length], x, S, 2)); // ikke ved 18: døren til andestua
+  [6, 10, 14, 22].forEach((x, k) => put(plants[k % plants.length], x, S, 2)); // ikke ved 18 (andestua) eller 26..32 (glassbadstua)
   put('indoorbench', E, 20, 1);
   put('yucca', E, 24, 1);
   // Peiskroken.
@@ -150,4 +176,7 @@ function lounge(put) {
   put('sidetable', 2, S, 2);
   put('tablelamplit', 2, S, 2);
   put('leafyplant', 1, 21, 3);
+  // Brettspillet LIMEN rett ved peiskroken, med en tom lenestol på den andre siden av bordet.
+  put('limenboard', 6, 23, 0);
+  put('tubchair', 6, 22, 0);
 }

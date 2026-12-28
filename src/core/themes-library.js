@@ -10,7 +10,7 @@ export const LIBRARY_THEMES = {
       wall: { tex: 'libraryWall', size: [2, 2] },
       base: { h: 0.12, color: '#6b4a30' }, // gulvlist i tre
       floor: { tex: 'libraryCarpet', size: [4, 4] },
-      ceiling: { tex: 'ceilingTiles', size: [1.2, 1.2] },
+      ceiling: { tex: 'libraryCeiling', size: [2.4, 2.4] },
       basin: { tex: 'libraryCarpet', size: [3, 3] },
     },
     defaultHeight: 3,

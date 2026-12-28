@@ -85,9 +85,16 @@ export class ControlDesk {
         g.font = '20px "Segoe UI", Arial, sans-serif';
         g.fillText(sub, x + 14, y + h * 0.7, w - 28);
       }
-      for (let j = 0; j < n; j++) {
-        g.fillStyle = j === k ? '#ffb347' : '#2c4650';
-        g.fillRect(x + 14 + j * 30, y + h - 26, 22, 10);
+      if (n > 0) {
+        const avail = w - 28;
+        const step = n === 1 ? 0 : Math.min(30, avail / n);
+        const pw = Math.max(4, Math.min(22, n === 1 ? 22 : step - Math.min(8, step * 0.28)));
+        const used = pw + (n - 1) * step;
+        const x0 = x + 14 + Math.max(0, (avail - used) * 0.5);
+        for (let j = 0; j < n; j++) {
+          g.fillStyle = j === k ? '#ffb347' : '#2c4650';
+          g.fillRect(x0 + j * step, y + h - 26, pw, 10);
+        }
       }
     });
     s.map.needsUpdate = true;

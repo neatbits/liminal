@@ -37,5 +37,7 @@ export function skyBorder(level, x, z, margin) {
 export function skyTop(level, x, z) {
   const h = level.flight?.rooftop?.house;
   if (h && x >= h[0] - 1 && x <= h[2] + 1 && z >= h[1] - 1 && z <= h[3] + 1) return level.flight.rooftop.top;
+  const out = level.poolDay?.outdoor?.deck;
+  if (out && x >= out.x0 && x <= out.x1 && z >= out.z0 && z <= out.z1) return 2.5; // lav 0,7 m steinkant rundt utebassenget
   return openRoof(level);
 }

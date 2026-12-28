@@ -4,6 +4,7 @@
 // Står man lenge i mørket med lykten av, kommer et hint om den (world/flash-hint.js).
 import * as THREE from 'three';
 import { FlashHint } from '../world/flash-hint.js';
+import { UnderwaterFX } from './underwater.js';
 
 const REF = 0.18; // lysstyrke i øyehøyde der tåken får full farge
 const MIN = 0.04; // så mye av fargen er igjen i bekmørke
@@ -20,6 +21,7 @@ export class FogLight {
     this.target = new THREE.Color();
     this.level = 1;
     this.hint = new FlashHint();
+    this.underwater = new UnderwaterFX(viewer);
   }
 
   /** Tåkefargen slik temaet har den (view3d/look.js kaller denne når utseendet settes). */
@@ -43,6 +45,7 @@ export class FogLight {
     const target = sky ? 1 : (MIN + (1 - MIN) * lit) * (walk.power ?? 1);
     this.level += (target - this.level) * Math.min(1, dt * EASE);
     this.base.lerp(this.target, Math.min(1, dt * EASE));
+    this.underwater.update(dt);
     this.apply();
     const lamp = walk.flashlight;
     if (dt > 0 && this.hint.update(dt, { light: target, on: lamp.on, empty: lamp.limited && lamp.battery <= 0 })) {
@@ -57,5 +60,6 @@ export class FogLight {
     const sky = this.v.world?.skyLight ?? this.v.world?.fogSky;
     if (sky && this.v.mode === 'walk') scene.fog.color.multiply(SKY_FOG.setRGB(...sky));
     scene.background.copy(scene.fog.color);
+    this.underwater.applyFog();
   }
 }

@@ -93,8 +93,8 @@ const FLIGHT_WAS = { 39: 'garage:wet' };
 const VARIANT_WAS = { 58: 'garage:classic' };
 /** Gymsalen (65) og pakkehallen (66, gen/overlook-scenes-b.js) står der et lekerom og et sykehus var: rundgangen og gangene regnes som før. */
 const HALL_WAS = { 65: 'playroom:neon', 66: 'ward:old' };
-/** Kinosalen (28) og vinterhagen (61): nye sjeldne biomer i Noclip. */
-const RARE_NEW_WAS = { 28: 'backrooms:harsh', 61: 'office:cubicles' };
+/** Kinosalen (28), svømmehallen bak glass (55) og vinterhagen (61): nye sjeldne biomer i Noclip. */
+const RARE_NEW_WAS = { 28: 'backrooms:harsh', 55: 'playroom:pickup', 61: 'office:cubicles' };
 /** Nivåene man går i betongbyen (gen/city-levels.js) står der utsiktsnivåer i en skole og to kjellere var: rundgangen regnes som før. */
 const CITY_WAS = { 3: 'mall:classic', 43: 'school:grey', 88: 'basement:low', 98: 'basement:service' }; // 3: T-banen, der supermarkedet med reolene sto
 const OWN_WAS = { ...STACKS_WAS, ...SEA_WAS, ...FLIGHT_WAS, ...RARE_NEW_WAS, ...CITY_WAS };

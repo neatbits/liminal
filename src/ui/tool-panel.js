@@ -8,6 +8,7 @@ import { SWATCH, HINT, HINTS, ZONE, DOOR_STATES, SLIDE_SHAPES, SLIDE_COLOR_CHOIC
 import { BRIDGE_EDIT } from '../core/curved-bridge-edit.js';
 import { LED_NAMES } from '../core/leds.js';
 import { objectPicker } from './object-picker.js';
+import { createSymmetryBar, createSelectionPanel } from './object-inspector.js';
 import { PILLAR_DIAMETERS } from '../core/pillars.js';
 import { FINISHES } from '../core/finishes.js';
 
@@ -68,6 +69,8 @@ export class ToolPanel {
     this.escalator.row.setAttribute('aria-label', 'Escalator direction');
     this.escalator.row.setAttribute('role', 'group');
     this.object = objectPicker((id) => a.objectId(id));
+    this.symmetry = createSymmetryBar(a);
+    this.selection = createSelectionPanel(a);
     this.ledSelect = h('select', { 'aria-label': 'LED color', onchange: (e) => a.ledColor(+e.target.value) },
       LED_NAMES.slice(1).map((name, i) => h('option', { value: i + 1, text: name })));
     this.ledRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: 'Color' }), this.ledSelect);
@@ -92,7 +95,7 @@ export class ToolPanel {
       'div',
       { class: 'tool-panel' },
       ...this._groups(),
-      h('div', { class: 'tool-options' }, ...Object.values(this.variants).map((v) => v.row), this.shapeRow, this.brushRow, this.zoneRow, this.finishRow, this.door.row, this.corner.row, this.pillar.row, this.slide.row, this.slideColor.row, this.bridgeHeightRow, this.bridgeWidth.row, this.bridgePillars.row, this.escalator.row, this.ledRow, this.panelRow, this.object.row),
+      h('div', { class: 'tool-options' }, ...Object.values(this.variants).map((v) => v.row), this.shapeRow, this.brushRow, this.symmetry.row, this.selection.selRow, this.selection.objRow, this.zoneRow, this.finishRow, this.door.row, this.corner.row, this.pillar.row, this.slide.row, this.slideColor.row, this.bridgeHeightRow, this.bridgeWidth.row, this.bridgePillars.row, this.escalator.row, this.ledRow, this.panelRow, this.object.row),
       this.hint,
     );
   }
@@ -107,8 +110,9 @@ export class ToolPanel {
     });
   }
 
-  /** @param s editorens verktøytilstand: { tool, shape, brush, zone, doorState, slideShape, slideColor, ledColor, panelType } */
-  sync({ tool, shape, brush, zone, doorState, cornerKind, pillarDiameter, slideShape, slideColor, bridgeHeight, bridgeWidth, bridgePillars, objectId, escalatorDown, ledColor, panelType }) {
+  /** @param s editorens verktøytilstand */
+  sync(s) {
+    const { tool, shape, brush, zone, doorState, cornerKind, pillarDiameter, slideShape, slideColor, bridgeHeight, bridgeWidth, bridgePillars, objectId, escalatorDown, ledColor, panelType } = s;
     const family = familyOf(tool.id);
     if (family) this.last[family] = tool.id;
     for (const [id, b] of this.toolButtons) {
@@ -139,8 +143,10 @@ export class ToolPanel {
     this.brushLabel.textContent = `${brush} m`;
     const { kind } = tool;
     // Dør og gjenstand virker på én rute, trapp, bro og sklie på en dragning: formvalget gjelder ikke dem.
-    this.shapeRow.hidden = ['door', 'object', 'stairs', 'slide', 'bridge', 'corner', 'ladder', 'elevator'].includes(kind);
-    this.brushRow.hidden = ['door', 'object', 'slide', 'bridge', 'corner', 'ladder', 'elevator'].includes(kind);
+    this.shapeRow.hidden = ['select', 'eyedropper', 'door', 'object', 'stairs', 'slide', 'bridge', 'corner', 'ladder', 'elevator'].includes(kind);
+    this.brushRow.hidden = ['select', 'eyedropper', 'door', 'object', 'slide', 'bridge', 'corner', 'ladder', 'elevator'].includes(kind);
+    this.symmetry.sync(s);
+    this.selection.sync(s);
     this.corner.row.hidden = kind !== 'corner';
     this.object.row.hidden = kind !== 'object';
     this.door.row.hidden = kind !== 'door';

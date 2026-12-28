@@ -16,6 +16,16 @@ import { halfWallContains } from '../core/half-walls.js';
 import { pushFromBridges } from '../core/curved-bridges.js';
 import { BODY } from '../core/crawl.js';
 
+/** Veggruten rett bak en åpen Noclip-ramme (gen/noclip.js): bare to 4 cm karmer ytterst, så man går rett gjennom veggen innenfor rammen. */
+export function noclipWallBoxes(level, cx, cz) {
+  const m = level.noclipOpen ? level.noclip : null;
+  if (!m || cx !== m.x + m.dx || cz !== m.z + m.dz) return null;
+  const edge = 0.04;
+  return m.dz
+    ? [[cx, cz, cx + edge, cz + 1], [cx + 1 - edge, cz, cx + 1, cz + 1]]
+    : [[cx, cz, cx + 1, cz + edge], [cx, cz + 1 - edge, cx + 1, cz + 1]];
+}
+
 function solidBox(level, cx, cz) {
   const t = getTile(level, cx, cz);
   if (t === TILE.WALL) return cornerShape(level, cx, cz) ? null : [cx, cz, cx + 1, cz + 1]; // åpnet hjørne: se pushFromShape
@@ -62,7 +72,7 @@ function tooHigh(level, cx, cz, x, z, base, body) {
  * @param base klatrehøyden (climbBase), eller null for å se bort fra gulvhøyder
  * @param body kroppshøyden: mindre når man kryper (sklier og gjenstander høyere enn dette går man under)
  */
-export function resolveCircle(level, x, z, r, base = null, body = BODY) {
+export function resolveCircle(level, x, z, r, base = null, body = BODY, diving = false) {
   for (let iter = 0; iter < 3; iter++) {
     let moved = false;
     const pushed = pushFromPillars(level, x, z, r);
@@ -71,16 +81,21 @@ export function resolveCircle(level, x, z, r, base = null, body = BODY) {
     for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) {
       for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
         const boxes = guardBoxes(level, cx, cz, base);
-        const solid = solidBox(level, cx, cz) ?? tooHigh(level, cx, cz, x, z, base, body);
-        if (solid) boxes.push(solid);
+        const portal = noclipWallBoxes(level, cx, cz);
+        if (portal) {
+          boxes.push(...portal);
+        } else {
+          const solid = solidBox(level, cx, cz) ?? tooHigh(level, cx, cz, x, z, base, body);
+          if (solid) boxes.push(solid);
+        }
         // Gjenstander i ruten som står i kroppshøyde (ikke dem i etasjen under eller over, og ikke småting man går over). Den som svømmer,
         // har kroppen i vannflaten (SWIM_BODY): holmen med fyret (havet, gen/sea.js) stenger, selv om den ikke står på bunnen.
-        const swim = base !== null && base + body < WATER_SURFACE && waterCell(level, cx, cz);
+        const swim = !diving && base !== null && base + body < WATER_SURFACE && waterCell(level, cx, cz);
         const [lo, hi] = swim ? [WATER_SURFACE - SWIM_BODY.DOWN, WATER_SURFACE + SWIM_BODY.UP] : [base, base + body];
         for (const o of level.objects?.length ? objectColliders(level, cx, cz) : []) {
           if (base === null || (o.top > lo + ANKLE && o.bottom < hi)) boxes.push(o.box);
         }
-        if (base !== null && level.objects?.length) boxes.push(...walkBlockers(level, cx, cz, base, STEP_UP, body));
+        if (base !== null && level.objects?.length) boxes.push(...walkBlockers(level, cx, cz, base, STEP_UP, body, diving));
         for (const box of boxes) {
           const qx = Math.max(box[0], Math.min(x, box[2]));
           const qz = Math.max(box[1], Math.min(z, box[3]));
@@ -188,11 +203,11 @@ export function moveCircle(level, x, z, dx, dz, r, climb = false, y = null, body
   const len = Math.hypot(dx, dz);
   const steps = Math.max(1, Math.ceil(len / (r * 0.5)));
   for (let i = 0; i < steps; i++) {
-    let base = climb ? climbBase(level, x, z, r, y) : null;
+    let base = climb === 'dive' ? Math.max(groundAt(level, x, z, y), y ?? -Infinity) : climb ? climbBase(level, x, z, r, y) : null;
     // Står man på et gulv som bærer en (vogna i T-banen, view3d/metro-ride.js), klatrer man derfra: ut på perrongen i samme høyde.
     const held = base !== null && carry ? carry(x, z) : null;
     if (held != null) base = Math.max(base, held);
-    [x, z] = resolveCircle(level, x + dx / steps, z + dz / steps, r, base, body);
+    [x, z] = resolveCircle(level, x + dx / steps, z + dz / steps, r, base, body, climb === 'dive');
   }
   return [x, z];
 }

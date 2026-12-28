@@ -64,19 +64,97 @@ export function voiceBuffer(ctx, syllables, { crackle = 0.04 } = {}) {
   }, 0.6);
 }
 
-/** Noen som puster i røret: sakte inn og ut (filtrert støy), tre ganger. */
+/** Noen som puster i røret: myk, nær pust gjennom to resonanser (inn og ut), tre ganger. */
 export function breathBuffer(ctx) {
-  const body = resonator(ctx.sampleRate, 900, 0.9);
-  return make(ctx, 6.5, (t) => {
-    const cycle = (t % 2.1) / 2.1;
-    const out = cycle < 0.4 ? Math.sin((cycle / 0.4) * Math.PI) : cycle < 0.85 ? 0.7 * Math.sin(((cycle - 0.4) / 0.45) * Math.PI) : 0;
-    return body(noise()) * out * Math.min(1, (6.5 - t) * 2) + noise() * 0.02;
-  }, 0.4);
+  const sr = ctx.sampleRate;
+  const throat = resonator(sr, 680, 0.92);
+  const air = resonator(sr, 1850, 0.86);
+  return make(ctx, 6.2, (t) => {
+    const cycle = (t % 2.05) / 2.05;
+    const inhale = cycle < 0.36 ? Math.sin((cycle / 0.36) * Math.PI) : 0;
+    const exhale = cycle >= 0.44 && cycle < 0.88 ? Math.sin(((cycle - 0.44) / 0.44) * Math.PI) : 0;
+    const n = noise();
+    const sig = throat(n) * (inhale * 0.55 + exhale * 0.95) + air(n) * (inhale * 0.45 + exhale * 0.32);
+    return (sig + noise() * 0.015) * Math.min(1, t * 4, (6.2 - t) * 2);
+  }, 0.45);
 }
 
-/** Summetonen (425 Hz, som her i landet): jevn, og et klikk først når linjen blir brutt. */
+/** Summetone (350 + 440 Hz fasttelefon-klang): jevn og varm etter et skarpt reléklikk. */
 export function dialToneBuffer(ctx) {
-  return make(ctx, 4.5, (t) => (t < 0.05 ? noise() * decay(t, 0.008) * 2 : Math.sin(2 * Math.PI * 425 * t) * 0.5 * Math.min(1, (4.5 - t) * 3)), 0.4);
+  return make(ctx, 4.4, (t) => {
+    if (t < 0.04) return noise() * decay(t, 0.006) * 1.8;
+    const tone = 0.5 * Math.sin(2 * Math.PI * 350 * t) + 0.5 * Math.sin(2 * Math.PI * 440 * t);
+    return tone * 0.45 * Math.min(1, (t - 0.04) * 30, (4.4 - t) * 3);
+  }, 0.38);
+}
+
+/** Taktilt klikk når man løfter av et gammelt plast-telefonrør (fjær + bryter). */
+export function pickupBuffer(ctx) {
+  const body = resonator(ctx.sampleRate, 520, 0.88);
+  return make(ctx, 0.24, (t) => {
+    const clack = body(noise()) * decay(t, 0.022) * 1.6;
+    const spring = t > 0.045 ? Math.sin(2 * Math.PI * 1650 * (t - 0.045)) * decay(t - 0.045, 0.012) * 0.55 : 0;
+    return clack + spring;
+  }, 0.5);
+}
+
+/** Skarpt reléklikk når linjen i andre enden legges på. */
+export function hangupBuffer(ctx) {
+  const thud = resonator(ctx.sampleRate, 380, 0.85);
+  return make(ctx, 0.28, (t) => {
+    const click = noise() * decay(t, 0.005) * 1.9 + thud(noise()) * decay(t, 0.03) * 0.9;
+    const ping = Math.sin(2 * Math.PI * 1120 * t) * decay(t, 0.018) * 0.35;
+    return click + ping;
+  }, 0.48);
+}
+
+/** Flyplass-klokkespill (tre toner) som gradvis sakker ned i hastighet som et bånd som dør. */
+export function chimeSlowBuffer(ctx) {
+  const notes = [[0.0, 659.25], [0.55, 523.25], [1.15, 392.0], [2.1, 620.0], [2.85, 465.0], [3.75, 318.0]];
+  return make(ctx, 5.4, (t) => {
+    let sum = 0;
+    for (const [at, f] of notes) {
+      const u = t - at;
+      if (u < 0 || u > 1.8) continue;
+      const sag = f * (1 - 0.14 * Math.min(1, u / 1.5) * (at > 1.8 ? 1.6 : 0.4));
+      const env = Math.min(1, u * 80) * decay(u, 0.48);
+      sum += (Math.sin(2 * Math.PI * sag * u) + 0.32 * Math.sin(2 * Math.PI * sag * 2.01 * u)) * env;
+    }
+    return sum * 0.42 + noise() * 0.015;
+  }, 0.45);
+}
+
+/** Mekanisk nummerskive-puls fulgt av to fjerne slag på en messing-hotellbjelle. */
+export function rotaryBellBuffer(ctx) {
+  return make(ctx, 4.2, (t) => {
+    let out = 0;
+    // Fem jevne nummerskive-klikk (10 pulser/s)
+    if (t >= 0.1 && t < 0.62) {
+      const u = (t - 0.1) % 0.1;
+      out += (noise() * decay(u, 0.004) + Math.sin(2 * Math.PI * 1900 * u) * decay(u, 0.007) * 0.5) * 0.7;
+    }
+    // To fjerne slag på bordbjelle (ved 1.45 s og 2.45 s)
+    for (const at of [1.45, 2.45]) {
+      const u = t - at;
+      if (u < 0 || u > 1.6) continue;
+      const bell = Math.sin(2 * Math.PI * 1480 * u) + 0.55 * Math.sin(2 * Math.PI * 2975 * u) + 0.25 * Math.sin(2 * Math.PI * 4120 * u);
+      out += bell * decay(u, 0.42) * 0.36;
+    }
+    return out + noise() * 0.012;
+  }, 0.45);
+}
+
+/** Svak, lys butikkdørbjelle hørt langt borte gjennom linjen. */
+export function shopBellBuffer(ctx) {
+  return make(ctx, 3.2, (t) => {
+    let out = 0;
+    for (const [at, f] of [[0.3, 1760], [0.52, 2217]]) {
+      const u = t - at;
+      if (u < 0) continue;
+      out += (Math.sin(2 * Math.PI * f * u) + 0.35 * Math.sin(2 * Math.PI * f * 2.02 * u)) * decay(u, 0.55) * 0.45;
+    }
+    return out;
+  }, 0.42);
 }
 
 /** «…June?» – ett ord med stigende tone, langt borte. */

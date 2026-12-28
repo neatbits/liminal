@@ -15,6 +15,7 @@
 // Tingene legges inn i området av makeZone (gen/zones.js, eget frø, så nivået ellers er uendret); view3d/noclip-events.js spiller
 // dem av. Stemningen man valgte, gjelder: de dystre bare når nivåets stemning er slik (moods). Ren logikk.
 import { TILE, getTile } from '../core/level.js';
+import { voidCell } from '../core/sky-cells.js';
 import { DOOR, doorInfo, setDoor } from '../core/doors.js';
 import { OBJECTS, objectFits, objectsAt } from '../core/objects.js';
 import { getTheme } from '../core/themes.js';
@@ -35,11 +36,11 @@ export const EVENTS = {
   lightsOff: { from: 11, moods: ['liminal', 'abandoned', 'uncanny'] },
   close: { from: 12, moods: ['liminal', 'abandoned', 'uncanny'] },
   echo: { from: 16, moods: ['abandoned', 'uncanny'] },
-  silhouette: { from: 18, moods: ['abandoned', 'uncanny'] },
+  silhouette: { from: 21, moods: ['uncanny'] },
   shadowSteps: { from: 10, moods: ['liminal', 'abandoned', 'uncanny'] },
   pipeKnock: { from: 8 },
 };
-const ORDER = ['distant', 'muffled', 'radio', 'duck', 'broadcast', 'pipeKnock', 'brownout', 'wave', 'lightsOff', 'shadowSteps', 'close', 'echo', 'silhouette'];
+const ORDER = ['distant', 'muffled', 'radio', 'duck', 'broadcast', 'pipeKnock', 'silhouette', 'brownout', 'wave', 'lightsOff', 'shadowSteps', 'close', 'echo'];
 export const EVENT_SHARE = 1; // alle innendørs nivåer fra nivå 6 får en hendelse
 export const EVENT_SEED = 0xe7e7;
 /** Korte, merkelige TV-meldinger for `broadcast`-hendelsen (vises på HUD når man ser på / bruker TV-en). */
@@ -208,7 +209,7 @@ export function placeSilhouette(level, start, [lo, hi]) {
   for (let z = 1; z < level.h - 1; z++) {
     for (let x = lo + 4; x < hi - 2; x++) {
       const i = z * level.w + x;
-      if (!reachMask[i] && level.tiles[i] === TILE.FLOOR) unreachable.push([x, z]);
+      if (!reachMask[i] && level.tiles[i] === TILE.FLOOR && !voidCell(level, i)) unreachable.push([x, z]);
     }
   }
   const far = (a, b) => Math.hypot(b[0] - start[0], b[1] - start[1]) - Math.hypot(a[0] - start[0], a[1] - start[1]);

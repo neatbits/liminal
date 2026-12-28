@@ -1,210 +1,145 @@
 <!doctype html>
 <!--
-  Vedlikeholdssiden på liminalsimulator.com (og neatbits.no/liminal/): simulatoren er ikke lenger på nett, bare i programmet.
-  Selvstendig – ingen skript, eksterne fonter eller filer fra bygget. Lastes opp av scripts/deploy.mjs sammen med web/.htaccess,
-  som sender alle andre adresser hit. Stilen er forsidens (src/styles/landing*.css): korridoren i CSS og et VHS-skjær.
+  Offisiell forside for liminalsimulator.com (pakkes til dist-web/ med `npm run build:web`).
+  Selvstendig statisk side – ingen eksterne fonter, skript eller sporing.
+  Når Steam-siden er oppe: bytt ut data-coming-soon / href på .btn-steam (søk etter STEAM_URL).
 -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex" />
-    <title>Liminal Simulator – closed for maintenance</title>
-    <meta name="description" content="Liminal Simulator is closed for maintenance. The lights are still on." />
+    <title>Liminal Simulator</title>
+    <meta
+      name="description"
+      content="Step through a chalk square in a furniture store's storeroom into a hundred empty levels – humming offices, 1985 malls, still pool halls and a concrete city in the fog. Or build your own rooms in 2D and walk them in 3D. Coming to Steam."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Liminal Simulator" />
-    <meta property="og:title" content="Liminal Simulator – closed for maintenance" />
-    <meta property="og:description" content="The lights are still on. Nobody is here." />
+    <meta property="og:title" content="Liminal Simulator" />
+    <meta
+      property="og:description"
+      content="Walk through a hundred quiet, in-between places – or sketch your own empty rooms in 2D and explore them in 3D. Coming to Steam."
+    />
+    <meta property="og:url" content="https://liminalsimulator.com/" />
     <meta property="og:image" content="https://liminalsimulator.com/og-image.jpg" />
-    <meta name="theme-color" content="#c9b56a" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c9b56a'/%3E%3Crect x='7' y='9' width='18' height='4' rx='1' fill='%23fff8dc'/%3E%3Crect x='7' y='17' width='8' height='8' fill='%235a5d62'/%3E%3C/svg%3E" />
-    <style>
-      :root {
-        --bg: #f3efe2;
-        --ink: #2b2a27;
-        --muted: #6f6a5f;
-        --yellow: #d9c27a;
-        --border: #e1dccd;
-        --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        --mono: 'VT323', ui-monospace, 'Courier New', monospace;
-      }
-      * { box-sizing: border-box; }
-      html, body { height: 100%; }
-      body {
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        background: var(--bg);
-        color: var(--ink);
-        font: 16px/1.6 var(--font);
-        -webkit-font-smoothing: antialiased;
-      }
-      header {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 14px clamp(16px, 4vw, 48px);
-        border-bottom: 1px solid var(--border);
-        font-weight: 700;
-        letter-spacing: 0.02em;
-      }
-      .mark {
-        width: 22px;
-        height: 22px;
-        border-radius: 5px;
-        background: linear-gradient(180deg, #fff8dc 0 28%, #c9b56a 28% 52%, #5a5d62 52% 100%);
-      }
-      main {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: clamp(24px, 5vw, 64px);
-        padding: clamp(24px, 6vw, 72px) clamp(16px, 4vw, 48px);
-      }
-      .text { flex: 0 1 460px; }
-      .kicker {
-        margin: 0 0 10px;
-        font: 22px/1 var(--mono);
-        color: #9a8540;
-        letter-spacing: 0.06em;
-      }
-      h1 {
-        margin: 0 0 18px;
-        font-size: clamp(30px, 5vw, 46px);
-        line-height: 1.1;
-        letter-spacing: -0.01em;
-      }
-      p { margin: 0 0 14px; color: var(--muted); }
-      .sign {
-        display: inline-block;
-        margin-top: 10px;
-        padding: 8px 14px;
-        border: 1px solid #cdbf8f;
-        border-radius: 4px;
-        background: #fbf6e2;
-        font: 20px/1 var(--mono);
-        color: #6b5d2a;
-        letter-spacing: 0.04em;
-      }
-      /* Korridoren (som på forsiden): sentralperspektiv i CSS, gult tapet, lysrør og en mørk døråpning i enden. */
-      .hall {
-        position: relative;
-        flex: 0 1 460px;
-        aspect-ratio: 4 / 3;
-        overflow: hidden;
-        border-radius: 10px;
-        background: #1c1a12;
-        box-shadow: 0 18px 50px rgba(60, 45, 10, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.3);
-      }
-      .hall > div { position: absolute; inset: 0; }
-      .ceiling {
-        clip-path: polygon(0 0, 100% 0, 60% 40%, 40% 40%);
-        background:
-          linear-gradient(180deg, transparent 0 8%, #fffbe8 8% 13%, transparent 13% 22%, #fff8dc 22% 25%, transparent 25% 31%, #fdf3cc 31% 33%, transparent 33%),
-          linear-gradient(180deg, #ece3c0, #b9ab78 40%);
-      }
-      .left {
-        clip-path: polygon(0 0, 40% 40%, 40% 60%, 0 100%);
-        background: repeating-linear-gradient(90deg, rgba(110, 90, 30, 0.12) 0 2px, transparent 2px 22px), linear-gradient(90deg, #e3cf7e, #a8944c 40%);
-      }
-      .right {
-        clip-path: polygon(100% 0, 60% 40%, 60% 60%, 100% 100%);
-        background: repeating-linear-gradient(90deg, transparent 0 20px, rgba(110, 90, 30, 0.12) 20px 22px), linear-gradient(270deg, #d4bf6c, #9c8843 40%);
-      }
-      .floor {
-        clip-path: polygon(0 100%, 100% 100%, 60% 60%, 40% 60%);
-        background: linear-gradient(0deg, #9f8a4a, #6f5f30 40%);
-      }
-      .end {
-        clip-path: polygon(40% 40%, 60% 40%, 60% 60%, 40% 60%);
-        background: radial-gradient(circle at 50% 50%, #8b7a42 0 18%, #3a3218 60%);
-      }
-      .end::after {
-        content: '';
-        position: absolute;
-        left: 47%;
-        top: 46%;
-        width: 6%;
-        height: 14%;
-        background: #15120a;
-      }
-      /* Et sperrebånd på tvers av gangen. */
-      .tape {
-        clip-path: none;
-        top: 54% !important;
-        bottom: auto !important;
-        height: 7%;
-        transform: rotate(-4deg);
-        background: repeating-linear-gradient(135deg, #e9c94a 0 18px, #2b2a27 18px 36px);
-        opacity: 0.92;
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
-      }
-      .hall::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        background:
-          repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px),
-          radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
-        mix-blend-mode: multiply;
-        animation: flicker 6s infinite steps(1);
-      }
-      .osd {
-        position: absolute;
-        top: 12px;
-        left: 16px;
-        z-index: 2;
-        font: 24px/1 var(--mono);
-        color: #f4f1e4;
-        text-shadow: 2px 0 rgba(220, 40, 40, 0.6), -2px 0 rgba(40, 120, 220, 0.6);
-      }
-      .osd.time { top: auto; bottom: 12px; left: auto; right: 16px; }
-      footer {
-        padding: 16px clamp(16px, 4vw, 48px);
-        border-top: 1px solid var(--border);
-        color: var(--muted);
-        font-size: 14px;
-      }
-      @keyframes flicker {
-        0%, 100% { opacity: 1; }
-        47% { opacity: 0.75; }
-        48% { opacity: 1; }
-        83% { opacity: 0.85; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .hall::after { animation: none; }
-      }
-      @media (max-width: 860px) {
-        main { flex-direction: column; align-items: stretch; }
-        .hall { flex-basis: auto; width: 100%; max-width: 520px; align-self: center; }
-      }
-    </style>
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:alt" content="An empty 1985 shopping mall atrium in Liminal Simulator with a fountain, skylights and closed storefronts" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#141310" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c9b56a'/%3E%3Crect x='7' y='9' width='18' height='4' rx='1' fill='%23fff8dc'/%3E%3Crect x='7' y='17' width='8' height='8' fill='%235a5d62'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="site.css" />
   </head>
   <body>
-    <header><span class="mark" aria-hidden="true"></span>Liminal</header>
+    <header class="top">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Liminal Simulator</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <span class="rec" aria-hidden="true">REC ● 03:14</span>
+        <a href="mailto:hello@liminalsimulator.com">hello@liminalsimulator.com</a>
+      </nav>
+    </header>
+
     <main>
-      <div class="text">
-        <p class="kicker">■ STOP · 03:14 AM</p>
-        <h1>Closed for maintenance.</h1>
-        <p>The lights are still on. The carpet has been vacuumed. Every door has been closed, gently, from the inside.</p>
-        <p>Nobody is here right now. If you came back for a room you were building, it is still where you left it, just a little further away than before.</p>
-        <p>Following a shared room link? Copy the address from your browser and paste it into <b>File → Open shared link</b> in Liminal Simulator on PC.</p>
-        <p>Please do not wait in the corridor.</p>
-        <span class="sign">THANK YOU FOR YOUR PATIENCE</span>
-      </div>
-      <div class="hall" role="img" aria-label="An empty yellow corridor with warning tape across it">
-        <div class="ceiling"></div>
-        <div class="left"></div>
-        <div class="right"></div>
-        <div class="floor"></div>
-        <div class="end"></div>
-        <div class="tape"></div>
-        <span class="osd">▮▮ PAUSE</span>
-        <span class="osd time">SP 00:00:00</span>
-      </div>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="kicker">PC · COMING TO STEAM</p>
+          <h1>Liminal Simulator</h1>
+          <p class="lead">
+            Step through a chalk square on a furniture store's storeroom wall into a hundred
+            empty levels — humming yellow offices, 1985 shopping malls, still pool halls and a
+            concrete city in the fog. Or sketch your own rooms in 2D and walk straight into them in 3D.
+          </p>
+          <div class="actions">
+            <!-- STEAM_URL: bytt aria-disabled/span til <a class="btn btn-steam" href="https://store.steampowered.com/app/..." target="_blank" rel="noopener"> når Steam-siden er klar -->
+            <span class="btn btn-steam is-soon" role="button" aria-disabled="true" title="Steam store page coming soon">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12 2a10 10 0 0 0-9.95 9.05l5.36 2.22a2.84 2.84 0 0 1 1.61-.5c.09 0 .18.01.26.02l2.39-3.46v-.05a3.79 3.79 0 1 1 3.79 3.79h-.09l-3.41 2.43c0 .08.01.16.01.24a2.84 2.84 0 0 1-5.63.56L2.5 14.7A10 10 0 1 0 12 2zm-3.2 15.16-1.22-.5a2.14 2.14 0 0 0 3.92.15 2.13 2.13 0 0 0-1.15-2.79l1.26.52a1.57 1.57 0 0 1-1.2 2.9l-1.61-.28zm6.66-5.22a2.53 2.53 0 1 0-2.53-2.53 2.53 2.53 0 0 0 2.53 2.53zm0-4.42a1.9 1.9 0 1 1-1.9 1.9 1.9 1.9 0 0 1 1.9-1.9z"
+                />
+              </svg>
+              <span>Steam page — coming soon</span>
+            </span>
+            <a class="btn btn-ghost" href="mailto:hello@liminalsimulator.com">
+              <span>hello@liminalsimulator.com</span>
+            </a>
+          </div>
+          <p class="subnote">
+            Questions, press or feedback? Write to
+            <a href="mailto:hello@liminalsimulator.com">hello@liminalsimulator.com</a>.
+          </p>
+        </div>
+
+        <figure class="hero-frame">
+          <img
+            src="shots/mall.jpg"
+            width="1280"
+            height="720"
+            alt="An empty 1985 shopping mall atrium in Liminal Simulator with pastel banners, a fountain and closed storefronts"
+          />
+          <figcaption><span>THE MALL</span><span>03:14 AM</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="gallery" aria-label="Screenshots">
+        <figure class="shot">
+          <img src="shots/backrooms.jpg" width="1280" height="720" loading="lazy" alt="Yellow humming Level 0 rooms with a ring of static CRT televisions" />
+          <figcaption>Level 0 — The Backrooms</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="shots/poolrooms.jpg" width="1280" height="720" loading="lazy" alt="Still tiled pool hall with curved basins, reflections and floating swim rings" />
+          <figcaption>The Poolrooms</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="shots/city.jpg" width="1280" height="720" loading="lazy" alt="Empty concrete parking level opening out to a foggy rooftop in the concrete city" />
+          <figcaption>The Concrete City</figcaption>
+        </figure>
+      </section>
+
+      <section class="pillars" aria-label="Highlights">
+        <article class="card">
+          <h2>Noclip · 100 levels</h2>
+          <p>
+            One continuous walk from a Saturday furniture store through a hundred fixed places,
+            with a letter from Ellis at every entrance and five moods from <em>Normal</em> to
+            <em>Nightmare</em>.
+          </p>
+        </article>
+        <article class="card">
+          <h2>2D to 3D editor</h2>
+          <p>
+            Draw multi-storey rooms on a grid — walls, pools, water slides, elevators, escalators
+            and props — watch the lighting bake live, and step inside in first person.
+          </p>
+        </article>
+        <article class="card">
+          <h2>More ways to play</h2>
+          <p>
+            Spend a quiet afternoon at <em>Pool Day</em>, survive <em>Night Shift</em>, descend
+            with a dying flashlight in <em>The Descent</em>, or hunt anomalies in
+            <em>Spot the Wrong</em>.
+          </p>
+        </article>
+      </section>
+
+      <aside class="shared-note">
+        Following a shared room link? Copy the address and paste it into
+        <strong>File → Open shared link</strong> in Liminal Simulator on PC.
+      </aside>
     </main>
-    <footer>Liminal Simulator</footer>
+
+    <footer class="foot">
+      <span>Liminal Simulator</span>
+      <span>
+        <a href="mailto:hello@liminalsimulator.com">hello@liminalsimulator.com</a>
+        · Steam (coming soon) · No cookies, no tracking
+      </span>
+    </footer>
   </body>
 </html>

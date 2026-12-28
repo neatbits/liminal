@@ -9,6 +9,7 @@ import { kiosk, SIGNS, THEME_SIGNS, KIOSK } from './props-kiosk.js';
 import { ceilingAt, floorAt } from '../core/heights.js';
 import { WATER_SURFACE } from '../core/level.js';
 import { playball } from './props-ball.js';
+import { THROW_BUILDERS } from './props-throw.js';
 import { halfwall } from './props-half-wall.js';
 import { mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall } from './props-rooms.js';
 import { hoop, ortable, surgicallamp, morguewall, gurney } from './props-institution.js';
@@ -18,13 +19,16 @@ import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport
 import { chalk, chalkfloor, blanket, bellstand, walldrawer, drawing, receipt, letterrows } from './props-story.js';
 import { schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp } from './props-scenes.js';
 import { shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker } from './props-letters.js';
-import { lanerope, startblock, shower } from './props-pool.js';
+import { lanerope, startblock, shower, swimladder } from './props-pool.js';
+import { swimLadderDepth } from '../core/pool-ladders.js';
 import { trampoline, TRAMPOLINE_LOOK } from './props-play.js';
 import { courtlines, COURT_LOOK } from './props-court.js';
 import { stallrow, litwindow } from './props-lot.js';
 import { librarystack, openbook } from './props-library.js';
 import { duckbelt, controldesk } from './props-poolday.js';
 import { sconce, rug, fireglow, logbasket, duckshelf } from './props-poolday-lounge.js';
+import { saunastove, saunabench } from './props-poolday-extras.js';
+import { limenboard, limenlamp } from './props-limen.js';
 import { subwaycar, subwaytrack, subwayedge, turnstile, subwaysign } from './props-subway.js';
 import { cinemaseat, cinemascreen, projectorbooth, movieposter } from './props-cinema.js';
 import { conservatoryarch, gazebo, gardenlamp, pottingbench } from './props-conservatory.js';
@@ -38,12 +42,14 @@ import { lifeguard, paspeaker, microphone, rock } from './props-waterpark.js';
 import { waterfall } from './props-waterfall.js';
 import { campillow } from './props-camp.js';
 import { metrosleeve } from './props-metro.js';
+import { malldirectory, payphone, mallclock } from './props-mall80s.js';
 import * as boutique from './props-shops.js';
 import { DRESS, dressKey } from './props-dress.js';
 import * as hallsA from './props-halls-a.js';
 import * as museum from './props-museum.js';
 import * as hotel from './props-hotel.js';
 import { HALLS_B, GOLF_HOLES } from './props-halls-b.js';
+import { MINIGOLF_BUILDERS } from './props-minigolf.js';
 import * as seamA from './props-seam-a.js';
 import * as seamB from './props-seam-b.js';
 import * as seamC from './props-seam-c.js';
@@ -57,6 +63,7 @@ export function propKey(def, level, o) {
   if (def.build === 'halfwall') return `halfwall:${level.theme}:${level.look ?? 0}`;
   if (def.seam) return `${def.build}:${o.v ?? 0}`; // overgangene med en scene: tallet, fargen eller siden (core/object-catalog-seam.js)
   if (def.build === 'playball') return `playball:${(o.v ?? (o.x * 7 + o.z * 13)) % 4}`;
+  if (def.build === 'arcball') return `arcball:${(o.v ?? (o.x * 7 + o.z * 13)) % 3}`;
   if (def.build === 'soft') return `soft:${o.id}:${(o.v ?? (o.x * 7 + o.z * 13)) % SOFT_COLORS.length}`;
   // Trampolinene: fargen på duken, og i neonrommet lyser duken og stripene selv (som under UV-lys).
   if (def.build === 'trampoline') return `trampoline:${o.id}:${(o.v ?? (o.x * 7 + o.z * 13)) % TRAMPOLINE_LOOK.MATS.length}:${looksOf(level.theme)?.[level.look ?? 0]?.label === 'Neon' ? 1 : 0}`;
@@ -85,6 +92,8 @@ export function propKey(def, level, o) {
   if (def.build === 'rooftop') return `rooftop:${o.v === 3 ? 3 : (o.v ?? (o.x * 7 + o.z * 13)) % 3}`; // 3: den lave takluka
   // Banetauet: lengden (o.v, meter) og vannflaten over bassengbunnen der det står (cm), så flottørene ligger i flaten.
   if (def.build === 'lanerope') return `lanerope:${o.v ?? 10}:${Math.round((WATER_SURFACE - floorAt(level, o.x, o.z)) * 100)}`;
+  if (def.build === 'swimladder') return `swimladder:${Math.round(swimLadderDepth(level, o) * 10)}`;
+  if (def.build === 'limenlamp') return `limenlamp:${Math.max(4, Math.round((ceilingAt(level, o.x, o.z) - floorAt(level, o.x, o.z) - 2.04) * 10))}`;
   if (def.build === 'fids') return `fids:${o.v ?? (o.x * 7 + o.z * 13) % 3}`;
   if (def.build === 'checkin') return `checkin:${o.v ?? (o.x * 3 + o.z * 5) % 6}`;
   if (def.build === 'elevator') return `elevator:${o.v ?? (o.x * 7 + o.z * 13) % 6}`;
@@ -161,14 +170,14 @@ function cafe() {
   ]);
 }
 
-const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, halfwall, mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall, hoop, ortable, surgicallamp, morguewall, gurney, boiler,
+const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, ...THROW_BUILDERS, halfwall, mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall, hoop, ortable, surgicallamp, morguewall, gurney, boiler,
   fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, blanket, bellstand, walldrawer, drawing, receipt, letterrows,
-  picketfence, picketfence3, housewindow, lanerope, startblock, shower, trampoline, courtlines,
-  stallrow, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf,
+  picketfence, picketfence3, housewindow, lanerope, startblock, shower, swimladder, trampoline, courtlines,
+  stallrow, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf, saunastove, saunabench, limenboard, limenlamp,
   subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign,
   schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp, towerface, rooftop, stairgate, citymodel, modeltower,
   washbrush, washarch, floorarrow, washsign, boomgate, balloons, bunting, partyset, cakebox, partysign, shutter, bedsign, serverrack, lifeguard, paspeaker, microphone, rock, waterfall,
-  campillow, metrosleeve, ...boutique.BUILD, ...DRESS, ...hallsA, ...museum, ...hotel, ...HALLS_B, ...SEAM_BUILDERS };
+  campillow, metrosleeve, malldirectory, payphone, mallclock, ...boutique.BUILD, ...DRESS, ...hallsA, ...museum, ...hotel, ...HALLS_B, ...MINIGOLF_BUILDERS, ...SEAM_BUILDERS };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

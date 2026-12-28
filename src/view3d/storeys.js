@@ -25,7 +25,7 @@ export class Storeys {
     this.current = 0; // etasjen man går i
     this.walking = false;
     this.spawn = 0; // etasjen man starter i (room.spawnStorey)
-    viewer.walk.beforeEnter = () => this.enter(this.spawn); // gåing (og «våkn opp») starter der
+    viewer.walk.beforeEnter = (k) => this.enter(k ?? this.spawn); // gåing (og «våkn opp») starter der
     viewer.walk.dropAt = (w) => this.dropAt(w); // sklier ned til etasjen under (core/slide-drops.js)
     viewer.walk.climb = new Climb(this); // stiger mellom etasjer (core/ladders.js)
     viewer.walk.lift = new Lifts(this); // heiser (core/elevators.js)

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createCityMist } from './city-mist.js';
+import { createCityDiscoveries } from './flight-city-discoveries.js';
 
 const BLINK = 1.6; // s mellom blinkene
 
@@ -58,7 +59,8 @@ export function createCityExtras(city, sky) {
   const warn = points(city.warn ?? [], map, '#ff2a12', 3.2, false);
   group.add(warn);
   const mist = createCityMist(city, sky);
-  group.add(mist.mesh);
+  const discoveries = createCityDiscoveries(city, map);
+  group.add(mist.mesh, discoveries.group);
   const pads = city.pads?.length ? padMarks(city.pads) : null;
   const padLights = pads ? points(pads.lights, map, '#7dff9a', 1.3, false) : null;
   if (pads) group.add(pads.mesh, padLights);
@@ -69,6 +71,7 @@ export function createCityExtras(city, sky) {
       warn.material.opacity = 0.12 + 0.88 * Math.exp(-((t - 0.15) ** 2) / 0.012);
       if (padLights) padLights.material.opacity = 0.55 + 0.45 * Math.cos(time * 2.2);
       mist.update(time);
+      discoveries.update(time);
     },
     dispose() {
       if (pads) {
@@ -80,6 +83,7 @@ export function createCityExtras(city, sky) {
         p.material.dispose();
       }
       mist.dispose();
+      discoveries.dispose();
       map.dispose();
     },
   };

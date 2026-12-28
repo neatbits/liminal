@@ -239,6 +239,11 @@ void main() {
   vec3 snowLight = vec3(0.92, 0.94, 0.97) * (uLight * 0.85 + 0.08);
   col = mix(col, snowLight * 0.9, uSnowHaze * (surface == 0 ? 0.55 : 0.25)); // i storm: grått, fjellene blir borte
   col = mix(col, snowLight, flakes(ro, rd, hit));
-  vec4 glass = wgGlass(vLocal, vWorld, n, vUv, uSkyBottom, uNight);
-  gl_FragColor = vec4(mix(col * uGain, glass.rgb, glass.a), 1.0);
+  // Pool Day har rene panoramavinduer: bare en helt dempet Fresnel-glans og svak taklampe-speiling (ingen smuss eller bølging).
+  vec3 Vw = normalize(cameraPosition - vWorld);
+  float ndv = abs(dot(n, Vw));
+  float fres = (0.015 + 0.14 * pow(1.0 - ndv, 3.2)) * (0.7 + 0.5 * uNight);
+  vec3 lampHit = wgLampRefl(vLocal, n, reflect(-Vw, n), 0.03) * 0.16;
+  vec3 glassCol = mix(uSkyBottom * 0.55, vec3(0.95, 0.96, 0.98), 0.25) + lampHit;
+  gl_FragColor = vec4(mix(col * uGain, glassCol, clamp(fres + length(lampHit) * 0.25, 0.0, 0.26)), 1.0);
 }`;

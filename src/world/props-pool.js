@@ -52,3 +52,45 @@ export function shower() {
     { color: '#6d7378', geoms: [cylinder(0.075, 0.032, 0, 2.0, 0.2, 16), cylinder(0.05, 0.01, 0, 0.005, 0.05, 12)] }, // dysene og sluket
   ]);
 }
+
+/**
+ * Realistisk rustfri bassengstige (montert på kanten, forsiden +z ut over vannet):
+ * to buede stålrør med festeflenser i dekket, rette vanger ned langs bassengveggen,
+ * gummiknotter mot flisene og sklisikre trinn ned til bunnen (`depth` i dm).
+ * overhang: true beholder eksakte koordinater så stigen ikke løftes oppå dekket av center().
+ */
+export function swimladder(key) {
+  const dm = Number(key.split(':')[1]) || 14;
+  const depth = Math.max(0.6, Math.min(3.0, dm / 10));
+  const tex = propTextures();
+  const bot = -depth + 0.18;
+  const rails = [];
+  const flanges = [];
+  const rubber = [];
+  for (const x of [-0.23, 0.23]) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, 0.0, 0.14),
+      new THREE.Vector3(x, 0.44, 0.14),
+      new THREE.Vector3(x, 0.68, 0.22),
+      new THREE.Vector3(x, 0.72, 0.40),
+      new THREE.Vector3(x, 0.60, 0.53),
+      new THREE.Vector3(x, 0.36, 0.56),
+      new THREE.Vector3(x, bot, 0.56),
+    ]);
+    rails.push(new THREE.TubeGeometry(curve, 28, 0.02, 10, false));
+    flanges.push(cylinder(0.052, 0.026, x, 0.013, 0.14, 16));
+    // Gummiknotter som hviler mot bassengveggen (z = 0.50).
+    rubber.push(box(0.044, 0.044, 0.065, x, bot + 0.08, 0.53));
+    if (depth > 1.2) rubber.push(box(0.044, 0.044, 0.065, x, -0.52, 0.53));
+  }
+  const treads = [];
+  const pads = [];
+  for (let y = -0.26; y >= bot + 0.12; y -= 0.30) {
+    treads.push(box(0.46, 0.024, 0.082, 0, y, 0.56));
+    pads.push(box(0.39, 0.008, 0.058, 0, y + 0.015, 0.56));
+  }
+  return parts([
+    { color: '#d0d7dd', finish: 'chrome', map: tex.brushedSteel, arm: tex.steelArm, overhang: true, geoms: [...rails, ...flanges, ...treads] },
+    { color: '#2b3238', map: tex.gripTop, overhang: true, geoms: [...rubber, ...pads] },
+  ]);
+}

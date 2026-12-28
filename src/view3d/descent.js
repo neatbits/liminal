@@ -10,6 +10,7 @@ import { Batteries } from './batteries.js';
 import { DescentStairs } from './descent-stairs.js';
 import { BatteryGauge } from './battery-gauge.js';
 import { arrivalStair, stairExits } from '../gen/descent-stairs.js';
+import { noteAchievements } from './achievements.js';
 
 export class DescentRun {
   /** @param explorer view3d/explore.js */
@@ -72,6 +73,7 @@ export class DescentRun {
     const count = descentBatteries(this.ex.depth);
     const spots = placeTapes(v.walk.level, v.walk.walker, Math.random, count);
     this.batteries.place(spots, v.world.field, v.storeys.at[v.storeys.current]);
+    noteAchievements(v, null, { descentDepth: this.ex.depth });
     if (this.ex.depth === DESCENT.LETHAL) setTimeout(() => this.run && v.hud.flash('Something down here can take you now.', 5000), 3000);
   }
 
@@ -122,6 +124,7 @@ export class DescentRun {
     const before = runs.descent?.bestDepth ?? 0;
     const descent = recordDescent(runs.descent, result);
     const saved = saveRuns({ ...runs, descent });
+    noteAchievements(ex.v);
     this._end();
     ex.stats.skip(); // egen resultatside (onRun), ingen oppsummering
     ex.v.exitWalk(false);
@@ -134,6 +137,7 @@ export class DescentRun {
     if (this.run && ex.depth > 0) {
       const runs = loadRuns();
       saveRuns({ ...runs, descent: recordDescent(runs.descent, { depth: ex.depth, time: this.run.time, tapes: ex.found }) });
+      noteAchievements(ex.v);
     }
     this._end();
   }

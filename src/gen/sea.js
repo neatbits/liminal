@@ -61,6 +61,8 @@ export function seaLevel(rand, name, { edge = 0 } = {}) {
   for (const x of [36, 62, 88]) put(level, { id: 'trashcan', x, z: sq + 1, rot: 0 });
   level.sea = { boat, beacon: [east + 1.5, 6.4, mid - 2.5], waterfront: true };
   level.spawn = { x: west - 3.5, z: mid + 3.5, a: yawFromDir(1, 0) };
+  // Små kastesteiner langs kaikanten ved bryggen.
+  for (const dz of [-4, -2, 2, 4]) put(level, { id: 'pebble', x: west - 2, z: mid + dz, rot: 0 });
   return level;
 }
 

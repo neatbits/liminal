@@ -57,11 +57,14 @@ function sunkenAtriumLevel(name, margin) {
     level.lights[midZ * level.w + x] = LIGHT.ON;
     level.panels[midZ * level.w + x] = 1;
   }
-  // Benker og palmer langs galleriet.
+  // Benker, palmer og 1985-inventar langs galleriet.
   for (let x = px0 + 4; x <= px1 - 4; x += 8) {
     safePut(level, 'pottedpalm', x, z0 + 1, 0);
     safePut(level, 'mallbench', x + 2, z1 - 1, 2);
   }
+  safePut(level, 'malldirectory', px0 + 2, z0 + 1, 0);
+  safePut(level, 'payphone', px1 - 2, z1 - 1, 2);
+  safePut(level, 'mallclock', px0 - 2, midZ - 2, 0);
   safePut(level, 'fountain', midX, midZ, 0);
   level.seamBand = [midZ - 1, midZ + 2];
   level.landmark = 'sunken-atrium';

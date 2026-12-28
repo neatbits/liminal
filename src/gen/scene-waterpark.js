@@ -10,11 +10,13 @@ import { hall, put, fit, slab, door, lamp } from './scene-kit.js';
 
 export const WATERPARK = {
   SIZE: [86, 40], HEIGHT: 6.0,
-  LAGOON: { x0: 16, x1: 62, z0: 6, z1: 33, depth: 12, deep: 16 },
+  LAGOON: { x0: 16, x1: 62, z0: 6, z1: 33, depth: 12, deep: 18, dive: 26 },
   BEACH: 6, // ruter fra vestkanten der bunnen stiger opp mot stranden
   ISLAND: { x0: 34, x1: 44, z0: 15, z1: 24 },
   BRIDGE: [38, 39], // x: gangbroen fra nord ut til øya
   BOOTH: { x0: 68, x1: 74, z0: 3, z1: 8 },
+  TUNNEL: { x0: 64, x1: 66, z0: 20, z1: 24, y: -0.65 }, // nedsenket grottevegg man må dykke under for å nå utgangen
+  EXIT_POOL: { x0: 67, x1: 72, z0: 16, z1: 31, depth: 24 },
   SPEAKER: [50, 20],
   FALL: [27, 7], // fossen ved nordkanten av lagunen, med vannet mot sør
 };
@@ -28,8 +30,9 @@ export function waterparkLevel(rand, name, { margin = 8 } = {}) {
   for (let z = lz0; z <= lz1; z++) {
     for (let x = lx0; x <= lx1; x++) {
       const beach = x - lx0 < BEACH ? Math.round(LAGOON.depth * (x - lx0 + 1) / (BEACH + 1)) : 0;
+      const nearDive = x >= lx1 - 6 && z >= WATERPARK.TUNNEL.z0 - 2 && z <= WATERPARK.TUNNEL.z1 + 2;
       const nearIsland = x >= ISLAND.x0 - 3 && x <= ISLAND.x1 + 3 && z >= ISLAND.z0 - 3 && z <= ISLAND.z1 + 3;
-      level.depths[z * level.w + x] = beach || (nearIsland ? LAGOON.deep : LAGOON.depth);
+      level.depths[z * level.w + x] = beach || (nearDive ? LAGOON.dive : nearIsland ? LAGOON.deep : LAGOON.depth);
     }
   }
   // Hjørnene av lagunen rundet av med skrå dekkkanter, så de blir jevne skrålinjer uten trappetrinn.
@@ -52,6 +55,7 @@ export function waterparkLevel(rand, name, { margin = 8 } = {}) {
   rocks(level);
   deck(level, x0, x1, z0, z1);
   booth(level);
+  diveChamber(level, x1, z1);
   put(level, 'paspeaker', SPEAKER[0], SPEAKER[1], 3);
   // Høyttaleren mumler (heismusikk som en kunngjøring langt borte); mikrofonen gjør den stille. Fossen bruser ved nordkanten.
   level.soundSpots = [
@@ -62,7 +66,7 @@ export function waterparkLevel(rand, name, { margin = 8 } = {}) {
   level.look = LOOKS.pool.findIndex((l) => l.label === 'Sand');
   level.tint = 'warm';
   level.fog = 0.45;
-  level.seamBand = [11, z1 - 1];
+  level.seamBand = [17, 32];
   level.spawn = { ...level.spawn, z: 20.5 };
   return level;
 }
@@ -99,8 +103,40 @@ function deck(level, x0, x1, z0, z1) {
   fit(level, 'ringorange', 41, z1, 0);
   for (let x = LAGOON.x0 + 4; x <= LAGOON.x1; x += 9) fit(level, 'shower', x, z0, 0);
   for (let x = LAGOON.x0 + 8; x <= LAGOON.x1 - 6; x += 12) fit(level, 'indoorbench', x, z1, 2);
-  for (let z = z0 + 3; z <= z1 - 2; z += 6) fit(level, 'rock', x1 - 1, z, 0, { v: z });
-  for (const [x, z] of [[x0 + 4, z0 + 3], [x0 + 4, z1 - 3], [LAGOON.x1 + 4, 13], [LAGOON.x1 + 4, 26], [28, z1 - 1], [52, z1 - 1], [28, z0 + 1], [52, z0 + 1]]) lamp(level, x, z);
+  // Realistiske klatrebare bassengstiger langs lagunekanten og på øya.
+  for (const [x, z, rot] of [[48, LAGOON.z0 - 1, 0], [46, LAGOON.z1 + 1, 2], [WATERPARK.ISLAND.x1, 19, 3]]) {
+    fit(level, 'swimladder', x, z, rot);
+  }
+  for (const [x, z] of [[x0 + 4, z0 + 3], [x0 + 4, z1 - 3], [28, z1 - 1], [52, z1 - 1], [28, z0 + 1], [52, z0 + 1]]) lamp(level, x, z);
+}
+
+/**
+ * Østre grottekammer (bak en skillevegg som stenger helt over vann): eneste vei til utgangen er å dykke
+ * gjennom den opplyste undervannspassasjen (TUNNEL) og klatre opp bassengstigene til utgangsterrassen.
+ */
+function diveChamber(level, x1, z1) {
+  const { TUNNEL, EXIT_POOL, LAGOON } = WATERPARK;
+  // Skillevegg som stenger østre grottekammer helt over vann (sør for livredderbua).
+  slab(level, TUNNEL.x0, 12, x1, 13, TILE.WALL);
+  slab(level, TUNNEL.x0, 12, TUNNEL.x1, z1, TILE.WALL);
+  // Undervannspassasjen (x = 63..66, z = 20..24) + grottebassenget på innsiden (EXIT_POOL).
+  slab(level, LAGOON.x1 + 1, TUNNEL.z0, TUNNEL.x1, TUNNEL.z1, TILE.WATER);
+  for (let z = TUNNEL.z0; z <= TUNNEL.z1; z++) {
+    for (let x = LAGOON.x1 + 1; x <= TUNNEL.x1; x++) level.depths[z * level.w + x] = LAGOON.dive;
+  }
+  slab(level, EXIT_POOL.x0, EXIT_POOL.z0, EXIT_POOL.x1, EXIT_POOL.z1, TILE.WATER);
+  for (let z = EXIT_POOL.z0; z <= EXIT_POOL.z1; z++) {
+    for (let x = EXIT_POOL.x0; x <= EXIT_POOL.x1; x++) level.depths[z * level.w + x] = EXIT_POOL.depth;
+  }
+  level.diveCeilings = [{ ...TUNNEL }];
+  // Opplyste bunnlys leder blikket rett gjennom undervannstunnelen.
+  for (const x of [LAGOON.x1 - 1, TUNNEL.x0 + 1, EXIT_POOL.x0 + 1]) put(level, 'basinlight', x, 22, 0);
+  // Klatrebare bassengstiger opp til utgangsterrassen i øst + stemningslys i kammeret.
+  fit(level, 'swimladder', EXIT_POOL.x1 + 1, 20, 1);
+  fit(level, 'swimladder', EXIT_POOL.x1 + 1, 26, 1);
+  fit(level, 'pottedpalm', x1 - 1, 15, 0);
+  fit(level, 'pottedpalm', x1 - 1, z1 - 1, 0);
+  for (const [x, z] of [[70, 22], [75, 18], [75, 28]]) lamp(level, x, z);
 }
 
 /** Livredderbua i nordøst: et lite rom med en pult, mikrofonen, telefonen, radioen og en tavle med vaktlista. */

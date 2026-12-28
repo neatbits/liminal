@@ -5,16 +5,16 @@ import { isShopFinish } from './finishes.js';
 
 export const SHOPFRONT = 2;
 export const SHOP_PROFILES = [
-  { kind: 'shelves', names: ['PALISADE', 'THE GALLERY'], subtitle: 'DEPARTMENT STORE', color: '#ceaaa9', ink: '#46384b' },
-  { kind: 'tv', names: ['VISION & SOUND', 'HI-FI CENTRE'], subtitle: 'HOME ELECTRONICS', color: '#688e91', ink: '#f4ece0' },
-  { kind: 'arcade', names: ['ORBIT ARCADE', 'STAR ZONE'], subtitle: 'GAMES • VIDEO • FUN', color: '#6d648e', ink: '#f3d5e5' },
-  { kind: 'cafe', names: ['ROSE CAFÉ', 'PALM COURT'], subtitle: 'COFFEE & REFRESHMENTS', color: '#98a37e', ink: '#fff0db' },
-  { kind: 'perfume', names: ['BELLE FLEUR', 'ROSEWATER'], subtitle: 'PERFUMERY', color: '#f0c3cd', ink: '#6b2f42' },
-  { kind: 'toys', names: ['TIN & TEDDY', 'THE TOY ROOM'], subtitle: 'TOYS & GAMES', color: '#76a8d4', ink: '#fff3c9' },
-  { kind: 'menswear', names: ['ASHWORTH & SON', 'THE FITTING ROOM'], subtitle: 'MENSWEAR • ALTERATIONS', color: '#54745f', ink: '#f3e2b4' },
-  { kind: 'sweets', names: ['SUGAR LANE', 'PEPPERMINT'], subtitle: 'CONFECTIONERY', color: '#bfe5d8', ink: '#b8384a' },
-  { kind: 'records', names: ['WAX & GROOVE', 'RECORD ROOM'], subtitle: 'RECORDS • TAPES • VINYL', color: '#d89b44', ink: '#261b18' },
-  { kind: 'jewel', names: ['AURELIA', 'THE GILDED HOUR'], subtitle: 'WATCHES • JEWELLERY • CLOCKS', color: '#26395e', ink: '#f2d894' },
+  { kind: 'shelves', names: ['PALISADE', 'THE GALLERY'], subtitle: 'DEPARTMENT STORE', color: '#d89ab4', ink: '#fff6ee', accent: '#62e0d4' },
+  { kind: 'tv', names: ['VISION & SOUND', 'HI-FI CENTRE'], subtitle: 'HOME ELECTRONICS • VIDEO', color: '#2b6f78', ink: '#f7f2e4', accent: '#ff96cc' },
+  { kind: 'arcade', names: ['ORBIT ARCADE', 'STAR ZONE'], subtitle: 'GAMES • VIDEO • FUN', color: '#3b2d68', ink: '#ff9ce0', accent: '#66f0e6' },
+  { kind: 'cafe', names: ['ROSE CAFÉ', 'PALM COURT'], subtitle: 'COFFEE • PASTRIES • REFRESHMENTS', color: '#5d948b', ink: '#fff4e0', accent: '#f6a8c6' },
+  { kind: 'perfume', names: ['BELLE FLEUR', 'ROSEWATER'], subtitle: 'PERFUMERY • COSMETICS', color: '#e6a8bc', ink: '#4c2238', accent: '#f7df9e' },
+  { kind: 'toys', names: ['TIN & TEDDY', 'THE TOY ROOM'], subtitle: 'TOYS • GAMES • HOBBIES', color: '#4d8ec4', ink: '#fff4c2', accent: '#ff9cb4' },
+  { kind: 'menswear', names: ['ASHWORTH & SON', 'THE FITTING ROOM'], subtitle: 'MENSWEAR • TAILORING', color: '#2f5c54', ink: '#f5e1a8', accent: '#e0b86c' },
+  { kind: 'sweets', names: ['SUGAR LANE', 'PEPPERMINT'], subtitle: 'CONFECTIONERY • ICE CREAM', color: '#8ad8c8', ink: '#8e2242', accent: '#ff8cb8' },
+  { kind: 'records', names: ['WAX & GROOVE', 'RECORD ROOM'], subtitle: 'RECORDS • TAPES • COMPACT DISCS', color: '#c46478', ink: '#fff0d0', accent: '#66e4dc' },
+  { kind: 'jewel', names: ['AURELIA', 'THE GILDED HOUR'], subtitle: 'WATCHES • JEWELLERY • CLOCKS', color: '#203258', ink: '#f6db8f', accent: '#80e4dc' },
 ];
 
 /** Rows in the sign atlas (textures/shop-signs.js): every profile on both storeys. */

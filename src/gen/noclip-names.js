@@ -58,7 +58,7 @@ export const NOCLIP_NAMES = [
   'Two Pools, One Empty', // 52: tvillingbassengene – ett fullt, ett tomt med bunnlys (gen/overlook-scenes-b.js)
   'The Operating Theatre', // 53: operasjonssalen med benkerader rundt bordet (gen/overlook-scenes-c.js)
   'The Typewriter', // 54: innsjekkingsskranken med skrivemaskinen
-  'Better Spelled', // 55: det stille lekerommet med stolring og trampoliner
+  'Behind the Pool Glass', // 55: visningskorridoren som ser rett inn i Pool Day-svømmehallen (gen/scene-poolday.js)
   'The Rooftop Court', // 56: ballbanen på taket mellom mørke tårn (gen/city-court.js)
   'The Indoor Cloister', // 57: klostergården med gressrom, hagelykter og én seng (gen/craft-levels-b.js)
   "Knock If You're Ellis", // 58: det våte parkeringshuset med Surveyorens dør

@@ -14,7 +14,7 @@ function panes() {
   const { W, HEIGHT, TERRACE } = POOL_DAY;
   return [
     { axis: 'z', at: 1 + FOG.IN, from: 1, to: W - 1, y0: 0, y1: HEIGHT, inward: 1 },
-    { axis: 'x', at: W - 1 - FOG.IN, from: 1, to: TERRACE.z1 + 1, y0: TERRACE.floor, y1: HEIGHT, inward: -1 },
+    { axis: 'x', at: W - 1 - FOG.IN, from: 11, to: TERRACE.z1 + 1, y0: TERRACE.floor, y1: HEIGHT, inward: -1 },
   ];
 }
 

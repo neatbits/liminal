@@ -83,7 +83,7 @@ function furnish(level) {
   put(level, 'luggagecart', ox1 - 1, oz0 + 7, 0);
   put(level, 'sofa', ox1 - 5, oz0 + 12, 0);
   put(level, 'sofa', ox1 - 5, oz0 + 16, 2);
-  put(level, 'classictable', ox1 - 5, oz0 + 14, 0);
+  put(level, 'limenboard', ox1 - 5, oz0 + 14, 0); // brettspillet LIMEN i den opplyste loungen på toppen av tårnet
   put(level, 'bookshelf', ox1, oz0 + 20, 3);
   put(level, 'clock', ox0 + 12, oz0, 0);
   for (const [x, z] of [[ox0 + 1, oz1 - 1], [ox1, oz0 + 9], [ox1 - 8, oz1 - 1], [ox0 + 20, oz0 + 1]]) put(level, 'pottedtree', x, z, 0);

@@ -49,6 +49,17 @@ export const ACHIEVEMENTS = [
   { id: 'POOL_MEETING', label: 'Three in the morning', hint: 'Stay up very late at the pool.', test: (s) => s.pool.counts.meetings >= 1 },
   { id: 'POOL_RACE', label: 'Lucky guess', hint: 'Pick the winner of a duck race.', test: (s) => s.pool.counts.raceWins >= 1 },
   { id: 'POOL_HIDDEN', label: 'Hide and seek', hint: 'Find every duck hidden in the pool hall.', test: (s) => s.pool.hidden.length >= HIDDEN.length },
+  // De øvrige spillmodusene (Night Shift, Spot the wrong, The Descent, Endless / Lights Out).
+  { id: 'SHIFT_FIRST', label: 'Six in the morning', hint: 'Survive your first night on Night Shift.', test: (s) => s.shift.won >= 1 },
+  { id: 'SHIFT_ALL', label: 'Full week', hint: 'Survive all seven nights on Night Shift.', test: (s) => s.shift.cleared >= 7 },
+  { id: 'SPOT_ESCAPE', label: 'Good eye', hint: 'Escape Spot the wrong.', test: (s) => s.spot.wins >= 1 },
+  { id: 'SPOT_FAST', label: 'Nothing gets past you', hint: 'Escape Spot the wrong in under three minutes.', test: (s) => s.spot.bestTime > 0 && s.spot.bestTime <= 180 },
+  { id: 'DESCENT_DEEP', label: 'Into the dark', hint: 'Reach level 5 in The Descent.', test: (s) => s.descentDepth >= 5 },
+  { id: 'DESCENT_ABYSS', label: 'No way back up', hint: 'Reach level 10 in The Descent.', test: (s) => s.descentDepth >= 10 },
+  { id: 'ENDLESS_LIGHTS', label: 'Power restored', hint: 'Restore power to a level in Lights Out.', test: (s) => s.lightsCleared >= 1 },
+  // LIMEN (core/limen/): det brutale brettspillet mot den tomme stolen.
+  { id: 'LIMEN_VICTORY', label: 'Across the Threshold', hint: 'Defeat the empty chair at LIMEN.', test: (s) => s.limenWins >= 1 },
+  { id: 'LIMEN_CHECKMATE', label: 'No Escape', hint: 'Checkmate the empty chair at LIMEN.', secret: true, test: (s) => s.limenMates >= 1 },
 ];
 
 /** Tallene prestasjonene ser på, fra rekordene (loadRuns()) og turen man er på (live: { depth, distance }, lagres først når den slutter). */
@@ -73,6 +84,12 @@ export function achievementStats(runs = {}, live = {}) {
     broadcast: facts.broadcast ?? 0,
     propUsed: facts.propUsed ?? 0,
     shifted: facts.shifted ?? 0,
+    lightsCleared: facts.lightsCleared ?? 0,
+    limenWins: facts.limenWins ?? 0,
+    limenMates: facts.limenMates ?? 0,
+    shift: { won: runs.shift?.won ?? 0, cleared: runs.shift?.cleared ?? 0 },
+    spot: { wins: runs.spot?.wins ?? 0, bestTime: runs.spot?.bestTime ?? 0 },
+    descentDepth: Math.max(runs.descent?.bestDepth ?? 0, live.descentDepth ?? 0),
     pool: readPoolDay(runs.poolDay),
   };
 }
@@ -94,12 +111,12 @@ export function withAchievements(runs = {}, ids, date = new Date().toISOString()
  * tilbake til butikken fra) og dark (dypeste nivå uten å ha slått på lommelykten på turen). Tall beholder det største. answered,
  * unlocked og vanished (telefoner besvart, låste dører åpnet, den høye borte) telles opp.
  */
-export function withFact(runs = {}, { seen, returnedFrom, dark, answered, unlocked, vanished, broadcast, propUsed, shifted, tape } = {}) {
+export function withFact(runs = {}, { seen, returnedFrom, dark, answered, unlocked, vanished, broadcast, propUsed, shifted, tape, lightsCleared, limenWins, limenMates } = {}) {
   const facts = { ...(runs.facts ?? {}) };
   if (seen && !(facts.seen ?? []).includes(seen)) facts.seen = [...(facts.seen ?? []), seen];
   if (tape && !(facts.tapes ?? []).includes(tape)) facts.tapes = [...(facts.tapes ?? []), tape];
   if (returnedFrom) facts.returnedFrom = Math.max(facts.returnedFrom ?? 0, returnedFrom);
   if (dark) facts.dark = Math.max(facts.dark ?? 0, dark);
-  for (const [k, n] of Object.entries({ answered, unlocked, vanished, broadcast, propUsed, shifted })) if (n) facts[k] = (facts[k] ?? 0) + n;
+  for (const [k, n] of Object.entries({ answered, unlocked, vanished, broadcast, propUsed, shifted, lightsCleared, limenWins, limenMates })) if (n) facts[k] = (facts[k] ?? 0) + n;
   return { ...runs, facts };
 }

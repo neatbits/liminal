@@ -1,6 +1,7 @@
 // Pause og gjenopptaking av gåmodus. Berøring trenger ikke pointer lock; desktop
 // pauser når musa slippes. Et uttrykkelig Resume tillater også fallback med dra-mus.
 import { isTyping } from '../ui/dom.js';
+import { canDiveAt } from '../core/dive.js';
 import { BOAT_ESCAPE } from './boat-escape.js';
 
 export class WalkSession {
@@ -10,11 +11,17 @@ export class WalkSession {
     this.focused = true;
     this.touch = !globalThis.window?.liminalDesktop && (globalThis.matchMedia?.('(pointer: coarse)').matches ?? false);
     window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'KeyK' && walk.active && !this.paused && !e.repeat) {
+        e.preventDefault();
+        walk.limen?.keeper?.setTest();
+        return;
+      }
       if (!walk.active || this.paused || e.repeat || e.ctrlKey || e.metaKey || isTyping(e)) return;
       if (e.code === 'KeyE') walk.useDoor();
       else if (e.code === 'KeyC') this.crawl();
       else if (e.code === 'KeyF') this.flash();
-      else if (e.code === 'KeyR') this.chalk(true);
+      else if (e.code === 'KeyK') walk.limen?.keeper?.use();
+      else if (e.code === 'KeyR') { if (!walk.play?.putter?.resetNearBall()) this.chalk(true); }
     });
     window.addEventListener('keyup', (e) => { if (e.code === 'KeyR') this.chalk(false); });
     document.addEventListener('pointerlockchange', () => this.syncLock());
@@ -29,7 +36,9 @@ export class WalkSession {
   /** C (eller knappen på mobil): ned på alle fire, eller opp igjen. */
   crawl() {
     const w = this.walk;
-    if (w.active && !this.paused && !w.climb?.active && !w.rider.active && !w.sea?.active && !w.plane?.active) w.walker.toggleCrawl();
+    if (!w.active || this.paused || w.climb?.active || w.rider.active || w.sea?.active || w.plane?.active) return;
+    if (w.walker.diving || canDiveAt(w.level, w.walker.x, w.walker.z, w.walker.floorY)) return; // C dykker i dypt vann
+    w.walker.toggleCrawl();
   }
 
   /** R holdt nede: krittet tegner der man ser (view3d/chalk-marks.js); sluppet, eller pause: ferdig. */
@@ -55,6 +64,8 @@ export class WalkSession {
       this.escapeGrace = -Infinity;
       return this.setPaused(false);
     }
+    // Mens man sitter ved LIMEN-brettet, skal ikke manglende pointer lock åpne pausemenyen.
+    if (w.limen?.active && !document.hidden && this.focused) return;
     this.setPaused(w.active && (document.hidden || !this.focused || (!w.input.locked && !this.touch)));
   }
 

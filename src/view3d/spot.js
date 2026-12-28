@@ -6,6 +6,7 @@ import { formatTime } from '../core/format-time.js';
 import { loadRuns, saveRuns } from '../core/storage.js';
 import { waitWhileWalking } from './walk-session.js';
 import { quietMood } from './mood.js';
+import { noteAchievements } from './achievements.js';
 
 export class SpotRun {
   /** @param explorer view3d/explore.js */
@@ -83,6 +84,7 @@ export class SpotRun {
     const runs = loadRuns();
     const spot = recordSpot(runs.spot, { streak: SPOT.GOAL, time });
     const saved = saveRuns({ ...runs, spot });
+    noteAchievements(this.ex.v);
     this.stop();
     this.ex.stats.skip(); // egen resultatside (onRun), ingen oppsummering
     const v = this.ex.v;

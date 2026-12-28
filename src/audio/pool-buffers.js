@@ -9,6 +9,8 @@ export const POOL_SOUNDS = Object.freeze({
   jets: { range: 14, gain: 0.22, cutoff: 3200 }, // vannkanonene som treffer vannet
   belt: { range: 7, gain: 0.1, cutoff: 1400 }, // båndet: en lav motor og skovlene som tikker forbi
   wind: { range: 40, gain: 0.2, cutoff: 650 }, // vinden mot glasset når det snør (dempet: man er inne)
+  poolrain: { range: 18, gain: 0.22, cutoff: 4200 }, // innendørs regndusj/kaskade over det store bassenget
+  outwind: { range: 14, gain: 0.24, cutoff: 1400 }, // friskere fjelluft og vintervind i utebassenget
 });
 
 const SECONDS = 8;
@@ -51,6 +53,21 @@ export function poolBuffer(ctx, kind) {
       a += p300 * (white - a);
       const tick = Math.exp(-((t % 0.5) / 0.012)) * Math.sin(t * TAU * 900); // skovlene: to i sekundet
       value = Math.sin(t * TAU * 60) * 0.12 + Math.sin(t * TAU * 120) * 0.04 + a * 0.08 + tick * 0.05;
+    } else if (kind === 'poolrain') {
+      a += p1800 * (white - a);
+      b += p420 * (white - b);
+      if (rand() < 110 / rate) pops.push({ at: t, f: 900 + rand() * 1900, len: 0.005 + rand() * 0.011, amp: 0.07 + rand() * 0.14 });
+      for (let k = pops.length - 1; k >= 0; k--) {
+        const u = t - pops[k].at;
+        if (u > pops[k].len) pops.splice(k, 1);
+        else value += Math.sin(TAU * pops[k].f * u) * Math.sin((Math.PI * u) / pops[k].len) * pops[k].amp;
+      }
+      value += (a - b) * 0.55 + b * 0.25;
+    } else if (kind === 'outwind') {
+      const gust = 0.5 + 0.28 * Math.sin((t * TAU) / 8 + 0.7) + 0.14 * Math.sin((t * TAU) / 4) + 0.08 * Math.sin((t * TAU) / (8 / 3) + 1.5);
+      c += pole(260 + 520 * gust) * (white - c);
+      d += pole(140 + 260 * gust) * (c - d);
+      value = ((c - d) * 1.4 + d * 4.5) * gust;
     } else {
       // Vinden: mørk støy i kast som går opp i løkka (perioder 8, 4 og 8/3 s); lavpasset åpner seg litt i kastene.
       const gust = 0.55 + 0.25 * Math.sin((t * TAU) / 8) + 0.12 * Math.sin((t * TAU) / 4 + 2) + 0.08 * Math.sin((t * TAU) / (8 / 3));

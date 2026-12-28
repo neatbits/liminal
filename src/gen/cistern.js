@@ -43,6 +43,12 @@ export function cisternLevel(rand, name, scale = 1, { margin = 0 } = {}) {
   autoLights(level, { spacing: getTheme(CISTERN_THEME).lightSpacing, rand, broken: 0.2, flicker: 0.06 });
   for (let i = 0; i < level.tiles.length; i++) if (level.tiles[i] === TILE.PILLAR) level.lights[i] = LIGHT.NONE;
   level.spawn = { x: 1.5, z: h / 2, a: yawFromDir(1, 0) };
+  // Kastesteiner langs den tørre kanten ved inngangen.
+  const midZ = Math.floor(h / 2);
+  for (const dz of [-3, -1, 1, 3]) {
+    const x = 1 + LEDGE - 1, z = midZ + dz;
+    if (z > 2 && z < h - 3 && level.tiles[z * w + x] === TILE.FLOOR) level.objects.push({ id: 'pebble', x, z, rot: 0 });
+  }
   // Dørene ut: i endeveggene ved de tørre kantene, ikke rett bak startpunktet.
   for (const [x, z] of [[w - 1, Math.floor(h / 2)], [w - 1, 3], [0, h - 4], [w - 1, h - 4]]) {
     if (!exitCandidate(level, x, z)) continue;

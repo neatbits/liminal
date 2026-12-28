@@ -90,13 +90,27 @@ export class SoftPlay {
     body.wakeUp();
   }
 
+  /** Demper rulling (f.eks. golfball på filt) og stopper ballen rent når farten er lav. */
+  dampen(index, factor, stopBelow = 0.22) {
+    const body = this._body(index);
+    if (!body || body.type !== body.constructor.DYNAMIC || body.sleepState === body.constructor.SLEEPING) return;
+    body.velocity.x *= factor;
+    body.velocity.z *= factor;
+    body.angularVelocity.scale(factor, body.angularVelocity);
+    if (Math.hypot(body.velocity.x, body.velocity.z) < stopBelow && Math.abs(body.velocity.y) < 0.15) {
+      body.velocity.set(0, 0, 0);
+      body.angularVelocity.set(0, 0, 0);
+      body.sleep();
+    }
+  }
+
   _body(index) {
     return this.phys?.blocks.find((b) => b.i === index)?.body ?? null;
   }
 
-  update(dt, walker, riding) {
+  update(dt, walker, riding, wave = null) {
     if (!this.phys) return;
-    this.phys.step(dt, riding ? null : { x: walker.x, y: walker.floorY, z: walker.z, vx: walker.vx, vz: walker.vz });
+    this.phys.step(dt, riding ? null : { x: walker.x, y: walker.floorY, z: walker.z, vx: walker.vx, vz: walker.vz }, wave);
     if (!riding) {
       const [x, z] = this.phys.pushOut(walker.x, walker.z, RADIUS, walker.floorY);
       if (x !== walker.x || z !== walker.z) [walker.x, walker.z] = resolveCircle(this.level, x, z, RADIUS);

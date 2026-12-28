@@ -17,7 +17,7 @@ export const VIGNETTE_PLAN = Object.freeze({
   11: 'duckring', // flyttet hit (før 5)
   13: 'livingroom',
   15: 'overgrown',
-  16: 'meeting',
+  16: 'limenparlor',
   17: 'phonebank',
   20: 'musiccorner',
   23: 'readingcorner',
@@ -43,6 +43,7 @@ export const VIGNETTE_PLAN = Object.freeze({
 
 /** Relativ plassering [dx, dz, id, rot] rundt sentrum (cx, cz). Hver del sjekkes med objectFits. */
 const VIGNETTES = {
+  limenparlor: [[0, 0, 'limenboard', 0], [0, 0, 'limenlamp', 0], [0, -1, 'classicarmchair', 0]],
   meeting: [[0, 0, 'table', 0], [0, 0, 'desklamp', 0], [-1, 0, 'officechair', 3], [1, 0, 'officechair', 1], [0, -1, 'officechair', 0], [0, 1, 'officechair', 2]],
   briefing: [[0, 0, 'table', 0], [0, 0, 'typewriter', 0], [-1, 0, 'foldingchair', 3], [1, 0, 'foldingchair', 1], [0, 1, 'foldingchair', 2]],
   tvcircle: [[0, 0, 'officechair', 0], [-1, -1, 'tv', 0], [1, -1, 'tv', 0], [-1, 1, 'tv', 2], [1, 1, 'tv', 2]],

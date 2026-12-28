@@ -5,6 +5,7 @@
 import { OBJECTS } from './object-catalog.js';
 import { FACING, poser } from './object-pose.js';
 import { TILE, getTile, WATER_SURFACE } from './level.js';
+import { groundAt } from './heights.js';
 
 // Den som svømmer, har kroppen i vannflaten, ikke på bunnen: så langt under (m) og hodet så langt over.
 export const SWIM_BODY = { DOWN: 1.2, UP: 0.35 };
@@ -56,12 +57,21 @@ export function objectGround(level, x, z, reach = Infinity) {
  * den ingen hindring. Svømmer man (under vannflaten i en vannrute), regnes kroppen i flaten (SWIM_BODY): en brygge stenger,
  * et stupebrett svømmer man under.
  */
-export function walkBlockers(level, cx, cz, base, stepUp, body) {
+export function walkBlockers(level, cx, cz, base, stepUp, body, diving = false) {
   const out = [];
   if (!level.objects?.length) return out;
-  if (base + body < WATER_SURFACE && getTile(level, cx, cz) === TILE.WATER) [base, body] = [WATER_SURFACE - SWIM_BODY.DOWN, SWIM_BODY.DOWN + SWIM_BODY.UP];
+  const inPool = getTile(level, cx, cz) === TILE.WATER;
+  let top = base + body;
+  if (!diving && inPool && base <= 0.05) {
+    // climbBase returnerer 0 i vann så man kommer opp på kanten; faktisk hodehøyde følger bunnen eller svømmeflaten.
+    const floor = groundAt(level, cx + 0.5, cz + 0.5, base);
+    top = Math.max(floor + body, WATER_SURFACE + SWIM_BODY.UP);
+    if (floor + body < WATER_SURFACE) base = WATER_SURFACE - SWIM_BODY.DOWN;
+  }
   for (const s of strips(level)) {
-    if (s.y + s.top <= base + stepUp || s.y >= base + body) continue;
+    // Et stupebrett (spring) henger fritt over vannet i høyden s.y + s.top: man svømmer og dykker rett under det.
+    const low = s.spring && inPool ? s.y + s.top - 0.12 : s.y;
+    if (s.y + s.top <= base + stepUp || low >= top) continue;
     const rise = base + stepUp - s.y; // høyeste del av trinnet man kommer opp på
     const u0 = rise <= 0 ? 0 : (s.climb * rise) / s.top;
     // Hjørnene i verden: bakenden + fram u, ± til siden.

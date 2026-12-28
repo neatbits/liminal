@@ -25,6 +25,7 @@ export function arcadeFloor(rand, name, opts) {
   }
   // Kulebanene i nord, og maskiner langs resten av veggene.
   for (let u = 14; u <= 24; u += 1) if (u !== 19) add('skeeball', u, z0, 0, { v: u % 4 });
+  for (const [k, u] of [15, 17, 21, 23].entries()) add('arcball', u, z0 + 2, 0, { v: k });
   for (let u = 3; u <= 38; u += 1) {
     if (u < 12 || u > 27) add('arcade2', u, z0, 0);
     if (u % 12 < 10) add('arcade2', u, z1, 2);

@@ -18,6 +18,7 @@ import { drawBelow } from './render-storey.js';
 import { drawLadders } from './render-ladders.js';
 import { drawElevators } from './render-elevators.js';
 import { drawStairwells } from './render-stairwells.js';
+import { drawSymmetryAxes, drawSelection, drawSelectedObject, drawPastePreview } from './render-selection.js';
 import { pillarInfo } from '../core/pillars.js';
 
 export const RULER_TOP = 22;
@@ -179,6 +180,13 @@ function drawPreview(ctx, view, s) {
     return;
   }
   if (!hover) return;
+  if (tool.kind === 'select') return;
+  if (tool.kind === 'eyedropper') {
+    const [x0, y0] = view.toScreen(Math.floor(hover[0]), Math.floor(hover[1]));
+    ctx.strokeStyle = C.accent;
+    ctx.strokeRect(x0 + 0.5, y0 + 0.5, view.scale, view.scale);
+    return;
+  }
   if (tool.id === 'pillar' && !erase && s.brush === 1) {
     const [x, y] = view.toScreen(Math.floor(hover[0]) + .5, Math.floor(hover[1]) + .5), r = tool.diameter * view.scale / 2;
     if (s.level.theme === 'pool') { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
@@ -217,7 +225,7 @@ export function drawPlan(ctx, s) {
   ctx.drawImage(s.image, ox, oy, W, H);
   const r = visibleRange(view, level, width, height);
   drawCorners(ctx, view, level, r); // skrå og avrundede hjørner oppå bakgrunnsbildet
-  if (s.below) drawBelow(ctx, view, level, s.below, r);
+  if (s.below && s.showBelow !== false) drawBelow(ctx, view, level, s.below, r);
   if (s.grid && view.scale >= 5) drawGrid(ctx, view, level, r);
   if (view.scale >= 10) drawTileGrid(ctx, view, level, r);
   if (view.scale >= 6) drawZoneEdges(ctx, view, level, r);
@@ -242,6 +250,10 @@ export function drawPlan(ctx, s) {
   const spawn = s.spawn !== false && resolveSpawn(other?.level ?? level);
   if (spawn) drawSpawn(ctx, view, spawn, other ? 0.35 : 1);
   if (spawn && other) drawTag(ctx, view, spawn, `Start · floor ${other.storey + 1}`);
+  drawSymmetryAxes(ctx, view, level, s.mirrorX, s.mirrorZ);
+  drawSelection(ctx, view, s.selectDrag ?? s.selection);
+  drawSelectedObject(ctx, view, level, s.selectedObject ?? -1);
+  if (s.pasting) drawPastePreview(ctx, view, s.clipboard, s.hover);
   drawPreview(ctx, view, s);
   if (s.rulers) drawRulers(ctx, view, width, height, RULER_LEFT, RULER_TOP);
 }

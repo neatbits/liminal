@@ -5,6 +5,7 @@
 import { placeFuses, fusePower, fusesLocked } from '../gen/fuses.js';
 import { Fuses } from './fuses.js';
 import { tapeHum } from '../audio/tape-hum.js';
+import { noteAchievements } from './achievements.js';
 
 const HEAR = 12; // m
 const FLICKER = 1.2; // s: lyset blinker seg tilbake
@@ -68,6 +69,7 @@ export class LightsOut {
     if (v.walk.sound) v.audio.power(false);
     const on = this.fuses.total - this.left;
     v.hud.flash(this.left ? `⚡ ${on} of ${this.fuses.total} – the lights flicker back` : '⚡ The power is back – the doors are open', 3000);
+    if (!this.left) noteAchievements(v, { lightsCleared: 1 });
     return true;
   }
 

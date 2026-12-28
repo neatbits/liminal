@@ -131,15 +131,42 @@ export function parquet() {
   return parts([{ color: '#ffffff', map: boards, geoms: [g] }]).map((p) => ({ ...p, decal: true })); // tegnes foran teppet (world/objects.js)
 }
 
-const FELT = '#2f9a50';
-const KERB = ['#f2f0ea', '#e2493f', '#f0c23a', '#3f86d2'];
-export const GOLF_HOLES = 6;
+const FELT = '#13465a';
+const KERB = ['#3a2b66', '#ff3eb5', '#36f6ff', '#ffe14d'];
+const NEON_TRIM = ['#36f6ff', '#ff3eb5', '#7bff5a', '#ffe14d'];
+export const GOLF_HOLES = 9;
 
-/** Banen alle hullene har: filt, hvit kant, utslagsmatte (−z er hullet, +z utslaget), koppen, flagget og nummerskiltet. */
+/** UV-belyst kosmisk filt-tekstur (dyp teal med svake rutenett-/banestriper) så hele banen og rampene er tydelige i blacklight. */
+let uvFeltMap = null;
+function uvFelt() {
+  if (uvFeltMap) return uvFeltMap;
+  uvFeltMap = canvasTexture(0.5, 1.0, (g, w, h) => {
+    g.fillStyle = '#14445c';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#195470';
+    for (let y = 0; y < h; y += Math.max(8, Math.round(h / 8))) g.fillRect(0, y, w, Math.max(4, Math.round(h / 16)));
+    g.strokeStyle = 'rgba(84, 240, 255, 0.22)';
+    g.lineWidth = Math.max(2, Math.round(w / 40));
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.beginPath();
+    g.moveTo(w / 2, 12);
+    g.lineTo(w / 2, h - 12);
+    g.stroke();
+  });
+  return uvFeltMap;
+}
+
+/** Banen alle hullene har: UV-belyst blacklight-filt, mørk vant med glødende neonkant, glødende koppring, flagg og nummerskilt. */
 function lane(p, n, W, L) {
   const [hw, hl] = [W / 2 - 0.06, L / 2 - 0.06];
   p.felt.push(box(W - 0.1, 0.06, L - 0.1, 0, 0.03, 0));
   p.kerb.push(box(0.12, 0.17, L, -hw, 0.085, 0), box(0.12, 0.17, L, hw, 0.085, 0), box(W, 0.17, 0.12, 0, 0.085, -hl), box(W, 0.17, 0.12, 0, 0.085, hl));
+  // Glødende neonlist langs toppen av alle fire vanter + glødende ring rundt koppen.
+  p.flag.push(
+    box(0.035, 0.025, L, -hw, 0.18, 0), box(0.035, 0.025, L, hw, 0.18, 0),
+    box(W, 0.025, 0.035, 0, 0.18, -hl), box(W, 0.025, 0.035, 0, 0.18, hl),
+    new THREE.TorusGeometry(0.09, 0.012, 6, 20).rotateX(Math.PI / 2).translate(0, 0.068, -hl + 0.75),
+  );
   p.dark.push(cylinder(0.075, 0.004, 0, 0.0625, -hl + 0.75, 18), box(0.5, 0.01, 0.4, 0, 0.066, hl - 0.45));
   p.white.push(rod(0.012, [0, 0.06, -hl + 0.75], [0, 1.6, -hl + 0.75], 6), cylinder(0.024, 0.02, 0.1, 0.09, hl - 0.4, 10), rod(0.014, [hw, 0.1, hl - 0.2], [hw, 0.85, hl - 0.2], 6));
   const flag = new THREE.BufferGeometry();
@@ -147,46 +174,112 @@ function lane(p, n, W, L) {
   flag.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2));
   flag.computeVertexNormals();
   p.flag.push(flag.translate(0.012, 0, -hl + 0.75));
-  const map = label(`hole:${n}`, 0.3, 0.3, '#f7f4ea', [{ text: String(n), size: 0.8, y: 0.55, color: '#23563a' }]);
+  const map = label(`hole:${n}`, 0.3, 0.3, '#120b26', [{ text: String(n), size: 0.8, y: 0.55, color: NEON_TRIM[n % NEON_TRIM.length] }]);
   p.sign = [plane(0.3, 0.3, hw, 0.95, hl - 0.18), plane(0.3, 0.3, hw, 0.95, hl - 0.222, Math.PI)];
   p.map = map;
 }
+/** Teksturert 80-talls laminat/malt tre til banekanter og hindringer (ikke glatte ensfargede klosser). */
+let golfTrimMap = null;
+function golfTrimTex() {
+  if (golfTrimMap) return golfTrimMap;
+  golfTrimMap = canvasTexture(0.4, 0.4, (g, w, h) => {
+    g.fillStyle = '#3a2b66';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 6) {
+      g.fillStyle = y % 12 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)';
+      g.fillRect(0, y, w, 2);
+    }
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = i % 3 === 0 ? 'rgba(120,240,255,0.14)' : 'rgba(0,0,0,0.14)';
+      g.fillRect((i * 67) % w, (i * 113) % h, 2, 2);
+    }
+  });
+  golfTrimMap.wrapS = golfTrimMap.wrapT = THREE.RepeatWrapping;
+  return golfTrimMap;
+}
+
 const finish = (p, n) => [
-  { color: FELT, geoms: p.felt }, { color: KERB[0], finish: 'paint', geoms: [...p.kerb, ...p.white] }, { color: '#15201a', geoms: p.dark },
-  { color: KERB[1 + (n % 3)], finish: 'paint', geoms: [...p.flag, ...p.accent] }, { color: '#ffffff', map: p.map, geoms: p.sign },
-];
+  { color: '#ffffff', map: uvFelt(), unlit: true, geoms: p.felt }, { color: '#ffffff', map: golfTrimTex(), geoms: p.kerb }, { color: '#d2c8f0', map: golfTrimTex(), geoms: p.white }, { color: '#090612', geoms: p.dark },
+  { color: NEON_TRIM[n % NEON_TRIM.length], unlit: true, geoms: p.flag }, { color: KERB[1 + (n % 3)], map: golfTrimTex(), unlit: true, geoms: p.accent }, { color: '#ffffff', map: p.map, unlit: true, geoms: p.sign },
+].filter((part) => part.geoms.length > 0);
 const blank = () => ({ felt: [], kerb: [], dark: [], white: [], flag: [], accent: [] });
 
-/** Et hull i minigolfen (o.v): port, pukler, sløyfe, slott, sikksakk eller vulkan. */
+/** Hjelper: visuell rampe-konstruksjon som matcher addBridgeRamp() i core/minigolf.js 1:1. */
+function visualRamp(p, zc, topW, topLen, rise, rampLen, woodDeck = false) {
+  const slope = Math.atan2(rise, rampLen), hyp = Math.hypot(rampLen, rise), midY = 0.06 + rise / 2 - 0.03;
+  const target = woodDeck ? p.accent : p.felt;
+  target.push(
+    box(topW, 0.06, topLen, 0, 0.06 + rise - 0.03, zc),
+    box(topW, 0.06, hyp, 0, 0, 0).rotateX(slope).translate(0, midY, zc + topLen / 2 + rampLen / 2),
+    box(topW, 0.06, hyp, 0, 0, 0).rotateX(-slope).translate(0, midY, zc - topLen / 2 - rampLen / 2),
+  );
+  // Sideplater under rampen så den ser helt massiv ut fra siden.
+  p.white.push(box(topW - 0.04, rise, topLen + rampLen * 0.6, 0, 0.06 + rise / 2 - 0.02, zc));
+}
+
+/** Et hull i minigolfen (o.v = 0..8): 1:1 med fysikken i core/minigolf.js – ingen gjennomtrengelige hindringer. */
 export function golflane(key) {
   const n = v(key) % GOLF_HOLES, p = blank();
   lane(p, n + 1, 2.1, 6.3);
-  if (n === 0) for (const z of [1.2, 0, -1.1]) p.accent.push(new THREE.TorusGeometry(0.5, 0.05, 8, 22, Math.PI).translate(0, 0.06, z)); // portene
-  if (n === 1) for (const z of [1.1, -0.2]) { // puklene
-    const hump = new THREE.Shape().absarc(0, -0.52, 0.75, 0.8, Math.PI - 0.8);
-    p.felt.push(new THREE.ExtrudeGeometry(hump, { depth: 1.88, bevelEnabled: false, curveSegments: 16 }).translate(0, 0.04, -0.94).rotateY(Math.PI / 2).translate(0, 0, z));
+  if (n === 0) { // 1: The Archways + 45° hjørnebankere
+    for (const z of [1.2, 0, -1.1]) {
+      p.accent.push(new THREE.TorusGeometry(0.54, 0.055, 8, 22, Math.PI).translate(0, 0.06, z));
+      p.white.push(box(0.14, 0.42, 0.14, -0.54, 0.25, z), box(0.14, 0.42, 0.14, 0.54, 0.25, z));
+    }
+    p.accent.push(box(0.52, 0.18, 0.1, -0.74, 0.13, -2.84, Math.PI / 4), box(0.52, 0.18, 0.1, 0.74, 0.13, -2.84, -Math.PI / 4));
   }
-  if (n === 2) { // sløyfen
-    p.accent.push(new THREE.CylinderGeometry(0.75, 0.75, 0.5, 36, 1, true).rotateZ(Math.PI / 2).translate(0, 0.81, 0.2), new THREE.CylinderGeometry(0.72, 0.72, 0.5, 36, 1, true).scale(-1, 1, 1).rotateZ(Math.PI / 2).translate(0, 0.81, 0.2));
-    p.kerb.push(...[-0.27, 0.27].map((x) => new THREE.TorusGeometry(0.75, 0.035, 6, 36).rotateY(Math.PI / 2).translate(x, 0.81, 0.2)));
+  if (n === 1) { // 2: The Ramp & Ridge – dobbel kjørbar rampe med glødende kantstripe over ryggene
+    visualRamp(p, 0.95, 1.88, 0.45, 0.15, 0.72);
+    visualRamp(p, -0.65, 1.88, 0.45, 0.15, 0.72);
+    for (const z of [0.95, -0.65]) p.accent.push(box(1.88, 0.025, 0.06, 0, 0.215, z));
   }
-  if (n === 3) { // slottet
-    p.white.push(...[-0.75, 0.75].map((x) => cylinder(0.24, 1.25, x, 0.68, -0.2, 16)), box(1.1, 0.5, 0.3, 0, 0.8, -0.2), ...[-0.4, -0.13, 0.13, 0.4].map((x) => box(0.14, 0.13, 0.3, x, 1.11, -0.2)));
-    p.accent.push(...[-0.75, 0.75].map((x) => cone(0.32, 0.01, 0.5, x, 1.55, -0.2, 16)));
+  if (n === 2) { // 3: Pinball Zig-Zag – skråstilte bankevegger + runde bumpere
+    p.accent.push(
+      box(1.15, 0.18, 0.14, -0.38, 0.14, 1.35, 0.35),
+      box(1.15, 0.18, 0.14, 0.38, 0.14, 0.35, -0.35),
+      box(1.15, 0.18, 0.14, -0.38, 0.14, -0.65, 0.35),
+    );
+    p.white.push(cylinder(0.15, 0.2, 0.32, 0.15, -1.55, 14), cylinder(0.15, 0.2, -0.35, 0.15, -1.55, 14));
   }
-  if (n === 4) for (const [k, z] of [1.5, 0.5, -0.5, -1.4].entries()) p.accent.push(box(1.15, 0.15, 0.1, k % 2 ? 0.4 : -0.4, 0.13, z)); // sikksakk
-  if (n === 5) { // vulkanen
-    p.felt.push(cone(0.92, 0.3, 0.7, 0, 0.4, -0.3, 28));
-    p.accent.push(new THREE.TorusGeometry(0.28, 0.05, 8, 24).rotateX(Math.PI / 2).translate(0, 0.76, -0.3));
-    p.dark.push(cylinder(0.24, 0.01, 0, 0.756, -0.3, 20));
+  if (n === 3) { // 4: The Pastel Castle – to tårn + skrå ledevegger inn mot midtporten
+    p.white.push(...[-0.72, 0.72].map((x) => cylinder(0.26, 1.25, x, 0.68, -0.2, 16)), box(1.1, 0.5, 0.3, 0, 0.85, -0.2), ...[-0.4, -0.13, 0.13, 0.4].map((x) => box(0.14, 0.13, 0.3, x, 1.16, -0.2)));
+    p.accent.push(...[-0.72, 0.72].map((x) => cone(0.34, 0.01, 0.5, x, 1.55, -0.2, 16)), box(0.52, 0.18, 0.12, -0.72, 0.14, 0.42, -0.45), box(0.52, 0.18, 0.12, 0.72, 0.14, 0.42, 0.45));
+  }
+  if (n === 5) { // 6: The Elevated Bridge – ekte kjørbar trebro med hvite rekkverk
+    visualRamp(p, 0.1, 0.88, 1.2, 0.18, 0.85, true);
+    p.white.push(box(0.48, 0.28, 2.9, -0.7, 0.19, 0.1), box(0.48, 0.28, 2.9, 0.7, 0.19, 0.1));
+    for (const s of [-0.46, 0.46]) {
+      p.white.push(rod(0.022, [s, 0.62, -1.1], [s, 0.62, 1.3], 6));
+      for (const z of [-1.0, -0.2, 0.6, 1.25]) p.white.push(rod(0.02, [s, 0.24, z], [s, 0.62, z], 6));
+    }
+  }
+  if (n === 6) { // 7: The Split Pyramid – solid 80-talls pyramide/obelisk + skrå sidebankere
+    p.accent.push(cone(0.52, 0.04, 0.92, 0, 0.52, 0.1, 4), box(0.46, 0.18, 0.12, -0.76, 0.14, -1.25, 0.55), box(0.46, 0.18, 0.12, 0.76, 0.14, -1.25, -0.55));
+    p.white.push(box(0.68, 0.16, 0.68, 0, 0.14, 0.1, Math.PI / 4));
+  }
+  if (n === 7) { // 8: The Resort Pavilion – dobbeltsidig buepaviljong + midtsøyle + bakre hjørnebankere
+    p.white.push(box(0.52, 0.44, 1.84, -0.66, 0.28, 0.1), box(0.52, 0.44, 1.84, 0.66, 0.28, 0.1), cylinder(0.13, 0.34, 0, 0.22, -1.15, 14));
+    p.accent.push(
+      new THREE.CylinderGeometry(0.76, 0.76, 1.84, 20, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.5, 0.1),
+      new THREE.CylinderGeometry(0.72, 0.72, 1.84, 20, 1, true, 0, Math.PI).scale(-1, 1, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.5, 0.1),
+      new THREE.TorusGeometry(0.74, 0.035, 6, 20, Math.PI).translate(0, 0.5, 1.02),
+      new THREE.TorusGeometry(0.74, 0.035, 6, 20, Math.PI).translate(0, 0.5, -0.82),
+      box(0.52, 0.18, 0.1, -0.74, 0.13, -2.84, Math.PI / 4),
+      box(0.52, 0.18, 0.1, 0.74, 0.13, -2.84, -Math.PI / 4),
+    );
+  }
+  if (n === 8) { // 9: Sunset Finale – diamant-splitter + kjørbar midtrampe + bueport
+    p.accent.push(box(0.44, 0.2, 0.44, 0, 0.16, 1.25, Math.PI / 4), box(0.56, 0.22, 0.18, -0.66, 0.16, -1.4), box(0.56, 0.22, 0.18, 0.66, 0.16, -1.4));
+    visualRamp(p, -0.15, 1.88, 0.5, 0.14, 0.65);
+    p.white.push(new THREE.TorusGeometry(0.44, 0.045, 8, 20, Math.PI).translate(0, 0.06, -1.4));
   }
   return parts(finish(p, n));
 }
 
-/** Mølla: huset over banen med en port tvers gjennom, og vingene som en egen del (wheel) som går rundt om navet. */
+/** Mølla (hull 5): huset over banen med en port tvers gjennom, og vingene som en egen del (wheel) som går rundt om navet. */
 export function golfmill() {
   const p = blank();
-  lane(p, 7, 2.1, 6.3);
+  lane(p, 5, 2.1, 6.3);
   const body = [new THREE.CylinderGeometry(0.62, 0.92, 1.5, 8).translate(0, 1.55, 0), box(0.5, 0.75, 1.5, -0.66, 0.43, 0), box(0.5, 0.75, 1.5, 0.66, 0.43, 0)];
   const roof = [cone(0.78, 0.02, 0.85, 0, 2.72, 0, 8)];
   const trim = [box(0.26, 0.34, 0.03, 0, 1.6, 0.78), new THREE.TorusGeometry(0.72, 0.03, 6, 8).rotateX(Math.PI / 2).translate(0, 2.3, 0), rod(0.04, [0, 2.35, 0.4], [0, 2.35, 0.92])];
@@ -197,8 +290,8 @@ export function golfmill() {
     cloth.push(turn(box(0.25, 0.8, 0.008, 0.14, 0.73, -0.004)));
   }
   wings.push(sphere(0.08, 0, 2.35, 0.97));
-  const still = parts([...finish(p, 1), { color: '#f4efe2', geoms: body }, { color: '#c23c34', geoms: roof }, { color: '#6b4a2e', geoms: trim }]);
-  const wheel = parts([{ color: '#6b4a2e', geoms: wings }, { color: '#fbf7ec', geoms: cloth }]).map((w) => ({ ...w, wheel: true }));
+  const still = parts([...finish(p, 4), { color: '#251a40', geoms: body }, { color: '#ff3eb5', unlit: true, geoms: roof }, { color: '#36f6ff', unlit: true, geoms: trim }]);
+  const wheel = parts([{ color: '#36f6ff', unlit: true, geoms: wings }, { color: '#ff3eb5', unlit: true, geoms: cloth }]).map((w) => ({ ...w, wheel: true }));
   return [...still, ...wheel];
 }
 

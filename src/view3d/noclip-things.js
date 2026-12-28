@@ -3,7 +3,7 @@
 // området man er i; det man har gjort, huskes på gjenstandene i området resten av turen. Prestasjonene: core/achievements.js.
 import { posed } from './pose-cache.js';
 import { ringBuffer, playPhone } from '../audio/phone.js';
-import { CALLS, playCall } from '../audio/phone-calls.js';
+import { CALLS, callForDepth, playCall } from '../audio/phone-calls.js';
 import { gateBuffer } from '../audio/gate.js';
 import { noteAchievements } from './achievements.js';
 import { NoclipEvents } from './noclip-events.js';
@@ -137,8 +137,9 @@ export class NoclipThings {
     const phone = this._near((o) => o.ring && !o.answered);
     if (phone) {
       phone.answered = true;
-      const call = this.calls++ % CALLS.length;
-      if (v.walk.sound && v.audio.ctx) playCall(v.audio, call); // det teksten sier, hører man i røret (audio/phone-calls.js)
+      const depth = (this.noclip.zones.c ?? 0) + 1;
+      const call = callForDepth(depth);
+      if (v.walk.sound && v.audio.ctx) playCall(v.audio, call); // hver telefon i Noclip har sin egen unike samtale (audio/phone-calls.js)
       v.hud.flash(CALLS[call].text, 7000);
       noteAchievements(v, { answered: 1 }, this.noclip._live());
       return true;

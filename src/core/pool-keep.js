@@ -8,7 +8,7 @@ import { readFogTrail } from './pool-fog-trail.js';
 import { TIME_SPEEDS } from './day-arc.js';
 
 /** Kontrollbordet (view3d/pool-controls.js): valgene som huskes, og det de begynner på første gang. */
-export const DESK_START = Object.freeze({ waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0, defog: 0 });
+export const DESK_START = Object.freeze({ waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0, defog: 0, rain: 0 });
 /** Tellerne: ender ned sklien, egne turer i sklien, soloppganger, sekunder i hallen, ganger man har sett bjørnen, ender båten har tatt med. */
 export const COUNTERS = Object.freeze(['slid', 'rides', 'dawns', 'presence', 'bears', 'ferried', 'meetings', 'raceWins']);
 

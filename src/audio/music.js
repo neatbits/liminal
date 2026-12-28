@@ -3,14 +3,19 @@
 import { FAMILIES } from '../core/harmonic-music.js';
 
 const LABELS = {
-  pool: 'Pool hall',
   backrooms: 'Backrooms',
-  city: 'City dusk',
+  pool: 'Pool hall',
   mall: 'After hours',
-  hotel: 'Hotel',
+  arcade: 'Arcade glow',
+  playroom: 'Music box',
+  hotel: 'Hotel lobby',
+  library: 'Quiet study',
+  school: 'Empty corridor',
+  city: 'City dusk',
   night: 'Night hall',
-  outdoor: 'Open sky',
   subway: 'Subway',
+  outdoor: 'Open sky',
+  dunes: 'Open horizon',
 };
 
 export const TRACKS = Object.keys(FAMILIES).map((id) => ({ id, title: LABELS[id] ?? id }));

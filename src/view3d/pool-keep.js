@@ -43,7 +43,7 @@ export class PoolKeep {
   /** Når man kommer: det som huskes (readPoolDay). Returnerer det. */
   start() {
     const sizes = { waves: SWELL.LEVELS.length, jets: CONTROLS.JETS.length, flow: CONTROLS.FLOW.length, hall: CONTROLS.HALL.length,
-      pool: CONTROLS.POOL.length, snow: CONTROLS.SNOW.length, time: TIME_SPEEDS.length, fire: CONTROLS.FIRE.length, defog: CONTROLS.DEFOG.length };
+      pool: CONTROLS.POOL.length, snow: CONTROLS.SNOW.length, time: TIME_SPEEDS.length, fire: CONTROLS.FIRE.length, defog: CONTROLS.DEFOG.length, rain: CONTROLS.RAIN.length };
     const seed = 1 + Math.floor(Math.random() * 0x7ffffffe); // rekkefølgen sortene kommer i, første gang
     this.rec = readPoolDay(loadRuns().poolDay, { sizes, seed });
     this.test = false;

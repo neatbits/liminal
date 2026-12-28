@@ -1,0 +1,289 @@
+/* Interaktivt brettspill-overlegg for LIMEN (ui/limen-overlay.js, view3d/limen-play.js). */
+.limen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(16, 14, 12, 0.84), rgba(6, 7, 10, 0.94));
+  backdrop-filter: blur(6px);
+  color: #efe7d8;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+.limen-shell {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 24px;
+  align-items: stretch;
+  width: min(940px, 95vw);
+  height: min(650px, 92vh);
+  box-sizing: border-box;
+  padding: 22px 24px;
+  background: linear-gradient(155deg, #1b1714 0%, #121114 100%);
+  border: 1px solid rgba(212, 175, 95, 0.34);
+  border-radius: 10px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 200, 0.08);
+  overflow: hidden;
+}
+
+.limen-board-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.limen-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  box-sizing: border-box;
+  width: min(532px, 74vh, 88vw);
+  height: min(532px, 74vh, 88vw);
+  padding: 8px;
+  gap: 2px;
+  background: #0d0c0b;
+  border: 2px solid #b58d42;
+  border-radius: 6px;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.8), 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.limen-sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  background: #2f2a25;
+  transition: background 110ms ease, box-shadow 110ms ease;
+}
+.limen-sq.dark { background: #211e1b; }
+.limen-sq.thresh {
+  box-shadow: inset 0 0 0 2px rgba(212, 175, 95, 0.65);
+  background: linear-gradient(145deg, #3c3224, #282118);
+}
+.limen-sq.thresh::before {
+  content: '◇';
+  position: absolute;
+  font-size: 13px;
+  color: rgba(218, 182, 102, 0.32);
+  pointer-events: none;
+}
+.limen-sq.seam {
+  background: radial-gradient(circle, #050608 42%, #11161c 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(120, 158, 178, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.95);
+  cursor: default;
+}
+.limen-sq.seam::after {
+  content: 'SEAM';
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgba(145, 182, 202, 0.48);
+  font-weight: 700;
+}
+.limen-sq.last { box-shadow: inset 0 0 0 2px rgba(235, 198, 114, 0.55); }
+.limen-sq.sel { background: #463a28; box-shadow: inset 0 0 0 2.5px #f2c86b; }
+.limen-sq.in-check { box-shadow: inset 0 0 0 3px #e8514a, inset 0 0 18px rgba(232, 81, 74, 0.45); }
+.limen-sq.mv::after {
+  content: '';
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: rgba(242, 200, 107, 0.78);
+  box-shadow: 0 0 10px rgba(242, 200, 107, 0.5);
+  pointer-events: none;
+}
+.limen-sq.cap {
+  box-shadow: inset 0 0 0 3px rgba(235, 86, 74, 0.92);
+  background: rgba(130, 32, 28, 0.38);
+}
+.limen-sq.swap {
+  box-shadow: inset 0 0 0 3px rgba(84, 212, 198, 0.92);
+  background: rgba(24, 96, 92, 0.35);
+}
+.limen-sq:hover:not(.seam) { filter: brightness(1.12); }
+.limen-coord {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(235, 220, 188, 0.34);
+  pointer-events: none;
+  line-height: 1;
+}
+.limen-coord.r { top: 3px; left: 4px; }
+.limen-coord.c { bottom: 3px; right: 4px; }
+
+.limen-piece {
+  position: relative;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 120ms ease;
+}
+.limen-piece.brass {
+  background: radial-gradient(circle at 32% 28%, #f9e8bc, #caa04c 72%, #8e6b27);
+  color: #1c150c;
+  border: 2px solid #fff2cf;
+}
+.limen-piece.brass.shadow {
+  background: radial-gradient(circle at 32% 28%, #cbb486, #665842 74%, #3c3428);
+  color: #f6e7c4;
+  border: 2px solid #88c5d8;
+}
+.limen-piece.obsidian {
+  background: radial-gradient(circle at 32% 28%, #474d56, #1b1f25 70%, #0d1014);
+  color: #e8c37c;
+  border: 2px solid #b58c44;
+}
+.limen-piece.obsidian.shadow {
+  background: radial-gradient(circle at 32% 28%, #34414c, #121922 72%, #080c12);
+  color: #a6dce8;
+  border: 2px solid #6ab4c9;
+}
+.limen-piece svg { width: 64%; height: 64%; display: block; }
+.limen-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 700;
+  background: #141312;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.limen-badge.lit { color: #f6ca62; }
+.limen-badge.shadow { color: #8ad6ea; }
+
+.limen-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.limen-head h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: 0.24em;
+  color: #f3d592;
+  font-weight: 700;
+}
+.limen-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #9e9688;
+  letter-spacing: 0.06em;
+}
+.limen-status {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(255, 240, 200, 0.06);
+  border: 1px solid rgba(212, 175, 95, 0.24);
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5e5c0;
+}
+.limen-status.win { background: rgba(70, 150, 105, 0.22); border-color: #62c48c; color: #b8f5d0; }
+.limen-status.loss { background: rgba(168, 52, 48, 0.22); border-color: #e2645a; color: #ffd0cc; }
+.limen-status.check { border-color: #e86c5a; color: #ffb8aa; }
+
+.limen-card {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #ccc3b3;
+  box-sizing: border-box;
+}
+.limen-inspect {
+  flex: 0 0 138px;
+  height: 138px;
+  overflow-y: auto;
+}
+.limen-card h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cfa960;
+}
+.limen-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.limen-card-head h3 { margin: 0; }
+.limen-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #f0c975;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.limen-link:hover { color: #ffe4a8; }
+.limen-flip-next { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #9bc8d6; }
+.limen-rules { display: grid; gap: 5px; font-size: 11.8px; color: #b4ab9c; }
+.limen-rules b { color: #ebdcc0; }
+.limen-log {
+  height: 76px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11.5px;
+  color: #bfb6a7;
+}
+.limen-log-empty { color: #7e776c; font-style: italic; font-family: inherit; }
+.limen-log-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr;
+  gap: 6px;
+}
+.limen-log-row > span:first-child { color: #7e776c; }
+.limen-log-row > b { color: #f2dfb8; font-weight: 600; }
+.limen-record { font-size: 12px; color: #9c9486; display: flex; justify-content: space-between; }
+.limen-actions { margin-top: auto; display: flex; gap: 8px; }
+.limen-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 95, 0.35);
+  background: rgba(212, 175, 95, 0.12);
+  color: #f3dfb0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.limen-btn:hover { background: rgba(212, 175, 95, 0.24); }
+.limen-btn.ghost { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.16); color: #d4cdc0; }
+.limen-btn.ghost:hover { background: rgba(255, 255, 255, 0.12); }
+
+@media (max-width: 820px) {
+  .limen-shell { grid-template-columns: 1fr; overflow-y: auto; }
+}

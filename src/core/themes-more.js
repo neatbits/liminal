@@ -40,7 +40,7 @@ export const MORE_THEMES = {
       wall: { tex: 'paintBeige', size: [2, 2] },
       base: { h: 0.11, color: '#f1eee7' },
       floor: { tex: 'carpetClean', size: [1.6, 1.6] },
-      ceiling: { tex: 'plaster', size: [2, 2] },
+      ceiling: { tex: 'basementCeiling', size: [1.8, 1.8] },
       basin: { tex: 'carpetClean', size: [1.6, 1.6] },
     },
     defaultHeight: 2.4,
@@ -97,7 +97,7 @@ export const MORE_THEMES = {
     description: 'Quiet escalators, pastel shopfronts and an empty atrium. The music is still playing.',
     surfaces: {
       wall: { tex: 'mallWall', size: [2, 2] },
-      wall2: { tex: 'mallStone', size: [1.2, 1.2], split: 1.2, trim: { h: 0.05, color: '#b8a98c' } },
+      wall2: { tex: 'mallStone', size: [1.2, 1.2], split: 1.2, trim: { h: 0.05, color: '#c4a66a' }, gloss: { amount: 0.42, grid: 2, tilt: 0.005 } },
       base: null,
       // Polert: flisene ligger nesten helt plant (tilt), så lampene speiler seg rolig og ikke glitrer fra flis til flis når man går.
       floor: { tex: 'mallFloor', size: [2.4, 2.4], gloss: { amount: 0.85, grid: 8, tilt: 0.004 }, mirror: true },
@@ -160,7 +160,7 @@ export const MORE_THEMES = {
       wall: { tex: 'plaster', size: [2, 2] },
       wall2: { tex: 'wardMint', size: [2, 0.95], split: 0.95, trim: { h: 0.07, color: '#b98d5e' } },
       base: null,
-      floor: { tex: 'wardFloor', size: [2, 2] },
+      floor: { tex: 'wardFloor', size: [2, 2], gloss: { amount: 0.46, grid: 1, tilt: 0.004 } },
       ceiling: { tex: 'ceilingTiles', size: [1.2, 1.2] },
       basin: { tex: 'poolTilesBlue', size: [1, 1] },
     },

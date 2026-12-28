@@ -10,7 +10,7 @@ import { createDucks } from '../world/ducks.js';
 export const REST = Object.freeze({
   REACH: 2.2, // m: så nær må det man vil bruke, være
   ANGLE: 0.4, // rad: så rett må man se på det
-  SEATS: { deckchair: 0.72, tubchair: 0.6, indoorbench: 0.62 }, // hvor mye lavere øynene er når man sitter (m)
+  SEATS: { deckchair: 0.72, tubchair: 0.6, indoorbench: 0.62, saunabench: 0.42 }, // hvor mye lavere øynene er når man sitter (m)
   TIME: 4, // klokka går så mye fortere mens man sitter (når den går som vanlig)
   OUT: 0.35, // m foran setet man står når man reiser seg
 });
@@ -135,7 +135,7 @@ export class PoolRest {
     }
     const target = this.seat?.drop ?? 0;
     this.drop += (target - this.drop) * Math.min(1, dt * 4);
-    w.seatDrop = this.drop;
+    if (!this.run.extras?.floating) w.seatDrop = this.drop;
     this._ducks(time);
   }
 

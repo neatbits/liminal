@@ -30,20 +30,20 @@ export function liftSteel(rand) {
   return canvas;
 }
 
-/** Gummigulv med runde knotter, 0,5 × 0,5 m (knottene 6,25 cm fra hverandre). */
+/** Gummigulv med runde knotter, 512 px = 0,5 × 0,5 m (knottene 6,25 cm fra hverandre). */
 export function liftFloor(rand) {
-  const S = 256;
-  const G = 32;
-  const R = 9;
+  const S = 512;
+  const G = 64;
+  const R = 18;
   const { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = '#5a5a5c';
   ctx.fillRect(0, 0, S, S);
   pixelPass(ctx, S, (x, y, i, d) => {
     const [lx, ly] = [(x % G) - G / 2 + 0.5, (y % G) - G / 2 + 0.5];
     const r = Math.hypot(lx, ly);
-    let f = 1 + (rand() - 0.5) * 0.1;
+    let f = 1 + (rand() - 0.5) * 0.09;
     if (r < R) f *= 1.28 - ((lx + ly) / R) * 0.12; // knotten, lysest mot lyset
-    else if (r < R + 1.6 && lx + ly > 0) f *= 0.72; // skyggen bak den
+    else if (r < R + 3.2 && lx + ly > 0) f *= 0.72; // skyggen bak den
     d[i] = 88 * f;
     d[i + 1] = 88 * f;
     d[i + 2] = 91 * f;

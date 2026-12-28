@@ -6,24 +6,11 @@ import { FINISH } from '../core/finishes.js';
 import { craftLevel, carve, passage, pillars, cityWindows, put, face, basin } from './craft-kit.js';
 import { trimHall } from './hall-trim.js';
 import { arcadeFloor, prizeVault } from './arcade-halls.js';
+import { poolDayOverlookLevel } from './scene-poolday.js';
 
 export const CRAFT_B = {
-  // 55 (playroom:pickup) – Det stille lekerommet (pustepause): intimt barnerom med stolring rundt én TV og to trampoliner.
-  55(rand, name, opts) {
-    const { level, cz, x0, x1 } = craftLevel({ theme: 'playroom', variant: 'pickup', w: 50, h: 28, height: 4.2, fog: 0.22, name, ...opts });
-    carve(level, [x0, 3, x1, level.h - 4], { ceil: 42, lamp: 6 });
-    const cx = level.w >> 1;
-    put(level, { id: 'tv', x: cx, z: cz, rot: 0 });
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2;
-      const x = Math.round(cx + Math.cos(a) * 5.5);
-      const z = Math.round(cz + Math.sin(a) * 4.5);
-      put(level, { id: 'foldingchair', x, z, rot: face(cx - x, cz - z) });
-    }
-    put(level, { id: 'trampoline', x: x0 + 6, z: 6, rot: 0 });
-    put(level, { id: 'trampoline', x: x1 - 6, z: level.h - 7, rot: 0 });
-    return level;
-  },
+  // 55 – Visningsgalleriet forbi svømmehallen (Pool Day bak glassveggen, gen/scene-poolday.js).
+  55: poolDayOverlookLevel,
 
   // 57 (hotel:empty) – Den lukkede klostergården: flislagt søylegang rundt et innendørs gressrom med buegang, hagelykter og én ensom seng.
   57(rand, name, opts) {

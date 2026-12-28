@@ -20,6 +20,7 @@ export function upperWaterData(basin, field, spill = null) {
   const cells = new Set();
   for (let z = basin.z0; z <= basin.z1; z++) for (let x = basin.x0; x <= basin.x1; x++) cells.add(`${x},${z}`);
   if (basin.notch) cells.add(basin.notch.join(','));
+  for (const [x, z] of basin.extra ?? []) cells.add(`${x},${z}`);
   const has = (x, z) => cells.has(`${Math.floor(x)},${Math.floor(z)}`);
   const out = { pos: [], light: [], flick: [], edge: [], depth: [], index: [], vertexCount: 0 };
   const column = basin.water - basin.floor;

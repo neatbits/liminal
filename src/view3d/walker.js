@@ -10,6 +10,7 @@ import { moveCircle, resolveCircle, STEP_UP } from '../world/collision.js';
 import { SHOP_INTERIORS, shopInteriorMap } from '../core/shop-interiors.js';
 import { FINISHES } from '../core/finishes.js';
 import { BODY, CRAWL, canStand } from '../core/crawl.js';
+import { stepDive } from './dive.js';
 
 export const EYE = 1.62;
 export const SWIM_EYE = 0.3; // øyehøyde over vannflaten når man svømmer
@@ -80,6 +81,12 @@ export class Walker {
     // skritt følger scale.
     this.size = 1;
     this.scale = 1;
+    this.diving = false;
+    this.diveEye = 0;
+  }
+
+  get underwater() {
+    return this.diving && this.diveEye < WATER_SURFACE;
   }
 
   /** Radius og kroppshøyde (stående eller krypende) med størrelsen. */
@@ -99,7 +106,7 @@ export class Walker {
 
   /** Opp med en gang (stiger, sklier, nytt startpunkt). */
   stand() {
-    this.wantDown = this.down = false;
+    this.wantDown = this.down = this.diving = false;
     this.low = 0;
   }
 
@@ -159,6 +166,10 @@ export class Walker {
     this.floorY = groundAt(level, this.x, this.z);
     this.floorY = Math.max(this.floorY, objectGround(level, this.x, this.z)?.y ?? -Infinity); // start oppå stupebrettet
     this.visited = new Uint8Array(level.w * level.h);
+    this.seated = false;
+    this.seatYaw = null;
+    this.seatDrop = 0;
+    this.waveLift = 0;
     this.stand();
     this.scale = this.size; // et nytt sted: ingen gliding
     this.down = !canStand(level, this.x, this.z, this.floorY, this.radius, this.body(false)); // startpunkt i en krypegang
@@ -195,6 +206,9 @@ export class Walker {
     // Et mykt dukk i stedet for et rykk: hodet glir ned på et par tidels sekund og kommer rolig opp igjen.
     this.dip += (this.dipTarget - this.dip) * Math.min(1, dt * 8);
     this.dipTarget *= Math.exp(-dt * 3);
+
+    const dived = stepDive(this, dt, input, level);
+    if (dived !== false) return dived;
 
     // seated: i stolen (Night Shift, view3d/shift-run.js) – man kan se seg rundt, ikke gå.
     let f = this.seated ? 0 : input.forward;
@@ -259,9 +273,10 @@ export class Walker {
     const phase = this.stepPhase * Math.PI;
     const bob = (Math.abs(Math.sin(phase)) - 0.5) * amp;
     const sway = Math.cos(phase) * amp * 0.4;
+    const camY = this.diving ? this.diveEye + bob * 0.4 : eyeHeight(this.floorY, this.low, this.scale, this.waveLift ?? 0) + bob - this.dip - (this.seatDrop ?? 0);
     camera.position.set(
       this.x + Math.cos(this.yaw) * sway,
-      eyeHeight(this.floorY, this.low, this.scale, this.waveLift ?? 0) + bob - this.dip - (this.seatDrop ?? 0), // waveLift, seatDrop (sitter): Pool Day
+      camY,
       this.z - Math.sin(this.yaw) * sway,
     );
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

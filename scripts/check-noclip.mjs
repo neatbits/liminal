@@ -22,11 +22,12 @@ export async function checkNoclip(browser, origin) {
     return v.renderer.domElement.toDataURL('image/jpeg', 0.8).split(',')[1]; })()`), 'base64'));
   const view = (x, z, yaw) => evaluate(`(() => { const v = liminal.viewer, w = v.walk.walker; v.renderer.setAnimationLoop(null);
     [w.x, w.z] = [${x}, ${z}]; w.floorY = 0; w.yaw = ${yaw}; w.pitch = -0.08; w.applyToCamera(v.camera); })()`);
-  // Lener seg mot firkanten til man glir gjennom (eller ikke): oppdaterer modusen i små steg.
+  // Går rett inn i veggen innenfor den svarte rammen (uten loading screen): oppdaterer modusen.
   const lean = (expect) => evaluate(`(async () => {
     const v = liminal.viewer, ex = v.explorer, w = v.walk.walker, m = v.walk.level.noclip;
-    [w.x, w.z] = [m.x + 0.5 + m.dx * 0.25, m.z + 0.5 + m.dz * 0.25]; w.yaw = Math.atan2(-m.dx, -m.dz);
-    for (let i = 0; i < 20 && !ex.busy; i++) ex.update(0.05);
+    const step = v.explorer.noclip.camp.has ? 0.45 : 0.25;
+    [w.x, w.z] = [m.x + 0.5 + m.dx * step, m.z + 0.5 + m.dz * step]; w.yaw = Math.atan2(-m.dx, -m.dz);
+    for (let i = 0; i < 20 && !ex.busy; i++) { ex.update(0.05); if (v.walk.level.noclip !== m) break; }
     for (let i = 0; i < 400 && ex.busy; i++) await new Promise((r) => setTimeout(r, 20));
     return ${expect};
   })()`);

@@ -73,13 +73,27 @@ export function tileFloorGrey(rand) {
   return poolTilesWith(rand, [112, 114, 115], '#8a8c8c', 3);
 }
 
+/** 512 px 1990s commercial woven vinyl / fiberglass office wallcovering with faint vertical panel seams. */
 export function officeWall(rand, base = '#cbc7ba') {
-  const S = 256;
+  const S = 512;
   const { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, S, S);
-  const n = fbm(S, 4, 5, rand);
-  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.95 + 0.1 * (n[y * S + x] - 0.5) + (rand() - 0.5) * 0.04));
+  // Subtle vertical drywall / vinyl-sheet seams every 1 m
+  for (const x of [0, S / 2]) {
+    ctx.fillStyle = 'rgba(65,62,56,0.16)'; ctx.fillRect(x, 0, 2, S);
+    ctx.fillStyle = 'rgba(255,254,248,0.24)'; ctx.fillRect(x + 2, 0, 1.5, S);
+  }
+  const broad = fbm(S, 4, 4, rand);
+  const fine = fbm(S, 32, 2, rand);
+  pixelPass(ctx, S, (x, y, i, d) => {
+    // Micro cross-hatch fiberglass weave (4 px pitch)
+    const warp = (x & 3) === 0 ? 0.018 : (x & 3) === 2 ? -0.014 : 0;
+    const weft = (y & 3) === 0 ? 0.014 : (y & 3) === 2 ? -0.012 : 0;
+    const weave = ((x >> 2) + (y >> 2)) & 1 ? warp + weft * 0.4 : weft + warp * 0.4;
+    const k = y * S + x;
+    shade(d, i, 0.96 + weave + 0.075 * (broad[k] - 0.5) + 0.04 * (fine[k] - 0.5) + (rand() - 0.5) * 0.024);
+  });
   return canvas;
 }
 

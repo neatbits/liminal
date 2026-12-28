@@ -11,6 +11,7 @@ import { createStepBuses, playStep } from './footsteps.js';
 import { PlacedAudio } from './placed-audio.js';
 import { HarmonicMusic } from './harmonic-synth.js';
 import { TakeBank, syncListener } from './spatial.js';
+import { UnderwaterAudio } from './underwater.js';
 
 const HUM_SCALE = 0.35; // lysrørsurret samlet (temaenes hum ganges med dette)
 /** Overgangen mellom to temaers lydbilder (s): det gamle tones ut, det nye inn (en skjøt i Noclip). */
@@ -44,6 +45,7 @@ export class AudioEngine {
     this.master.connect(this.ctx.destination);
     this.white = noiseBuffer(this.ctx, 3, 'white');
     this.brown = noiseBuffer(this.ctx, 4, 'brown');
+    this.underwater = new UnderwaterAudio(this.ctx, this.master, this.brown);
     this.buzz = buzzBuffer(this.ctx);
     this.drips = new TakeBank(() => dripBuffer(this.ctx), 6);
     this.thumps = new TakeBank(() => thumpBuffer(this.ctx), 6);
@@ -82,9 +84,10 @@ export class AudioEngine {
   }
 
   stop() {
-    this.playing = false;
+    this.playing = false; this.underwater?.set(false);
     this._syncVolume(0.15);
   }
+  setUnderwater(on) { this.underwater?.set(on); }
 
   setVolume(v) {
     this.volume = Math.max(0, Math.min(1, Number(v) || 0));
@@ -260,6 +263,7 @@ export class AudioEngine {
     const { sound, hum, room, ambient } = this.graph;
     const silent = Boolean(this.listener?.level?.silentRoom);
     syncListener(this.ctx, this.listener);
+    this.underwater?.tick(dt);
     this.harmonic?.update(this.themeId, silent);
     ambient.update(dt, this.listener);
     const quiet = silent ? 0 : ambient.level; // 0 i dødsstille Noclip-nivåer, ellers < 1 i de stille periodene

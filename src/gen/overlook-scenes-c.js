@@ -2,9 +2,10 @@
 // Gjenstandene er i core/object-catalog-halls.js. Ren logikk (ingen three.js).
 import { LIGHT } from '../core/level.js';
 import { FINISH } from '../core/finishes.js';
-import { attachBridge, makeBowBalcony, makeRibbonBridge } from '../core/curved-bridges.js';
+import { attachBridge, makeBowBalcony } from '../core/curved-bridges.js';
 import { buildOverlook, safeAdd, addBlock, paintBelow, addLockRoom, facing } from './overlook-kit.js';
 import { trimHall } from './hall-trim.js';
+import { minigolfParkLevel } from './scene-minigolf.js';
 
 /** Trinnene på 53: gulvet midt i er ±HALF ruter, hvert trinn er DEEP ruter og RISE dm høyt. */
 export const TIERS = { HALF: [7, 5], N: 5, DEEP: 2, RISE: 4 };
@@ -73,32 +74,6 @@ export const OVERLOOK_C = {
     return level;
   },
 
-  // 94 (playroom:blank) – Minigolfen: en jevnt buet S-bro bukter seg over to sletter av kunstgress med ni hull. Mølla går fortsatt.
-  94(rand, name, opts) {
-    const { level, box: b } = buildOverlook({
-      theme: 'playroom', variant: 'blank', w: 62, h: 38, floor: 5.0, height: 10.5, hallLamp: 5,
-      shape: () => false,
-      fog: 0.17, bright: 1.25, ...opts, name,
-    });
-    const zMid = b.cz + 1.5; // 19,5: med halfWidth 2,5 treffer kantene eksakt heltallsruter (z = 17..22)
-    const sCurve = (t) => zMid + ((Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI)) / 0.7698) * 5.6;
-    attachBridge(level, makeRibbonBridge({
-      y: 5.0, halfWidth: 2.5, thickness: 0.44,
-      xStart: b.x0 + 3, xEnd: b.x1 - 2, zAt: sCurve, segments: 64,
-      pillars: [0.25, 0.5, 0.75],
-    }));
-    for (let k = 1; k < 8; k++) {
-      const t = k / 8;
-      const lx = Math.round(b.x0 + 3 + (b.x1 - b.x0 - 5) * t);
-      const lz = Math.round(sCurve(t));
-      level.lights[lz * level.w + lx] = LIGHT.ON;
-    }
-    paintBelow(level, b.x0, b.z0, b.x1, b.z1, FINISH.LAWN);
-    const hole = (v, x, z, rot) => safeAdd(level, { id: v < 0 ? 'golfmill' : 'golflane', x, z, rot, ...(v < 0 ? {} : { v }) });
-    for (const [v, u, z, rot] of [[0, 6, 6, 0], [3, 11, 6, 0], [1, 17, 4, 1], [-1, 24, 7, 0], [2, 30, 9, 0], [5, 36, 9, 2], [4, 40, 5, 0]]) hole(v, b.x0 + u, z, rot);
-    for (const [v, u, z, rot] of [[5, 6, 30, 2], [4, 14, 33, 1], [-1, 22, 30, 2], [0, 28, 28, 2], [1, 34, 32, 1], [3, 40, 28, 2]]) hole(v, b.x0 + u, z, rot);
-    for (const [id, u, z, rot] of [['trashcan', 14, 8, 0], ['mallbench', 20, 9, 2], ['mallbench', 9, 26, 0], ['rock', 33, 5, 0], ['rock', 18, 27, 1], ['pottedpalm', 27, 4, 0], ['pottedpalm', 37, 33, 0], ['pottedpalm', 4, 34, 0], ['trashcan', 31, 28, 0]]) safeAdd(level, { id, x: b.x0 + u, z, rot });
-    trimHall(level, [b.x0, b.z0, b.x1, b.z1], { from: 6, step: 8, pilasters: false });
-    return level;
-  },
+  // 94 (playroom:blank) – Sunset Greens: varm 80-talls innendørs minigolfpark med 9 spillbare hull (gen/scene-minigolf.js).
+  94: minigolfParkLevel,
 };

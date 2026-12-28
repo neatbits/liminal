@@ -4,9 +4,9 @@
 // begynte igjen. Fysikken er SoftPlay (view3d/softplay.js hold/release); rommet endres ikke.
 import { OBJECTS, poser } from '../core/objects.js';
 import { floorAt } from '../core/heights.js';
-import { hoopShapes, throughRim } from '../core/hoops.js';
+import { collectTargets, checkThrowHit, throwLabel } from '../core/throw-targets.js';
 import { EYE } from './walker.js';
-import { bump } from '../audio/effects.js';
+import { bump, duckPlop } from '../audio/effects.js';
 
 export const THROW = Object.freeze({
   REACH: 2.0, // m: så nær man må stå for å plukke opp
@@ -32,8 +32,9 @@ export class BallCarry {
     this.soft = soft;
     this.held = null; // objektindeksen i hånda
     this.charge = null; // sekunder venstre knapp har vært holdt inne
-    this.last = new Map(); // forrige midtpunkt per ball (for ringen)
-    this.hoops = [];
+    this.last = new Map(); // forrige midtpunkt per ball (for treffmål)
+    this.cool = new Map(); // nedkjøling per ball så samme treff ikke gjentas i hvile
+    this.targets = null;
     this.scored = 0;
     this._down = (e) => { if (e.button === 0 && this._live()) this.charge = 0; };
     this._up = (e) => { if (e.button === 0 && this.charge != null) this._throw(); };
@@ -41,13 +42,14 @@ export class BallCarry {
     globalThis.window?.addEventListener('mouseup', this._up);
   }
 
-  /** Nytt rom eller tilbakestilt: ingenting i hånda, kurvene på nytt. */
+  /** Nytt rom eller tilbakestilt: ingenting i hånda, målene på nytt. */
   reset(level) {
     this.held = this.charge = null;
     this.last.clear();
+    this.cool.clear();
     this.level = level;
     const poseOf = level ? poser(level) : null;
-    this.hoops = (level?.objects ?? []).filter((o) => OBJECTS[o.id]?.hoop).map((o) => hoopShapes(poseOf(o)).rim);
+    this.targets = collectTargets(level, poseOf);
   }
 
   _live() {
@@ -55,7 +57,8 @@ export class BallCarry {
   }
 
   _balls() {
-    return (this.level?.objects ?? []).flatMap((o, i) => (OBJECTS[o.id]?.throwable ? [i] : []));
+    const hasGolf = (this.level?.objects ?? []).some((o) => o.id === 'golflane' || o.id === 'golfmill');
+    return (this.level?.objects ?? []).flatMap((o, i) => (OBJECTS[o.id]?.throwable && !o.fixed && !o.wrongDuck && !(hasGolf && o.id === 'golfball') ? [i] : []));
   }
 
   _near() {
@@ -73,7 +76,10 @@ export class BallCarry {
   prompt() {
     const touch = this.walk.session?.touch;
     if (this.held != null) return touch ? 'Tap Use to throw' : 'Hold the left mouse button to throw · E – drop it';
-    return this._near() != null ? `${touch ? 'Tap Use to' : 'E –'} pick up the ball` : null;
+    const near = this._near();
+    if (near == null) return null;
+    const name = throwLabel(this.level.objects[near]?.id);
+    return `${touch ? 'Tap Use to' : 'E –'} pick up the ${name}`;
   }
 
   /** E: plukk opp, eller slipp (på berøringsskjerm: kast). */
@@ -128,10 +134,15 @@ export class BallCarry {
     if (this.held != null) this._hand();
     if (this.charge != null) this.charge += dt;
     for (const i of this._balls()) {
+      const c = this.cool.get(i) ?? 0;
+      if (c > 0) this.cool.set(i, Math.max(0, c - dt));
       const p = this.soft.bodyPose(i);
       if (!p) continue;
       const prev = this.last.get(i);
-      if (prev && i !== this.held && this.hoops.some((rim) => throughRim(prev, p, rim))) this._score();
+      if (prev && i !== this.held && (this.cool.get(i) ?? 0) === 0) {
+        const hit = checkThrowHit(this.level.objects[i]?.id, prev, p, this.targets, this.level);
+        if (hit) { this.cool.set(i, 1.4); this._hit(hit); }
+      }
       this.last.set(i, p);
       this._fallen(i, p);
     }
@@ -144,15 +155,22 @@ export class BallCarry {
     if (!off || p.y > floorAt(l, x, z) + 0.5) return;
     const o = l.objects[i];
     const start = poser(l)(o);
-    this.soft.hold(i, start.x, start.y + OBJECTS[o.id].loose.radius, start.z);
+    const lift = OBJECTS[o.id]?.loose?.radius ?? 0.12;
+    this.soft.hold(i, start.x, start.y + lift, start.z);
     this.soft.release(i, 0, 0, 0);
     this.last.delete(i);
   }
 
-  _score() {
-    this.scored++;
-    if (this.walk.sound) bump(this.walk.audio, 0.35, 'rubber');
-    this.walk.hud.flash(this.scored === 1 ? 'Swish.' : `Swish. ${this.scored}`, 1600);
+  _hit(hit) {
+    if (hit.count) this.scored++;
+    if (this.walk.sound) {
+      if (hit.sound === 'plop' || hit.sound === 'squeak') duckPlop(this.walk.audio, 0.25);
+      else if (hit.sound === 'snow') bump(this.walk.audio, 0.22, 'soft');
+      else if (hit.sound === 'arcade' || hit.sound === 'golf') bump(this.walk.audio, 0.32, 'ball');
+      else bump(this.walk.audio, 0.35, hit.sound);
+    }
+    const msg = hit.count && this.scored > 1 ? `${hit.text} ${this.scored}` : hit.text;
+    this.walk.hud.flash(msg, 1600);
   }
 
   dispose() {

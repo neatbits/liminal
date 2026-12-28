@@ -13,6 +13,7 @@ import { submergedPillar, pillarPoolDepth, waterCell } from './pillar-water.js';
 import { pillarInfo, pillarTouchesBox } from './pillars.js';
 import { onTerrain, terrainAt, openSky, OPEN_SKY } from './terrain.js';
 import { cornerShape, pointInPolygon } from './corners.js';
+import { diveCeilingAt } from './dive.js';
 
 export const HEADROOM = DOOR_HEIGHT;
 export const SLAB = 0.3; // tykkelsen på dekkeplaten
@@ -146,7 +147,9 @@ export function headAt(level, x, z, y) {
   }
   const bh = bridgeHeadAt(level, x, z, y);
   const d = deckAt(level, cx, cz);
-  const ceil = d && y < d - DECK_SNAP ? d - SLAB : ceilingAt(level, cx, cz);
+  const dc = diveCeilingAt(level, cx, cz);
+  let ceil = d && y < d - DECK_SNAP ? d - SLAB : ceilingAt(level, cx, cz);
+  if (dc !== null) ceil = Math.min(ceil, dc);
   return bh !== null ? Math.min(bh, ceil) : ceil;
 }
 

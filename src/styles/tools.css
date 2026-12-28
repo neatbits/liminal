@@ -126,3 +126,119 @@
   font-size: 11px;
   line-height: 1.4;
 }
+
+.object-recents {
+  display: grid;
+  gap: 4px;
+}
+
+.object-recent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.object-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font-size: 11px;
+  text-align: left;
+}
+
+.object-chip:hover {
+  border-color: var(--border-strong);
+}
+
+.object-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Symmetry toggles (Mirror X / Mirror Z) */
+.symmetry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.symmetry-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.symmetry-btns .chip.active {
+  border-color: #c07a24;
+  background: #fdf3e4;
+  color: #9e5f12;
+  font-weight: 600;
+}
+
+/* Selection bar & placed Object Inspector */
+.inspector-box {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.inspector-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.inspector-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.inspector-grid .btn,
+.inspector-actions .btn {
+  justify-content: center;
+  padding: 4px 5px;
+  font-size: 11px;
+}
+
+.inspector-grid .btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.inspector-field {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tool-options .segmented.inspector-seg {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.tool-options .inspector-seg button {
+  padding: 4px 2px;
+  font-size: 11px;
+}

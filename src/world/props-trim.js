@@ -19,21 +19,23 @@ const long = (w, h, d, x, y, z, nx, ny) => new THREE.BoxGeometry(w, h, d, Math.m
 export function pilaster(key) {
   const [, theme, dm] = key.split(':'), [face, trim] = styleOf(theme), H = Math.max(2, +dm / 10);
   const shaft = H - 0.55;
+  const mat = theme === 'hotel' || theme === 'library' ? 'wood' : 'paint';
   return parts([
-    { color: trim, geoms: [box(0.56, 0.3, 0.22, 0, 0.15, 0)] },
-    { color: face, overhang: true, geoms: [long(0.46, shaft, 0.15, 0, 0.3 + shaft / 2, -0.03, 1, Math.round(H))] },
-    { color: trim, overhang: true, geoms: [-0.12, 0.12].map((x) => long(0.035, shaft - 0.3, 0.012, x, 0.3 + shaft / 2, 0.05, 1, Math.round(H))) },
-    { color: trim, overhang: true, geoms: [box(0.52, 0.07, 0.19, 0, H - 0.23, -0.01), box(0.6, 0.18, 0.22, 0, H - 0.1, 0)] },
+    { color: trim, finish: mat, geoms: [box(0.56, 0.3, 0.22, 0, 0.15, 0)] },
+    { color: face, finish: mat, overhang: true, geoms: [long(0.46, shaft, 0.15, 0, 0.3 + shaft / 2, -0.03, 1, Math.round(H))] },
+    { color: trim, finish: mat, overhang: true, geoms: [-0.12, 0.12].map((x) => long(0.035, shaft - 0.3, 0.012, x, 0.3 + shaft / 2, 0.05, 1, Math.round(H))) },
+    { color: trim, finish: mat, overhang: true, geoms: [box(0.52, 0.07, 0.19, 0, H - 0.23, -0.01), box(0.6, 0.18, 0.22, 0, H - 0.1, 0)] },
   ]);
 }
 
 /** En bjelke under taket (key ceilingbeam:<tema>:<lengde i m>), langs x, med en list langs hver underkant. */
 export function ceilingbeam(key) {
   const [, theme, m] = key.split(':'), [face, trim] = styleOf(theme), L = Math.max(1, +m);
+  const mat = theme === 'hotel' || theme === 'library' ? 'wood' : 'paint';
   return parts([
-    { color: face, geoms: [box(0.9, 0.44, 0.3, 0, 0.23, 0)] },
-    { color: face, overhang: true, geoms: [long(L, 0.44, 0.3, 0, 0.23, 0, Math.round(L), 1)] },
-    { color: trim, overhang: true, geoms: [-1, 1].map((s) => long(L, 0.06, 0.05, 0, 0.05, s * 0.16, Math.round(L), 1)) },
+    { color: face, finish: mat, geoms: [box(0.9, 0.44, 0.3, 0, 0.23, 0)] },
+    { color: face, finish: mat, overhang: true, geoms: [long(L, 0.44, 0.3, 0, 0.23, 0, Math.round(L), 1)] },
+    { color: trim, finish: mat, overhang: true, geoms: [-1, 1].map((s) => long(L, 0.06, 0.05, 0, 0.05, s * 0.16, Math.round(L), 1)) },
   ]);
 }
 
@@ -48,9 +50,9 @@ export function duct(key) {
   }
   for (let x = -L / 2 + 2; x < L / 2 - 1; x += 4) for (const s of [-1, 1]) grilles.push(box(0.7, 0.13, 0.03, x, y - 0.1, s * (R - 0.015)));
   return parts([
-    { color: '#9ba3a6', geoms: [box(0.5, 0.02, 0.5, 0, y, 0)] },
-    { color: '#a9b1b4', overhang: true, geoms: [tube(R, L, 0, Math.round(L))] },
-    { color: '#8b9396', overhang: true, geoms: [...rings, ...straps] },
-    { color: '#30363a', overhang: true, geoms: grilles },
+    { color: '#9ba3a6', finish: 'steel', geoms: [box(0.5, 0.02, 0.5, 0, y, 0)] },
+    { color: '#a9b1b4', finish: 'steel', overhang: true, geoms: [tube(R, L, 0, Math.round(L))] },
+    { color: '#8b9396', finish: 'steel', overhang: true, geoms: [...rings, ...straps] },
+    { color: '#30363a', finish: 'steel', overhang: true, geoms: grilles },
   ]);
 }

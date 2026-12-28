@@ -110,14 +110,56 @@ export function bookWall(rand) {
   return canvas;
 }
 
-/** 256 px: varm, matt gips, svakt flekket. */
+/** 512 px: varm, eldet gips med klassisk bibliotek-rammefelt (innfelte veggpaneler og svake skyggelister). */
 export function libraryWall(rand) {
-  const S = 256;
+  const S = 512;
   const { canvas, ctx } = makeCanvas(S);
   ctx.fillStyle = '#d6c4a6';
   ctx.fillRect(0, 0, S, S);
+  // Two classical recessed wall panel frames across the 2 m width
+  for (let p = 0; p < 2; p++) {
+    const x = p * 256 + 22, y = 26, w = 212, h = S - 52;
+    ctx.strokeStyle = 'rgba(105,78,48,0.34)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,246,226,0.38)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+    ctx.strokeStyle = 'rgba(120,90,56,0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 14, y + 14, w - 28, h - 28);
+  }
   const n = fbm(S, 4, 4, rand);
   const fine = fbm(S, 32, 2, rand);
   pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.95 + 0.08 * (n[y * S + x] - 0.5) + 0.04 * (fine[y * S + x] - 0.5) + (rand() - 0.5) * 0.03));
+  return canvas;
+}
+
+/** 512 px = 2,4 × 2,4 m: klassisk kassett-tak (coffered ceiling) i varm krem og mørkt valnøttre. */
+export function libraryCeiling(rand) {
+  const S = 512;
+  const C = S / 2;
+  const { canvas, ctx } = makeCanvas(S);
+  ctx.fillStyle = '#5c3d24'; // walnut beam grid
+  ctx.fillRect(0, 0, S, S);
+  for (let ty = 0; ty < 2; ty++) {
+    for (let tx = 0; tx < 2; tx++) {
+      const x = tx * C, y = ty * C;
+      // Stepped wooden beam bevel + warm cream plaster coffer interior
+      ctx.fillStyle = '#755032';
+      ctx.fillRect(x + 14, y + 14, C - 28, C - 28);
+      ctx.fillStyle = '#d4c3a4';
+      ctx.fillRect(x + 24, y + 24, C - 48, C - 48);
+      // Inner recessed shadow & gold fillet line
+      ctx.strokeStyle = 'rgba(55,34,18,0.42)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x + 26, y + 26, C - 52, C - 52);
+      ctx.strokeStyle = 'rgba(182,146,88,0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 36, y + 36, C - 72, C - 72);
+    }
+  }
+  const n = fbm(S, 8, 3, rand);
+  pixelPass(ctx, S, (x, y, i, d) => shade(d, i, 0.94 + 0.1 * n[y * S + x] + (rand() - 0.5) * 0.04));
   return canvas;
 }

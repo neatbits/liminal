@@ -139,6 +139,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   visualLook: null, // valgfri live bildekalibrering (core/look-deltas.js, ui/visual-look-card.js)
   grid: true,
   rulers: true,
+  showBelow: true,
   tutorial: null, // opplæringen i editoren (ui/tutorial.js): null = aldri tilbudt, 'seen' = tilbudt eller startet, 'done' = fullført
 });
 

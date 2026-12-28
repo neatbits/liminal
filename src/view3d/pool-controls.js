@@ -13,6 +13,8 @@ import { createStoveFire } from '../world/stove-fire.js';
 import { createHearthFire } from '../world/hearth-fire.js';
 import { burnDown, addLog, setFire } from '../core/pool-fire.js';
 import { TRACKS } from '../audio/music.js';
+import { RAIN_LEVELS } from '../world/pool-rain.js';
+import { waveChime } from '../audio/pool-fx.js';
 
 export const CONTROLS = Object.freeze({
   JETS: ['Off', 'Bubbles', 'Jets', 'Both'],
@@ -25,6 +27,7 @@ export const CONTROLS = Object.freeze({
   // Peisen: gløden ut i rommet (blinkegruppen level.fireGroup) og flammene i ovnen (world/stove-fire.js).
   FIRE: [{ label: 'Out', amount: 0 }, { label: 'Embers', amount: 0.35 }, { label: 'Burning', amount: 1 }],
   DEFOG: ['Off', 'On'], // duggfjerneren: med den på, dugger ikke glasset (view3d/pool-fog.js)
+  RAIN: RAIN_LEVELS, // varm regndusj/vannkaskade over det store bassenget (kontrollbordets 14. knapp)
 });
 
 const next = (list, k) => (k + 1) % list.length;
@@ -34,7 +37,7 @@ export class PoolControls {
   /** @param run view3d/pool-day.js (PoolDayRun); o: kontrollbordet ({ x, z, rot }) */
   constructor(run, o) {
     this.run = run;
-    this.state = { waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0, defog: 0 };
+    this.state = { waves: 0, jets: 0, flow: 2, hall: 0, pool: 0, snow: 0, time: 0, fire: 0, defog: 0, rain: 0 };
     this.amp = 0; // bølgene nå (m), glir mot valget
     this.nextSplash = 0;
     this.jets = null;
@@ -44,7 +47,9 @@ export class PoolControls {
       show: () => ({ main: label(list[s[key]]), k: s[key], n: list.length }),
       hint: () => `${title.toLowerCase()}: ${hint(label(list[next(list, s[key])]))}`,
       press: () => {
-        s[key] = next(list, s[key]);
+        const prev = s[key];
+        s[key] = next(list, prev);
+        if (key === 'waves' && s[key] > prev && this.v.walk.sound) waveChime(this.v.audio); // bølgemaskin-pling når bølgene slås på/opp
         this.v.hud.flash(`${title}: ${label(list[s[key]])}`, 2000);
       },
     });
@@ -105,6 +110,7 @@ export class PoolControls {
           }
         },
       },
+      cycle('rain', CONTROLS.RAIN, 'Rain'),
     ]);
   }
 
@@ -161,6 +167,13 @@ export class PoolControls {
     parts.world.water?.setSwell(amp, 1, wild);
     const height = (x, z) => amp * edgeFade(x, z, pool) * swellAt(x, z, t, 1, wild);
     loop.lift = amp > 0 ? height : () => 0;
+    v.walk.play.poolWave = amp > 0 ? {
+      lift: height,
+      slope: (x, z) => {
+        const k = amp * edgeFade(x, z, pool), [gx, gz] = swellSlope(x, z, t, 1, wild);
+        return [gx * k, gz * k];
+      },
+    } : null;
     loop.drift = [SWELL.MAIN.dir[0] * amp * SWELL.DRIFT, SWELL.MAIN.dir[1] * amp * SWELL.DRIFT];
     const inside = w.x >= pool.x0 && w.x <= pool.x1 + 1 && w.z >= pool.z0 && w.z <= pool.z1 + 1;
     w.waveLift = inside && amp > 0 ? height(w.x, w.z) : 0;
@@ -212,6 +225,8 @@ export class PoolControls {
       else if (spot.kind === 'jets') spot.off = !(s.jets === 2 || s.jets === 3);
       else if (spot.kind === 'belt') Object.assign(spot, { off: belt === 0, level: Math.min(1, 0.5 + 0.35 * belt) });
       else if (spot.kind === 'wind') Object.assign(spot, { off: s.snow === 0, level: CONTROLS.SNOW[s.snow].density });
+      else if (spot.kind === 'outwind') Object.assign(spot, { off: false, level: 0.35 + CONTROLS.SNOW[s.snow].density * 0.85 });
+      else if (spot.kind === 'poolrain') Object.assign(spot, { off: (s.rain ?? 0) === 0, level: CONTROLS.RAIN[s.rain ?? 0]?.sound ?? 0 });
       else if (spot.kind === 'poolwater') spot.level = Math.min(1.3, 0.85 - 0.25 * night + amp * 1.5);
     }
   }
@@ -247,6 +262,7 @@ export class PoolControls {
     v.world?.water?.setSwell(0);
     v.world?.water?.setGlow([0, 0, 0]);
     v.walk.walker.waveLift = 0;
+    if (v.walk.play) v.walk.play.poolWave = null;
     v.flicker.pin(this.run.run?.level.lampGroup, null);
     v.flicker.pin(this.run.run?.level.fireGroup, null);
   }

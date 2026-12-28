@@ -1,8 +1,8 @@
 // Windows of the concrete city (world/basement-city-surfaces.js): each opening is set into the concrete with a lit or shadowed reveal,
-// the glass reflects the sky at grazing angles, and behind it is one of 44 distinct 3D rooms (+ rare Tall One room) read from the
-// 22 × 45 DataTexture uRoomTex (world/city-rooms-tex.js) in a single tiny loop – fast GPU compile on ANGLE/D3D11.
-// Needs CITY_SKY (the sky colour the glass reflects), CITY_TIME (seconds) and uniform sampler2D uRoomTex.
-import { ROOM_TEX_W, ROOM_TEX_H } from './city-rooms-tex.js';
+// the glass reflects the sky at grazing angles, and behind it is one of 84 distinct 3D rooms + 8 rare story/liminal rooms read from the
+// 22 × 92 DataTexture uRoomTex (world/city-rooms-tex.js) in a single tiny loop – plus animated window events (flashlight sweep,
+// passing shadow, dropping blind, TV flicker, S-O-S morse), spinning ceiling fans, fluttering curtains and sticky notes.
+import { ROOM_TEX_W, ROOM_TEX_H, COMMON_ROOM_COUNT, RARE_ROOM_COUNT } from './city-rooms-tex.js';
 
 export const CITY_WINDOWS = /* glsl */ `
 uniform sampler2D uRoomTex;
@@ -13,9 +13,8 @@ vec4 roomTex(float col, float row) {
   return texture2D(uRoomTex, vec2((col + 0.5) / ${ROOM_TEX_W}.0, (row + 0.5) / ${ROOM_TEX_H}.0));
 }
 
-// The room behind the glass. o: point on glass in room metres (x across cell, y up from floor, z = 0),
-// d: view direction (z into room), C: cell, seed: room seed, lit: 0 or 1. Returns colour; emit gets lamp light.
-vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, inout vec3 emit) {
+// The room behind the glass. ev: x = mode (1..6), y = phase (0..1), z = aux, w = active (0|1).
+vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, vec4 ev, inout vec3 emit) {
   float depth = 3.2 + 3.0 * hash(vec2(seed, 1.7));
   vec3 sd = vec3(abs(d.x) < 1e-5 ? 1e-5 : d.x, abs(d.y) < 1e-5 ? 1e-5 : d.y, d.z);
   vec3 t = vec3(
@@ -28,13 +27,15 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, inout vec3 emit) {
   vec3 n = hitWall == 0 ? vec3(0.0, 1.0, 0.0) : hitWall == 1 ? vec3(0.0, -1.0, 0.0)
     : hitWall == 2 ? vec3(sd.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, -1.0);
 
-  float row = hash(vec2(seed, 41.7)) < 0.012 ? ${ROOM_TEX_H - 1}.0 : floor(hash(vec2(seed, 19.3)) * ${ROOM_TEX_H - 1}.0);
+  // 84 common rooms + 8 rare story/liminal rooms (~4.8% combined chance).
+  float row = hash(vec2(seed, 41.7)) < 0.048
+    ? ${COMMON_ROOM_COUNT}.0 + floor(hash(vec2(seed, 47.3)) * ${RARE_ROOM_COUNT}.0)
+    : floor(hash(vec2(seed, 19.3)) * ${COMMON_ROOM_COUNT}.0);
   vec4 m0 = roomTex(0.0, row), m1 = roomTex(1.0, row), m2 = roomTex(2.0, row), m3 = roomTex(3.0, row);
   float fp = floor(m0.a * 255.0 + 0.5), wp = floor(m1.a * 255.0 + 0.5);
   float fluor = m2.a * 255.0, boxCount = floor(m3.a * 255.0 + 0.5);
   vec3 lampCol = m3.rgb, surf = m1.rgb, objEmit = vec3(0.0);
 
-  // Floor, ceiling and wall finishes from metadata.
   if (hitWall == 0) {
     surf = m0.rgb;
     if (fp > 4.5) {
@@ -47,12 +48,29 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, inout vec3 emit) {
     else if (fp > 0.5) surf *= 0.9 + 0.1 * step(0.5, fract(h.x * 5.0));
   } else if (hitWall == 1) {
     surf = m2.rgb;
+    if (wp > 8.5) surf *= 0.88 + 0.12 * step(0.05, fract(h.x * 1.6)) * step(0.05, fract(h.z * 1.6)); // Level 0 takrutenett
   } else {
     if (wp > 0.5 && wp < 1.5) surf *= 0.88 + 0.12 * step(0.06, fract(h.x * 4.5)) * step(0.06, fract(h.y * 4.5));
     else if (wp > 1.5 && wp < 2.5 && h.y < 1.1) surf *= vec3(0.82, 0.88, 0.88);
     if (hitWall == 3) {
       float dx = abs(h.x - C.x * 0.5);
-      if (wp > 6.5 && dx < 0.48 && h.y < 2.25) { surf = vec3(0.72, 0.68, 0.6); objEmit = vec3(0.76, 0.68, 0.54) * mix(0.28, 0.55, lit); }
+      if (wp > 8.5) {
+        // Endeløs gul Level 0-korridor: perspektiv-korridor rett innover bakveggen.
+        vec2 p = vec2((h.x - C.x * 0.5) / (C.x * 0.42), (h.y - C.y * 0.5) / (C.y * 0.46));
+        float r = max(abs(p.x), abs(p.y));
+        float persp = 0.25 + 0.75 * smoothstep(0.08, 0.95, r);
+        surf = abs(p.y) > abs(p.x) ? (p.y > 0.0 ? vec3(0.86, 0.84, 0.7) : vec3(0.58, 0.52, 0.32)) : vec3(0.84, 0.76, 0.4);
+        surf *= persp;
+        if (p.y > abs(p.x) && abs(p.x) < 0.24 * r && fract(0.6 / max(r, 0.08)) > 0.55) objEmit = vec3(1.0, 0.96, 0.78) * (0.4 + 0.7 * persp);
+      } else if (wp > 7.5) {
+        // Den svarte firkanten (noclipmark) tegnet på bakveggen med skrå streker.
+        float ux = (h.x - C.x * 0.5) / 0.52, uy = h.y / 2.1;
+        if (abs(ux) < 1.0 && uy > 0.02 && uy < 1.0) {
+          float border = step(0.9, abs(ux)) + step(uy, 0.06) + step(0.95, uy);
+          float diag = step(abs(fract((ux * 0.45 - uy * 1.45) * 2.2) - 0.5), 0.08) * step(uy, 0.88);
+          if (border + diag > 0.5) surf = vec3(0.08, 0.075, 0.07);
+        }
+      } else if (wp > 6.5 && dx < 0.48 && h.y < 2.25) { surf = vec3(0.72, 0.68, 0.6); objEmit = vec3(0.76, 0.68, 0.54) * mix(0.28, 0.55, lit); }
       else if (wp > 5.5 && wp < 6.5 && dx < 0.56 && h.y < 2.15) surf = dx < 0.025 ? vec3(0.12) : vec3(0.46, 0.48, 0.5);
       else if (wp > 4.5 && wp < 5.5 && dx < 0.92 && h.y > 0.95 && h.y < 1.95) surf = vec3(0.16, 0.28, 0.21);
       else if (wp > 3.5 && wp < 4.5 && dx < 0.82 && h.y > 1.05 && h.y < 2.0) surf = vec3(0.82, 0.84, 0.86);
@@ -60,7 +78,6 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, inout vec3 emit) {
     }
   }
 
-  // Up to 6 3D furniture/architectural boxes from uRoomTex (1 unified ray-AABB loop).
   vec3 dim = vec3(C.x, 3.0, depth), inv = 1.0 / sd;
   for (int i = 0; i < 6; i++) {
     if (float(i) >= boxCount) break;
@@ -99,25 +116,67 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, inout vec3 emit) {
       } else if (pat < 9.5 && n.z < -0.5) {
         if (h.y > 0.18 && h.y < 0.3) surf = mix(vec3(0.86, 0.72, 0.12), vec3(0.14), step(0.5, fract((h.x + h.y) * 5.0)));
         else if (h.y > 1.72 && h.y < 1.8 && fract(h.x * 2.5) > 0.78) objEmit = vec3(1.0, 0.35, 0.12) * 0.85;
-      } else if (pat >= 9.5) surf = fract(h.x * 9.0) < 0.35 ? b2.rgb : vec3(0.38, 0.4, 0.42);
+      } else if (pat < 10.5) surf = fract(h.x * 9.0) < 0.35 ? b2.rgb : vec3(0.38, 0.4, 0.42);
+      else if (pat < 11.5) {
+        // Ballbinge-baller som presser tett mot glasset.
+        vec2 bc = floor(h.xy * 7.5), bf = fract(h.xy * 7.5) - 0.5;
+        float id = floor(hash(bc + seed) * 4.0);
+        vec3 ball = id < 0.5 ? vec3(0.86, 0.24, 0.2) : id < 1.5 ? vec3(0.2, 0.64, 0.32) : id < 2.5 ? vec3(0.94, 0.76, 0.14) : vec3(0.18, 0.46, 0.84);
+        surf = ball * (0.45 + 0.65 * smoothstep(0.5, 0.08, length(bf)));
+      } else if (pat < 12.5 && n.z < -0.5) {
+        // Rød nødutgangsdør med blank metall-panikkstang.
+        if (abs(h.y - 1.02) < 0.045) surf = vec3(0.84, 0.86, 0.88);
+      } else if (pat >= 12.5) {
+        // Varm, blafrende campinglykt (Ellis' leir).
+        float flk = 0.84 + 0.16 * sin(CITY_TIME * 9.5 + seed) * cos(CITY_TIME * 17.3);
+        objEmit = vec3(1.0, 0.72, 0.28) * 1.35 * flk;
+      }
     }
+  }
+
+  // Event mode 4: en mørk, menneskelig skygge som glir sakte tvers over rommet.
+  if (ev.w > 0.5 && ev.x > 3.5 && ev.x < 4.5) {
+    float sx = C.x * mix(0.05, 0.95, ev.y);
+    float body = smoothstep(0.24, 0.16, abs(h.x - sx)) * step(0.02, h.y) * step(h.y, 1.48);
+    float head = smoothstep(0.13, 0.07, length(vec2(h.x - sx, (h.y - 1.62) * 0.85)));
+    float sil = clamp(body + head, 0.0, 1.0) * smoothstep(0.0, 0.12, ev.y) * smoothstep(1.0, 0.88, ev.y);
+    surf *= 1.0 - sil * 0.88;
+    objEmit *= 1.0 - sil * 0.85;
   }
 
   float ao = (0.78 + 0.22 * smoothstep(0.0, 0.35, min(h.y, C.y - h.y))) * (0.86 + 0.14 * smoothstep(0.0, 0.32, min(h.x, C.x - h.x)));
   float shade = 0.74 + 0.22 * max(n.y, 0.0) + 0.12 * max(-n.z, 0.0) - 0.1 * max(-n.y, 0.0);
+  // Sakte roterende takvifte-skygge på tak og øvre vegg i ~10 % av de varme opplyste rommene.
+  float fan = 1.0;
+  if (lit > 0.5 && fluor < 0.5 && hash(vec2(seed, 71.1)) < 0.11 && h.y > 1.75) {
+    vec2 fc = vec2(h.x - C.x * 0.5, h.z - depth * 0.48);
+    float ang = atan(fc.y, fc.x) + CITY_TIME * (2.2 + 0.8 * hash(vec2(seed, 72.3)));
+    float blades = smoothstep(0.55, 0.85, abs(sin(ang * 2.0))) * smoothstep(1.35, 0.25, length(fc));
+    fan = 1.0 - 0.24 * blades;
+  }
   vec3 col = surf * shade * ao * (0.07 + 0.32 * exp(-h.z * 0.42)) * mix(vec3(1.0), uStone * 1.25, 0.3);
   emit += objEmit;
   if (lit > 0.5) {
+    // Svakt defekt/blafrende lysrør i noen få kontor-/sykehusvinduer.
+    float tubeFlick = fluor > 0.5 && hash(vec2(seed, 83.2)) < 0.09
+      ? 0.55 + 0.45 * step(-0.2, sin(CITY_TIME * 23.0 + seed * 7.0) * sin(CITY_TIME * 7.3)) : 1.0;
     vec3 lamp = vec3(C.x * 0.5, C.y - 0.18, depth * 0.48);
-    emit += surf * shade * ao * lampCol * (1.22 / (1.0 + 0.15 * dot(h - lamp, h - lamp)));
+    emit += surf * shade * ao * fan * lampCol * tubeFlick * (1.22 / (1.0 + 0.15 * dot(h - lamp, h - lamp)));
     if (hitWall == 1 && k == t.y && abs(h.x - C.x * 0.5) < (fluor > 0.5 ? 0.14 : 0.2) && abs(h.z - depth * 0.48) < (fluor > 0.5 ? 0.75 : 0.2)) {
-      emit += lampCol * (fluor > 0.5 ? 1.55 : 1.15);
+      emit += lampCol * tubeFlick * (fluor > 0.5 ? 1.55 : 1.15);
     }
+  }
+  // Event mode 3: en lommelykt-kjegle som sveiper rolig rundt i det mørke rommet.
+  if (ev.w > 0.5 && ev.x > 2.5 && ev.x < 3.5) {
+    float p = ev.y * 6.2832;
+    vec3 target = vec3(C.x * (0.5 + 0.36 * sin(p)), 1.2 + 0.52 * sin(p * 1.7 + 0.9), depth * 0.85);
+    float beam = exp(-dot(h - target, h - target) * 2.4) * smoothstep(0.0, 0.08, ev.y) * smoothstep(1.0, 0.9, ev.y);
+    emit += surf * vec3(0.88, 0.96, 1.0) * beam * 2.4;
   }
   return col;
 }
 
-vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec3 N, vec3 stone, float seed, float lit) {
+vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec3 N, vec3 stone, float seed, float lit, vec4 ev) {
   float inward = max(-v.z, 0.03);
   vec2 slope = v.xy / inward;
   vec2 kk = vec2(100000.0);
@@ -137,18 +196,32 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
     vec2 g = q + slope * CITY_REVEAL;
     vec3 emit = vec3(0.0), room = vec3(0.0);
     bool covered = false;
+    bool openWin = false;
     float kind = hash(vec2(seed, 11.0)), cover = 0.2 + 0.5 * hash(vec2(seed, 12.0));
     vec3 o = vec3(off + g, 0.0), d = vec3(v.xy, inward);
-    if (kind < 0.15) {
+    // Event mode 5: persienne som trekkes brått ned mens du ser inn i vinduet.
+    if (ev.w > 0.5 && ev.x > 4.5 && ev.x < 5.5) {
+      float drop = smoothstep(0.14, 0.34, ev.y);
+      vec3 c = o + d * (0.06 / d.z);
+      float y = (c.y - off.y) / S.y;
+      if (y > 1.0 - drop * 0.94 && fract(c.y / 0.055) > 0.22) {
+        room = vec3(0.72, 0.71, 0.67) * (0.32 + 0.14 * fract(c.y / 0.055)) * cityAmb;
+        covered = true;
+        emit += vec3(0.55) * CITY_LAMP * lit * 0.55;
+      }
+    } else if (kind < 0.14) {
       vec3 c = o + d * (0.14 / d.z);
       float x = (c.x - off.x) / S.x;
       if ((hash(vec2(seed, 13.0)) > 0.5 ? step(x, cover) : step(1.0 - cover, x)) > 0.5) {
         vec3 cloth = mix(vec3(0.78, 0.72, 0.6), vec3(0.66, 0.7, 0.72), hash(vec2(seed, 14.0))) * (0.86 + 0.14 * sin(c.x * 38.0));
-        room = cloth * 0.36 * cityAmb * mix(vec3(1.0), uStone * 1.25, 0.3);
+        // Event mode 4 på gardinvindu: skygge glir bak forhenget.
+        float shad = ev.w > 0.5 && ev.x > 3.5 && ev.x < 4.5
+          ? smoothstep(0.24, 0.08, abs(x - ev.y)) * smoothstep(0.0, 0.15, ev.y) * smoothstep(1.0, 0.85, ev.y) : 0.0;
+        room = cloth * 0.36 * cityAmb * mix(vec3(1.0), uStone * 1.25, 0.3) * (1.0 - shad * 0.72);
         covered = true;
-        emit += cloth * CITY_LAMP * 0.75 * lit;
+        emit += cloth * CITY_LAMP * 0.75 * lit * (1.0 - shad * 0.78);
       }
-    } else if (kind < 0.24) {
+    } else if (kind < 0.22) {
       vec3 c = o + d * (0.06 / d.z);
       float y = (c.y - off.y) / S.y;
       if (y > 1.0 - cover && fract(c.y / 0.055) > 0.25) {
@@ -156,9 +229,33 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
         covered = true;
         emit += vec3(0.55) * CITY_LAMP * lit * 0.6;
       }
+    } else if (kind < 0.248 && ev.w < 0.5) {
+      // Åpent vindu uten glassrefleksjon med lys gardin som blafrer rolig i vinden.
+      openWin = true;
+      vec2 uv = g / S;
+      float sway = 0.08 * sin(CITY_TIME * 2.1 + uv.y * 4.5 + seed * 3.0) * (1.0 - uv.y * 0.7);
+      if (uv.x < 0.34 + sway) {
+        vec3 cloth = vec3(0.84, 0.81, 0.74) * (0.86 + 0.14 * sin((uv.x - sway) * 28.0));
+        room = cloth * 0.42 * cityAmb;
+        covered = true;
+        emit += cloth * CITY_LAMP * 0.45 * lit;
+      }
     }
-    if (!covered) room = cityRoom(o, d, C, seed, lit, emit);
-    float fresnel = 0.05 + 0.95 * pow(1.0 - inward, 5.0);
+    if (!covered) room = cityRoom(o, d, C, seed, lit, ev, emit);
+    // Gule lapper (sticky notes) på glasset (~2 %) eller krittkryss (~1 %) synlig i kikkerten.
+    if (!openWin && kind >= 0.248 && kind < 0.278) {
+      vec2 uv = g / S;
+      if (kind < 0.268) {
+        vec2 nc = floor(uv * 7.0), nf = fract(uv * 7.0);
+        if (hash(nc + seed * 1.7) < 0.34 && nf.x > 0.16 && nf.x < 0.84 && nf.y > 0.16 && nf.y < 0.84) {
+          room = mix(vec3(0.92, 0.86, 0.44), vec3(0.95, 0.78, 0.46), hash(nc + 9.0)) * (0.42 + 0.35 * cityAmb);
+          emit += vec3(0.45, 0.42, 0.18) * lit * 0.5;
+        }
+      } else if (abs(uv.x - uv.y) < 0.03 || abs(uv.x + uv.y - 1.0) < 0.03) {
+        room = mix(room, vec3(0.86, 0.84, 0.78) * 0.55, 0.75);
+      }
+    }
+    float fresnel = openWin ? 0.0 : 0.05 + 0.95 * pow(1.0 - inward, 5.0);
     vec3 sky = mix(stone * 0.32, CITY_SKY * 0.85, smoothstep(-0.3, 0.25, v.y));
     cityEmit += emit * (1.0 - fresnel) * 0.9;
     outCol = mix(room, sky, fresnel) * (0.92 + 0.08 * noise(g * 9.0 + seed));

@@ -31,7 +31,9 @@ import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 import { ZoneProbe } from './zone-probe.js';
 import { uploadInStrips } from '../world/texture-strips.js';
 import { ArcadePlay } from './arcade-play.js';
+import { LimenPlay } from './limen-play.js';
 import { CLOUDS } from '../world/cloud-baker.js';
+import { HoverCursor, walkStartFromView } from './hover-cursor.js';
 
 export class Viewer {
   /** @param options { settings, onModeChange(mode, summary – oppsummeringen av turen eller null), onSettingsChange(settings) } */
@@ -58,8 +60,9 @@ export class Viewer {
     this.scene.background = OVERVIEW_BG.clone();
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
     this.fogLight = new FogLight(this);
-    this.body = new PlayerBody(); // kroppen man går i: i speilene og kamerabildene (view3d/player-body.js)
-    this.scene.add(this.body.group); // tåken følger lyset der man står
+    this.body = new PlayerBody();
+    this.scene.add(this.body.group);
+    this.hoverCursor = new HoverCursor(this.scene);
     this.postfx = createPostFX(renderer, this.scene, this.camera);
     warmBody(this, this.body);
     this.zoneProbe = new ZoneProbe();
@@ -95,6 +98,7 @@ export class Viewer {
     // Kassetter, strømbrudd og uendelige nivåer (dører til ingensteds) i gåmodus.
     this.explorer = new Explorer(this);
     this.walk.arcade = new ArcadePlay(this); // arkademaskinene kan spilles i alle rom
+    this.walk.limen = new LimenPlay(this); // brettspillet LIMEN (Pool Day, Noclip m.fl.)
     this.binoculars = new Binoculars(this); // kikkert som standard i Noclip (høyreklikk + scroll)
     this.storeys = new Storeys(this); // etasjene og trapperommene mellom dem
     this.walk.onExit = (door) => this.explorer.goDeeper({ door });
@@ -158,26 +162,30 @@ export class Viewer {
     return storeys.stats;
   }
 
-  /** Oversikten viser etasjene opp til k og sikter på den (view3d/storeys.js). */
   showStorey(k) {
     this.storeys.show(k);
     if (this.mode !== 'walk') this.overview.raise(this.storeys.floorY());
   }
 
-  /** 'perspective' | 'top' | 'reset' */
+  setHoverCell(cell) {
+    this.hoverCursor.setCell(this.storeys.levels[this.storeys.shown] ?? this.level, this.mode === 'walk' ? null : cell, this.storeys.floorY());
+  }
+
   view(name) {
     if (this.mode === 'walk') this.exitWalk(false);
     this.overview.go(name === 'top' ? 'top' : 'perspective');
   }
 
-  enterWalk(anywhere = false) {
+  enterWalk(anywhere = false, { fromView = false } = {}) {
     if (!this.level) return false;
     if (this.mode !== 'walk') {
       syncControls(this);
-      if (!this.walk.enter({ anywhere })) {
+      const start = fromView ? walkStartFromView(this) : null;
+      if (!this.walk.enter({ anywhere, spawn: start?.spawn, storey: start?.storey })) {
         this.hud.flash('This room has no floor to stand on yet. Draw some floor first.');
         return false;
       }
+      this.hoverCursor.setCell(null);
       this.mode = 'walk';
       this.overview.enabled = false;
       this.explorer.enter();
@@ -207,22 +215,19 @@ export class Viewer {
     this.options.onModeChange?.(this.mode, summary);
   }
 
-  /** Gåmodus i fullskjerm (Keyboard Lock lar kort Esc pause; anywhere: spill uten gulv). */
-  walkFullscreen({ anywhere = false } = {}) {
-    if (!this.enterWalk(anywhere)) return false;
+  walkFullscreen({ anywhere = false, fromView = false } = {}) {
+    if (!this.enterWalk(anywhere, { fromView })) return false;
     if (!document.fullscreenElement) {
       this.container.requestFullscreen?.()?.then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {});
     }
     return true;
   }
 
-  /** Esc pauser med musa låst, ellers fortsetter den (avslutter aldri spillet ved uhell). */
   _escape() {
     if (this.walk.locked) document.exitPointerLock();
     else if (performance.now() - this._pausedAt > 300) this.walk.relock();
   }
 
-  // Fotomodus (P, photo.js) og stemningen i gåmodus (Normal … Nightmare, mood.js).
   photo = () => shootPhoto(this);
   photoMode = () => openPhotoBar(this);
   openLetters = () => pauseLetters(this);
@@ -250,20 +255,14 @@ export class Viewer {
     this._applyLook();
   }
 
-  _applyLook() {
-    applyLook(this);
-  }
+  _applyLook() { applyLook(this); }
+  _resize() { resizeView(this); }
 
   _applyGraphics() {
     const g = graphicsOptions(this.settings, this.renderer.capabilities.getMaxAnisotropy());
     this.postfx.setQuality(g.bloom, g);
     if (g.anisotropy !== this.anisotropy) setAnisotropy((this.anisotropy = g.anisotropy));
-    setLightmaps(g.lightmaps); // alle verdenene, også etasjene og Noclip-områdene (world/lightmapper.js)
-  }
-
-  // Størrelse, format i fullskjerm og oppløsning (display.js).
-  _resize() {
-    resizeView(this);
+    setLightmaps(g.lightmaps);
   }
 
   _tick(timestamp) {

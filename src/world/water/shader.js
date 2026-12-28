@@ -147,6 +147,21 @@ void main() {
   }
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(cameraPosition - vWorld);
+  // Sett nedenfra (under vann): Snells vindu rett over med lys fra hallen, og blågrønn totalrefleksjon i skrå vinkler.
+  if (!gl_FrontFacing) {
+    vec3 Nu = -N;
+    float up = clamp(dot(Nu, V), 0.0, 1.0);
+    float snell = smoothstep(0.30, 0.72, up);
+    vec3 bright = (vLight * 1.15 + uGlow * 0.85 + vec3(0.10, 0.22, 0.24)) * uBoost;
+    vec3 tir = uTint * withFill(vLight) * 0.6 * uBoost + uGlow * 0.4;
+    float rim = pow(1.0 - up, 2.4) * 0.32;
+    vec3 under = mix(tir, bright, snell) + vec3(0.18, 0.56, 0.62) * rim;
+    gl_FragColor = vec4(under, mix(0.86, 0.36, snell));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+    return;
+  }
   // Schlick-Fresnel, litt forsterket (eksponent 4) for den speilblanke bassengfølelsen.
   float fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
   vec2 offset = (N.xz + ripple * 4.0) * vEdge;

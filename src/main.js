@@ -23,6 +23,8 @@ import './styles/start-screen.css';
 import './styles/start-menu.css';
 import './styles/settings.css';
 import './styles/tutorial.css';
+import './styles/limen.css';
+import './styles/limen-manual.css';
 import { decodeLevel } from './core/serialize.js';
 import { loadDraft, loadSettings, migrateLegacyStorage } from './core/storage.js';
 import { setLanguage } from './core/i18n.js';
