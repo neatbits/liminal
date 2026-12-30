@@ -23,7 +23,7 @@ const m = (dm) => dm / 10;
 
 /** Tårnene rundt: to rett sør for terrassen over en kløft, ett høyt i øst bak salen, og fløyen under terrassen. */
 function city(blocks) {
-  const near = [[14, KIT.GROUND, 62, 36, 40, 80, 0], [50, KIT.GROUND, 68, 70, 18, 88, 0], [92, KIT.GROUND, -6, 112, 70, 30, 0]];
+  const near = [[14, KIT.GROUND, 62, 36, 40, 80, 0], [50, KIT.GROUND, 68, 70, 18, 88, 0], [96, KIT.GROUND, -6, 116, 70, 30, 0]];
   blocks.push(...near, towerUnder(PENTHOUSE.TERRACE));
   return near.map(([x0, , z0, x1, , z1]) => [x0, z0, x1, z1]);
 }

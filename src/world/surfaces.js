@@ -225,8 +225,8 @@ export function buildSurfaces(level, field, { subdivide } = {}) {
         const seamed = seamSpans(level, cz * level.w + cx, s, cellSpans); // trapperom mellom etasjer
         if (isWall(nx, nz)) {
           if (sky?.border(nx, nz)) continue; // landskapet fortsetter forbi kanten
-          // Lufta i flyturen går videre; ved terrassene står vernet langs kanten (core/railings.js).
-          if (airy && (level.flight ? skyBorder(level, nx, nz, SKY_MARGIN) : !inBounds(level, nx, nz))) continue;
+          // Lufta i flyturen går videre; ved terrassene står vernet langs kanten (core/railings.js); på butikktomta er ytterveggen åpen mot nabolaget.
+          if (airy && (level.flight ? skyBorder(level, nx, nz, SKY_MARGIN) : level.storeExterior ? (nx <= 0 || nz <= 0 || nx >= level.w - 1 || nz >= level.h - 1) : !inBounds(level, nx, nz))) continue;
           const spans = outside ? sky.wallSpans(seamed, nx, nz, L, R, fy) : seamed;
           if (isShopfront(level, nx, nz) && shopfrontNormal(level, nx, nz)) {
             // Fasaden går opp til taket i butikken; er taket høyere her (hallen foran, en inngang i fasaden), står veggen over den.

@@ -11,6 +11,7 @@ import { meetingAt, WONDERS } from '../src/core/pool-wonders.js';
 import { CYCLE } from '../src/core/day-arc.js';
 import { lineUp, ordinal, raceOutcome } from '../src/core/pool-race.js';
 import { FOG_TRAIL, readFogTrail, withStrokes, replyFor } from '../src/core/pool-fog-trail.js';
+import { PoolLife } from '../src/view3d/pool-life.js';
 
 const loopFor = (n, seed = 3) => {
   const level = poolDayLevel();
@@ -127,5 +128,27 @@ describe('svarene i duggen', () => {
       expect(r.v).toBeGreaterThan(70);
       expect(FOG_TRAIL.REPLIES).toContain(r.text);
     }
+  });
+});
+
+describe('PoolLife ved gjentatte besøk i Pool Day', () => {
+  it('krasjer ikke når Pool Day åpnes på nytt med en fersk DuckLoop (samme antall ender)', () => {
+    const level = poolDayLevel();
+    const mkLoop = () => new DuckLoop(level.poolDay, slidePath(level, level.slides[0]).samples, mulberry32(1), 2);
+    const fakeRun = {
+      loop: mkLoop(),
+      run: { level },
+      keep: { rec: { kinds: ['plain', 'night'] }, sawMeeting() {} },
+      ex: { v: { walk: { walker: { x: 10, z: 10, floorY: 0 } } } },
+      _inside: () => false,
+    };
+    const life = new PoolLife(fakeRun);
+    life.update(0, { night: 0 });
+    expect(fakeRun.loop.traits).toHaveLength(2);
+    // Simuler utgang og nytt besøk (ny DuckLoop uten traits, samme antall ender i lagringen).
+    life.stop();
+    fakeRun.loop = mkLoop();
+    expect(() => life.update(0, { night: 0 })).not.toThrow();
+    expect(fakeRun.loop.traits).toHaveLength(2);
   });
 });

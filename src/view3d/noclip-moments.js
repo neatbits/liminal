@@ -9,18 +9,12 @@ import { gateBuffer } from '../audio/gate.js';
 import { playPhone } from '../audio/phone.js';
 import { seamSound } from '../audio/seam-sounds.js';
 import { noteAchievements } from './achievements.js';
-import { feedTicket, createLightBeam, createWarmGlow, createWashMotion } from './moment-fx.js';
+import { feedTicket, TICKET_STYLE, createLightBeam, createWarmGlow, createWashMotion, createStackLights, createNightShift } from './moment-fx.js';
+import { createCinemaSlideshow } from '../world/cinema-slideshow.js';
 
 const REACH = 2.2;
 const BELT_MODES = [-1, 0, 1]; // baklengs → stopp → forover på nivå 66
-const TICKET_STYLE = {
-  3:  { stripe: '#2272a8', slotY: 1.18, out: 0.22, side: -0.22 },
-  4:  { stripe: '#2f7fc0', slotY: 1.18, out: 0.22, side: -0.22 },
-  25: { stripe: '#b86a24', slotY: 0.96, out: 0.22 },
-  48: { stripe: '#c8a838', slotY: 0.96, out: 0.20, size: [0.10, 0.18] },
-  62: { stripe: '#2b8a58', slotY: 0.96, out: 0.22 },
-  91: { stripe: '#b84a32', slotY: 0.96, out: 0.22 },
-};
+const TICKET_ROLES = new Set(['ticket', 'wash', 'pass', 'till', 'meter']);
 
 export class NoclipMoments {
   /** @param noclip view3d/noclip.js (NoclipRun) */
@@ -32,20 +26,13 @@ export class NoclipMoments {
   get v() { return this.noclip.ex.v; }
 
   reset() {
-    this.state = new Map();
-    this.fx = [];
-    this.timers = [];
-    this.power = 1;
-    this.light = null;
-    this._zone = null;
+    this.state = new Map(); this.fx = []; this.timers = [];
+    this.power = 1; this._holdPower = 1; this.light = null; this._zone = null;
   }
 
   _clearFx() {
     for (const f of this.fx) f.dispose?.();
-    this.fx = [];
-    this.timers = [];
-    this.light = null;
-    this.power = 1;
+    this.fx = []; this.timers = []; this.light = null; this.power = 1; this._holdPower = 1;
   }
 
   _zoneNow() {
@@ -54,7 +41,7 @@ export class NoclipMoments {
   }
 
   _state(depth) {
-    if (!this.state.has(depth)) this.state.set(depth, { done: false, pass: false, on: false, beltIdx: 2 });
+    if (!this.state.has(depth)) this.state.set(depth, { done: false, pass: false, on: false, beltIdx: 2, ticket: null });
     return this.state.get(depth);
   }
 
@@ -95,14 +82,18 @@ export class NoclipMoments {
     const { depth, role } = o.moment;
     const r = NOCLIP_MOMENTS[depth]?.roles?.[role];
     if (!r) return null;
+    const st = this._state(depth);
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
-    return `${e} ${r.offPrompt && this._state(depth).on ? r.offPrompt : r.prompt}`;
+    if (TICKET_ROLES.has(role) && st.ticket === 'printing') return 'Printing…';
+    if (TICKET_ROLES.has(role) && st.ticket === 'ready') return `${e} ${TICKET_STYLE[depth]?.take ?? 'take the ticket'}`;
+    return `${e} ${r.offPrompt && st.on ? r.offPrompt : r.prompt}`;
   }
 
   use() {
     const o = this._near();
     const zone = this._zoneNow();
     if (!o || !zone?.world) return false;
+    if (zone !== this._zone) { this._clearFx(); this._zone = zone; }
     const { depth, role } = o.moment;
     const r = NOCLIP_MOMENTS[depth]?.roles?.[role];
     if (!r) return false;
@@ -114,20 +105,12 @@ export class NoclipMoments {
     // Billett-/passautomat + sperre på nivå 3 (T-bane) og 91 (taubane).
     if (depth === 3 || depth === 91) {
       if (role === 'gate') return this._sound(st.done ? 'beep' : 'click'), this._say(st.done ? r.done : r.need, 4500), true;
-      if (st.done) return this._say(r.again), true;
-      st.done = true;
-      this._print(world, pose, depth);
-      return this._say(r.done, 5500), true;
+      return this._ticketStep(world, pose, o, st, depth, r, 'done');
     }
 
     // To-stegs boardingkort + skanner/bom på nivå 25 (flyplass) og 62 (parkering).
     if (depth === 25 || depth === 62) {
-      if (role === 'pass') {
-        if (st.pass) return this._say(r.again), true;
-        st.pass = true;
-        this._print(world, pose, depth);
-        return this._say(r.done, 5500), true;
-      }
+      if (role === 'pass') return this._ticketStep(world, pose, o, st, depth, r, 'pass');
       if (!st.pass) return this._sound('click'), this._say(r.need, 4500), true;
       if (st.done) return this._say(r.done, 3500), true;
       st.done = true;
@@ -138,12 +121,10 @@ export class NoclipMoments {
     }
 
     if (depth === 4) { // Bilvasken: kvittering + roterende børster + bom opp
-      if (st.done) return this._say(r.again), true;
-      st.done = true;
-      this._print(world, pose, 4);
-      this.fx.push(createWashMotion(world));
-      this._pulse([[0.15, 0.55], [0.25, 1.25], [0.2, 0.75], [0.8, 1]]);
-      return this._say(r.done, 5500), true;
+      return this._ticketStep(world, pose, o, st, 4, r, 'done', () => {
+        this.fx.push(createWashMotion(world));
+        this._pulse([[0.15, 0.55], [0.25, 1.25], [0.2, 0.75], [0.8, 1]]);
+      });
     }
 
     if (depth === 16) { // Hotellbjella som får ekko fra dypet av lobbyen etter 3,3 s
@@ -164,73 +145,87 @@ export class NoclipMoments {
       return this._say(r.done, 5500), true;
     }
 
-    if (depth === 28) { // Kinoprojektoren: støvete stråle fra maskinromvinduet rett mot kinolerretet
+    if (depth === 28) { // Kinoprojektoren: svak støvete stråle + 16mm arkiv-lysbildeshow + dempet salbelysning!
       const l = zone.level;
-      const booth = l.objects.find((x) => x.id === 'projectorbooth');
-      const screen = l.objects.find((x) => x.id === 'cinemascreen');
-      const bp = booth ? posed(l, booth) : null;
-      const sp = screen ? posed(l, screen) : null;
+      const booth = l.objects.find((x) => x.id === 'projectorbooth'), screen = l.objects.find((x) => x.id === 'cinemascreen');
+      const bp = booth ? posed(l, booth) : null, sp = screen ? posed(l, screen) : null;
       const from = bp ? [bp.x + 0.15, bp.y + bp.h * 0.5, bp.z] : [16, l.height - 1.4, l.h / 2];
       const to = sp ? [sp.x - 0.18, sp.y + sp.h * 0.5, sp.z] : [l.w - 14, 3.2, l.h / 2];
-      const radius = sp ? sp.h * 0.54 : 3.2;
-      return this._toggleFx(st, 'projector', r, 'click', [[0.25, 0.62], [3.0, 0.72], [1.5, 1]], () =>
-        createLightBeam(world, { from, to, radius, color: 0xfff3d8, opacity: 0.16, light: 2.4, flicker: true }));
+      return this._toggleFx(st, 'projector', r, 'click', [[0.45, 0.55], [0.85, 0.22]], () => {
+        if (booth) booth.off = false;
+        this._holdPower = 0.22; // demp salbelysningen hele tiden mens projektoren går
+        const beam = createLightBeam(world, { from, to, radius: sp ? sp.h * 0.48 : 2.8, color: 0xfff3d8, opacity: 0.048, light: 0.85, flicker: true });
+        const show = screen ? createCinemaSlideshow(world, l, screen, { boothObj: booth, onAdvance: () => this._sound('click') }) : null;
+        return {
+          update(dt) { beam.update(dt); show?.update(dt); },
+          dispose: () => { if (booth) booth.off = true; this._holdPower = 1; this.power = 1; beam.dispose(); show?.dispose(); },
+        };
+      });
     }
 
     if (depth === 34) { // Viadukten: hovedsikringen slår inn med strømpuls
       if (st.done) return this._say(r.again), true;
-      st.done = true;
-      this._sound('click');
-      this._gateAudio('transformer', 0.5);
+      st.done = true; this._sound('click'); this._gateAudio('transformer', 0.5);
       this._pulse([[0.22, 0.08], [0.25, 0.35], [0.25, 1.42], [1.2, 1]]);
       return this._say(r.done, 5500), true;
     }
-
     if (depth === 38) { // Modellbyen: gult miniatyrlys tennes i utstillingen
       return this._toggleFx(st, 'model', r, 'dingsoft', [[0.3, 0.52], [3.5, 0.58], [1.6, 1]], () =>
         createWarmGlow(world, { at: [40.5, 3.3, 22.5], color: 0xffcf70, intensity: 3.5, distance: 18, orb: 0.42 }));
     }
-
     if (depth === 39) { // Flyet på taket: rullebanelys + propellen starter på tomgang
       if (st.done) return this._say(r.again), true;
-      st.done = true;
-      this._sound('click');
-      this._gateAudio('transformer', 0.45);
+      st.done = true; this._sound('click'); this._gateAudio('transformer', 0.45);
       if (world.flight?.plane) world.flight.plane.running = true;
       this._pulse([[0.15, 0.4], [0.3, 1.45], [0.9, 1]]);
       return this._say(r.done, 6000), true;
     }
 
-    if (depth === 48) { // Kopien av møbelbutikken: kassa slår inn $34 og tenner varm glød
-      if (st.done) return this._say(r.again), true;
-      st.done = true;
-      this._gateAudio('till', 0.6);
-      this.fx.push(feedTicket(world, pose, TICKET_STYLE[48]));
-      this.fx.push(createWarmGlow(world, { at: [pose.x, pose.y + 1.15, pose.z], color: 0xffd682, intensity: 2.6, distance: 12, orb: 0.22 }));
-      return this._say(r.done, 5500), true;
+    if (depth === 48) { // Kopien av møbelbutikken: kassa slår inn $34, spretter opp skuffen og tenner varm glød
+      return this._ticketStep(world, pose, o, st, 48, r, 'done', () => {
+        this._gateAudio('till', 0.6);
+        world.objects?.items?.find((it) => it?.userData.object?.id === 'register')?.userData.registerRig?.open('34.00');
+        this.fx.push(createWarmGlow(world, { at: [pose.x, pose.y + 1.15, pose.z], color: 0xffd682, intensity: 2.6, distance: 12, orb: 0.22 }));
+      });
     }
-
-    if (depth === 53) { // Operasjonslampen: sterilt kjeglelys rett ned på bordet
-      const cx = zone.level.w / 2, cz = zone.level.h / 2;
+    if (depth === 49) return this._ticketStep(world, pose, o, st, 49, r, 'done'); // Parkeringsplassen: lørdagsbillett
+    if (depth === 50) { // Bokmagasinet: varme leselys fra takarmaturene nedover midtgangen
+      return this._toggleFx(st, 'stacks', r, 'transformer', [[0.18, 0.45], [0.25, 1.85], [0.6, 1.65]], () => {
+        this._holdPower = 1.65; const fx = createStackLights(world, zone.level);
+        return { dispose: () => { this._holdPower = 1; this.power = 1; fx.dispose(); } };
+      });
+    }
+    if (depth === 53) { // Operasjonslampen: sterilt kjeglelys rett fra midten av kuppelen ned på bordet
+      const l = zone.level, lamp = l.objects?.find((x) => x.id === 'theatrelamp' || x.id === 'surgicallamp');
+      const lp = lamp ? posed(l, lamp) : null, cx = lp?.x ?? l.w / 2, cz = lp?.z ?? l.h / 2, fy = (lp?.y ?? 4.6) + 0.04;
       return this._toggleFx(st, 'surgical', r, 'click', [[0.2, 0.65], [2.4, 0.78], [1.2, 1]], () =>
-        createLightBeam(world, { from: [cx, 5.2, cz], to: [cx, 0.7, cz], radius: 2.8, color: 0xe6f8ff, opacity: 0.22, light: 4.5 }));
+        createLightBeam(world, { from: [cx, fy, cz], to: [cx, 0.55, cz], topRadius: 0.95, radius: 2.2, color: 0xe6f8ff, opacity: 0.19, light: 4.5 }));
     }
-
+    if (depth === 59) { // Lampen i det lille huset på engen: skifter dag til natt (og tilbake) utenfor
+      st.on = !st.on; this._sound('click');
+      this.fx = this.fx.filter((f) => f.tag !== 'night' || (f.dispose?.(), false));
+      const fx = createNightShift(world, st.on ? 1 : 0); fx.tag = 'night'; this.fx.push(fx);
+      return this._say(st.on ? r.done : r.off, 5500), true;
+    }
     if (depth === 66) { // Pakkehallen: reverser → stopp → start samlebåndene
-      st.beltIdx = (st.beltIdx + 1) % BELT_MODES.length;
-      world.objects.setBeltRate?.(BELT_MODES[st.beltIdx]);
-      this._sound('beep');
-      return this._say(r.states[st.beltIdx], 4200), true;
+      st.beltIdx = (st.beltIdx + 1) % BELT_MODES.length; world.objects.setBeltRate?.(BELT_MODES[st.beltIdx]);
+      return this._sound('beep'), this._say(r.states[st.beltIdx], 4200), true;
     }
-
     if (depth === 78) { // Havna: fyrlykta tennes på moloen og løser ut båten
       if (st.done) return this._say(r.again), true;
-      st.done = true;
-      this._sound('click');
+      st.done = true; this._sound('click');
       if (this.v.walk.sound) seamSound(this.v.audio, 'ding', 0.45);
       const b = zone.level.sea?.beacon;
       if (b) this.fx.push(createWarmGlow(world, { at: b, color: 0xffe092, intensity: 4.0, distance: 65, orb: 0.9 }));
       return this._say(r.done, 5800), true;
+    }
+    if (depth === 83) { // Betonghallen (Beneath the Whale): natrium-flomlys over salen
+      const l = zone.level, midZ = l.h / 2;
+      return this._toggleFx(st, 'floodlight', r, 'transformer', [[0.2, 0.5], [0.4, 1.35], [1.0, 1]], () => {
+        const b1 = createLightBeam(world, { from: [l.w * 0.28, l.height - 0.8, midZ - 5], to: [l.w * 0.62, 0.5, midZ + 2], radius: 3.4, color: 0xffd79e, opacity: 0.085, light: 2.8, flicker: true });
+        const b2 = createLightBeam(world, { from: [l.w * 0.72, l.height - 0.8, midZ + 5], to: [l.w * 0.38, 0.5, midZ - 2], radius: 3.4, color: 0xffd79e, opacity: 0.085, light: 2.8, flicker: true });
+        return { update(dt) { b1.update(dt); b2.update(dt); }, dispose() { b1.dispose(); b2.dispose(); } };
+      });
     }
 
     return false;
@@ -248,29 +243,37 @@ export class NoclipMoments {
     const s = this.light;
     s.t += dt;
     while (s.k < s.steps.length && s.t >= s.steps[s.k][0]) { s.t -= s.steps[s.k][0]; s.k++; }
-    if (s.k >= s.steps.length) { this.light = null; this.power = 1; }
+    if (s.k >= s.steps.length) { this.light = null; this.power = this._holdPower ?? 1; }
     else this.power = s.steps[s.k][1];
   }
 
-  _print(world, pose, depth) {
-    this._sound('beep');
-    this._gateAudio('printer', 0.45);
-    this.fx.push(feedTicket(world, pose, TICKET_STYLE[depth]));
+  _ticketStep(world, pose, o, st, depth, r, flag, onStart = null) {
+    if (st[flag]) return this._say(r.again), true;
+    const item = world.objects?.items?.find((it) => it?.userData.object === o);
+    const setScreen = (txt) => item?.userData.setTicketStatus?.(txt);
+    if (st.ticket === 'printing') return this._say('Printing…', 1500), true;
+    if (st.ticket === 'ready') {
+      st.ticketFx?.dispose?.();
+      this.fx = this.fx.filter((f) => f !== st.ticketFx);
+      st.ticketFx = null; st.ticket = 'taken'; st[flag] = true;
+      this._sound('click'); setScreen('> TICKET COLLECTED');
+      return this._say(r.done, 5500), true;
+    }
+    st.ticket = 'printing';
+    this._sound('beep'); this._gateAudio('printer', 0.45);
+    setScreen('> PRINTING TICKET...');
+    onStart?.();
+    const fx = feedTicket(world, pose, { ...TICKET_STYLE[depth], onReady: () => { st.ticket = 'ready'; setScreen('> TAKE TICKET BELOW [E]'); } });
+    st.ticketFx = fx; this.fx.push(fx);
+    return this._say('Printing… Press E to take it from the slot.', 2600), true;
   }
-
   _toggleFx(st, tag, r, sfx, pulse, make) {
     st.on = !st.on;
     if (sfx === 'click') this._sound('click'); else this._gateAudio(sfx, 0.45);
     this.fx = this.fx.filter((f) => f.tag !== tag || (f.dispose?.(), false));
-    if (st.on) {
-      const fx = make();
-      fx.tag = tag;
-      this.fx.push(fx);
-      this._pulse(pulse);
-    }
+    if (st.on) { const fx = make(); fx.tag = tag; this.fx.push(fx); this._pulse(pulse); }
     return this._say(st.on ? r.done : r.off, 5000), true;
   }
-
   _pulse(steps) { this.light = { steps, k: 0, t: 0 }; }
 
   _unlockDoor(zone) {

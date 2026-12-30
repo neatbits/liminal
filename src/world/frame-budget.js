@@ -49,3 +49,6 @@ export function inBudget(run, alive = () => true, { wait = false } = {}) {
 export function boostBudget(on) {
   boosted = Math.max(0, boosted + (on ? 1 : -1));
 }
+
+/** Sant mens skjermen er svart (boostBudget > 0): arbeid kan kjøres i full fart uten å dele per bilde. */
+export const isBoosted = () => boosted > 0;

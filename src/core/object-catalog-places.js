@@ -2,7 +2,19 @@
 // scene-corridor.js, scene-beds.js, scene-passage.js, scene-waterpark.js): bilvasken, selskapsrommene, butikkfrontene, serverrommet og
 // badelandet. Tegnes av world/props-carwash.js, props-party.js, props-shopfront.js og props-waterpark.js. Ren data.
 
+import { ccBy } from './object-credit.js';
+
 export const PLACE_OBJECTS = {
+  // Bilvasken: ny komplett bilvaskportal med spinnende sidebørster og toppvals som går opp og ned (walk: gåbar gjennom).
+  carwashportal: {
+    label: 'Car wash portal',
+    file: 'car_wash',
+    scale: 0.96,
+    size: [3.82, 3.36, 2.88],
+    walk: true,
+    washRig: true,
+    ...ccBy('Car wash portal - Free 3D Model', 'Horrd', 'https://sketchfab.com/3d-models/car-wash-portal-free-3d-model-afbdd8b5bfde48e0afbebf65fcc0e870', 'https://sketchfab.com/horrd'),
+  },
   // Bilvasken: valsene står, portalen henger fra taket med stolpene ned langs veggene (overhang, så den stenger ikke midt i hallen).
   washbrush: { label: 'Car wash brush', build: 'washbrush', size: [0.95, 2.6, 0.95] },
   washarch: { label: 'Car wash gantry', build: 'washarch', size: [0.6, 0.72, 0.36], mount: 'ceiling' },

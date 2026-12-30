@@ -92,7 +92,7 @@ export function worldMaterials({ s, theme, door, railing, tiles, shared, anisotr
     windowFrame: () => surfaceMaterial({ color: theme.window?.frame ?? '#e3e0d7', smooth: true, shine: 'plastic' }, shared, anisotropy),
     signs: () => surfaceMaterial({ tex: SIGN_TEXTURES[theme.id], size: [1, 1] }, shared, anisotropy),
     windowGlass: () => {
-      if (cityGlass) return windowGlassMaterial(sky, shared); // ekte arkitekturglass med bølging, smuss og speilte taklamper
+      if (cityGlass) return windowGlassMaterial(sky, shared, { clean: !!level?.storeExterior }); // ekte arkitekturglass med bølging, smuss og speilte taklamper
       if (level?.view === 'alpine') return alpineMaterial(sky, theme, shared); // Pool Day: fjellene og hyttene + samme glassrefleksjon
       // level.view: et annet temas utsikt (kontorene i betongbyen, gen/city-levels.js: 'concrete').
       const landscape = landscapeMaterial(sky, theme, level?.view ?? theme.id, level, shared);

@@ -42,9 +42,10 @@ describe('Noclip unike nivåopplevelser (landemerker, mutasjoner, følgelys, lyd
     const groups19 = new Set(collectLights(z19.level).filter((l) => l.state === LIGHT.FLICKER && !l.object).map((l) => l.group));
     expect(groups19.size).toBeGreaterThanOrEqual(3);
 
-    // Gjengrodd kjøpesenter (nivå 87) og mose i sykehuset (41): FINISH.LAWN; dødsstille skole (nivå 69): silentRoom og ingen
+    // Gjengrodd kjøpesenter (nivå 87): FINISH.LAWN; sykehuset (41): rent uten gress; dødsstille skole (nivå 69): silentRoom og ingen
     // lydpunkter. (De håndbygde nivåene får ingen mutasjoner: gen/noclip-ambience.js.)
-    for (const index of [86, 40]) expect([...makeZone({ index }).level.finish].some((f) => f === FINISH.LAWN), `nivå ${index + 1}`).toBe(true);
+    expect([...makeZone({ index: 86 }).level.finish].some((f) => f === FINISH.LAWN), 'nivå 87').toBe(true);
+    expect([...makeZone({ index: 40 }).level.finish].some((f) => f === FINISH.LAWN), 'nivå 41').toBe(false);
     const z69 = makeZone({ index: 68 });
     expect(z69.level.silentRoom).toBe(true);
     expect(z69.level.soundSpots ?? []).toHaveLength(0);

@@ -42,15 +42,20 @@ function city(blocks) {
 /** Heisen utenpå tårn A: taket, maskinen, vaierne og skinnene opp langs fasaden. Gondolen henger på B. */
 function machinery(blocks) {
   const [x0, z0, x1, z1] = GALLERY.CAB;
-  const ceil = m(GALLERY.CAB_CEIL);
-  blocks.push([x0, ceil, z0, x1 + 1, ceil + 0.35, z1 + 1, 2], [x0 + 0.6, ceil + 0.35, z0 + 1, x1 + 0.4, ceil + 1.1, z1, 2]);
-  for (const z of [z0 + 1.6, z1 - 0.6]) blocks.push([x0 + 1.3, ceil + 1.1, z, x0 + 1.42, 58, z + 0.12, 2]); // vaierne
+  // Kabinens yttervegger går opp til skyTop (ROOF = 6 m): legg takplaten oppå gesimsen så den ikke z-fighter med
+  // kabintaket (4,6 m) eller ytterveggene.
+  const top = m(GALLERY.ROOF) + 0.05;
+  blocks.push([x0 - 0.12, top, z0 - 0.12, x1 + 1.12, top + 0.35, z1 + 1.12, 2], [x0 + 0.6, top + 0.35, z0 + 1, x1 + 0.4, top + 1.1, z1, 2]);
+  for (const z of [z0 + 1.6, z1 - 0.6]) blocks.push([x0 + 1.3, top + 1.1, z, x0 + 1.42, 58, z + 0.12, 2]); // vaierne
   for (const z of [z0 - 0.4, z1 + 1.1]) blocks.push([59.55, KIT.GROUND, z, 59.95, 58, z + 0.3, 1]); // skinnene
   // Gondolen: en plattform med rekkverk som henger i to vaiere fra taket på B, 4 m under balkongen.
   const [gx0, gx1, gz, gy] = [78, 88, 35.15, -2];
   blocks.push([gx0, gy, gz, gx1, gy + 0.25, gz + 1.3, 2], [gx0, gy + 1.0, gz + 1.2, gx1, gy + 1.1, gz + 1.3, 2]);
   for (const x of [gx0, gx1 - 0.1]) blocks.push([x, gy + 0.25, gz + 1.2, x + 0.1, gy + 1.0, gz + 1.3, 2]);
-  for (const x of [gx0 + 0.8, gx1 - 0.9]) blocks.push([x, gy + 1.1, gz + 0.6, x + 0.08, 50, gz + 0.68, 2]);
+  for (const x of [gx0 + 0.8, gx1 - 0.9]) {
+    blocks.push([x, gy + 0.25, gz + 0.6, x + 0.08, 50, gz + 0.68, 2]); // vaierne helt ned til platået
+    blocks.push([x - 0.12, gy + 0.25, gz + 0.46, x + 0.2, gy + 0.62, gz + 0.82, 2]); // vinsjfeste på platået
+  }
   blocks.push([gx0 - 1, 50, 33, gx1 + 1, 50.6, 36.6, 2]); // armen på taket
 }
 

@@ -9,8 +9,11 @@ import { createCityDiscoveries } from './flight-city-discoveries.js';
 
 const BLINK = 1.6; // s mellom blinkene
 
-/** En rund glød (canvas). */
+let cachedGlow = null;
+
+/** En rund glød (canvas, bufret én gang for alle bynivåer). */
 function glow() {
+  if (cachedGlow) return cachedGlow;
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -23,7 +26,7 @@ function glow() {
   g.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
-  return map;
+  return (cachedGlow = map);
 }
 
 function points(list, map, color, size, fog) {
@@ -84,7 +87,6 @@ export function createCityExtras(city, sky) {
       }
       mist.dispose();
       discoveries.dispose();
-      map.dispose();
     },
   };
 }

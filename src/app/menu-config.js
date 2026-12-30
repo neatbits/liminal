@@ -1,5 +1,6 @@
 // Innholdet i toppmenyene.
-import { newRoom, openExamples, openMine, save, share, exportFile, importFile, generateInto, playGame, playRun, playPoolDay, openShared } from './actions.js';
+import { newRoom, openExamples, openMine, save, share, exportFile, importFile, generateInto, playGame, playRun, playPoolDay, playArchive, openShared } from './actions.js';
+import { toast } from '../ui/toast.js';
 import { helpDialog } from '../ui/dialogs.js';
 import { openSettings } from './view-settings.js';
 import { openModal } from '../ui/modal.js';
@@ -18,13 +19,13 @@ function about() {
     body: h(
       'div',
       {},
-      h('p', { text: "Draw rooms that don't exist in the 2D plan, watch them take shape in 3D – and walk through them." }),
+      h('p', { text: t("Draw rooms that don't exist in the 2D plan, watch them take shape in 3D – and walk through them.") }),
       h('p', {
-        text: 'All textures, lights and sounds are generated procedurally as you build. Rooms are stored locally on your device and can be shared as a link.',
+        text: t('All textures, lights and sounds are generated procedurally as you build. Rooms are stored locally on your device and can be shared as a link.'),
       }),
-      h('p', {}, h('a', { href: '../about/', target: '_blank', rel: 'noopener', text: 'Privacy, credits and licences →' })),
-      h('p', {}, h('a', { href: '../about/#changelog', target: '_blank', rel: 'noopener', text: "What's new →" })),
-      h('p', {}, 'Questions or ideas? ', h('a', { href: 'mailto:hello@liminalsimulator.com', text: 'hello@liminalsimulator.com' })),
+      h('p', {}, h('a', { href: '../about/', target: '_blank', rel: 'noopener', text: t('Privacy, credits and licences →') })),
+      h('p', {}, h('a', { href: '../about/#changelog', target: '_blank', rel: 'noopener', text: t("What's new →") })),
+      h('p', {}, `${t('Questions or ideas?')} `, h('a', { href: 'mailto:hello@liminalsimulator.com', text: 'hello@liminalsimulator.com' })),
     ),
     actions: [{ label: t('Close'), primary: true }],
   });
@@ -72,7 +73,10 @@ export function menuConfig(app) {
         { label: t('2D and 3D'), action: () => app.layout.set('split') },
         { label: t('2D plan only'), action: () => app.layout.set('2d') },
         { label: t('3D only'), action: () => app.layout.set('3d') },
-        ...(desktop() ? [{ label: t('Fullscreen'), shortcut: 'F11', action: () => window.liminalDesktop.toggleFullscreen() }] : []),
+        ...(desktop() ? [
+          { label: t('Fullscreen'), shortcut: 'F11', action: () => window.liminalDesktop.toggleFullscreen() },
+          { label: t('16:9 window (1920 × 1080)'), action: () => window.liminalDesktop.setWindowSize?.(1920, 1080) },
+        ] : []),
         '-',
         { label: t('Fit plan'), shortcut: '0', action: () => app.editor.fit() },
         { label: t('Toggle grid'), action: () => app.setHelper('grid', !app.settings.grid) },
@@ -90,6 +94,13 @@ export function menuConfig(app) {
         '-',
         { label: 'Noclip …', action: () => playRun(app, 'noclip') }, // hovedspillet
         { label: t('Pool Day'), action: () => playPoolDay(app) },
+        {
+          label: t('City Archive'),
+          action: () => {
+            if ((loadRuns().facts?.cityArchive ?? []).length > 0) playArchive(app);
+            else toast(t('Locked — find the first municipal record in Noclip to open the archive'), { ms: 4500 });
+          },
+        },
         '-',
         { label: `${t('Night Shift')} …`, action: () => playRun(app, 'shift') },
         { label: `${t('Spot the wrong')} …`, action: () => playRun(app, 'spot') },

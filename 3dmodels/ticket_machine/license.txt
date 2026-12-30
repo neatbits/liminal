@@ -1,0 +1,11 @@
+Model Information:
+* title:	Movie Ticket Machine
+* source:	https://sketchfab.com/3d-models/movie-ticket-machine-3fbc905183504fe48249475051f3dd54
+* author:	fandomtheory66 (https://sketchfab.com/fandomtheory66)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Movie Ticket Machine" (https://sketchfab.com/3d-models/movie-ticket-machine-3fbc905183504fe48249475051f3dd54) by fandomtheory66 (https://sketchfab.com/fandomtheory66) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

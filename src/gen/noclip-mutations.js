@@ -24,7 +24,6 @@ export const LEVEL_MUTATIONS = Object.freeze({
   20: { neonWalls: 1 }, // rosa LED-natt i Candy Playroom
   27: { propScale: 1.32 }, // overdimensjonerte lekeroms-møbler
   35: { ceilShift: 22 }, // klaustrofobisk 2,2 m tak i kjelleren (før 33)
-  41: { biomePatch: FINISH.LAWN }, // mose-/gresslapp midt i sykehuset (før 66)
   46: { neonWalls: 5 }, // lilla UV-natt i Glowpark
   69: { propScale: 1.26, silentRoom: true }, // overdimensjonerte skolepulter i total stillhet (før 80)
   86: { followLights: true }, // følgelys ved det grunne bassenget (før 75, som ble kjøletårnet i byen)

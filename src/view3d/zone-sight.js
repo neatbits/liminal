@@ -176,6 +176,7 @@ export class ZoneSights {
     for (let budget = WARM; budget > 0 && zone.cold.length;) {
       const o = zone.cold.pop();
       if (this.warm.has(o.geometry) || !o.geometry.attributes.position) continue;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); // én del om gangen her i stedet for alle samtidig i _cutTo
       this.warm.add(o.geometry);
       budget -= o.geometry.attributes.position.count;
       const ghost = new THREE.Mesh(o.geometry, o.material);

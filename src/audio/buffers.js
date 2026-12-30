@@ -8,7 +8,10 @@ export function buffer(ctx, seconds) {
 
 export function normalize(d, peak) {
   let max = 0;
-  for (let i = 0; i < d.length; i++) max = Math.max(max, Math.abs(d[i]));
+  for (let i = 0; i < d.length; i++) {
+    if (!Number.isFinite(d[i])) d[i] = 0;
+    max = Math.max(max, Math.abs(d[i]));
+  }
   if (max > 0) for (let i = 0; i < d.length; i++) d[i] *= peak / max;
 }
 
@@ -16,7 +19,10 @@ export function normalize(d, peak) {
 export function make(ctx, seconds, fn, peak = 0.8) {
   const b = buffer(ctx, seconds);
   const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = fn(i / ctx.sampleRate, i);
+  for (let i = 0; i < d.length; i++) {
+    const v = fn(i / ctx.sampleRate, i);
+    d[i] = Number.isFinite(v) ? v : 0;
+  }
   normalize(d, peak);
   return b;
 }
@@ -51,9 +57,13 @@ export function seamlessLoop(ctx, seconds, fn, fadeSec = 0.25) {
   const fade = Math.min(Math.floor(len / 4), Math.max(1, Math.floor(sr * fadeSec)));
   const b = ctx.createBuffer(1, len, sr);
   const d = b.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = fn(i / sr, i, sr);
+  for (let i = 0; i < len; i++) {
+    const v = fn(i / sr, i, sr);
+    d[i] = Number.isFinite(v) ? v : 0;
+  }
   for (let i = 0; i < fade; i++) {
-    const tail = fn((len + i) / sr, len + i, sr);
+    const raw = fn((len + i) / sr, len + i, sr);
+    const tail = Number.isFinite(raw) ? raw : 0;
     const angle = (i / fade) * (Math.PI * 0.5);
     d[i] = d[i] * Math.sin(angle) + tail * Math.cos(angle);
   }

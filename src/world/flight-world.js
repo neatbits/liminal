@@ -10,6 +10,7 @@ import { MICROLIGHT, newPlane } from './microlight.js';
 import { cityLayout, cityIndex } from './flight-city.js';
 import { createFlightLights } from './flight-lights.js';
 import { createFlightCity } from './flight-city-mesh.js';
+import { createMetroCanopy } from './metro-canopy.js';
 import { withFlash } from './flashlight.js';
 import { beaconSprite } from './sea-world.js';
 
@@ -152,6 +153,8 @@ export function createFlight(level, made = null) {
   const city = createFlightCity(layout, skyOf(level), { made });
   const lights = f.route ? createFlightLights(f, cityIndex(layout)) : null;
   if (lights) group.add(lights.group);
+  const canopy = f.canopy ? createMetroCanopy(f.canopy) : null;
+  if (canopy) group.add(canopy.group);
   // Nivåene man går i byen (gen/city-levels.js) har ikke noe fly.
   const plane = f.plane ? newPlane(f.plane, f.floor) : null;
   const model = plane ? planeModel() : null;
@@ -188,6 +191,7 @@ export function createFlight(level, made = null) {
     dispose() {
       city.dispose();
       lights?.dispose();
+      canopy?.dispose();
       for (const m of model?.materials ?? []) {
         if (m.map && m.transparent && !m.vertexColors) m.map.dispose();
         m.dispose();

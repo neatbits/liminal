@@ -1,11 +1,11 @@
 // Områdene i Noclip (gen/zones.js): én sammenhengende verden der naboene før og etter er bygget
 // og klippet til sin side av skjøtene (world/clip.js). Neste område lages i bakgrunnen (zone-worker.js)
 // og tvinges frem i god tid før døråpningen så hele neste nivå synes før man går inn.
-import { prepareZone, zoneWorld } from './zone-world.js';
+import { prepareZone, zoneWorld, warmLookahead } from './zone-world.js';
 import { showZone, hurry } from './zone-show.js';
 import { makeZone, zoneOffset, seamWest, seamEast } from '../gen/zones.js';
 import { clipZone, zonePlanes, showNeighbours } from './zone-clip.js';
-import { markWall, noclipMood, noclipLook, noclipGrime } from '../gen/noclip.js';
+import { noclipMood, noclipLook, noclipGrime } from '../gen/noclip.js';
 import { NOCLIP_SEED, LAST_LEVEL } from '../gen/noclip-levels.js';
 import { activeTint, tintFactor } from '../core/tints.js';
 import { quietMood } from './mood.js';
@@ -21,8 +21,8 @@ import { ZoneTextures } from './zone-textures.js';
 import { warmStart } from './compile.js';
 
 const KEEP = 1; // så mange områder før og etter som holdes bygget
-const LATER = 220; // ms etter et bytte før neste område bygges i bakgrunnen (unngår hakk i selve overgangen)
-const DROP_DELAY = 900; // ms før gamle områder (> KEEP) frigjøres, ett om gangen
+const LATER = 250; // ms etter et bytte før neste område bygges i bakgrunnen (lar selve skjøt-overgangen lande helt rolig)
+const DROP_DELAY = 1800; // ms før gamle områder (> KEEP) frigjøres, ett om gangen
 const HURRY = 3.5; // m fra skjøten: bare nødfall helt ved døråpningen om bakgrunnsbyggingen ikke er ferdig
 
 export class Zones {
@@ -45,9 +45,7 @@ export class Zones {
     this.saved = {}; // det man hadde sett da turen ble lagret (resume.maps), leses inn når området lages
   }
 
-  get zone() {
-    return this.list[this.c];
-  }
+  get zone() { return this.list[this.c]; }
 
   /** Avstanden innover fra veggen i butikken, i meter (base: der man fortsatte fra, origin: x der man begynte). */
   get distance() {
@@ -98,7 +96,7 @@ export class Zones {
     warmStart(v, first.world); // skyggeleggerne og himmelen, mens skjermen er svart (view3d/compile.js)
     placeInCity(this.list, i); // byen rundt (view3d/zone-city.js): det første området står i origo, som byen viewer bygde
     this._clip(first);
-    this._later();
+    this._settle(); // start forhåndsbygging av c+1 med én gang mens lasteskjermen vises
   }
 
   /** Det området i lages fra (gen/zones.js makeZone): nivået, stemningen og brevet som hører til, og om det er tatt (view3d/letters.js). */
@@ -108,7 +106,6 @@ export class Zones {
 
   _store(i, made) {
     const zone = { ...made, world: null, offset: null, planes: zonePlanes() };
-    if (i === 0) markWall(zone.level); // firkanten tilbake til butikken
     // Kartet (view3d/minimap.js): det man har sett her før på turen, eller da den ble lagret.
     const size = zone.level.w * zone.level.h;
     zone.seen = this.seen.get(i) ?? unpackSeen(this.saved[i], size) ?? new Uint8Array(size);
@@ -124,8 +121,8 @@ export class Zones {
     return this._store(i, makeZone(this._request(i)));
   }
 
-  /** I bakgrunnen; bygges i 3D når det kommer tilbake (om man fortsatt er i nærheten). */
-  _ask(i) {
+  /** I bakgrunnen; mesh: false henter bare planløsningen (~10 ms) så naboen kan bygges uten å vente på 3D-flatene. */
+  _ask(i, mesh = true) {
     if (i < 0 || i > LAST_LEVEL || this.list[i] || this.pending.has(i)) return; // LAST_LEVEL: butikken (gen/end-store.js)
     if (this.worker === undefined) {
       try {
@@ -138,27 +135,28 @@ export class Zones {
     }
     if (!this.worker) return void this._make(i);
     this.pending.add(i);
-    this.worker.postMessage({ id: `${this.token}:${i}`, ...this._request(i) });
+    this.worker.postMessage({ id: `${this.token}:${i}`, mesh, ...this._request(i) });
   }
 
   _arrived({ id, zone, prebuilt, error }) {
     const [token, index, kind] = id.split(':');
     const i = Number(index);
     if (!this.active || Number(token) !== this.token) return;
-    if (kind === 'm') { // bare flatene til et område man går tilbake til
+    if (kind === 'm') { // bare flatene til et område man går tilbake til eller c+2 som ble forhåndslaget
       if (!this.meshing.delete(i) || !this.list[i]) return;
       this.list[i].prebuilt = prebuilt ?? null;
       if (Math.abs(i - this.c) <= KEEP) this._build(i, false, true);
+      else if (i === this.c + KEEP + 1) warmLookahead(this.v, this.list[i]);
       return;
     }
     if (!this.pending.has(i)) return;
     this.pending.delete(i);
     if (error || !zone) return void this._make(i);
     this._store(i, zone).prebuilt = prebuilt ?? null;
-    setTimeout(() => this.active && this.v.audio.prepare(getTheme(zone.level.theme)), 300); // romklangen før man kommer dit
-    this._ask(i + 1 <= this.c + KEEP + 1 ? i + 1 : -1); // ett lenger: byen rundt naboen vet da hvor området etter står
-    // Bygges når nivået etter er laget (eller ikke kommer): ellers ble byen rundt (view3d/zone-city.js) bygget to ganger, 0,1–0,2 s hver.
-    for (const j of [i - 1, i]) if (Math.abs(j - this.c) <= KEEP && (this.list[j + 1] || !this.pending.has(j + 1))) this._build(j, false, true);
+    if (Math.abs(i - this.c) <= KEEP) setTimeout(() => this.active && this.v.audio.prepare(getTheme(zone.level.theme), zone.level), 200);
+    if (i + 1 <= this.c + KEEP + 1) this._ask(i + 1, Math.abs(i + 1 - this.c) <= KEEP); // c+2: bare planløsning først
+    for (const j of [i - 1, i]) if (Math.abs(j - this.c) <= KEEP) this._build(j, false, j === i && prebuilt !== null);
+    if (!prebuilt && i === this.c + KEEP + 1 && this.worker) this._askMeshes(i); // c+2-flatene bakes stille etterpå
   }
 
   /** Flatene til et område som er laget før (og kastet): lages i bakgrunnen igjen. */
@@ -209,10 +207,13 @@ export class Zones {
     this._dropTimer = setTimeout(() => this.active && this._dropNext(), DROP_DELAY);
   }
 
-  /** Naboene bygges i bakgrunnen (gamle områder frigjøres separat i _dropNext for å unngå hakk). */
+  /** Naboene bygges i bakgrunnen (c+1 prioriteres først; gamle områder frigjøres separat i _dropNext). */
   _settle() {
-    for (const i of [this.c - KEEP - 1, this.c + KEEP + 1]) this._ask(i); // bare nivået (view3d/zone-city.js)
-    for (let i = this.c - KEEP; i <= this.c + KEEP; i++) if (!this.pending.has(i + 1)) this._build(i); // ellers når det etter kommer (_arrived)
+    if (this.c + 1 <= LAST_LEVEL) this._build(this.c + 1);
+    for (const i of [this.c - KEEP - 1, this.c + KEEP + 1]) this._ask(i, false);
+    for (let i = this.c - KEEP; i <= this.c + KEEP; i++) if (i !== this.c + 1) this._build(i);
+    const far = this.c + KEEP + 1;
+    if (this.worker && this.list[far] && !this.list[far].world && !this.list[far].prebuilt) this._askMeshes(far);
   }
 
   /** Frigjør ett gammelt område (> KEEP unna) per steg så GPU-opprydding ikke lager ett langt bilde. */
@@ -250,8 +251,8 @@ export class Zones {
     // Helt ved skjøten (innen HURRY m): bare nødfall hvis bakgrunnsbyggingen ikke er ferdig ennå.
     const ahead = !zone.last && x > seamEast(zone.level) - HURRY ? 1 : zone.entry !== null && !zone.noReturn && x < seamWest() + HURRY ? -1 : 0;
     if (ahead) {
-      const target = this.list[this.c + ahead];
-      if (!target?.world) this._build(this.c + ahead, true);
+      const idx = this.c + ahead, target = this.list[idx];
+      if (!target?.world) { if (!target?.warming && !this.meshing.has(idx) && !this.pending.has(idx)) this._build(idx, false); }
       else if (!target.world.group.parent || target.reveal) hurry(v, target);
     }
     if (!v.walk.sea?.active) {
@@ -261,14 +262,12 @@ export class Zones {
   }
 
   _cross(d, depthChanged) {
-    const v = this.v;
-    const i = this.c + d;
+    const v = this.v, i = this.c + d;
     if (!this.list[i]?.world) this._build(i, true);
     const to = this.list[i];
     if (!to?.world) return;
     hurry(v, to);
-    const [dx, dz] = to.offset;
-    const dy = to.y ?? 0;
+    const [dx, dz] = to.offset, dy = to.y ?? 0;
     shiftZones(v, this.list, [dx, dy, dz]);
     this.list[this.c]?.world?.water?.setQuality(false); // forrige bassengnivå skal ikke lenger speile hele scenen hver ramme
     this.shifted += dx; this.c = i;
@@ -291,7 +290,7 @@ export class Zones {
     this.textures.release([this.v.scene], Infinity);
     this.list = []; this.seen = new Map();
     this.c = this.shifted = this.base = this.origin = 0;
-    this.active = this.v.walk.noLoops = false;
+    this.active = this.v.walk.noLoops = this.v.renderer.localClippingEnabled = false;
     Object.assign(this.v.walk?.walker ?? {}, { size: 1, scale: 1 });
   }
 }

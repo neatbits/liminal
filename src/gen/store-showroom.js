@@ -29,9 +29,8 @@ export const SHOWROOM = [
   // Kasseområde (NØ): to disker (30,5 holdes fri oppå for lampen på nivå 48), kassaapparat, ekspeditør, vanndispenser og søppelbøtte.
   ['counter', 28, 5, 0], ['counter', 30, 5, 0], ['register', 28, 5, 2], ['cashier', 28, 4, 0],
   ['watercooler', 32, 3, 1], ['trashcan', 26, 4, 0], ['pottedtree', 32, 2, 1],
-  // Veggdetaljer: klokke, skilt ved lagerdøra og varme vegglamper rundt utstillingen.
+  // Veggdetaljer: klokke og skilt ved lagerdøra.
   ['clock', 16, 15, 2], ['exitsign', 25, 15, 2],
-  ['sconce', 5, 15, 2], ['sconce', 29, 15, 2], ['sconce', 1, 4, 3], ['sconce', 1, 13, 3], ['sconce', 32, 6, 1],
 ];
 /** Teppe under utstillingene (temaets `tiles`): stue, soverom, spisestue, hjemmekontor, klassisk salong og lesekrok. Gangene har butikkgulv. */
 export const CARPETS = [

@@ -11,6 +11,7 @@ import { atlasParts } from './object-atlas.js';
 import { withIndex } from './props-geo.js';
 
 const merged = new WeakMap();
+export const hasMerged = (parts) => merged.has(parts);
 
 const flags = (p) => [p.alphaTest, p.side, !!p.unlit, !!p.vinyl, !!p.decal, p.glass ?? 0, !!p.texAlpha, p.slide ?? 0].join();
 /** Alt ved utseendet unntatt teksturene: deler med samme stil kan dele atlas. */

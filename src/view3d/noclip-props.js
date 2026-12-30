@@ -1,12 +1,17 @@
 // Interaktive hverdagsgjenstander (E), skjulte Surveyor-kassetter og ikke-evklidske «bak ryggen din»-skift i 3D.
 import * as THREE from 'three';
 import { PROP_INTERACTIONS } from '../gen/prop-interactions.js';
-import { SURVEYOR_BY_DEPTH } from '../gen/surveyor-tapes.js';
+import { SURVEYOR_BY_DEPTH, INTRO_TAPE } from '../gen/surveyor-tapes.js';
+import { introFullText } from '../gen/intro-subtitles.js';
+import { getLanguage } from '../core/i18n.js';
 import { posed } from './pose-cache.js';
 import { noteAchievements } from './achievements.js';
 import { switchClick } from '../audio/handling.js';
 import { gateBuffer } from '../audio/gate.js';
 import { playPhone } from '../audio/phone.js';
+import { playTape } from '../audio/cassette-player.js';
+import { EnvConsolePlay } from './env-console-play.js';
+import { launchSodaCan } from './soda-cans.js';
 
 const REACH = 2.0; // m: nær nok for å bruke hverdagsgjenstander og ta opp kassetter
 const SHIFT_PAST = 6.5; // m: man må ha gått forbi stedet før tingen dukker opp bak ryggen
@@ -43,8 +48,15 @@ export function useWorldProp(viewer, live = {}) {
   const prop = nearProp(viewer, viewer.walk.level, isWorldProp);
   if (!prop) return false;
   const spec = PROP_INTERACTIONS[prop.id];
+  const item = prop.id === 'register' ? viewer.world?.objects?.items?.find((it) => it?.userData.object === prop) : null;
+  const opened = item?.userData.registerRig ? item.userData.registerRig.toggle(prop.display ?? '0.00') : null;
+  if (prop.id === 'soda') launchSodaCan(viewer, prop);
   if (viewer.walk.sound && viewer.audio?.ctx) {
-    if (spec.sound === 'click' || spec.sound === 'beep') switchClick(viewer.audio, spec.sound === 'beep');
+    if (prop.id === 'register') {
+      const buf = gateBuffer(viewer.audio, opened ? 'till' : 'click');
+      if (buf) playPhone(viewer.audio, buf, 0, opened ? 0.55 : 0.35, 3600);
+      else switchClick(viewer.audio, false);
+    } else if (spec.sound === 'click' || spec.sound === 'beep') switchClick(viewer.audio, spec.sound === 'beep');
     else {
       const buf = gateBuffer(viewer.audio, spec.sound === 'bell' ? 'bell' : 'knock');
       if (buf) playPhone(viewer.audio, buf, 0, 0.45, spec.sound === 'splash' ? 1200 : 2800);
@@ -52,7 +64,7 @@ export function useWorldProp(viewer, live = {}) {
   }
   const idx = (prop.uses ?? 0) % spec.lines.length;
   prop.uses = (prop.uses ?? 0) + 1;
-  viewer.hud.flash(spec.lines[idx], 4800);
+  viewer.hud.flash(prop.id === 'register' && opened === false ? 'The cash drawer clicks shut.' : spec.lines[idx], 4800);
   noteAchievements(viewer, { propUsed: 1 }, live);
   return true;
 }
@@ -60,6 +72,7 @@ export function useWorldProp(viewer, live = {}) {
 export class NoclipProps {
   constructor(noclip) {
     this.noclip = noclip;
+    this.envConsole = new EnvConsolePlay(noclip.ex.v);
   }
 
   get v() {
@@ -108,16 +121,28 @@ export class NoclipProps {
   }
 
   prompt() {
+    if (this.envConsole.active) return 'Drag sliders on the console · R – reset · E / Esc – step back';
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
+    const env = this._near((o) => o.envConsole);
+    if (env) return `${e} use atmosphere console`;
+    const intro = this._near((o) => o.introTape && !o.taken);
+    if (intro) return `${e} play cassette · SIDE A (Play Me)`;
     const tape = this._near((o) => o.surveyor && !o.taken);
     if (tape) return `${e} play Surveyor tape ${SURVEYOR_BY_DEPTH.get(tape.surveyor)?.code ?? ''}`;
     return promptWorldProp(this.v);
   }
 
-  /** E: spiller Surveyor-kassetten eller bruker en hverdagsgjenstand i rommet. */
+  /** E: åpner direkte 3D-kontroll av atmosfærekonsollen (nivå 12), spiller kassetter eller bruker en hverdagsgjenstand. */
   use() {
     const v = this.v;
-    const tape = this._near((o) => o.surveyor && !o.taken);
+    const env = this._near((o) => o.envConsole);
+    if (env) {
+      if (this.envConsole.active) { this.envConsole.exit(); return true; }
+      const world = this.noclip.zones.zone?.world;
+      const item = world?.objects?.items?.find((it) => it?.userData.object === env);
+      return this.envConsole.enter(item, world);
+    }
+    const tape = this._near((o) => (o.introTape || o.surveyor) && !o.taken);
     if (tape) {
       tape.taken = true;
       const item = this.noclip.zones.zone.world?.objects.items.find((it) => it?.userData.object === tape);
@@ -125,10 +150,28 @@ export class NoclipProps {
         item.visible = false;
         if (item.userData.shadow) item.userData.shadow.visible = false;
       }
-      if (v.walk.sound && v.audio) switchClick(v.audio, true);
-      const info = SURVEYOR_BY_DEPTH.get(tape.surveyor);
-      if (info) v.hud.flash(info.text, 8500);
-      noteAchievements(v, { tape: tape.surveyor }, this.noclip._live());
+      const info = tape.introTape ? INTRO_TAPE : SURVEYOR_BY_DEPTH.get(tape.surveyor);
+      if (info) {
+        if (tape.introTape) {
+          if (v.walk.sound && v.audio) {
+            v.hud.flash('▶ SIDE A · Play Me  (B – Walkman)', 4200);
+            playTape(v.audio, info);
+          } else {
+            v.hud.flash(introFullText(getLanguage()), 12000);
+          }
+        } else {
+          const subtitle = `${info.text}  (B – Walkman)`;
+          if (v.walk.sound && v.audio) {
+            v.hud.flash(subtitle, 14000);
+            playTape(v.audio, info, {
+              onStart: (dur) => v.hud.flash(subtitle, Math.max(9500, Math.round(dur * 1000 + 1600))),
+            });
+          } else {
+            v.hud.flash(subtitle, 9500);
+          }
+        }
+      }
+      noteAchievements(v, { tape: info?.depth ?? tape.surveyor }, this.noclip._live());
       return true;
     }
     return useWorldProp(v, this.noclip._live());

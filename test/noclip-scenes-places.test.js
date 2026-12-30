@@ -35,8 +35,7 @@ describe('stedene i Noclip 4–8, 19 og 26', () => {
   it('4: vaskehallen i parkeringshuset – børster, portal, ramper opp til halvdekket og kortautomaten', () => {
     const level = zone(4);
     expect(token(level).id).toBe('cardmachine');
-    expect(of(level, 'washbrush').length).toBeGreaterThanOrEqual(2);
-    expect(of(level, 'washarch')).toHaveLength(1);
+    expect(of(level, 'carwashportal')).toHaveLength(1);
     expect(cells(level, (t, x, z, i) => t === TILE.STAIRS && (level.meta[i] & RAMP) === RAMP)).toBeGreaterThan(0);
     const midB = Math.round((CARWASH.B[0] + CARWASH.B[1]) / 2);
     expect(floorAt(level, midB, CARWASH.SPINE - 3)).toBeCloseTo(CARWASH.DECK / 10); // halvdekket ligger høyere

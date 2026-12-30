@@ -16,6 +16,8 @@ export const SAVE_FILES = Object.freeze({
   'liminal.chalk.v1': 'chalk.json',
   'liminal.arcade.v1': 'arcade.json',
   'liminal.noclip.photos.v1': 'noclip-photos.json',
+  'liminal.photoboard.v1': 'photoboard.json',
+  'liminal.dos.scores.v1': 'dos-scores.json',
 });
 
 export const SAVE_KEYS = Object.freeze(Object.keys(SAVE_FILES));
@@ -86,6 +88,28 @@ export function writeSave(userData, key, value) {
     } catch {
       /* allerede borte */
     }
+    return false;
+  }
+}
+
+/** Asynkron variant av writeSave (.tmp → rename med .bak), så hovedprosessen og spillet aldri fryser ved lagring. */
+export async function writeSaveAsync(userData, key, value) {
+  const file = fileForKey(userData, key);
+  if (!file || typeof value !== 'string') return false;
+  try { JSON.parse(value); } catch { return false; }
+  const dir = saveDir(userData);
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    await fs.promises.mkdir(dir, { recursive: true });
+    try {
+      const prev = await fs.promises.readFile(file, 'utf8');
+      if (prev) { JSON.parse(prev); await fs.promises.copyFile(file, `${file}.bak`); }
+    } catch { /* ny fil eller ugyldig tidligere fil */ }
+    await fs.promises.writeFile(tmp, value, 'utf8');
+    await fs.promises.rename(tmp, file);
+    return true;
+  } catch {
+    await fs.promises.rm(tmp, { force: true }).catch(() => {});
     return false;
   }
 }

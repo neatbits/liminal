@@ -1,5 +1,6 @@
 // Fotomodus: tar et bilde av 3D-visningen slik den ser ut nå, med valgfri stil (clean, vhs, cctv, polaroid)
 // og valgfritt vannmerke (ikke i programmet), og lagrer eller deler det.
+import { recordPhotoFind } from './photo-finds.js';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -129,7 +130,8 @@ export async function shootPhoto(viewer, style) {
     if (viewer.walk.sound && viewer.mode === 'walk') viewer.audio.shutter();
     const result = await savePhoto(blob, photoName(viewer.level?.name));
     const saved = globalThis.liminalDesktop ? 'Photo saved to Pictures › Liminal Simulator' : 'Photo saved to your downloads';
-    if (result !== 'cancelled') viewer.hud.flash(result === 'shared' ? 'Photo shared' : saved);
+    const found = recordPhotoFind(viewer);
+    if (!found && result !== 'cancelled') viewer.hud.flash(result === 'shared' ? 'Photo shared' : saved);
   } catch (e) {
     viewer.hud.flash(e.message);
   } finally {

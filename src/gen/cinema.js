@@ -108,10 +108,10 @@ function dressCinema(level, rand, { x0, wallX, screenX, bowlZ0, bowlZ1, midZ, h,
   for (const [k, z] of [midZ - 6, midZ - 3, midZ + 3, midZ + 6].entries()) {
     if (z > 2 && z < h - 3) put(level, { id: 'movieposter', x: wallX - 1, z, rot: 1, v: k });
   }
-  // Gigantisk glødende kinolerret med røde scenetepper på lerretsveggen (vender vestover, rot: 1), og maskinrom-vindu bak (rot: 3).
+  // Gigantisk kinolerret (avslått til projektoren startes på nivå 28) og maskinrom-vindu bak (rot: 3).
   const scale = screenSize(level, bowlZ1 - bowlZ0);
-  put(level, { id: 'cinemascreen', x: screenX - 1, z: midZ, rot: 1, ...(scale > 1 && { scale }) });
-  put(level, { id: 'projectorbooth', x: wallX + 1, z: midZ, rot: 3 });
+  put(level, { id: 'cinemascreen', x: screenX - 1, z: midZ, rot: 1, off: true, ...(scale > 1 && { scale }) });
+  put(level, { id: 'projectorbooth', x: wallX + 1, z: midZ, rot: 3, off: true });
   // Røde fløyels-kinostoler i tette rader vendt østover (rot: 3) mot lerretet, med klar midtgang.
   // Radene står to ruter fra hverandre helt fram; blir det for mange gjenstander, glisner de bakfra.
   const rows = [];

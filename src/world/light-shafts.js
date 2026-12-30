@@ -20,7 +20,7 @@ function sunRay(win, sun) {
 function cinemaBeamQuads(level) {
   const booth = (level.objects ?? []).find((o) => o.id === 'projectorbooth');
   const screen = (level.objects ?? []).find((o) => o.id === 'cinemascreen');
-  if (!booth || !screen) return [];
+  if (!booth || !screen || booth.off) return [];
   const bx = booth.x + 0.5, bz = booth.z + 0.5, by = floorAt(level, booth.x, booth.z) + 4.75;
   const sx = screen.x + 0.5, sz = screen.z + 0.5, sy = floorAt(level, screen.x, screen.z) + 3.1;
   const dx = sx - bx, dz = sz - bz, len = Math.hypot(dx, dz);
@@ -70,7 +70,7 @@ export function shaftTint(level) {
   const sun = skyOf(level).sun;
   if (sun) return { color: sun.color ?? '#fff4dc', strength: sun.strength ?? 1, daylight: true };
   if (level.theme === 'conservatory') return { color: '#e2f4ea', strength: 1.05, daylight: false };
-  if ((level.objects ?? []).some((o) => o.id === 'projectorbooth') && (level.objects ?? []).some((o) => o.id === 'cinemascreen')) {
+  if ((level.objects ?? []).some((o) => o.id === 'projectorbooth' && !o.off) && (level.objects ?? []).some((o) => o.id === 'cinemascreen')) {
     return { color: '#fff4dc', strength: 2.2, daylight: false };
   }
   return null;

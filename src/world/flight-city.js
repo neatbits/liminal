@@ -157,8 +157,19 @@ export function cityLayout(flight, [w, h]) {
     const [a, b] = k === 0 ? [0, x1 + 1] : [x0, w];
     if (ground < 0) boxes.push([a, ground, z0, b, 0, z1 + 1, 1]);
     if (buried) return;
-    boxes.push(k === 0 ? [0, 0, z0, x0, roof, z1 + 1, 1] : [x1 + 1, 0, z0, w, roof, z1 + 1, 1]);
-    boxes.push([a - (touch && k === 1 ? 0 : 0.3), roof + 0.08, z0 - 0.3, b + (touch && k === 0 ? 0 : 0.3), roof + 0.58, z1 + 1.3, 2]);
+    const cTop = Math.max(roof, flight.seamTop?.[k] ?? 0);
+    if (cTop > roof + 0.02) {
+      // Skjøtgangen (f.eks. trapp/rulletrapp opp, katedral) er høyere enn halltaket: hev gangkledningen og takplaten over
+      // skjøten (8 m) så byens takflate aldri skjærer gjennom selve gangen.
+      const [ha, hb] = k === 0 ? [8.08, x1 + 1] : [x0, w - 8.08];
+      boxes.push(k === 0 ? [0, 0, z0, 8, cTop, z1 + 1, 1] : [w - 8, 0, z0, w, cTop, z1 + 1, 1]);
+      boxes.push([k === 0 ? ha : ha - (touch ? 0 : 0.3), roof + 0.08, z0 - 0.3, k === 1 ? hb : hb + (touch ? 0 : 0.3), roof + 0.58, z1 + 1.3, 2]);
+      boxes.push([k === 0 ? -0.3 : w - 8, cTop + 0.08, z0 - 0.3, k === 0 ? 8 : w + 0.3, cTop + 0.58, z1 + 1.3, 2]);
+    } else {
+      // Hallveggen i vest (x0 = 7) og øst (x1 = w − 8) har luft først innenfor (x = 8..w−9), så ytre betongvegg slutter ved x0+1 / x1.
+      boxes.push(k === 0 ? [0, 0, z0, Math.min(x0 + 1, 8), roof, z1 + 1, 1] : [Math.max(x1, w - 8), 0, z0, w, roof, z1 + 1, 1]);
+      boxes.push([a - (touch && k === 1 ? 0 : 0.3), roof + 0.08, z0 - 0.3, b + (touch && k === 0 ? 0 : 0.3), roof + 0.58, z1 + 1.3, 2]);
+    }
   });
   if (launch) boxes.push([launch[0], -0.4, launch[1], launch[2] + 1, 0.02, launch[3] + 1, 2]);
   if (landing) { // rullebanen: taket på en lang blokk ned til gatene

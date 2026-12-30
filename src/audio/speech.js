@@ -3,11 +3,21 @@
 const URLS = Object.fromEntries(Object.entries(import.meta.glob('../../speech/*.mp3', { query: '?url', import: 'default', eager: true }))
   .map(([path, url]) => [path.split('/').pop().replace(/\.mp3$/, ''), url]));
 
-const loading = new Map(); // navn → Promise<AudioBuffer | null>
+const byCtx = new WeakMap(); // AudioContext → Map<navn, Promise<AudioBuffer | null>>
+
+/** Om det finnes en innspilt replikk med dette navnet (filnavnet uten .mp3). */
+export function hasSpeech(name) {
+  return Boolean(URLS[name]);
+}
 
 /** Replikken `name` (filnavnet uten .mp3) som AudioBuffer, eller null når den ikke finnes eller ikke kan leses. */
 export function speechBuffer(ctx, name) {
   if (!ctx || !URLS[name]) return Promise.resolve(null);
+  let loading = byCtx.get(ctx);
+  if (!loading) {
+    loading = new Map();
+    byCtx.set(ctx, loading);
+  }
   if (!loading.has(name)) {
     loading.set(name, fetch(URLS[name])
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.statusText))))
@@ -19,6 +29,14 @@ export function speechBuffer(ctx, name) {
       }));
   }
   return loading.get(name);
+}
+
+/** Forhåndsdekoder en liste med innspilte replikker i bakgrunnen (uten å blokkere). */
+export function warmSpeech(ctx, names) {
+  if (!ctx) return;
+  for (const name of names) {
+    if (URLS[name]) speechBuffer(ctx, name);
+  }
 }
 
 /** Spiller replikken fra pan (−1 … 1) – bare når lyden er på og man går (som AudioEngine._oneShot). */

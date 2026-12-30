@@ -14,14 +14,27 @@ const WEAK = 0.15; // batteriet: under dette blir lyset svakere og blafrer
 const forward = new THREE.Vector3();
 const hand = new THREE.Vector3();
 
+const WARM = new THREE.Color(1.0, 0.93, 0.78);
+const UV = new THREE.Color(0.55, 0.34, 1.15); // UV-arkitektfilteret (belønning for hele Byens arkiv)
+
 export class Flashlight {
   constructor() {
     this.on = false;
+    this.uv = false;
     this.level = 0;
     this.dir = new THREE.Vector3(0, 0, -1);
     this.limited = false; // batteri (The Descent); ellers varer den evig
     this.battery = 1;
     this.time = 0;
+  }
+
+  /** Slår UV-filteret av/på (slår samtidig på lykten hvis den var av). */
+  toggleUv(audio = null) {
+    this.uv = !this.uv;
+    if (this.uv && !this.on) this.on = true;
+    FLASH.uFlashCol.value.copy(this.uv ? UV : WARM);
+    if (audio) flashClick(audio, this.uv);
+    return this.uv;
   }
 
   /** Batteri på (fullt) eller av. */
@@ -41,8 +54,10 @@ export class Flashlight {
   /** Av med en gang (ut av gåmodus): oversikten og editoren skal aldri ha den. */
   off() {
     this.on = false;
+    this.uv = false;
     this.level = 0;
     FLASH.uFlashPos.value.w = 0;
+    FLASH.uFlashCol.value.copy(WARM);
   }
 
   /** Nesten tomt: svakere, og et blaff nå og da. */

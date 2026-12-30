@@ -10,15 +10,14 @@ const CLICK_MS = 240; // raskere enn dette = klikk-toggle; lengre = hold-og-slip
 
 const SVG = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
-    <filter id="bino-soft" x="-10%" y="-10%" width="120%" height="120%">
-      <feGaussianBlur stdDeviation="18"/>
-    </filter>
+    <radialGradient id="bino-lens" cx="50%" cy="50%" r="50%">
+      <stop offset="84%" stop-color="black" stop-opacity="1"/>
+      <stop offset="100%" stop-color="black" stop-opacity="0"/>
+    </radialGradient>
     <mask id="bino-mask">
       <rect width="1600" height="900" fill="white"/>
-      <g filter="url(#bino-soft)">
-        <circle cx="595" cy="450" r="345" fill="black"/>
-        <circle cx="1005" cy="450" r="345" fill="black"/>
-      </g>
+      <circle cx="595" cy="450" r="372" fill="url(#bino-lens)"/>
+      <circle cx="1005" cy="450" r="372" fill="url(#bino-lens)"/>
     </mask>
   </defs>
   <rect width="1600" height="900" fill="#050506" mask="url(#bino-mask)"/>

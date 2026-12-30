@@ -17,24 +17,28 @@ try {
   await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/app/#example=office` });
   await waitFor(() => evaluate('Boolean(window.liminal?.viewer.world)').catch(() => false), 'viewer');
   await evaluate(`liminal.viewer.renderer.setAnimationLoop(null); liminal.layout.set('3d')`);
-  // Fra kassen mot vinduene, langs vinduene og helt inntil glasset.
-  const shots = { checkout: [[24, 1.65, 6], [20, 1.4, 0]], along: [[4, 1.65, 3.5], [14, 1.3, 0]], glass: [[16, 1.65, 1.6], [16.5, 1.1, 0]],
-    classic: [[23.5, 1.7, 8.5], [20, 0.5, 4]] }; // det klassiske settet ved vinduene
+  // Fra utsiden av Home & Home, fra hjørnet, fra baksiden av lageret og innenfra ut gjennom utstillingsvinduene.
+  const shots = {
+    outside: [[30.5, 1.7, 7.5], [30.5, 2.3, 21]],
+    corner: [[7.0, 1.7, 13.0], [26.0, 2.2, 26.0]],
+    back: [[24.0, 1.7, 52.0], [31.0, 2.0, 44.0]],
+    inside: [[38.0, 1.7, 26.0], [32.0, 1.6, 15.0]],
+  };
   await evaluate(`(async () => {
     const [{ storeLevel }] = await Promise.all([import('/src/gen/noclip.js')]);
     liminal.setLevel(storeLevel());
-    const v = liminal.viewer; await v.world.objects.ready; await v.world.parked.ready;
+    const v = liminal.viewer; await v.world.objects.ready;
     v.mode = 'walk'; v.overview.enabled = false; v._applyLook();
   })()`);
-  assert.equal(await evaluate(`liminal.viewer.world.group.getObjectByName('windowGlass')?.material.userData.windowView ?? null`), 'store');
-  // Bilmodellene står utenfor (world/parked-cars.js): begge modellene og en skygge under hver bil.
-  const parked = await evaluate(`(() => { const g = liminal.viewer.world.group.getObjectByName('parkedCars');
-    return { meshes: g.children.filter((m) => m.name.startsWith('parkedCar_')).map((m) => m.name), shadows: g.getObjectByName('parkedCarShadows')?.count ?? 0 }; })()`);
-  assert.ok(parked.meshes.some((n) => n.endsWith('sedan')) && parked.meshes.some((n) => n.endsWith('smallcar')), `car models: ${parked.meshes}`);
-  assert.ok(parked.shadows > 30, `shadows under the cars: ${parked.shadows}`);
+  const parts = await evaluate(`({
+    ext: Boolean(liminal.viewer.world.group.getObjectByName('storeExterior')),
+    hood: Boolean(liminal.viewer.world.group.getObjectByName('groundFar')),
+    cars: liminal.viewer.walk.level.objects.filter((o) => o.id === 'sedan' || o.id === 'smallcar').length,
+  })`);
+  assert.deepEqual(parts, { ext: true, hood: true, cars: 7 }, 'walkable Home & Home exterior, neighborhood and 7 parked cars');
   for (const [name, [eye, target]] of Object.entries(shots)) {
     await evaluate(`(() => { const v = liminal.viewer;
-      v.camera.position.set(${eye}); v.camera.lookAt(${target}); v.world.update(0, [1,1,1,1]); v.postfx.render(0); })()`);
+      v.camera.position.set(${eye}); v.camera.lookAt(${target}); v.world.update(0, [1,1,1,1], v.camera); v.postfx.render(0); })()`);
     assert.equal(await evaluate('liminal.viewer.renderer.getContext().isContextLost()'), false, 'live graphics context');
     const { data } = await call('Page.captureScreenshot', { format: 'png' });
     writeFileSync(`node_modules/.cache/store-view-${name}.png`, Buffer.from(data, 'base64'));

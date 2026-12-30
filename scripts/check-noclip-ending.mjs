@@ -35,7 +35,7 @@ export async function checkNoclipEnding(browser, origin) {
     const l = v.walk.level;
     out.store = { c: z.c, theme: l.theme, sky: l.sky, tint: l.tint, ending: ex.noclip.ending.active, zones: z.active, depth: ex.depth,
       cashier: l.objects.some((o) => o.id === 'cashier'), mark: l.objects.some((o) => o.id === 'noclipmark'), deserted: Boolean(l.deserted),
-      cars: v.world.parked?.group?.children.length ?? 0, extra: ex.noclip.extra() };
+      cars: l.objects.filter((o) => o.id === 'sedan' || o.id === 'smallcar').length, extra: ex.noclip.extra() };
     // Tilbake mot vest: døren gikk igjen, man blir i butikken.
     const [sx, sz] = [w.x, w.z];
     [w.x, w.z] = [3.2, z.zone.entry + 1.5]; ex.update(0.05);
@@ -58,7 +58,7 @@ export async function checkNoclipEnding(browser, origin) {
     // Butikken bakes i bakgrunnen som et område (view3d/zone-show.js); i SwiftShader kan det ta lenger tid enn én kommando får.
     await Promise.race([v.world.objects.ready, new Promise((r) => setTimeout(r, 20000))]);
     const far = v.walk.interact.prompt();
-    const lamp = { x: 38.5, z: 5.5 }; // gen/end-store.js endLamp: lampen på disken, flyttet med gangen inn
+    const lamp = { x: 52.5, z: 25.5 }; // gen/end-store.js endLamp: lampen på disken, flyttet med tomta + gangen inn
     [w.x, w.z] = [lamp.x, lamp.z + 1.4]; w.vx = w.vz = 0; w.yaw = 0; w.pitch = -0.05; v.renderer.setAnimationLoop(null); w.applyToCamera(v.camera);
     await new Promise((r) => setTimeout(r, 1200)); v.postfx.render(0);
     return { far, prompt: v.walk.interact.prompt(), image: v.renderer.domElement.toDataURL('image/jpeg', 0.8).split(',')[1] }; })()`);
@@ -73,7 +73,7 @@ export async function checkNoclipEnding(browser, origin) {
     m?.querySelector('.btn-accent').click();
     return out; })()`);
   assert.equal(end.mode, 'overview', 'the walk ends');
-  assert.match(end.text, /Thank you for carrying them out\./, 'the ending page');
+  assert.match(end.text, /Thank you for carrying the trail out into the daylight\./, 'the ending page');
   assert.match(end.text, /99 of 100 letters/, 'with how many letters you found');
   assert.equal(end.finished, 1, 'saved as finished');
   assert.equal(end.summary, false, 'no summary on top of the ending');
@@ -85,7 +85,7 @@ export async function checkNoclipEnding(browser, origin) {
   await waitFor(() => evaluate('Boolean(liminal.viewer.explorer.noclip.run && liminal.viewer.walk.level.theme === "store" && !liminal.viewer.explorer.busy)').catch(() => false), 'the store again');
   const again = await evaluate(`(() => { const v = liminal.viewer, l = v.walk.level; const out = { sky: l.sky, mark: Boolean(l.noclip), ending: v.explorer.noclip.ending.active };
     // Ekspeditøren svarer også i lørdagsbutikken (view3d/noclip-cashier.js): en ny tur begynner der når man har fullført.
-    v.walk.session.resume(); [v.walk.walker.x, v.walk.walker.z] = [28.5, 6.6];
+    v.walk.session.resume(); [v.walk.walker.x, v.walk.walker.z] = [42.5, 26.6];
     out.cashier = /talk to the cashier/.test(v.walk.interact.prompt() ?? '') && v.walk.interact.use() === true;
     v.exitWalk(false); return out; })()`);
   assert.deepEqual(again, { sky: 'golden', mark: true, ending: false, cashier: true }, 'Saturday still, the square is back, nobody is waiting, and the cashier answers');

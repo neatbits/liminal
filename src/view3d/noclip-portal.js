@@ -1,8 +1,8 @@
-// Sømløs gjennomgang gjennom den svarte rammen på lagerveggen i butikken (og tilbake fra Level 0),
+// Sømløs énveis gjennomgang gjennom den svarte rammen på lagerveggen i butikken inn i Level 0,
 // uten loading screen eller sort skjerm: Level 0 forhåndsbygges og kompileres i bakgrunnen mens man
-// går i butikken, og når man tråkker inn i den synlige veggen innenfor rammen, glir man rett ut på
-// den andre siden i én uavbrutt bevegelse (gen/noclip.js: enteredMark, portalExit).
-import { markWall, againstMark, enteredMark, portalExit, noclipLook, noclipGrime } from '../gen/noclip.js';
+// går i butikken, og når man tråkker inn i den synlige veggen innenfor rammen, glir man rett inn i
+// første nivå – uten noen vei tilbake til butikken.
+import { againstMark, enteredMark, noclipLook, noclipGrime } from '../gen/noclip.js';
 import { NOCLIP_SEED } from '../gen/noclip-levels.js';
 import { makeZone } from '../gen/zones.js';
 import { groundAt } from '../core/heights.js';
@@ -11,10 +11,11 @@ import { getTheme } from '../core/themes.js';
 import { prepareZone, zoneWorld } from './zone-world.js';
 import { zonePlanes } from './zone-clip.js';
 import { placeInCity } from './zone-city.js';
-import { compileFor } from './compile.js';
+import { compileFor, warmStart } from './compile.js';
+import { warmCommonAudio } from './shader-warm.js';
+import { warmCommonModels } from '../world/model-warm.js';
 import { uploadTextures } from '../world/texture-strips.js';
 import { quietMood } from './mood.js';
-import { noteAchievements } from './achievements.js';
 import { unpackSeen } from '../world/discover.js';
 
 const ENTRY_MARGIN = 0.065; // m fra veggflaten (camera.near = 0.05): aldri klippet, men helt inne i veggen
@@ -28,7 +29,6 @@ export class NoclipPortal {
     this._token = 0;
     this._timer = null;
     this._ready = null; // forhåndsbygget zone 0 (Level 0) klar til 1-frames bytte
-    this._storeWorld = null; // butikkens 3D-verden holdt varm mens man er i Level 0
     this._cooldown = 0;
     this._hintCooldown = 0;
   }
@@ -36,11 +36,11 @@ export class NoclipPortal {
   get v() { return this.noclip.ex.v; }
 
   /** Bygger og varmer Level 0 stille i bakgrunnen mens man går i butikken. */
-  preload() {
+  preload(delay = PRELOAD_DELAY) {
     this._dropReady();
     clearTimeout(this._timer);
     const token = ++this._token;
-    this._timer = setTimeout(() => this._prepare(token), PRELOAD_DELAY);
+    this._timer = setTimeout(() => this._prepare(token), delay);
   }
 
   async _prepare(token) {
@@ -49,8 +49,6 @@ export class NoclipPortal {
     const req = zones._request(0);
     const made = await this._generate(req);
     if (!this.noclip.run || zones.active || token !== this._token) return;
-    markWall(made.level);
-    made.level.noclipOpen = true;
     const size = made.level.w * made.level.h;
     const zone = { ...made, world: null, offset: [0, 0], y: 0, planes: zonePlanes(), seen: unpackSeen(null, size) ?? new Uint8Array(size) };
     await prepareZone(this.v, [zone], 0);
@@ -58,10 +56,15 @@ export class NoclipPortal {
     zone.world = zoneWorld(this.v, [zone], 0);
     zone.world.setGrime?.(noclipGrime(1, NOCLIP_SEED));
     this._ready = zone;
-    this.v.audio?.prepare?.(getTheme(made.level.theme));
-    // Kompiler skyggeleggere og last opp teksturer i bakgrunnen så selve overgangen tar 1 bilde.
+    this.v.audio?.prepare?.(getTheme(made.level.theme), made.level);
+    // Kompiler skyggeleggere (inkl. krittavler) og last opp teksturer i bakgrunnen så selve overgangen tar 1 bilde.
+    warmStart(this.v, zone.world);
+    warmCommonAudio(this.v.audio);
     compileFor(this.v, zone.world.group).then(() => {
-      if (this._ready === zone && token === this._token) uploadTextures(this.v.renderer, zone.world.group);
+      if (this._ready === zone && token === this._token) {
+        uploadTextures(this.v.renderer, zone.world.group);
+        warmCommonModels({ stop: () => !this.noclip.run });
+      }
     }).catch(() => {});
   }
 
@@ -90,22 +93,18 @@ export class NoclipPortal {
     });
   }
 
-  /** Hver ramme i butikken og på Level 0: hold veggen åpen innenfor rammen og kryss sømløst uten loading. */
+  /** Hver ramme i butikken: hold veggen åpen innenfor rammen og kryss sømløst én vei inn i Level 0. */
   update(dt) {
     const { run, zones, camp } = this.noclip;
-    if (!run) return;
+    if (!run || zones.active) return;
     if (this._cooldown > 0) this._cooldown -= dt;
     if (this._hintCooldown > 0) this._hintCooldown -= dt;
-    // Forlot man Level 0 og gikk videre til Level 1+, trengs ikke butikkverdenen i minnet lenger.
-    if (zones.active && zones.c > 0 && this._storeWorld) this._dropStore();
     const level = this.v.walk.level;
     if (!level) return;
-    const inStore = !zones.active;
-    const atZero = zones.active && zones.c === 0;
-    const open = inStore ? camp.has : atZero;
+    const open = camp.has;
     level.noclipOpen = open;
-    if (inStore && run.store) run.store.noclipOpen = open;
-    const mark = (inStore || atZero) ? level.noclip : null;
+    if (run.store) run.store.noclipOpen = open;
+    const mark = level.noclip;
     if (!mark) return;
     const w = this.v.walk.walker;
     if (!open) {
@@ -118,34 +117,25 @@ export class NoclipPortal {
     if (this._cooldown <= 0 && enteredMark(mark, w, ENTRY_MARGIN)) this.cross();
   }
 
-  /** Krysser sømløst gjennom den svarte rammen (uten loading screen eller svart skjerm). */
+  /** Krysser sømløst én vei gjennom den svarte rammen fra butikken inn i Level 0. */
   cross() {
     const { run, zones } = this.noclip;
+    if (!run || zones.active) return;
     const mark = this.v.walk.level?.noclip;
-    if (!run || !mark) return;
-    const fromStore = !zones.active;
-    if (fromStore && !this.noclip.camp.mayLeave()) return;
+    if (!mark || !this.noclip.camp.mayLeave()) return;
     this._cooldown = COOLDOWN;
-    if (fromStore) this._enterLevel0(mark);
-    else this._returnToStore(mark);
+    this._enterLevel0();
   }
 
-  _enterLevel0(fromMark) {
+  _enterLevel0() {
     const { ex, zones, run, letters, intro } = this.noclip;
     const v = this.v;
     const w = v.walk.walker;
-    // Hold butikkens verden klar mens man er i Level 0 (0 ms tilbake om man snur i rammen).
-    if (v.world && v.world !== this._storeWorld) {
-      this._dropStore();
-      this._storeWorld = v.world;
-      this._storeWorld.zone = true;
-      v.scene.remove(this._storeWorld.group);
-    }
     letters.reset();
     intro.finish();
     const first = this._takeReady();
-    first.level.noclipOpen = true;
-    const exit = portalExit(fromMark, first.level.noclip, w);
+    const sp = first.level.spawn;
+    const exit = { x: sp.x, z: sp.z, a: sp.a ?? 0, pitch: w.pitch, vx: 0, vz: 0 };
     zones.clear();
     zones.saved = {};
     v.renderer.localClippingEnabled = true;
@@ -173,35 +163,6 @@ export class NoclipPortal {
     setTimeout(() => zones.active && v.hud.flash(v.walk.session?.touch ? 'Tap the map to make it big.' : 'Press M for the big map.', 4000), 5000);
   }
 
-  _returnToStore(fromMark) {
-    const { ex, zones, run, letters, ending } = this.noclip;
-    const v = this.v;
-    const w = v.walk.walker;
-    const exit = portalExit(fromMark, run.store.noclip, w);
-    run.store.noclipOpen = this.noclip.camp.has;
-    ending.arrived = false;
-    noteAchievements(v, { returnedFrom: run.best }, this.noclip._live());
-    letters.reset();
-    zones.clear();
-    quietMood(v, 'normal');
-    ex.depth = 0;
-    ending.prepare(run.store);
-    if (this._storeWorld) {
-      const storeWorld = this._storeWorld;
-      this._storeWorld = null;
-      v.scene.add(storeWorld.group);
-      v.storeys.adopt(run.store, storeWorld);
-      storeWorld.zone = false; // eies igjen av storeys mens man er i butikken
-      this._syncExplorer(run.store);
-    } else {
-      ex.arrive(run.store);
-    }
-    this._placeWalker(run.store, exit, 1);
-    this.noclip._save(null);
-    v.hud.title('THE STORE', 'Back where everything is normal');
-    this.preload();
-  }
-
   _takeReady() {
     if (this._ready?.world) {
       const zone = this._ready;
@@ -209,7 +170,6 @@ export class NoclipPortal {
       return zone;
     }
     const made = makeZone(this.noclip.zones._request(0));
-    markWall(made.level);
     const size = made.level.w * made.level.h;
     const zone = { ...made, world: null, offset: [0, 0], y: 0, planes: zonePlanes(), seen: new Uint8Array(size) };
     zone.world = zoneWorld(this.v, [zone], 0);
@@ -252,19 +212,10 @@ export class NoclipPortal {
     w.dispose();
   }
 
-  _dropStore() {
-    const w = this._storeWorld;
-    this._storeWorld = null;
-    if (!w || w === this.v.world) return;
-    this.v.scene.remove(w.group);
-    w.dispose();
-  }
-
   clear() {
     clearTimeout(this._timer);
     this._token += 1;
     this._dropReady();
-    this._dropStore();
     this._cooldown = 0;
     this._hintCooldown = 0;
   }

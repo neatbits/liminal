@@ -22,6 +22,7 @@ import { toolMethods } from './tool-methods.js';
 import { storeyCount } from '../core/storeys.js';
 import { runSummaryDialog } from '../ui/run-dialogs.js';
 import { Tutorial } from '../ui/tutorial.js';
+import { applyAppLanguage } from '../ui/translate-dom.js';
 import { replaceRoom } from './actions.js';
 
 export class App {
@@ -84,6 +85,17 @@ export class App {
     const root = $('#menus');
     root.replaceChildren();
     buildMenus(root, menuConfig(this));
+  }
+
+  /** Oppdaterer toppbar, menyer, sidepanel, etasjelinje og HUD ved live språkbytte. */
+  refreshLanguage() {
+    applyAppLanguage();
+    this.rebuildMenus();
+    this.sidebar.rebuild();
+    this.sidebar.syncHelpers(this.settings);
+    this._syncTool();
+    if (this.level) this._refreshUI();
+    this.viewer.hud.refreshLanguage?.(this.settings);
   }
 
   /** Bytter til et nytt rom (nullstiller angre-historikken). */

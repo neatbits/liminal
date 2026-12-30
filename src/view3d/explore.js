@@ -19,6 +19,7 @@ import { DescentRun } from './descent.js';
 import { NoclipRun } from './noclip.js';
 import { ShiftRun } from './shift-run.js';
 import { PoolDayRun } from './pool-day.js';
+import { ArchiveRun } from './archive-run.js';
 import { promptWorldProp, useWorldProp } from './noclip-props.js';
 import { SeaBoat } from './sea-boat.js';
 import { Microlight } from './microlight.js';
@@ -47,14 +48,15 @@ export class Explorer {
     this.spot = new SpotRun(this); // samme gang igjen og igjen (gen/spot.js)
     this.descent = new DescentRun(this); // ett forsøk, stadig dypere (gen/descent.js)
     this.noclip = new NoclipRun(this); // fra en butikk gjennom veggen og innover (gen/noclip.js)
-    this.shift = new ShiftRun(this); // Night Shift: vaktrommet midt i navet (gen/shift.js)
-    this.poolday = new PoolDayRun(this); // Pool Day: svømmehallen i fjellet (gen/pool-day.js)
-    viewer.walk.sea = new SeaBoat(viewer); // båten på havet (gen/sea.js, Noclip 78)
-    viewer.walk.plane = new Microlight(viewer, this); // mikroflyet over byen (gen/flight.js, Noclip 39)
+    this.shift = new ShiftRun(this); // Night Shift
+    this.poolday = new PoolDayRun(this); // Pool Day
+    this.archive = new ArchiveRun(this); // City Archive (3D-arkivrom, gen/archive-room.js)
+    viewer.walk.sea = new SeaBoat(viewer);
+    viewer.walk.plane = new Microlight(viewer, this);
     const noclip = this.noclip;
     viewer.walk.interact = {
-      use: () => (this.descent.active && this.descent.stairs.use()) || this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (noclip.active && (noclip.pieces.use() || noclip.rides.use() || noclip.letters.use() || noclip.chalk.use() || noclip.camp.use() || noclip.things.use() || noclip.ending.use() || noclip.camp.lastUse())) || (!noclip.active && useWorldProp(viewer)),
-      prompt: () => (this.descent.active ? this.descent.stairs.prompt() : null) ?? this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (noclip.active ? noclip.pieces.prompt() ?? noclip.rides.prompt() ?? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.camp.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() ?? noclip.camp.lastPrompt() : promptWorldProp(viewer)),
+      use: () => (this.descent.active && this.descent.stairs.use()) || this.lightsOut.use() || (this.poolday.active && this.poolday.use()) || (this.archive.active && this.archive.use()) || (noclip.active && (noclip.pieces.use() || noclip.rides.use() || noclip.letters.use() || noclip.chalk.use() || noclip.camp.use() || noclip.things.use() || noclip.ending.use() || noclip.camp.lastUse())) || (!noclip.active && useWorldProp(viewer)),
+      prompt: () => (this.descent.active ? this.descent.stairs.prompt() : null) ?? this.lightsOut.prompt() ?? (this.poolday.active ? this.poolday.prompt() : null) ?? (this.archive.active ? this.archive.prompt() : null) ?? (noclip.active ? noclip.pieces.prompt() ?? noclip.rides.prompt() ?? noclip.letters.prompt() ?? noclip.chalk.prompt() ?? noclip.camp.prompt() ?? noclip.things.prompt() ?? noclip.ending.prompt() ?? noclip.camp.lastPrompt() : promptWorldProp(viewer)),
     };
     this.tapeCount = null; // (dybde) → kassetter på nivået, når modusen bestemmer det
     this.blackout = this._newBlackout();
@@ -79,14 +81,9 @@ export class Explorer {
     return this.depth === 0 && !this._run() && !this.lightsOut.active;
   }
 
-  /** Modusene med egen tilstand: den aktive styrer HUD-linjen og kan gripe inn når nivåer lages (beforeLevel, theme, prepare, arrive). */
-  get runs() { return [this.spot, this.descent, this.noclip, this.shift, this.poolday]; }
+  /** Modusene med egen tilstand. */
+  get runs() { return [this.spot, this.descent, this.noclip, this.shift, this.poolday, this.archive]; }
   _run() { return this.runs.find((r) => r.active) ?? null; }
-
-  /**
-   * Gåmodus starter i rommet fra editoren – i sterkere stemninger en kopi med ødelagte lys og små
-   * feil (rommet i editoren endres ikke; det settes tilbake når man går ut).
-   */
   enter() {
     this._cancelTransition();
     const v = this.v;
@@ -262,7 +259,7 @@ export class Explorer {
 
   /** Oppsummeringen av turen (view3d/run-summary.js), eller null: modusene med egen resultatside får ingen. */
   _summary() {
-    if (this.spot.active || this.descent.active) return null; // slutter selv
+    if (this.spot.active || this.descent.active || this.archive.active) return null; // slutter selv / tilbake til hovedmeny
     if (this.poolday.active) return this.poolday.summary(); // Pool Day: én setning (view3d/pool-keep.js)
     const walker = this.v.walk.walker;
     if (this.noclip.active) {
@@ -282,7 +279,7 @@ export class Explorer {
   _blackoutsOn() {
     const zones = this.noclip?.active && this.noclip.zones;
     const outdoor = this.v.level && isOutdoor(this.v.level);
-    return !(outdoor || this.lightsOut?.active || (zones && !(zones.active && !zones.zone?.store && noclipBlackouts(zones.c + 1, this.v.settings.mood))));
+    return !(outdoor || this.lightsOut?.active || this.archive?.active || (zones && !(zones.active && !zones.zone?.store && noclipBlackouts(zones.c + 1, this.v.settings.mood))));
   }
 
   _newBlackout() {

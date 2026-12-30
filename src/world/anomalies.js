@@ -137,7 +137,7 @@ export class Loops {
    * @param firm de av dem som må gå opp når ingen flytting passer alle (textureRepeats med loose: false)
    */
   constructor(level, rand = Math.random, laps = [1, 2], repeats = [], firm = repeats) {
-    this.loops = findLoops(level)
+    this.loops = laps[1] <= 0 ? [] : findLoops(level)
       .map((l) => ({ ...l, shift: loopShift(l, repeats) || loopShift(l, firm), left: laps[0] + Math.floor(rand() * (laps[1] - laps[0] + 1)) }))
       .filter((l) => l.shift && l.left > 0);
   }

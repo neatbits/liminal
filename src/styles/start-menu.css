@@ -57,13 +57,19 @@ body.game-walk .viewport3d {
   width: min(520px, calc(100vw - 64px));
 }
 
+.start-home .modal-body {
+  padding: 6px 0;
+  overflow: visible;
+}
+
 .start-home .start-body {
-  gap: 10px;
+  gap: 6px;
 }
 
 .start-home .start-title {
   max-width: 7em;
-  margin-bottom: 10px;
+  font-size: clamp(46px, 7.2vw, 76px);
+  margin-bottom: 4px;
 }
 
 .start-rec {
@@ -85,7 +91,7 @@ body.game-walk .viewport3d {
   width: max-content;
   min-width: 260px;
   max-width: 100%;
-  padding: 5px 16px 5px 14px;
+  padding: 3px 16px 3px 14px;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -193,9 +199,36 @@ body.menu-3d .start-home .start-title {
     0 0 calc(26px * var(--menu-light, 1)) rgba(255, 236, 170, 0.45);
 }
 
+.start-home .start-item.is-locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.start-home .start-item.is-locked:hover,
+.start-home .start-item.is-locked:focus {
+  padding-left: 14px;
+  background: rgba(47, 42, 28, 0.14);
+  color: #2f2a1c;
+  opacity: 0.62;
+}
+
+.start-home .start-item.is-locked:focus::before {
+  content: none;
+}
+
 body.menu-3d .start-home .start-item,
 body.menu-3d .start-home .start-item:first-child {
   color: #eadfb6;
+}
+
+body.menu-3d .start-home .start-item.is-locked {
+  color: rgba(234, 223, 182, 0.45);
+}
+
+body.menu-3d .start-home .start-item.is-locked:hover,
+body.menu-3d .start-home .start-item.is-locked:focus {
+  background: rgba(246, 236, 200, 0.12);
+  color: rgba(234, 223, 182, 0.72);
 }
 
 body.menu-3d .start-home .start-item:hover,

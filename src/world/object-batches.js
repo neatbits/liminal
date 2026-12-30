@@ -35,6 +35,8 @@ export function runJobs(jobs, alive, done) {
   }, alive);
 }
 
+const MAX_BATCH_VERTS = 45000; // deler store møbelgrupper (f.eks. 15 bokhyller) så hver merge holder seg innenfor 6 ms-budsjettet
+
 /** Gruppene som kan slås sammen: [[{ mesh, matrix (plasseringen i parent) }, …], …], hver med minst to. */
 export function groupMeshes(meshes, parent, { orderFree = [], size = SURFACE_CHUNK } = {}) {
   parent.updateMatrixWorld(true);
@@ -52,7 +54,18 @@ export function groupMeshes(meshes, parent, { orderFree = [], size = SURFACE_CHU
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ mesh, matrix });
   }
-  return [...groups.values()].filter((list) => list.length > 1);
+  const out = [];
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    let chunk = [], verts = 0;
+    for (const entry of list) {
+      const vc = entry.mesh.geometry.attributes.position.count;
+      if (chunk.length >= 2 && verts + vc > MAX_BATCH_VERTS) { out.push(chunk); chunk = []; verts = 0; }
+      chunk.push(entry); verts += vc;
+    }
+    if (chunk.length >= 2) out.push(chunk);
+  }
+  return out;
 }
 
 /** Punktene med plasseringen e (Matrix4), rett i arrayet: hundretusener av hjørner i et langt bilde ellers. */
@@ -108,7 +121,18 @@ export function joinMeshes(list, parent) {
   for (const n of names) geometry.setAttribute(n, new THREE.BufferAttribute(arrays[n], first.attributes[n].itemSize));
   if (arrays.aGround) geometry.setAttribute('aGround', new THREE.BufferAttribute(arrays.aGround, 1));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
-  geometry.computeBoundingSphere();
+  // Rask boks/kule rett fra Float32Array i én pass (unngår three.js setFromBufferAttribute-løkken som tok 20+ ms per batch).
+  const pos = arrays.position;
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+  geometry.boundingBox = new THREE.Box3(new THREE.Vector3(minX, minY, minZ), new THREE.Vector3(maxX, maxY, maxZ));
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.hypot(maxX - cx, maxY - cy, maxZ - cz));
   const batch = new THREE.Mesh(geometry, list[0].mesh.material);
   batch.name = 'objectBatch';
   batch.userData.source = list[0].mesh.name; // f.eks. contactShadow (gulvspeilingen utelater dem)

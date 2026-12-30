@@ -64,18 +64,25 @@ export function cinemaseat() {
   ]);
 }
 
-/** Gigantisk, glødende kinolerret (12 × 4,4 m) med svart maskeringsramme, tunge fløyelstepper og blank messinglist. */
-export function cinemascreen() {
+/** Gigantisk kinolerret (12 × 4,4 m) med svart maskeringsramme og tunge fløyelstepper. key `cinemascreen:off` = avslått, mørkt lerret. */
+export function cinemascreen(key = 'cinemascreen') {
+  const off = key.endsWith(':off');
   const [W, H] = [12.0, 4.4];
   const screenW = 9.4, screenH = 4.0;
   const map = canvasTexture(4.7, 2.0, (g, cw, ch) => {
     const grd = g.createRadialGradient(cw / 2, ch / 2, ch * 0.1, cw / 2, ch / 2, cw * 0.62);
-    grd.addColorStop(0, '#fffcf2');
-    grd.addColorStop(0.75, '#e8e4da');
-    grd.addColorStop(1, '#b8b2a8');
+    if (off) {
+      grd.addColorStop(0, '#2a2826');
+      grd.addColorStop(0.75, '#1f1d1b');
+      grd.addColorStop(1, '#141210');
+    } else {
+      grd.addColorStop(0, '#fffcf2');
+      grd.addColorStop(0.75, '#e8e4da');
+      grd.addColorStop(1, '#b8b2a8');
+    }
     g.fillStyle = grd;
     g.fillRect(0, 0, cw, ch);
-    g.strokeStyle = 'rgba(30,24,24,0.16)';
+    g.strokeStyle = off ? 'rgba(0,0,0,0.35)' : 'rgba(30,24,24,0.16)';
     g.lineWidth = 4;
     g.strokeRect(18, 18, cw - 36, ch - 36);
   });
@@ -100,19 +107,20 @@ export function cinemascreen() {
       { color: VELVET_DARK, map: velvetFabric(), geoms: [...folds, valance] },
       { color: BRASS, finish: 'brass', geoms: [box(W, 0.055, 0.36, 0, H - 0.33, 0.17), box(W, 0.03, 0.36, 0, H - 0.015, 0.17)] },
     ]),
-    ...parts([{ color: '#ffffff', map, unlit: true, geoms: [screenPlane] }]),
+    ...parts([{ color: '#ffffff', map, unlit: !off, geoms: [screenPlane] }]),
   ];
 }
 
-/** Maskinrom-vindu høyt på bakveggen i kinosalen, med polerte messinglister, mørkt glass og krom-projektorlinse. */
-export function projectorbooth() {
+/** Maskinrom-vindu høyt på bakveggen i kinosalen, med polerte messinglister, mørkt glass og krom-projektorlinse (`:off` = mørk linse). */
+export function projectorbooth(key = 'projectorbooth') {
+  const off = key.endsWith(':off');
   const tex = propTextures();
   return parts([
     { color: DARK, map: tex.brushedSteel, finish: 'steel', geoms: [box(2.2, 0.9, 0.12, 0, 0.45, 0.06)] },
     { color: BRASS, finish: 'brass', geoms: [box(2.26, 0.06, 0.14, 0, 0.9, 0.07), box(2.26, 0.063, 0.14, 0, 0.0285, 0.07)] },
     { color: '#10141c', finish: 'chrome', geoms: [box(0.75, 0.65, 0.04, -0.58, 0.45, 0.12), box(0.75, 0.65, 0.04, 0.58, 0.45, 0.12)] },
     { color: '#cfd6dc', finish: 'chrome', geoms: [cylinder(0.165, 0.05, 0, 0, 0, 18).rotateX(Math.PI / 2).translate(0, 0.45, 0.13)] },
-    { color: '#fff8e2', unlit: true, geoms: [cylinder(0.13, 0.06, 0, 0, 0, 16).rotateX(Math.PI / 2).translate(0, 0.45, 0.145)] },
+    { color: off ? '#1b2028' : '#fff8e2', unlit: !off, geoms: [cylinder(0.13, 0.06, 0, 0, 0, 16).rotateX(Math.PI / 2).translate(0, 0.45, 0.145)] },
   ]);
 }
 

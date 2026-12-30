@@ -7,16 +7,20 @@ const NOTE = 500; // ms før teksten vises
 const LONGEST = 30000; // ms: lenger venter vi ikke – da vises det som er klart
 
 /** Løses når gjenstandene er på plass (eller etter LONGEST). text: det som står på skjermen imens. */
-export async function objectsReady(viewer, text = 'Loading …') {
+export async function objectsReady(viewer, text = 'Loading …', { immediate = false, silent = false } = {}) {
   const ready = viewer.world?.objects?.ready;
   if (!ready) return;
-  const note = setTimeout(() => viewer.hud.setLoading(true, text), NOTE);
+  let note = null;
+  if (!silent) {
+    if (immediate) viewer.hud.setLoading(true, text);
+    else note = setTimeout(() => viewer.hud.setLoading(true, text), NOTE);
+  }
   boostBudget(true);
   try {
     await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, LONGEST))]);
   } finally {
-    clearTimeout(note);
+    if (note) clearTimeout(note);
     boostBudget(false);
-    viewer.hud.setLoading(false);
+    if (!silent) viewer.hud.setLoading(false);
   }
 }

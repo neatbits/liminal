@@ -5,7 +5,7 @@ import { createLevel, TILE } from '../src/core/level.js';
 import { OBJECTS, poser } from '../src/core/objects.js';
 import { HOOP, hoopShapes, throughRim } from '../src/core/hoops.js';
 import { SoftPhysics } from '../src/world/softphysics.js';
-import { THROW, throwVelocity } from '../src/view3d/ball-carry.js';
+import { THROW, throwVelocity, BallCarry } from '../src/view3d/ball-carry.js';
 import { makeZone } from '../src/gen/zones.js';
 
 function court() {
@@ -102,5 +102,18 @@ describe('kurven og ballen', () => {
     const pose = phys.poses().find((p) => p.i === 1);
     expect(pose.sleeping).toBe(false);
     expect(pose.x).toBeCloseTo(10, 2);
+  });
+
+  it('kastede basketballer på nivå 65 forsvinner ikke når de lander på banen under balkongen', () => {
+    const { level } = makeZone({ index: 64, letter: 64 });
+    const ballIdx = level.objects.findIndex((o) => o.id === 'basketball' && !o.fixed);
+    expect(ballIdx).toBeGreaterThanOrEqual(0);
+    let held = false;
+    const pos = { x: 30.5, y: 0.12, z: 22.5 }; // midt på banen nede (level.below === 1, men ekte gulv)
+    const soft = { phys: true, bodyPose: (i) => (i === ballIdx ? pos : null), hold() { held = true; }, release() {} };
+    const carry = new BallCarry({ active: true, paused: false, walker: { x: 30, z: 37, floorY: 4.5, yaw: 0, pitch: 0 }, hud: { flash() {} } }, soft);
+    carry.reset(level);
+    carry.update(1 / 60);
+    expect(held).toBe(false); // skal bli liggende/sprette på banen, ikke teleporteres tilbake
   });
 });

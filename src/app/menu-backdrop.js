@@ -53,12 +53,8 @@ export function bindMenuBackdrop(app) {
     stop();
   };
   new MutationObserver(() => {
-    if (root.querySelector('.start-screen')) show();
-    else if (root.querySelector('.warning-screen')) {
-      clearTimeout(leaving);
-      leaving = 0;
-      body.classList.add('menu-3d');
-    } else leaving ||= setTimeout(hide, LEAVE);
+    if (root.querySelector('.start-screen') || root.querySelector('.warning-screen')) show();
+    else leaving ||= setTimeout(hide, LEAVE);
   }).observe(root, { childList: true });
 
   return Object.assign(state, {

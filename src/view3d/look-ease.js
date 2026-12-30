@@ -17,12 +17,19 @@ export class LookEase {
     this.cur = null;
     this.target = null;
     this.override = null;
+    this.sceneOverride = null; // lokal nivå-overstyring (f.eks. atmosfærekonsollen på nivå 12) – rører aldri settings.visualLook
     this.autoExp = new AutoExposure();
   }
 
   /** Live delta-overstyring fra LookTuner (F8): null = nøytral. */
   setOverride(deltas) {
     this.override = deltas;
+    if (this.cur) this._apply();
+  }
+
+  /** Midlertidig lokal overstyring for gjeldende nivå (f.eks. nivå 12-konsollen): null = av. */
+  setSceneOverride(deltas) {
+    this.sceneOverride = deltas;
     if (this.cur) this._apply();
   }
 
@@ -62,13 +69,13 @@ export class LookEase {
       }
       this._apply(gain);
     } else if (this.cur && this.autoExp.enabled) {
-      const shown = applyLookDeltas(this.cur, this.override);
+      const shown = applyLookDeltas(applyLookDeltas(this.cur, this.override), this.sceneOverride);
       this.v.renderer.toneMappingExposure = shown.exposure * gain;
     }
   }
 
   _apply(gain = this.autoExp.gain) {
-    const shown = applyLookDeltas(this.cur, this.override);
+    const shown = applyLookDeltas(applyLookDeltas(this.cur, this.override), this.sceneOverride);
     this.v.renderer.toneMappingExposure = shown.exposure * gain;
     this.v.scene.fog.density = shown.fog;
     this.v.postfx.setLook(shown);

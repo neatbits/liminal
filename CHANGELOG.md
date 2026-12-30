@@ -6,6 +6,29 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+## [0.9.0] – 2026-12-30
+
+### Byens arkiv, terminaler, radio og kassettspiller i Noclip
+- **Byens arkiv** (`gen/city-archive.js`, `view3d/city-archive.js`, `ui/archive-dialog.js`): tolv dokumenter om betongbyen er spredt over bynivåene som messingplaketter, blåkopier og terminaler. Alle tolv gir et UV-filter på lommelykten (U) som viser skjulte merker på veggene.
+- **City Archive** i hovedmenyen (`gen/archive-room.js`, `view3d/archive-run.js`): et eget 3D-arkivrom som låses opp med det første dokumentet og fylles etter hvert.
+- **Spillbare DOS-terminaler** (`core/terminal-dos.js`, `core/dos-*.js`, `view3d/terminal-play.js`, `view3d/terminal-screen.js`): kommandoer skrives rett på skjermen til PC-er og laptoper, med spillene CORRIDOR, RELAY, STACKS (nivå 21) og SECTOR (nivå 85).
+- **Kortbølgeradio** med fire sendinger (`audio/radio-tuner.js`, `ui/radio-dialog.js`) og **Walkman** som spiller funne Surveyor-kassetter på nytt (`audio/cassette-player.js`, `ui/walkman-dialog.js`).
+- Innspilte stemmer i `speech/`: intro-kassett på nivå 1, Surveyor-kassettene, telefonsamtaler, radio og takhøyttalere (nivå 10, 26, 41, 48 og 62). Introen og høyttalerne har undertekster på alle fem språk.
+- Åtte feltfotografier: bilder tatt på bestemte steder henges opp på korktavlen i Home & Home (`gen/photo-finds.js`, `world/store-photoboard.js`).
+
+### Home & Home og nivåene
+- Butikken står nå på en egen tomt man kan gå rundt, med parkeringsplass, plen, trær og nabolag (`gen/store-level.js`, `world/store-exterior.js`, `world/store-neighborhood.js`, `world/store-trees.js`). Slutten er flyttet etter.
+- Ny bilvaskportal med bevegelige børster og ny billettautomat med levende skjerm (`models/car_wash.glb`, `models/ticket_machine.glb`, begge CC BY 4.0).
+- Atmosfærekonsoll på nivå 12, lysbildeshow i kinoen på nivå 28, kassaapparat med skuff og skjerm, brusbokser fra brusmaskinene og nytt perrongtak på nivå 3.
+- Overgangene mellom nivåene velges etter temaet før og etter (`gen/seam-kinds.js`).
+
+### Program, ytelse og språk
+- Lydlooper og romklang lages i bakgrunnstråden, og modeller, teksturer og shadere varmes opp på forhånd (`audio/eerie-worker.js`, `world/model-warm.js`, `view3d/shader-warm.js`).
+- Programmet lagrer asynkront, fortsatt med `.bak` (`desktop/save-store.mjs`).
+- Editoren, hovedmenyen og de nye dialogene er oversatt til tysk, fransk, spansk og brasiliansk portugisisk (`core/lang/*-editor.js`), og språket byttes uten omstart.
+- Filmkamera for opptak i gåmodus (F7, `view3d/cinematic.js`).
+- Vedlikeholdssiden og `docs/steam-store.md` er oppdatert med Steam-siden.
+
 ### Bassengstiger, fri dykking, mer musikalsk variasjon og Pool Day-galleri i Noclip
 - **Grafisk overhaling i Noclip: mikroteksturer på prosedyrelle objekter, 512 px-oppgradering, draperte laken og ekte 3D-gress innendørs** (`world/props-microtex.js`, `world/props-geo.js`, `world/props-scenes.js`, `world/props-trim.js`, `world/props-shop.js`, `world/props-classroom.js`, `world/meadow-cover.js`, `world/meadow-grass.js`, `textures/{doors,spa,mall,lift,windows,arcade-room,playroom}.js`):
   - Alle prosedyrelle 3D-deler uten egen tekstur får nå delte, sømløse 128 × 128 mikroteksturer og ARM-ruhetskart (`steel`/`chrome`/`brass` børstet metall, `wood` treårer, `fabric` linvev, `paint` og `matte` finkorn) slik at ingen møbler, pilastre, bjelker eller kanaler ser ut som glatt ensfarget plast.

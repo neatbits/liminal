@@ -6,7 +6,7 @@
 // Ren data og logikk.
 import { FINISH } from '../core/finishes.js';
 import { getTheme } from '../core/themes.js';
-import { NOCLIP_LEVELS, seamTheme } from './noclip-levels.js';
+import { NOCLIP_LEVELS } from './noclip-levels.js';
 import { isOverlook } from './noclip-overlooks.js';
 import { isCityLevel } from './city-levels.js';
 
@@ -50,7 +50,7 @@ export const SEAM_KINDS = {
 
   // Materialkontraster:
   tiled: { rows: 3, ceil: 27, lamps: [], door: true, finish: FINISH.TILES, panel: true, panelType: 1 }, // steril hvit flissluse
-  garden: { rows: 3, ceil: 36, lamps: [], arch: true, finish: FINISH.LAWN, panel: true, panelType: 2, strip: true, led: 6, ledSouth: 6 }, // gresskledd buegang (Conservatory/Meadow)
+  garden: { rows: 3, ceil: 34, lamps: [2, 5], arch: true, finish: FINISH.LAWN }, // gresskledd buegang (Conservatory/Meadow)
   court: { rows: 3, ceil: 34, lamps: [2, 5], finish: FINISH.COURT }, // blank parkett-idrettsgang (School)
   cafe: { rows: 3, ceil: 25, lamps: [], arch: true, finish: FINISH.CAFE, panel: true, panelType: 2 }, // lun retro kafépassasje
   tech: { rows: 2, ceil: 23, lamps: [], door: true, finish: FINISH.ELECTRONICS, strip: true, led: 4, ledSouth: 4 }, // kjølig blå server-/elektronikksluse
@@ -101,44 +101,78 @@ export function seamLift(t) {
 /** Overgangene før denne er alltid den vanlige. */
 export const SAME_UNTIL = 8;
 
-// Rundgangen dekker alle de 37 øvrige overgangstypene (ingen krypegang på t = 12 eller t = 21, som leder inn i trappetesten).
-const ORDER = [
-  'doorway', 'chicane', 'panel', 'colonnade', 'amber', 'flicker', 'airlock', 'neon', 'funnel', 'door',
-  'canal', 'tiled', 'arch', 'vault', 'emergency', 'velvet', 'flooded', 'cathedral', 'shutter', 'blacklight',
-  'service', 'court', 'crawl', 'dark', 'cafe', 'wade', 'strobe', 'garden', 'shaft', 'tech',
-  'sluice', 'narrow', 'duct', 'tall', 'strip', 'alcove', 'low',
+// Nøytrale arkitektoniske overgangstyper (bruker vegger/gulv fra rommene selv og passer overalt).
+const NEUTRAL = [
+  'doorway', 'chicane', 'panel', 'colonnade', 'flicker', 'funnel', 'door', 'arch', 'vault',
+  'emergency', 'shutter', 'service', 'crawl', 'dark', 'shaft', 'narrow', 'tall', 'strip', 'low',
 ];
 
-/** Biom-signaturer: når neste nivå er et karakteristisk tema, får overgangen gjerne en matchende forsmak (på ledige ekstraspor). */
-const BIOME_SEAMS = {
-  arcade: ['neon', 'blacklight'],
-  cinema: ['velvet'],
-  conservatory: ['garden', 'cathedral'],
-  pool: ['canal', 'flooded', 'sluice'],
-  cistern: ['sluice', 'flooded'],
-  hospital: ['airlock', 'tiled', 'strobe'],
-  subway: ['amber', 'chicane', 'service'],
-  school: ['court'],
-  mall: ['colonnade', 'cafe', 'neon'],
-  supermarket: ['tiled', 'panel', 'alcove'],
-  basement: ['duct', 'service', 'funnel'],
-  parking: ['amber', 'funnel', 'shutter'],
-  hotel: ['velvet', 'alcove', 'vault'],
-  library: ['cathedral', 'colonnade'],
+/** Sterkt tematiske overganger: brukes kun når enten nivået før (t) eller etter (t + 1) faktisk hører til et passende tema. */
+const ONLY_FOR = {
+  neon: ['arcade', 'mall'],
+  blacklight: ['arcade', 'playroom', 'pool'],
+  court: ['school'],
+  garden: ['meadow', 'conservatory'],
+  cafe: ['mall', 'airport', 'hotel', 'supermarket', 'cinema'],
+  velvet: ['cinema', 'hotel', 'library'],
+  alcove: ['mall', 'supermarket', 'hotel'],
+  tech: ['arcade', 'airport', 'ward', 'hospital'],
+  duct: ['basement', 'garage', 'office', 'airport', 'concrete', 'arcade', 'backrooms'],
+  wade: ['pool', 'poolday', 'cistern', 'basement', 'subway'],
+  canal: ['pool', 'poolday', 'cistern', 'subway'],
+  flooded: ['pool', 'poolday', 'cistern', 'basement', 'garage'],
+  sluice: ['cistern', 'pool', 'basement', 'subway'],
+  tiled: ['pool', 'poolday', 'ward', 'hospital', 'supermarket', 'airport', 'subway', 'cistern', 'basement'],
+  airlock: ['ward', 'hospital', 'airport', 'concrete', 'basement', 'cistern', 'subway', 'office'],
+  strobe: ['ward', 'hospital', 'supermarket', 'basement', 'cistern', 'pool'],
+  cathedral: ['library', 'conservatory', 'atrium', 'concrete', 'mall', 'hotel', 'cinema', 'bookstacks'],
+  amber: ['subway', 'garage', 'parking', 'basement', 'concrete', 'hotel', 'school', 'library'],
 };
 
+/** Biom-signaturer: når nivået før eller etter er et karakteristisk tema, får overgangen en naturlig forsmak/utgang. */
+const BIOME_SEAMS = {
+  arcade: ['neon', 'blacklight', 'tech'],
+  cinema: ['velvet', 'cathedral'],
+  conservatory: ['garden', 'cathedral'],
+  meadow: ['garden', 'arch', 'doorway', 'door'],
+  pool: ['canal', 'wade', 'flooded', 'tiled', 'sluice'],
+  poolday: ['canal', 'wade', 'tiled', 'arch'],
+  cistern: ['sluice', 'flooded', 'canal', 'duct'],
+  ward: ['airlock', 'tiled', 'strobe'],
+  hospital: ['airlock', 'tiled', 'strobe'],
+  subway: ['amber', 'chicane', 'service', 'tiled'],
+  school: ['court', 'amber', 'doorway'],
+  mall: ['colonnade', 'cafe', 'alcove', 'vault'],
+  supermarket: ['tiled', 'alcove', 'panel', 'strobe'],
+  basement: ['duct', 'service', 'funnel', 'sluice'],
+  garage: ['amber', 'funnel', 'shutter', 'service'],
+  parking: ['amber', 'funnel', 'shutter'],
+  hotel: ['velvet', 'alcove', 'vault', 'arch'],
+  library: ['cathedral', 'colonnade', 'vault', 'alcove'],
+  bookstacks: ['cathedral', 'colonnade', 'narrow', 'dark'],
+  concrete: ['funnel', 'shaft', 'tall', 'colonnade', 'airlock'],
+  office: ['panel', 'tech', 'doorway', 'airlock', 'alcove'],
+  airport: ['airlock', 'cafe', 'tech', 'tiled', 'panel'],
+  playroom: ['blacklight', 'vault', 'arch', 'low', 'funnel'],
+  backrooms: ['flicker', 'dark', 'door', 'narrow', 'crawl', 'service', 'low'],
+  skybridge: ['shaft', 'tall', 'funnel', 'colonnade'],
+  atrium: ['cathedral', 'colonnade', 'vault'],
+};
+
+const ALL_KINDS = [...Object.keys(ONLY_FOR), ...NEUTRAL];
+
 /**
- * Om type k passer mellom nivå t og t + 1. Ved landskapet (utendørs, også havet) er gangen et skur med dør (gen/zones.js
- * shedFront): der står ikke vann, krypegang, LED-striper eller lyspanel, og taket er lavt nok til at skuret ikke stikker opp,
- * men ikke så lavt at man ikke kommer gjennom
- * (outdoor-seams.test.js). Inn og ut av mezzaninen ligger gangen oppe ved galleriet (zoneBase): flat og tørr, ingen krypegang
- * (mezzanine.test.js).
+ * Om type k passer mellom nivå t og t + 1 (fysisk + tematisk). Ved landskapet (utendørs, også havet) er gangen et skur med dør
+ * (gen/zones.js shedFront): der står ikke vann, krypegang, LED-striper eller lyspanel, og taket må være mellom SHED_LOW og SHED_CEIL
+ * (outdoor-seams.test.js). Inn og ut av mezzaninen/utsikts-/bynivåer ligger gangen hevet (zoneBase): flat og tørr, ingen krypegang.
  */
 const SHED_CEIL = 36; // dm: det høyeste taket i en gang ved landskapet
 const SHED_LOW = 24; // dm: og det laveste – bakken i landskapet løfter gulvet, og under 2,3 m kom man ikke ut (roboten, nivå 48 og 96)
 function fitsNeighbours(k, t) {
   const spec = SEAM_KINDS[k];
   const [a, b] = [NOCLIP_LEVELS[t - 1], NOCLIP_LEVELS[t]];
+  const allowed = ONLY_FOR[k];
+  if (allowed && !allowed.includes(a?.theme) && !allowed.includes(b?.theme)) return false;
   const outdoor = [a, b].some((l) => l && getTheme(l.theme)?.outdoor);
   const ceils = [spec.ceil, ...(spec.ceilProfile ?? [])];
   const odd = Math.max(...ceils) > SHED_CEIL || Math.min(...ceils) < SHED_LOW;
@@ -147,40 +181,53 @@ function fitsNeighbours(k, t) {
   return !(mezzanine && (spec.wade || spec.canal || spec.crawl));
 }
 
-/** Bygger den faste 100-nivås overgangsplanen én gang: dekker alle 38 typene og tilpasser overskuddsspor til neste biom. */
+/** Bygger den faste 100-nivås overgangsplanen én gang: dekker alle 38 typene og holder hver overgang naturlig for nivåene før og etter. */
 function buildSeamPlan(last = 100) {
   const plan = {};
-  const usedBuilt = new Set(['classic']);
-  let cursor = 0;
+  const used = new Set(['classic']);
+  const okAt = (k, t) => (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21)) && fitsNeighbours(k, t);
 
-  // Første pass: plasser alle unike typer i rekkefølge på ledige (ikke-trapp) overganger først, og fyll trappespor med rundgang.
-  const queue = [...ORDER];
+  // 1. Faste scener (PIECE_AT).
+  for (let t = SAME_UNTIL; t < last - 1; t++) if (PIECE_AT[t]) { plan[t] = PIECE_AT[t]; used.add(PIECE_AT[t]); }
+
+  // 2. Plasser hver tematisk/begrenset type (færrest gyldige spor først) på et naturlig, flatt spor så alle unike typer garantert kommer med.
+  const flatSlots = Array.from({ length: last - 1 - SAME_UNTIL }, (_, i) => i + SAME_UNTIL).filter((t) => !plan[t] && !seamLift(t));
+  const candidates = (k) => flatSlots.filter((t) => !plan[t] && okAt(k, t));
+  const themed = [...Object.keys(ONLY_FOR), 'crawl', 'shutter'].sort((a, b) => candidates(a).length - candidates(b).length);
+  for (const k of themed) {
+    if (used.has(k)) continue;
+    // Foretrekk spor der det er *neste* nivå som matcher typen (gir en naturlig forsmak inn i nytt biom).
+    const cands = candidates(k).filter((t) => plan[t - 1] !== k && plan[t + 1] !== k);
+    const pick = cands.find((t) => (ONLY_FOR[k] ?? []).includes(NOCLIP_LEVELS[t]?.theme))
+      ?? cands.find((t) => (BIOME_SEAMS[NOCLIP_LEVELS[t]?.theme] ?? []).includes(k))
+      ?? cands[0];
+    if (pick !== undefined) { plan[pick] = k; used.add(k); }
+  }
+
+  // 3. Fyll gjenværende spor med ubrukte nøytrale typer først, deretter tema-matcher og nøytral variasjon.
+  let cursor = 0;
   for (let t = SAME_UNTIL; t < last - 1; t++) {
-    if (PIECE_AT[t]) { plan[t] = PIECE_AT[t]; continue; }
+    if (plan[t]) continue;
     const lift = seamLift(t);
     const prev = plan[t - 1] ?? 'classic';
-    const nextTheme = seamTheme(t + 1); // nivå t + 1 (0-indeksert t)
-    const ok = (k) => k !== prev && (SEAM_KINDS[k].from ?? 0) <= t && !(SEAM_KINDS[k].crawl && (t === 12 || t === 21)) && fitsNeighbours(k, t);
-
-    // På ikke-trappespor: prioriter først ubrukte typer som bare passer på flate, ikke-mezzanin-skjøter (vann/kryping),
-    // deretter ubrukte biom-matcher, deretter neste ubrukte type.
+    const next = plan[t + 1];
+    const ok = (k) => k !== prev && k !== next && okAt(k, t);
+    const [aTheme, bTheme] = [NOCLIP_LEVELS[t - 1]?.theme, NOCLIP_LEVELS[t]?.theme];
+    const prefs = [...new Set([...(BIOME_SEAMS[bTheme] ?? []), ...(BIOME_SEAMS[aTheme] ?? [])])];
     let pick = null;
-    const prefs = BIOME_SEAMS[nextTheme] ?? [];
-    const restricted = (k) => !!(SEAM_KINDS[k].wade || SEAM_KINDS[k].canal || SEAM_KINDS[k].crawl);
     if (!lift) {
-      pick = queue.find((k) => restricted(k) && !usedBuilt.has(k) && ok(k))
-        ?? prefs.find((k) => !usedBuilt.has(k) && ok(k))
-        ?? queue.find((k) => !usedBuilt.has(k) && ok(k))
+      pick = prefs.find((k) => !used.has(k) && ok(k))
+        ?? NEUTRAL.find((k) => !used.has(k) && ok(k))
         ?? prefs.find((k) => ok(k));
     }
     if (!pick) {
-      for (let i = 0; i < ORDER.length; i++) {
-        const k = ORDER[(cursor + i) % ORDER.length];
-        if (ok(k)) { pick = k; cursor = (cursor + i + 1) % ORDER.length; break; }
+      for (let i = 0; i < NEUTRAL.length; i++) {
+        const k = NEUTRAL[(cursor + i) % NEUTRAL.length];
+        if (ok(k)) { pick = k; cursor = (cursor + i + 1) % NEUTRAL.length; break; }
       }
     }
     plan[t] = pick ?? 'classic';
-    if (!lift && pick) usedBuilt.add(pick);
+    if (!lift && pick) used.add(pick);
   }
   return plan;
 }
@@ -191,7 +238,7 @@ const SEAM_PLAN = buildSeamPlan(100);
 export function seamKind(t, last = 100) {
   if (t < SAME_UNTIL || t >= last - 1) return 'classic';
   if (last === 100 && SEAM_PLAN[t]) return SEAM_PLAN[t];
-  const kind = ORDER[(t - SAME_UNTIL) % ORDER.length];
+  const kind = ALL_KINDS[(t - SAME_UNTIL) % ALL_KINDS.length];
   return (SEAM_KINDS[kind].from ?? 0) > t ? 'classic' : kind;
 }
 

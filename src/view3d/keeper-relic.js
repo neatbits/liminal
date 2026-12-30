@@ -167,7 +167,7 @@ export class KeeperRelic {
   /** Tast K: Gate Step gjennom låst dør/tynn vegg rett foran deg, ellers Seam Sense-puls. */
   use() {
     const w = this.v.walk;
-    if (!this.unlocked || !w.active || w.paused || w.limen?.active || w.arcade?.active) return false;
+    if (!this.unlocked || !w.active || w.paused || w.limen?.active || w.arcade?.active || w.terminal?.active) return false;
     if (w.rider.active || w.climb?.active || w.sea?.active || w.plane?.active || w.walker.seated) return false;
     const wk = w.walker;
     const now = performance.now();

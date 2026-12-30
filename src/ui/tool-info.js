@@ -40,7 +40,7 @@ export const SWATCH = {
  * beholder sin egen id og hurtigtast. tools: [[verktøy-id, tekst i raden], …].
  */
 export const TOOL_FAMILIES = {
-  lights: { label: 'Light', tools: [['light', 'On'], ['flicker', 'Flickering'], ['broken', 'Broken']] },
+  lights: { label: 'Lamp', tools: [['light', 'On'], ['flicker', 'Flickering'], ['broken', 'Broken']] },
   steps: { label: 'Stairs', tools: [['stairs', 'Stairs'], ['ramp', 'Ramp'], ['escalator', 'Escalator']] },
   // Mellom etasjene: egen knapp, så heisen ikke gjemmer seg bakerst blant trappene.
   floors: { label: 'Up a floor', tools: [['stairwell', 'Stairs'], ['ladder', 'Ladder'], ['elevator', 'Elevator']] },

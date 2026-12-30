@@ -7,7 +7,8 @@ import { reachableCells } from '../src/gen/tapes.js';
 import { generateLevel } from '../src/gen/index.js';
 import { nextLevel } from '../src/gen/endless.js';
 import { mulberry32 } from '../src/core/rng.js';
-import { NOCLIP, storeLevel, storeReturn, markWall, againstMark, enteredMark, portalExit, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK, NOCLIP_NIGHTMARE, noclipLook, noclipBlackoutTimes } from '../src/gen/noclip.js';
+import { NOCLIP, STORE_ORIGIN, STORE_SIZE, storeLevel, storeReturn, markWall, againstMark, enteredMark, portalExit, noclipMood, recordNoclip, noclipResume, withResume, noclipGrime, NOCLIP_GRIME, noclipChanges, noclipBlackouts, NOCLIP_DARK, NOCLIP_NIGHTMARE, noclipLook, noclipBlackoutTimes } from '../src/gen/noclip.js';
+import { FINISH } from '../src/core/finishes.js';
 import { moveCircle } from '../src/world/collision.js';
 import { EVENTS } from '../src/gen/noclip-events.js';
 import { MOODS, moodLevel } from '../src/gen/moods.js';
@@ -28,22 +29,31 @@ describe('butikken i Noclip', () => {
     expect(store.lights.some(Boolean)).toBe(true);
   });
 
-  it('har teppe under utstillingene, men butikkgulv i gangene og på lageret', () => {
+  it('har teppe under utstillingene, butikkgulv på lageret og asfalt/plen ute rundt hele bygget', () => {
     const at = (x, z) => store.finish[z * store.w + x];
+    const { x: ox, z: oz } = STORE_ORIGIN;
     for (const id of ['sofa', 'double_bed', 'classicsofa']) {
-      const o = store.objects.find((p) => p.id === id && p.z < 16);
-      expect(at(o.x, o.z), id).toBe(1);
+      const o = store.objects.find((p) => p.id === id && p.z > oz && p.z < oz + STORE_SIZE.back);
+      expect(at(o.x, o.z), id).toBe(FINISH.TILES);
     }
-    expect(at(Math.floor(store.spawn.x), Math.floor(store.spawn.z))).toBe(0);
-    expect(store.finish.some((f, i) => f && Math.floor(i / store.w) > 16)).toBe(false);
+    expect(at(Math.floor(store.spawn.x), Math.floor(store.spawn.z))).toBe(FINISH.ASPHALT);
+    // Inne på lageret: bare vanlig butikkgulv (ingen tepper).
+    for (let z = oz + STORE_SIZE.back + 1; z <= oz + STORE_SIZE.h - 2; z++) {
+      for (let x = ox + 1; x <= ox + STORE_SIZE.w - 2; x++) expect(at(x, z)).toBe(FINISH.THEME);
+    }
     expect(getTheme('store').tiles.floor.tex).toMatch(/carpet/i);
   });
 
-  it('alt står der det får plass, og hele butikken og lageret kan nås', () => {
+  it('alt står der det får plass, og hele uteområdet rundt bygget, butikken og lageret kan nås', () => {
     for (const o of store.objects) expect(objectFits(store, o), `${o.id} ${o.x},${o.z}`).toBe(true);
     const reach = reachableCells(store, store.spawn.x, store.spawn.z);
     const { x, z } = store.noclip;
     expect(reach[z * store.w + x]).toBe(1);
+    // Kan gå hele runden rundt bygget (foran, vest, øst og rett bak lagerveggen).
+    const { x: ox, z: oz } = STORE_ORIGIN;
+    for (const [tx, tz] of [[ox - 2, oz + 12], [ox + STORE_SIZE.w + 1, oz + 12], [ox + 20, oz + STORE_SIZE.h + 2]]) {
+      expect(reach[tz * store.w + tx], `${tx},${tz}`).toBe(1);
+    }
   });
 
   it('firkanten står på lagerveggen, foran en ekte vegg', () => {

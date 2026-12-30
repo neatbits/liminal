@@ -49,8 +49,10 @@ function windows(level, cells) {
 const row = (z, x0, x1) => Array.from({ length: x1 - x0 + 1 }, (_, k) => [x0 + k, z]);
 const col = (x, z0, z1) => Array.from({ length: z1 - z0 + 1 }, (_, k) => [x, z0 + k]);
 
-/** Etasjeskiltet på veggen ved et repos: på vestveggen av sjakten (rute x, skiltet mot øst). */
-const sign = (level, x, z, n) => put(level, 'floorsign', x, z, 1, { off: [-0.47, 0], lift: 1.55, v: n });
+/** Etasjeskiltet på veggen ved et repos: vestveggen når den er hel, ellers motsatt østvegg (aldri i løse luften i en døråpning). */
+const sign = (level, x, z, n) => (level.tiles[z * level.w + x - 1] === TILE.WALL
+  ? put(level, 'floorsign', x, z, 1, { off: [-0.47, 0], lift: 1.55, v: n })
+  : put(level, 'floorsign', x + 3, z, 3, { off: [0.47, 0], lift: 1.55, v: n }));
 
 /** Sjakten: repos og trappeløp nedover mot sør (vest) eller oppover mot nord (øst) – trappene stiger mot nord i begge. */
 function shaft(level, x0, z0) {

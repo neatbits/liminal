@@ -3,7 +3,7 @@
 // lørdag ettermiddag, varmt, gyllent lys, slik Ellis hørte den i brev 98, og på disken står lampen. Men det er ingen der, og ingen
 // biler utenfor. Brev 99: «If the store is empty, wait by the lamps.» Venter man ved lampen, er historien slutt. Ren logikk;
 // view3d/noclip-ending.js styrer det i gåmodus.
-import { NOCLIP } from './noclip.js';
+import { NOCLIP, STORE_ORIGIN } from './noclip.js';
 import { translatedEnding } from './letters-lang/index.js';
 
 export const ENDING = {
@@ -13,7 +13,7 @@ export const ENDING = {
   SKY: 'golden', // core/windows.js: lørdag ettermiddag i vinduene
   TINT: 'warm', // core/tints.js
   BRIGHT: 1.2,
-  LAMP: { id: 'desklamp', x: 30, z: 5, rot: 2 }, // leselampen på disken ved kassen (gen/noclip.js SHOWROOM)
+  LAMP: { id: 'desklamp', x: STORE_ORIGIN.x + 30, z: STORE_ORIGIN.z + 5, rot: 2 }, // leselampen på disken ved kassen (gen/noclip.js SHOWROOM)
 };
 
 /** Teksten på sluttsiden (ui/run-dialogs.js, noclipEndingDialog), avsnitt for avsnitt. */

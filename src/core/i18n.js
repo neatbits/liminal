@@ -1,9 +1,13 @@
 // Språkstøtte (ren logikk, ingen DOM/three.js): engelsk som kildespråk, pluss tysk, fransk, spansk
 // og brasiliansk portugisisk. Ukjente nøkler faller stille tilbake til engelsk.
 import { DE } from './lang/de.js';
+import { DE_EDITOR } from './lang/de-editor.js';
 import { FR } from './lang/fr.js';
+import { FR_EDITOR } from './lang/fr-editor.js';
 import { ES } from './lang/es.js';
+import { ES_EDITOR } from './lang/es-editor.js';
 import { PT_BR } from './lang/pt-br.js';
+import { PT_BR_EDITOR } from './lang/pt-br-editor.js';
 
 export const DEFAULT_LANG = 'en';
 
@@ -16,10 +20,10 @@ export const LANGUAGES = Object.freeze([
 ]);
 
 export const PACKS = Object.freeze({
-  de: DE,
-  fr: FR,
-  es: ES,
-  'pt-BR': PT_BR,
+  de: Object.freeze({ ...DE, ...DE_EDITOR }),
+  fr: Object.freeze({ ...FR, ...FR_EDITOR }),
+  es: Object.freeze({ ...ES, ...ES_EDITOR }),
+  'pt-BR': Object.freeze({ ...PT_BR, ...PT_BR_EDITOR }),
 });
 
 export const LANG_IDS = Object.freeze(Object.keys(PACKS));

@@ -3,6 +3,8 @@
 // createBuffer; prøvene sendes tilbake uten kopiering (audio/eerie-pool.js lager AudioBuffer av dem).
 import { eerieBuffer } from './eerie.js';
 import { radioBuffer } from './radio.js';
+import { placedBuffer } from './placed-buffers.js';
+import { impulseResponse } from './synth.js';
 
 function fakeContext(sampleRate) {
   return {
@@ -14,13 +16,15 @@ function fakeContext(sampleRate) {
   };
 }
 
-self.onmessage = ({ data: { id, name, sampleRate } }) => {
+self.onmessage = ({ data: { id, type, name, sampleRate, seconds, brightness } }) => {
   try {
     const ctx = fakeContext(sampleRate);
-    const b = name === 'radio' ? radioBuffer(ctx) : eerieBuffer(ctx, name); // radioen i Noclip (audio/radio.js) lages også her
+    const b = type === 'placed' ? placedBuffer(ctx, name)
+      : type === 'reverb' ? impulseResponse(ctx, seconds, brightness)
+      : name === 'radio' ? radioBuffer(ctx) : eerieBuffer(ctx, name);
     const channels = Array.from({ length: b.numberOfChannels }, (_, c) => b.getChannelData(c));
-    self.postMessage({ id, name, sampleRate: b.sampleRate, channels }, channels.map((c) => c.buffer));
+    self.postMessage({ id, type, name, sampleRate: b.sampleRate, channels }, channels.map((c) => c.buffer));
   } catch (error) {
-    self.postMessage({ id, name, error: String(error?.message ?? error) });
+    self.postMessage({ id, type, name, error: String(error?.message ?? error) });
   }
 };

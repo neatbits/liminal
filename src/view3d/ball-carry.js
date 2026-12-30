@@ -4,6 +4,7 @@
 // begynte igjen. Fysikken er SoftPlay (view3d/softplay.js hold/release); rommet endres ikke.
 import { OBJECTS, poser } from '../core/objects.js';
 import { floorAt } from '../core/heights.js';
+import { voidCell } from '../core/sky-cells.js';
 import { collectTargets, checkThrowHit, throwLabel } from '../core/throw-targets.js';
 import { EYE } from './walker.js';
 import { bump, duckPlop } from '../audio/effects.js';
@@ -148,10 +149,10 @@ export class BallCarry {
     }
   }
 
-  /** Ut over kanten (lufta under): ligger der den begynte igjen. */
+  /** Ut over kanten (lufta uten gulv under, f.eks. bynivåene): ligger der den begynte igjen. */
   _fallen(i, p) {
     const l = this.level, [x, z] = [Math.floor(p.x), Math.floor(p.z)];
-    const off = x < 0 || z < 0 || x >= l.w || z >= l.h || l.below?.[z * l.w + x] === 1;
+    const off = x < 0 || z < 0 || x >= l.w || z >= l.h || voidCell(l, z * l.w + x);
     if (!off || p.y > floorAt(l, x, z) + 0.5) return;
     const o = l.objects[i];
     const start = poser(l)(o);

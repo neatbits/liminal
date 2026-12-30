@@ -2,8 +2,19 @@ import { mulberry32 } from '../core/rng.js';
 import { radioBuffer } from './radio.js';
 import { POOL_SOUNDS, poolBuffer } from './pool-buffers.js';
 
+const cache = new WeakMap();
+
 // Restrained original loops; no recordings/downloads. Gentle seams prevent looping clicks.
 export function placedBuffer(ctx,kind) {
+  let byKind = cache.get(ctx);
+  if (!byKind) cache.set(ctx, (byKind = new Map()));
+  if (byKind.has(kind)) return byKind.get(kind);
+  const out = buildPlacedBuffer(ctx, kind);
+  byKind.set(kind, out);
+  return out;
+}
+
+function buildPlacedBuffer(ctx,kind) {
   if(kind==='radio')return radioBuffer(ctx); // without the background worker (audio/eerie-pool.js)
   if(POOL_SOUNDS[kind])return poolBuffer(ctx,kind); // Pool Day: water, bubbles, jets, belt, wind
   const seconds=8,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*seconds),ctx.sampleRate);

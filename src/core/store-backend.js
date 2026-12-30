@@ -12,6 +12,8 @@ export const STORAGE_KEYS = Object.freeze({
   CHALK: 'liminal.chalk.v1',
   ARCADE: 'liminal.arcade.v1',
   PHOTOS: 'liminal.noclip.photos.v1',
+  PHOTOBOARD: 'liminal.photoboard.v1',
+  DOS_SCORES: 'liminal.dos.scores.v1',
 });
 
 const MIGRATE_KEYS = Object.values(STORAGE_KEYS);

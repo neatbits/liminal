@@ -5,6 +5,7 @@
 // siden (man går tilbake). Bare i området man er i; frosset på pause, og lyden følger AudioEngine.
 import { DOOR, toggleDoor } from '../core/doors.js';
 import { posed } from './pose-cache.js';
+import { launchSodaCan } from './soda-cans.js';
 import { gateItem, UNLOCKED } from '../gen/gate-items.js';
 import { gateBuffer, prepareGate } from '../audio/gate.js';
 import { playPhone } from '../audio/phone.js';
@@ -127,6 +128,8 @@ export class NoclipGate {
     if (item.does === 'sound') this._play(item.sound, p.x, p.z, { gain: 0.6, hear: 14 });
     if (item.does === 'event') this._event(item, o, p);
     if (o.id === 'radio') this._each(o, (q) => { q.off = false; }); // radioen man skrur på (nivå 45), spiller (audio/placed-sources.js)
+    if (o.id === 'register') this.noclip.zones.zone?.world?.objects?.items?.find((it) => it?.userData.object === o)?.userData.registerRig?.open(o.display ?? '0.00');
+    if (o.id === 'soda') launchSodaCan(this.v, o);
     if (item.text) this.v.hud.flash(item.text, 6500);
     this._after(GATE_VIEW.UNLOCK, () => this._unlock(level, !item.text));
     return true;

@@ -5,6 +5,7 @@ import { loadRuns } from '../core/storage.js';
 import { settingsDialog } from '../ui/settings-dialog.js';
 import { lettersDialog } from '../ui/letters-dialog.js';
 import { placesDialog } from '../ui/places-dialog.js';
+import { openWalkmanDialog } from '../ui/walkman-dialog.js';
 import { applyAppLanguage } from '../ui/translate-dom.js';
 import { startPoolDayOver } from './pool-keep.js';
 
@@ -46,5 +47,31 @@ export function pausePlaces(v) {
   if (v.mode !== 'walk' || !noclip?.active) return;
   noclip.letters.close();
   pauseForModal(v);
-  placesDialog({ facts: loadRuns().facts ?? {}, closeLabel: 'Close' });
+  placesDialog({ facts: loadRuns().facts ?? {}, audio: v.walk.sound ? v.audio : null, closeLabel: 'Close' });
+}
+
+/** Åpner Walkman-kassettspilleren fra tursekken (B mens man går, Shift+B for å teste alle 12, eller fra pausemenyen). */
+export function pauseWalkman(v, { fromPause = false, previewAll = false } = {}) {
+  const noclip = v.explorer?.noclip;
+  if (v.mode !== 'walk' || !noclip?.active) return;
+  if (!previewAll && !noclip.camp?.has) {
+    v.hud.flash('Your pocket Walkman is inside the camping backpack by the storeroom wall.', 3800);
+    return;
+  }
+  noclip.letters.close();
+  const facts = loadRuns().facts ?? {};
+  const audio = v.walk.sound ? v.audio : null;
+  if (fromPause || v.walk.paused) {
+    pauseForModal(v);
+    openWalkmanDialog({ audio, foundDepths: facts.tapes ?? [], previewAll, closeLabel: 'Close' });
+  } else {
+    v.walk.session?.beginModal?.();
+    openWalkmanDialog({
+      audio,
+      foundDepths: facts.tapes ?? [],
+      previewAll,
+      closeLabel: 'Keep walking',
+      onClose: () => v.walk.session?.endModal?.(),
+    });
+  }
 }

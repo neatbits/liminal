@@ -53,13 +53,19 @@ export function createFloorReflection(level, shared) {
     uFloorHeight: { value: 0 },
     uFloorMirrorOn: { value: 0 },
   });
-  let enabled = false, group, self = null;
+  let enabled = false, wait = 0, group, self = null;
   return {
     attach(value) { group = value; },
-    setEnabled(on) { enabled = on; shared.uFloorMirrorOn.value = on ? 1 : 0; },
+    setEnabled(on) {
+      const next = !!on;
+      if (next && !enabled) wait = 1; // hopp over første overgangsramme så Reflector ikke stabler på _cross
+      enabled = next;
+      shared.uFloorMirrorOn.value = next && !wait ? 1 : 0;
+    },
     setSize(w, h) { reflector.getRenderTarget().setSize(Math.max(1, Math.min(1024, Math.round(w / 2))), Math.max(1, Math.min(1024, Math.round(h / 2)))); },
     render(renderer, scene, camera) {
       if (!enabled || !group) return;
+      if (wait > 0) { wait--; shared.uFloorMirrorOn.value = 0; return; }
       // Rommet kan være flyttet (områdene i Noclip): gulvet slås opp lokalt, men speilet står i verden. Med speilet på feil
       // sted gled speilbildene av bordene over gulvet mye fortere enn man gikk, som mørke skygger.
       group.getWorldPosition(origin);

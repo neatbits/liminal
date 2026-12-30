@@ -139,26 +139,29 @@ export function createCityLight(geometry, { centre, top, ground, sun }) {
   const scene = new THREE.Scene();
   scene.add(mesh);
   scene.updateMatrixWorld(true);
+  const passes = [[sunTarget, sunCam], [topTarget, topCam]];
+  let step = 0;
   return {
     uniforms,
-    /** Tegner de to kartene (én gang). Kalles fra onBeforeRender: målet og innstillingene settes tilbake etterpå. */
+    /** Tegner ett dybdekart per bilde (2 bilder totalt) så første visning av byen ikke lager ett langt bilde. Returnerer true når begge er ferdige. */
     bake(renderer) {
+      if (step >= passes.length) return true;
       const current = renderer.getRenderTarget();
       const [xr, shadows, clear] = [renderer.xr.enabled, renderer.shadowMap.autoUpdate, renderer.getClearColor(new THREE.Color())];
       const alpha = renderer.getClearAlpha();
       renderer.xr.enabled = false;
       renderer.shadowMap.autoUpdate = false;
       renderer.setClearColor(0x000000, 1);
-      for (const [target, cam] of [[sunTarget, sunCam], [topTarget, topCam]]) {
-        renderer.setRenderTarget(target);
-        renderer.clear(true, true, true);
-        renderer.render(scene, cam);
-      }
+      const [target, cam] = passes[step++];
+      renderer.setRenderTarget(target);
+      renderer.clear(true, true, true);
+      renderer.render(scene, cam);
       renderer.setRenderTarget(current);
       renderer.setClearColor(clear, alpha);
       renderer.xr.enabled = xr;
       renderer.shadowMap.autoUpdate = shadows;
-      uniforms.uLightOn.value = 1;
+      if (step >= passes.length) uniforms.uLightOn.value = 1;
+      return step >= passes.length;
     },
     dispose() {
       sunTarget.depthTexture.dispose();

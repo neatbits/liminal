@@ -8,6 +8,7 @@ import { FlickerController } from './flicker.js';
 import { frameDue } from './display.js';
 import { CLOUDS } from '../world/cloud-baker.js';
 import { CITY_HAZE } from '../world/flight-city.js';
+import { boostBudget } from '../world/frame-budget.js';
 
 const FOLLOW = 2.5; // hvor raskt kameraet følger musa og undermenyene
 
@@ -42,7 +43,19 @@ export class MenuScene {
     this.flicker = new FlickerController();
 
     this.time = 0;
-    this.frames = 0;
+    this.shown = false;
+    this._propsReady = false;
+    this._disposed = false;
+    this._boosted = true;
+    // Gi fullt bake-budsjett (45 ms/ramme) mens lerretet ennå er skjult, og vis først når benk + lamper er 100 % klare!
+    boostBudget(true);
+    const unboost = () => { if (this._boosted) { this._boosted = false; boostBudget(false); } };
+    const markReady = () => { unboost(); this._propsReady = true; };
+    Promise.race([
+      this.world.objects?.ready ?? Promise.resolve(),
+      new Promise((r) => setTimeout(r, 12000)),
+    ]).then(markReady, markReady);
+    this._unboost = unboost;
     this.pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     this.turn = { now: 0, to: 0 };
     this.light = 1;
@@ -92,11 +105,16 @@ export class MenuScene {
     const light = values.reduce((a, b) => a + b, 0) / values.length;
     if (light !== this.light) this.onLight((this.light = light));
     this.postfx.render(this.time);
-    if (this.frames++ === 0) this.renderer.domElement.classList.add('on');
+    if (!this.shown && this._propsReady && !this._disposed) {
+      this.shown = true;
+      this.renderer.domElement.classList.add('on');
+    }
   }
 
   /** Slipper grafikkonteksten med en gang: spillet og editoren skal ha minnet. */
   dispose() {
+    this._disposed = true;
+    this._unboost?.();
     const { renderer } = this;
     renderer.setAnimationLoop(null);
     removeEventListener('pointermove', this._onMove);

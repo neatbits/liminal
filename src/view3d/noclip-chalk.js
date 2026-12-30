@@ -58,15 +58,18 @@ export class NoclipChalk {
     this._save();
   }
 
-  /** Hver ramme: tegningene fra før inn i området man er i, første gang verdenen der vises. */
+  /** Hver ramme: tegningene fra før inn i bygde områder (også naboer før man krysser skjøten, så ingenting lages i overgangen). */
   update() {
     const zones = this.noclip.zones;
-    const zone = zones.active ? zones.zone : null;
-    if (!this.trail || !zone?.world || this.restored.has(zone.world)) return;
-    this.restored.add(zone.world);
-    const depth = zones.c + 1;
-    this.v.walk.chalk.restore(zone.world, zone.level, strokesFor(this.trail, depth), replyFor(this.trail, depth));
-    if (zone.level.ellisMark) this.v.walk.chalk.drawMark(zone.world, zone.level, zone.level.ellisMark);
+    if (!this.trail || !zones.active) return;
+    for (let i = 0; i < zones.list.length; i++) {
+      const zone = zones.list[i];
+      if (!zone?.world || this.restored.has(zone.world)) continue;
+      this.restored.add(zone.world);
+      const depth = i + 1;
+      this.v.walk.chalk.restore(zone.world, zone.level, strokesFor(this.trail, depth), replyFor(this.trail, depth));
+      if (zone.level.ellisMark) this.v.walk.chalk.drawMark(zone.world, zone.level, zone.level.ellisMark);
+    }
   }
 
   /** Krittbiten i butikken, om den ligger der og man står nær nok: gjenstanden, eller null. */

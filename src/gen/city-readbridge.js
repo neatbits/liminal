@@ -24,8 +24,8 @@ function city(blocks) {
   const { WEST, EAST, BRIDGE, ROOF, LOW } = READ;
   const top = m(ROOF) + 0.5;
   blocks.push(
-    [0, top, WEST[1], WEST[2] + 1, 96, WEST[3] + 1, 0], [0, G, -8, WEST[2] + 1, 96, WEST[1], 0], [0, G, WEST[3] + 1, WEST[2] + 1, 96, 52, 0],
-    [EAST[0], top, EAST[1], 112, 104, EAST[3] + 1, 0], [EAST[0], G, -8, 112, 104, EAST[1], 0], [EAST[0], G, EAST[3] + 1, 112, 104, 52, 0],
+    [WEST[0] + 1.08, top, WEST[1], WEST[2] + 1, 96, WEST[3] + 1, 0], [0, G, -8, WEST[2] + 1, 96, WEST[1], 0], [0, G, WEST[3] + 1, WEST[2] + 1, 96, 52, 0],
+    [EAST[0], top, EAST[1], EAST[2] - 0.08, 104, EAST[3] + 1, 0], [EAST[0], G, -8, 112, 104, EAST[1], 0], [EAST[0], G, EAST[3] + 1, 112, 104, 52, 0],
   );
   blocks.push(slabUnder(BRIDGE, 0.9), [BRIDGE[0], m(LOW) + 0.05, BRIDGE[1], BRIDGE[2] + 1, m(LOW) + 0.6, BRIDGE[3] + 1, 2]);
   for (let x = BRIDGE[0] + 4; x < BRIDGE[2]; x += 8) blocks.push([x, -1.8, BRIDGE[1], x + 0.5, -0.9, BRIDGE[3] + 1, 2]); // bjelkene under

@@ -5,13 +5,13 @@
 // Bygging og Steam: docs/desktop.md.
 // --check (npm run desktop:check): åpner programmet usynlig, sjekker 3D, lagring, font, modeller,
 // startmenyen og tilbakemeldingene, og avslutter med PASS/FAIL.
-import { app, BrowserWindow, protocol, net, shell, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, protocol, net, shell, ipcMain, dialog, screen } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SCHEME, START, FEEDBACK, fileFor, isFeedback, isExternal, insteadOfFrontPage } from './files.mjs';
 import { loadWindowState, saveWindowState } from './window-state.mjs';
-import { loadAllSaves, readSave, writeSave } from './save-store.mjs';
+import { loadAllSaves, readSave, writeSave, writeSaveAsync } from './save-store.mjs';
 import { initSteam } from './steam.mjs';
 import { appendCrashLog, logFile } from './crash-log.mjs';
 
@@ -161,11 +161,37 @@ async function selfCheck(win) {
     await wait(1500);
     result.fullscreen = { before, walking, after: win.isFullScreen() };
   }
+  await flushSavesAsync();
   const diskFile = JSON.parse(readSave(app.getPath('userData'), 'liminal.progress.v1') ?? 'null')?.deepest === 2;
   result.diskFile = diskFile;
   const ok = (!checkFullscreen || (result.fullscreen.before && result.fullscreen.walking === 'walk' && result.fullscreen.after)) && result.world && result.webgl && result.storage && result.fileSaved && diskFile && result.desktop && result.font && result.startMenu && [415, 503].includes(result.feedback);
   console.log(`${ok ? 'PASS' : 'FAIL'} desktop: ${JSON.stringify(result)}`);
   app.exit(ok ? 0 : 1);
+}
+
+const pendingSaves = new Map();
+let saveDrain = Promise.resolve();
+let saveUserData = null;
+
+function enqueueSave(key, value) {
+  pendingSaves.set(key, String(value));
+  saveDrain = saveDrain.then(async () => {
+    while (pendingSaves.size && saveUserData) {
+      const [k, v] = pendingSaves.entries().next().value;
+      pendingSaves.delete(k);
+      await writeSaveAsync(saveUserData, k, v);
+    }
+  });
+}
+
+function flushSavesSync() {
+  if (!saveUserData) return;
+  for (const [k, v] of pendingSaves) writeSave(saveUserData, k, v);
+  pendingSaves.clear();
+}
+
+function flushSavesAsync() {
+  return saveDrain;
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -175,8 +201,9 @@ else {
     if (win?.isMinimized()) win.restore();
     win?.focus();
   });
+  app.on('before-quit', flushSavesSync);
   app.whenReady().then(async () => {
-    const userData = app.getPath('userData');
+    const userData = (saveUserData = app.getPath('userData'));
     process.on('uncaughtException', (err) => appendCrashLog(userData, 'uncaughtException', err));
     process.on('unhandledRejection', (err) => appendCrashLog(userData, 'unhandledRejection', err));
     app.on('child-process-gone', (_e, details) => appendCrashLog(userData, 'child-process-gone', `${details.type}:${details.reason} (${details.exitCode})`));
@@ -187,11 +214,34 @@ else {
       const win = BrowserWindow.fromWebContents(e.sender);
       if (win) toggleFullscreen(win);
     });
+    ipcMain.on('liminal:windowSize', (e, w, h) => {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      if (!win) return;
+      const apply = () => {
+        if (win.isDestroyed()) return;
+        if (win.isMaximized()) win.unmaximize();
+        const area = screen.getDisplayMatching(win.getBounds()).workAreaSize;
+        // Behold formatet (f.eks. 16:9) også hvis skjermen er 1080 px høy med oppgavelinje.
+        const scale = Math.min(1, area.width / w, Math.max(200, area.height - 40) / h);
+        win.setContentSize(Math.round(w * scale), Math.round(h * scale));
+        win.center();
+      };
+      if (win.isFullScreen()) {
+        win.once('leave-full-screen', apply);
+        toggleFullscreen(win);
+      } else {
+        apply();
+      }
+    });
     ipcMain.on('liminal:store:loadAll', (e) => {
       e.returnValue = loadAllSaves(userData);
     });
     ipcMain.on('liminal:store:set', (e, key, value) => {
+      pendingSaves.delete(key);
       e.returnValue = writeSave(userData, key, value);
+    });
+    ipcMain.on('liminal:store:setAsync', (_e, key, value) => {
+      enqueueSave(key, value);
     });
     ipcMain.on('liminal:achievement', (_e, id) => {
       steam.unlock(id);

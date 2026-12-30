@@ -6,10 +6,12 @@ import { impulseResponse } from './synth.js';
 // node (som da forbereder den) tok flere titalls millisekunder midt i et bilde ved hvert temabytte (Noclip, etasjer).
 // Lydbildet som rives, kobler bare nodene fra (engine._teardown), så de kan kobles inn igjen i det neste.
 const made = new WeakMap();
+const keyOf = (seconds, brightness) => `${seconds.toFixed(2)}|${brightness}`;
+const cacheOf = (ctx) => (made.has(ctx) ? made.get(ctx) : (made.set(ctx, new Map()), made.get(ctx)));
+
 function convolver(ctx, seconds, brightness) {
-  if (!made.has(ctx)) made.set(ctx, new Map());
-  const cache = made.get(ctx);
-  const key = `${seconds.toFixed(2)}|${brightness}`;
+  const cache = cacheOf(ctx);
+  const key = keyOf(seconds, brightness);
   if (!cache.has(key)) {
     const node = ctx.createConvolver();
     node.buffer = impulseResponse(ctx, seconds, brightness);
@@ -19,10 +21,26 @@ function convolver(ctx, seconds, brightness) {
 }
 const longOf = (sound) => [Math.max(2.6, sound.reverbTime * 1.4), sound.reverb > 0.4 ? 0.7 : 0.5];
 
-/** Lager klangene for temaets lyd på forhånd (neste område i Noclip), så byttet ikke må gjøre det. */
-export function warmSpace(ctx, sound) {
-  convolver(ctx, 0.5, 0.65);
-  convolver(ctx, ...longOf(sound));
+/** Lager klangene for temaets lyd på forhånd i bakgrunnstråden (neste område i Noclip), så byttet aldri hakker. */
+export function warmSpace(ctx, sound, eerie = null) {
+  const cache = cacheOf(ctx);
+  const specs = [[0.5, 0.65], longOf(sound)];
+  let stagger = 0;
+  for (const [seconds, brightness] of specs) {
+    const key = keyOf(seconds, brightness);
+    if (cache.has(key)) continue;
+    const queued = eerie?.prepareReverb?.(key, seconds, brightness, (buffer) => {
+      if (cache.has(key)) return;
+      const delay = stagger++ * 35;
+      setTimeout(() => {
+        if (cache.has(key)) return;
+        const node = ctx.createConvolver();
+        node.buffer = buffer;
+        cache.set(key, node);
+      }, delay);
+    });
+    if (!queued) convolver(ctx, seconds, brightness);
+  }
 }
 
 /**

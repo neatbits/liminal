@@ -16,9 +16,9 @@ import { CampSpot } from './camp-spot.js';
 import { setClockOffset } from '../world/live-clocks.js';
 
 const LINES = {
-  kit: 'A camping kit: a tent, a gas lantern and an air mattress. Better take it with you.',
+  kit: 'A camping kit: a tent, a gas lantern, an air mattress — and a pocket cassette Walkman (B). Better take it with you.',
   noKit: 'The camping kit is in the way. Take it with you (E).',
-  resumed: 'You still have the camping kit from the store.',
+  resumed: 'You still have the camping kit and Walkman (B) from the store.',
   heavy: 'Your eyes feel heavy.',
   tired: 'You are tired. Find some open floor and make camp (E).',
   worn: 'You can barely keep your eyes open. Make camp.',

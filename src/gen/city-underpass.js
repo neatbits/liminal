@@ -81,8 +81,9 @@ function furnish(level, flights) {
   const { TUNNEL: [, tz0, , tz1], KIOSK, WEST, EAST } = UNDERPASS;
   put(level, 'kiosk', (KIOSK[0] + KIOSK[2]) >> 1, KIOSK[1] + 1, 0);
   for (let x = 22; x < 84; x += 8) {
-    if (Math.abs(x - 52) > 3 && Math.abs(x - 63) > 4) put(level, 'adframe', x, tz0 + 1, 0);
-    if (Math.abs(x - 34) > 3) put(level, 'adframe', x + 4, tz1 - 1, 2);
+    if (Math.abs(x - 52) > 3 && Math.abs(x - 63) > 4 && level.tiles[tz0 * level.w + x] === TILE.WALL) put(level, 'adframe', x, tz0 + 1, 0);
+    const sx = x + 4;
+    if (sx < 84 && Math.abs(sx - 34) > 3 && level.tiles[tz1 * level.w + sx] === TILE.WALL) put(level, 'adframe', sx, tz1 - 1, 2);
   }
   put(level, 'subwaysign', 52, tz0 + 1, 0, { v: 2 });
   put(level, 'subwaysign', 34, tz1 - 1, 2, { v: 4 });

@@ -47,3 +47,100 @@
     padding: 22px 24px;
   }
 }
+
+/* Synkroniserte undertekster nederst på skjermen når intro-kassetten spilles av (view3d/hud.js). */
+.hud-subtitle {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(820px, calc(100% - 44px));
+  padding: 10px 22px;
+  border-radius: 12px;
+  background: rgba(14, 14, 12, 0.78);
+  color: #f6f2e6;
+  font-size: clamp(16px, 1.55vw, 22px);
+  line-height: 1.38;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hud.hud-clean .hud-subtitle {
+  display: none;
+}
+
+/* Fullskjerms lasteskjerm for Noclip (start og Continue, view3d/hud.js setLoadScreen). */
+.hud > .hud-loadscreen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #14130f 0%, #060605 72%);
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.38s ease;
+}
+
+.hud > .hud-loadscreen[hidden] {
+  display: none;
+}
+
+.hud > .hud-loadscreen.on {
+  opacity: 1;
+  transition: none;
+}
+
+.hud-load-box {
+  width: min(440px, 84vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  color: #f2efe6;
+}
+
+.hud-load-kicker {
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.28em;
+  color: rgba(232, 199, 90, 0.78);
+}
+
+.hud-load-title {
+  font: 400 clamp(26px, 3.4vw, 36px)/1.1 'VT323', var(--mono);
+  letter-spacing: 0.06em;
+  color: #f5f1e3;
+  text-shadow: 2px 0 rgba(255, 0, 80, 0.35), -2px 0 rgba(0, 200, 255, 0.3);
+}
+
+.hud-load-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.hud-load-fill {
+  height: 100%;
+  width: 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d8b552, #f5e2a4);
+  transition: width 0.22s ease;
+}
+
+.hud-load-sub {
+  font: 400 13px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  color: rgba(242, 239, 230, 0.62);
+  min-height: 1.3em;
+}
+
+.hud.hud-clean > .hud-loadscreen.on {
+  display: flex !important;
+}

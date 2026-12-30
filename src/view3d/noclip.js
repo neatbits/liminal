@@ -17,6 +17,9 @@ import { noteAchievements } from './achievements.js';
 import { NoclipIntro } from './noclip-intro.js';
 import { LAST_LEVEL } from '../gen/noclip-levels.js';
 import { objectsReady } from './objects-ready.js';
+import { warmCoreShaders, warmCommonAudio } from './shader-warm.js';
+import { compileFor } from './compile.js'; import { uploadTextures } from '../world/texture-strips.js';
+import { warmCommonModels } from '../world/model-warm.js';
 import { DOOR } from '../core/doors.js';
 import { updateTallOne } from './tall-one.js';
 import { NoclipThings } from './noclip-things.js';
@@ -26,9 +29,10 @@ import { SeamPieces } from './seam-pieces.js';
 import { Rides } from './noclip-rides.js';
 import { NoclipPortal } from './noclip-portal.js';
 import { jumpTo, testKeys } from './noclip-jump.js';
+import { stopTape } from '../audio/cassette-player.js';
 import { landmarkBreath } from '../audio/handling.js';
 
-const STORE_HINT = 'Just a furniture store. Have a look around – the storeroom is at the back.';
+const STORE_HINT = 'Home & Home — just a small furniture store. Walk around outside or step in; the storeroom is at the back.';
 const LANDMARKS = new Set([12, 39, 75, 78, 79, 88, 96, 100]);
 
 export class NoclipRun {
@@ -57,9 +61,7 @@ export class NoclipRun {
     };
   }
 
-  get active() {
-    return this.run !== null;
-  }
+  get active() { return this.run !== null; }
 
   /**
    * Kalles når gåmodus er startet (view3d/game-mode.js). resume (gen/noclip.js, noclipResume): rett inn ved inngangen til
@@ -68,13 +70,14 @@ export class NoclipRun {
    */
   start({ resume = null, test = false, visit = false, mood } = {}) {
     const ex = this.ex;
-    this.run = { store: storeLevel(), push: 0, best: 0, far: 0, flash: false, test }; // flash: lommelykten har vært på (In the dark)
+    this.run = { store: null, push: 0, best: 0, far: 0, flash: false, test }; // flash: lommelykten har vært på (In the dark)
     this.zones.cap = mood;
     lockMood(ex.v, true); // stemningen følger dybden, opp til valget (view3d/mood.js)
     ex.v.hud.root.classList.add('noclip-active');
     this.letters.noSave = test;
     if (test && !visit && !this._untestKeys) this._untestKeys = testKeys(this); // PageDown/PageUp (view3d/noclip-jump.js)
     ex.home ??= ex.v.level;
+    ex.v.walk.doorLock = (i) => this.things.doorLock(i);
     ex.tapeCount = () => 0; // ingen kassetter: målet er å komme langt
     ex.v.walk.noDrift = true;
     clearTimeout(this._hint);
@@ -87,11 +90,14 @@ export class NoclipRun {
     if (visit) setTimeout(() => this.run && ex.v.hud.flash('Landmark visit – explore freely; your main run stays saved', 5500), 1800);
     else if (test) setTimeout(() => this.run && ex.v.hud.flash('Test run – PageDown: next level · PageUp: previous · nothing is saved', 6000), 1800);
     if (resume) {
-      this._resume(resume, test ? null : undefined);
-      return void this._loadIn('Loading …');
+      const depth = Math.min(resume.zone ?? 0, LAST_LEVEL - 1) + 1;
+      const label = `Loading Level ${depth} …`;
+      let titleText = '';
+      return void this._loadIn(label, () => { titleText = this._resume(resume, test ? null : undefined); }).then((same) => {
+        if (same && titleText) ex.v.hud.title('', titleText);
+      });
     }
-    this._toStore();
-    this._loadIn('Loading the store …').then((same) => {
+    this._loadIn('Loading the store …', () => this._toStore()).then((same) => {
       // Så hintene: første gang ett om gangen (view3d/noclip-intro.js), ellers ett stort om hvor man skal.
       if (!same || ex.depth || this.intro.begin()) return;
       const run = this.run;
@@ -99,30 +105,54 @@ export class NoclipRun {
     });
   }
 
-  /** Ved starten av en tur: verdenen vises først når gjenstandene er på plass (view3d/objects-ready.js). */
-  async _loadIn(text) {
-    const ex = this.ex;
-    const run = this.run;
-    const transition = {};
+  /** Viser fullskjerms lasteskjerm først, bygger banen og slipper spilleren inn først når modeller og shadere er klare. */
+  async _loadIn(text, build = null) {
+    const ex = this.ex, run = this.run, hud = ex.v.hud, transition = {};
+    const started = performance.now();
+    const paint = () => new Promise((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => requestAnimationFrame(r)) : setTimeout(r, 0)));
+    const show = (sub, progress) => hud.setLoadScreen?.(true, { title: text, sub, progress });
     ex._transition = transition;
     ex.busy = true;
-    ex.v.hud.fade(true, true);
+    hud.fade(true, true);
+    show('Generating level …', 15);
     try {
-      await objectsReady(ex.v, text);
+      if (build) {
+        await paint();
+        if (this.run !== run || ex._transition !== transition) return false;
+        build();
+      }
+      show('Loading models …', 45);
+      await paint();
+      await objectsReady(ex.v, text, { silent: true });
+      if (this.run !== run || ex._transition !== transition) return false;
+      show('Preparing shaders …', 76);
+      await paint();
+      await warmCoreShaders(ex.v);
+      if (ex.v.world?.group) {
+        await compileFor(ex.v, ex.v.world.group);
+        if (ex.v.renderer) uploadTextures(ex.v.renderer, ex.v.world.group);
+      }
+      warmCommonAudio(ex.v.audio);
+      warmCommonModels({ stop: () => !this.run });
+      if (this.run !== run || ex._transition !== transition) return false;
+      show('Ready', 100);
+      await paint();
+      const left = 1800 - (performance.now() - started);
+      if (left > 0) await new Promise((r) => setTimeout(r, left));
     } finally {
+      hud.setLoadScreen?.(false);
       if (ex._transition === transition) ex._cancelTransition();
     }
     return this.run === run;
   }
 
   _resume(resume, title = 'Where you left off – keep walking') {
-    const v = this.ex.v;
+    this.run.store ??= storeLevel();
     this.letters.reset();
     this.zones.begin(this.ex, resume);
     this.run.best = this.ex.depth;
     this.run.far = this.zones.distance;
-    const place = levelName(this.zones.zone.level);
-    v.hud.title('', title ?? noclipName(this.ex.depth) ?? place);
+    return title ?? noclipName(this.ex.depth) ?? levelName(this.zones.zone.level);
   }
 
   /** For testing (også fra konsollen: liminal.viewer.explorer.noclip.jump(57)): rett til nivå depth (1–100), med svart skjerm imellom. */
@@ -134,19 +164,20 @@ export class NoclipRun {
   _save(resume) {
     if (this.run?.test) return; // testturer lagrer ikke
     const runs = loadRuns();
-    saveRuns({ ...runs, noclip: withResume(runs.noclip, resume) });
-    this.camp.save();
+    const { camp: _old, ...noclip } = withResume(runs.noclip, resume);
+    saveRuns({ ...runs, noclip: noclip.resume ? { ...noclip, camp: this.camp.state } : noclip });
   }
 
   _toStore() {
     const ex = this.ex;
+    this.run.store ??= storeLevel();
     this.letters.reset();
     this.zones.clear();
     quietMood(ex.v, 'normal');
     ex.depth = 0;
     this.ending.prepare(this.run.store); // gjennom døren på nivå 100 (eller fullført før): lørdag ettermiddag
     ex.arrive(this.run.store);
-    this.portal.preload(); // forhåndsbygg Level 0 i bakgrunnen så vegg-gjennomgangen skjer uten loading
+    this.portal.preload(0); // forhåndsbygg Level 0 mens lasteskjermen vises, så det ikke hakker rett etter start
   }
 
   update(dt) {
@@ -157,6 +188,7 @@ export class NoclipRun {
     if (v.walk.flashlight?.on) run.flash = true;
     this.intro.update(dt);
     this.zones.update(dt, (depth) => {
+      if (depth !== 12) v.lookEase.setSceneOverride(null);
       if (depth > LAST_LEVEL) return this._endStore(); // gjennom døren på nivå 100
       this.ex.depth = depth;
       const deeper = depth > run.best;
@@ -167,7 +199,7 @@ export class NoclipRun {
       }
       run.best = Math.max(run.best, depth);
       clearTimeout(this._saveTimer);
-      this._saveTimer = setTimeout(() => this.run === run && this._save(this.zones.resume), 250);
+      this._saveTimer = setTimeout(() => this.run === run && this._save(this.zones.resume), 850);
       if (deeper) this._noteLevel();
     });
     this.letters.update();
@@ -227,7 +259,11 @@ export class NoclipRun {
 
   /** Ut av modusen: rekorden lagres, områdene kastes, og stemningen spilleren hadde, kommer tilbake. */
   stop() {
+    stopTape({ click: false });
+    this.things.props?.envConsole?.exit();
     const ex = this.ex;
+    ex.v.lookEase.setSceneOverride(null);
+    ex.v.hud.setLoadScreen?.(false);
     lockMood(ex.v, false);
     ex.v.hud.root.classList.remove('noclip-active');
     this.portal.clear();

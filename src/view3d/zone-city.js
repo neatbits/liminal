@@ -3,6 +3,7 @@
 // (view3d/zone-clip.js), og den har et tårn under hvert av naboene, og kler dem inn som et bygg (man ser dem fra vinduene).
 import { TILE, getTile } from '../core/level.js';
 import { cityAroundSpec, zoneRoof } from '../world/city-around.js';
+import { cityRemote, cityKey } from '../world/city-remote.js';
 import { zoneOffset, seamWest, seamEast } from '../gen/zones.js';
 import { SEAM_KINDS } from '../gen/seam-kinds.js';
 import { floorAt, ceilingAt } from '../core/heights.js';
@@ -73,6 +74,13 @@ export function refreshCities(list, i) {
     const zone = list[j];
     if (!zone?.world?.city || zone.cityNear === null) continue;
     if (zone.cityNear !== undefined && zone.cityNear >= neighbours(list, j).length) continue;
-    zone.world.setCityAround(zoneCity(list, j));
+    const world = zone.world;
+    const spec = zoneCity(list, j);
+    if (!spec) { world.setCityAround(null); continue; }
+    const key = cityKey(spec);
+    zone.cityRefresh = key;
+    cityRemote(spec, [zone.level.w, zone.level.h]).then((made) => {
+      if (zone.world === world && zone.cityRefresh === key) world.setCityAround(spec, made);
+    });
   }
 }

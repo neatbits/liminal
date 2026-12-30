@@ -40,6 +40,26 @@ vec3 sampleZoneEnv(vec3 wp, vec3 R) {
 
 const TMP_POS = new THREE.Vector3();
 
+/** Er noen synlige materialer i scenen midt i asynkron shader-kompilering? Da utsettes proben så den ikke tvinger synkron venting. */
+function shadersPending(renderer, scene, hidden) {
+  const props = renderer.properties;
+  if (!props) return false;
+  const skip = new Set(hidden.filter(Boolean));
+  let pending = false;
+  const walk = (o) => {
+    if (pending || !o.visible || skip.has(o)) return;
+    if (o.material) {
+      for (const m of [o.material].flat()) {
+        const p = props.get(m)?.currentProgram;
+        if (p?.isReady && !p.isReady()) { pending = true; return; }
+      }
+    }
+    for (const c of o.children) walk(c);
+  };
+  walk(scene);
+  return pending;
+}
+
 export class ZoneProbe {
   constructor() {
     this.target = new THREE.WebGLCubeRenderTarget(128, {
@@ -94,6 +114,7 @@ export class ZoneProbe {
     if (this._face < 0) {
       if (!this.dirty && this._lastCenter.distanceToSquared(TMP_POS.set(cx, cy, cz)) < 144) return;
       if (this._wait > 0) { this._wait--; return; }
+      if (shadersPending(renderer, scene, hide)) return;
       this._lastCenter.set(cx, cy, cz);
       this.dirty = false;
       this._face = 0;

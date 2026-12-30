@@ -66,13 +66,13 @@ export function blendSky(from, to, t) {
  * Den åpne siden: [dx, dz] mot rommet, eller null når ruten ikke har nøyaktig én åpen side. I landskapet (core/houses.js) er
  * en husvegg åpen på begge sider – ute og inne: da vender vinduet inn i huset.
  */
-function openSide(level, x, z) {
+function openSide(level, x, z, mask) {
   const open = SIDES.filter(([dx, dz]) => getTile(level, x + dx, z + dz) !== TILE.WALL);
   if (open.length === 1) return open[0];
   if (open.length !== 2 || open[0][0] !== -open[1][0] || open[0][1] !== -open[1][1]) return null;
   // Gulv på begge sider: ute er hagen rundt et hus i landskapet, eller en terrasse under åpen himmel (gen/terraces.js).
-  const mask = outdoorMask(level);
-  const out = (dx, dz) => (mask ? mask[(z + dz) * level.w + x + dx] : skyCell(level, (z + dz) * level.w + x + dx));
+  const m = mask === undefined ? outdoorMask(level) : mask;
+  const out = (dx, dz) => (m ? m[(z + dz) * level.w + x + dx] : skyCell(level, (z + dz) * level.w + x + dx));
   const inside = open.filter(([dx, dz]) => !out(dx, dz));
   return inside.length === 1 ? inside[0] : null;
 }
@@ -87,18 +87,18 @@ export function canHoldWindow(level, x, z) {
  * høyder i meter (åpningen krymper under lave tak), eller null. through: på den andre siden er en terrasse (gen/terraces.js) man
  * kan gå ut på – åpningen går gjennom hele veggen, og den synes fra begge sider (world/surfaces.js, world/windows.js).
  */
-function basicWindow(level, x, z) {
+function basicWindow(level, x, z, mask) {
   if (!inBounds(level, x, z) || level.tiles[z * level.w + x] !== TILE.WALL || !(level.meta[z * level.w + x] & WINDOW)) return null;
-  const n = openSide(level, x, z);
+  const n = openSide(level, x, z, mask);
   if (!n) return null;
   const floor = topFloorAt(level, x + n[0], z + n[1]);
   const style = getTheme(level.theme).window;
   const sill = floor + (style?.sill ?? SILL);
   const head = Math.min(floor + (style?.head ?? HEAD), ceilingAt(level, x + n[0], z + n[1]) - 0.25);
   if (head - sill < 0.4) return null;
-  const mask = outdoorMask(level);
+  const m = mask === undefined ? outdoorMask(level) : mask;
   const outIdx = (z - n[1]) * level.w + x - n[0];
-  const outside = mask ? mask[outIdx] : skyCell(level, outIdx);
+  const outside = m ? m[outIdx] : skyCell(level, outIdx);
   const through = !!outside && getTile(level, x - n[0], z - n[1]) !== TILE.WALL;
   return { x, z, n, floor, sill, head, through };
 }
@@ -110,21 +110,23 @@ export function sameWindow(a, b) {
     && Math.abs(a.floor - b.floor) < 1e-6;
 }
 
-export function windowInfo(level, x, z) {
-  const win = basicWindow(level, x, z);
+export function windowInfo(level, x, z, mask) {
+  const m = mask === undefined ? outdoorMask(level) : mask;
+  const win = basicWindow(level, x, z, m);
   if (!win) return null;
   const style = getTheme(level.theme).window;
   const inset = style?.inset ?? FRAME / 2;
   const [ux, uz] = [-win.n[1], win.n[0]];
-  const joined = (sign) => style?.merge && sameWindow(win, basicWindow(level, x + ux * sign, z + uz * sign));
+  const joined = (sign) => style?.merge && sameWindow(win, basicWindow(level, x + ux * sign, z + uz * sign, m));
   return { ...win, left: joined(-1) ? 0 : inset, right: joined(1) ? 0 : inset };
 }
 
 /** Alle vinduene i rommet. */
 export function windows(level) {
   const out = [];
+  const mask = outdoorMask(level);
   for (let z = 0; z < level.h; z++) for (let x = 0; x < level.w; x++) if (level.meta[z * level.w + x] & WINDOW) {
-    const w = windowInfo(level, x, z);
+    const w = windowInfo(level, x, z, mask);
     if (w) out.push(w);
   }
   return out;

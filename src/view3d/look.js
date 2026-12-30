@@ -104,7 +104,10 @@ export function applyLook(viewer) {
     if (viewer.zoneProbe?.enabled) {
       const p = camera.position;
       const y0 = Math.floor(p.y / 4) * 4;
-      viewer.zoneProbe.capture(renderer, scene, { x0: p.x - 18, x1: p.x + 18, y0, y1: y0 + 6, z0: p.z - 18, z1: p.z + 18 }, [viewer.body?.group]);
+      const z = viewer.explorer?.noclip?.zones;
+      const hide = [viewer.body?.group];
+      if (z?.active) for (const [i, zone] of z.list.entries()) if (i !== z.c && zone?.world?.group) hide.push(zone.world.group);
+      viewer.zoneProbe.capture(renderer, scene, { x0: p.x - 18, x1: p.x + 18, y0, y1: y0 + 6, z0: p.z - 18, z1: p.z + 18 }, hide);
     }
     sights?.hide();
   }, () => viewer.explorer?.noclip?.zones?.sights?.show());

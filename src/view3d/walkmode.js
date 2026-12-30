@@ -11,6 +11,7 @@ import { WalkInput } from './input.js';
 import { WaterPlay } from './water-play.js';
 import { RcBoat } from './rc-boat.js';
 import { Drift } from './drift.js';
+import { CinematicCamera } from './cinematic.js';
 import { Loops, textureRepeats } from '../world/anomalies.js';
 import { glowSources } from '../core/objects.js';
 import { windows } from '../core/windows.js';
@@ -54,19 +55,15 @@ export class WalkMode {
     this.boat = new RcBoat(this); // lekebåten man kan styre i alle rom (view3d/rc-boat.js)
     this.sea = this.plane = null; // båten på havet og mikroflyet i Noclip (view3d/sea-boat.js, view3d/microlight.js; settes av view3d/explore.js)
     this.drift = new Drift(this); // drømmegange (G)
+    this.cinematic = new CinematicCamera(this); // filmkamera for myke opptak (F7)
     this.flashlight = new Flashlight(); // F
     this.chalk = new ChalkMarks(); // R holdt nede: tegn med kritt på veggen (view3d/chalk-marks.js)
     this.world = null; // verdenen man går i (buildWorld): krittavlene henger i den
     this.session = new WalkSession(this);
   }
 
-  get locked() {
-    return this.input.locked;
-  }
-
-  get paused() {
-    return this.session.paused;
-  }
+  get locked() { return this.input.locked; } get paused() { return this.session.paused; }
+  get noDrift() { return !!this._noDrift; } set noDrift(on) { this._noDrift = !!on; this.hud.root.classList.toggle('no-drift', this._noDrift); if (this._noDrift) this.drift.set(false); }
 
   /** @param extras { objects, balls } fra buildWorld (ender og ballbinger i gåmodus) */
   setWorld(level, theme, field, doors = null, extras = {}) {
@@ -110,6 +107,7 @@ export class WalkMode {
 
   exit() {
     this.arcade?.release();
+    this.terminal?.release();
     this.limen?.release();
     this.boat.release();
     this.sea?.release();
@@ -129,7 +127,7 @@ export class WalkMode {
     this.audio.stop();
     this.hud.setWalking(false);
     this.play.reset();
-    this.drift.set(false);
+    this.drift.set(false); this.cinematic.set(false);
   }
 
   lock() {
@@ -174,7 +172,7 @@ export class WalkMode {
 
   /** E: åpner eller lukker døren man står foran – eller går gjennom en dør til ingensteds. */
   useDoor() {
-    if (!this.active || this.paused || this.limen?.use() || this.arcade?.use() || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.putter.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return;
+    if (!this.active || this.paused || this.limen?.use() || this.arcade?.use() || this.terminal?.use() || this.sea?.use() || this.plane?.use() || this.boat.use() || this.play.putter.use() || this.play.hands.use() || this.climb?.use() || this.lift?.use() || this.interact?.use()) return;
     const w = this.walker;
     const door = doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
     if (!door || this.rider.active) return;
@@ -195,7 +193,8 @@ export class WalkMode {
   }
 
   _prompt() {
-    const climb = !this.rider.active && (this.limen?.prompt() || this.arcade?.prompt() || this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.putter.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
+    if (this.terminal?.active) return this.hud.setPrompt(null);
+    const climb = !this.rider.active && (this.limen?.prompt() || this.arcade?.prompt() || this.terminal?.prompt() || this.sea?.prompt() || this.plane?.prompt() || this.boat.prompt() || this.play.putter.prompt() || this.play.hands.prompt() || this.climb?.prompt() || this.lift?.prompt() || this.interact?.prompt());
     if (climb) return this.hud.setPrompt(climb);
     const w = this.walker;
     const door = this.rider.active ? null : doorInReach(this.level, w.x, w.z, w.yaw, 1.8, { exits: !this.exitsOff?.() });
@@ -237,7 +236,7 @@ export class WalkMode {
   update(dt, camera, flickerValues, changedGroups) {
     if (!this.active || this.paused || !this.level) return;
     // Det store kartet i Noclip (view3d/minimap.js) kan ta tastene og musa: da står man stille.
-    const held = this.limen?.active || this.arcade?.active || this.steer?.(dt, this.input);
+    const held = this.limen?.active || this.arcade?.active || this.terminal?.active || this.steer?.(dt, this.input);
     const input = held ? STILL : this.input;
     if (this.climb?.active) {
       this.climb.update(dt, input, camera);
@@ -251,7 +250,7 @@ export class WalkMode {
       this._ride(dt, camera, input);
     } else {
       const [px, pz] = [this.walker.x, this.walker.z];
-      const surface = this.walker.update(dt, (held ? null : this.drift.input(dt)) ?? input, this.level, this.theme);
+      const surface = this.walker.update(dt, this.cinematic.input(dt, (held ? null : this.drift.input(dt)) ?? input), this.level, this.theme);
       this.loops.update(px, pz, this.walker); // flyttes sømløst én periode tilbake i en uendelig gang
       if (surface && this.sound) this.audio.step(surface, (this.walker.down ? 0.45 : 1) * (0.35 + 0.65 * this.walker.scale)); // liten: lette trinn
       if (this.world?.snowFx) { this.world.snowFx.plow(this.walker.x, this.walker.z); if (surface === 'snow') this.world.snowFx.step(this.walker.x, this.walker.z, this.walker.yaw); }

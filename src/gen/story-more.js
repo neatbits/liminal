@@ -41,7 +41,7 @@ export const BOX_NAMES = [
 ];
 
 /** Hvilke nivåer som får hva (dybde → ting). */
-const AT = { 26: speaker, 35: cageBoxes, 41: clipboards, 62: gateZero, 65: ventRoom };
+const AT = { 10: metroSpeaker, 26: speaker, 35: cageBoxes, 41: wardFortyOne, 62: gateZero, 65: ventRoom };
 
 /**
  * Legger tingene for nivå `depth` inn i området (før sperren, gen/noclip-gates.js: utklippstavlen på den siste sengen er tingen).
@@ -52,6 +52,46 @@ export function placeLetterThings(level, depth, start) {
 }
 
 const dist = (o, [x, z]) => Math.hypot(o.x - x, o.z - z);
+
+/** Plasserer én takhøyttaler (speak: klippnavn) sentralt over et åpent, tilgjengelig gulvfelt. */
+function ceilingSpeaker(level, start, clip, target = null, allow = null) {
+  const reach = reachableCells(level, start[0] + 0.5, start[1] + 0.5);
+  const [tx, tz] = target ?? [level.w / 2, level.h / 2];
+  const cells = [];
+  for (let i = 0; i < reach.length; i++) {
+    if (!reach[i] || level.tiles[i] !== TILE.FLOOR) continue;
+    const [x, z] = [i % level.w, Math.floor(i / level.w)];
+    if (allow && !allow(x, z, i)) continue;
+    cells.push([x, z]);
+  }
+  cells.sort((a, b) => Math.hypot(a[0] - tx, a[1] - tz) - Math.hypot(b[0] - tx, b[1] - tz));
+  for (const [x, z] of cells) {
+    const o = { id: 'speaker', x, z, rot: 0, speak: clip };
+    if (!objectFits(level, o, [...level.objects, o])) continue;
+    level.objects = [...level.objects, o];
+    return o;
+  }
+  return null;
+}
+
+/** 10: T-bane-takhøyttaler over selve perrongen (aldri over sporet/togvogna!). */
+function metroSpeaker(level, start) {
+  const bench = level.objects.find((o) => o.id === 'indoorbench' || o.id === 'mallbench');
+  const target = bench ? [bench.x, bench.z] : [level.w / 2, 4];
+  const sp = ceilingSpeaker(level, start, 'pa_metro', target, (_x, _z, i) => (level.floors?.[i] ?? 0) > 0);
+  return sp ? [sp] : [];
+}
+
+/** 41: utklippstavler på sengene + sykehus-intercom i taket midt i posten («Ellis… room forty-one.»). */
+function wardFortyOne(level, start) {
+  const out = clipboards(level, start);
+  const beds = level.objects.filter((o) => o.id === 'hospitalbed');
+  const mid = beds.length
+    ? [beds.reduce((s, b) => s + b.x, 0) / beds.length, beds.reduce((s, b) => s + b.z, 0) / beds.length]
+    : null;
+  const sp = ceilingSpeaker(level, start, 'pa_ward41', mid);
+  return sp ? [...out, sp] : out;
+}
 
 /** 41: en utklippstavle på hver seng, blanke – den lengst inne sier «ELLIS – waiting» og er nivåets ting. */
 function clipboards(level, start) {

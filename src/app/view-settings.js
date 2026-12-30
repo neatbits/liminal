@@ -12,9 +12,8 @@ export function openSettings(app, { back, focusLang = false } = {}) {
     Object.assign(app.settings, patch);
     if (patch.language) {
       setLanguage(app.settings.language);
-      applyAppLanguage();
-      app.rebuildMenus?.();
-      app.viewer.hud.refreshLanguage?.(app.settings);
+      if (app.refreshLanguage) app.refreshLanguage();
+      else { applyAppLanguage(); app.rebuildMenus?.(); app.viewer.hud.refreshLanguage?.(app.settings); }
     }
     saveSettings(app.settings);
     app.viewer.updateSettings({});

@@ -3,7 +3,7 @@
 let worker; // undefined: ikke laget, null: virker ikke
 const waiting = new Map(); // nøkkel → { promise, done }
 
-const hasText = (key) => /signs|lockers/i.test(key);
+const hasText = (key) => key !== 'shopSigns' && /signs|lockers/i.test(key); // shopSigns bruker bare standard systemfonter og males i workeren
 
 function start() {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null;

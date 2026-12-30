@@ -8,6 +8,9 @@ import { doorLeafParts } from './door-models.js';
 import { objectMaterial } from './object-material.js';
 import { staysPut, isLooseInstance } from '../core/loose-props.js';
 import { addHands, setHands } from './live-clocks.js';
+import { addTicketScreen } from './ticket-screen.js';
+import { addRegisterRig } from './register-rig.js';
+import { addEnvConsoleRig } from './props-env-console.js';
 import { buildProp, propKey } from './props.js';
 import { bakeLightSliced } from './object-light.js';
 import { objectsBaked } from './bake-remote.js';
@@ -15,7 +18,8 @@ import { arcadeParts } from './arcade-textures.js';
 import { contactShadows } from './contact-shadows.js';
 import { batchJobs, runJobs } from './object-batches.js';
 import { RestBatches } from './rest-batches.js';
-import { mergeParts, sharedLook } from './object-parts.js';
+import { mergeParts, hasMerged, sharedLook } from './object-parts.js';
+import { inBudget } from './frame-budget.js';
 import { restMatrices, restWhole } from './still-matrix.js';
 import { glowingParts } from './object-glow.js';
 import { slidingParts } from './object-slides.js';
@@ -40,11 +44,14 @@ const tinted = (parts, hex) => cached(parts, hex, () => parts.map((p) => ({ ...p
 /** Karmen til veggdøra med temaets dørblad (world/door-models.js doorLeafParts, selv bufret per modell). */
 const joined = (parts, leaf) => cached(parts, leaf, () => [...parts, ...leaf]);
 
-/** Bygger en gjenstand av enkle former (props.js), sentrert som de lastede modellene. */
+/** Bygger en gjenstand av enkle former (props.js), sentrert som de lastede modellene – i tidsbudsjettet så bygging av neste nivå ikke hakker. */
 function loadProp(key) {
   if (!cache.has(key)) {
-    const parts = buildProp(key);
-    cache.set(key, Promise.resolve(center(parts)));
+    cache.set(key, (async () => {
+      let parts;
+      await inBudget(() => { parts = center(buildProp(key)); return true; });
+      return parts;
+    })());
   }
   return cache.get(key);
 }
@@ -89,6 +96,7 @@ export function createObjects(level, field, shared) {
   const spinners = []; // gjenstander som snurrer (takvifter)
   const wheels = []; // deler som går rundt om et nav (`wheel` i katalogen: mølla i minigolfen)
   const clocks = []; // viserne på klokkene som går etter den virkelige tiden (world/live-clocks.js)
+  const registers = []; // kassaapparater med kassaskuff som spretter ut (world/register-rig.js)
   const mixers = []; // animerte gjenstander (world/animated-objects.js)
   const vistas = []; // utsikts-objekter som seiler, patruljerer eller sirkler nede i salen (world/vista-motion.js)
   const loose = []; // gjenstander med fysikk: tegnes samlet så lenge de står i ro (rest-batches.js)
@@ -113,8 +121,18 @@ export function createObjects(level, field, shared) {
     if (def.doorLeaf) parts = joined(parts, await doorLeafParts(level, def.doorLeaf)); // dørbladet etter temaet (world/door-models.js)
     if (o.id === 'arcade2') parts = await arcadeParts(parts, o);
     // Skjermstøy (uScreen) og arkadekassene avhenger av UV-ene og navnene på enkeltdelene.
-    else if (def.wheel) parts = [...mergeParts(parts.filter((p) => !p.wheel)), ...parts.filter((p) => p.wheel)]; // vingene på mølla er egne deler
-    else if (!def.screen && !def.photo) parts = mergeParts(parts); // bildet er en egen del (photo)
+    else if (def.wheel || def.washRig) {
+      let body;
+      const keep = (p) => (def.wheel ? p.wheel : p.washPart);
+      await inBudget(() => { body = mergeParts(parts.filter((p) => !keep(p))); return true; }, () => !disposed);
+      if (disposed) return;
+      parts = [...body, ...parts.filter(keep)]; // roterende deler (møllevinger / bilvaskbørster) holdes hver for seg
+    } else if (!def.screen && !def.photo) {
+      if (!hasMerged(parts)) {
+        await inBudget(() => { parts = mergeParts(parts); return true; }, () => !disposed);
+        if (disposed) return;
+      } else parts = mergeParts(parts); // bildet er en egen del (photo)
+    }
     if (def.glowFrom !== undefined) parts = glowingParts(parts, def.glowFrom); // skjermen på den tente lampen (world/object-glow.js)
     if (def.slideDoors) parts = slidingParts(parts, def.slideDoors, def.scale ?? 1); // dørbladene i T-banevogna (world/object-slides.js)
     if (def.tints) parts = tinted(parts, def.tints[(o.v ?? o.x * 7 + o.z * 13) % def.tints.length]); // presenningen på bilene
@@ -130,6 +148,7 @@ export function createObjects(level, field, shared) {
     item.position.copy(origin);
     item.quaternion.copy(turn);
     item.scale.setScalar(s);
+    const washPivots = def.washRig ? {} : null;
     for (const part of parts) {
       const geometry = await bakeLightSliced(part.geometry, matrix, field, part.side === THREE.DoubleSide, () => !disposed); // litt om gangen
       if (!geometry) return; // verdenen ble kastet midt i bakingen
@@ -138,16 +157,34 @@ export function createObjects(level, field, shared) {
       const mesh = new THREE.Mesh(geometry, materialFor(part, def));
       if (part.wheel) wheels.push([mesh, def.wheel]);
       if (part.slide) mesh.userData.slide = part.slide; // et dørblad som glir (view3d/metro-ride.js)
-      item.add(mesh);
+      if (washPivots && part.washPart) {
+        let pv = washPivots[part.washPart];
+        if (!pv) {
+          geometry.computeBoundingBox();
+          const c = geometry.boundingBox.getCenter(new THREE.Vector3());
+          pv = new THREE.Group();
+          pv.position.copy(c);
+          item.add(pv);
+          washPivots[part.washPart] = pv;
+        }
+        mesh.position.set(-pv.position.x, -pv.position.y, -pv.position.z);
+        pv.add(mesh);
+      } else {
+        item.add(mesh);
+      }
     }
+    if (washPivots) item.userData.washRig = { ...washPivots, crownBaseY: washPivots.crown?.position.y ?? 0 };
     items[index] = item;
     item.userData.object = o; // gjenstanden i nivået (view3d/tall-one.js finner den høye igjen)
     if (def.spin) spinners.push([item, def.spin]);
     if (def.live) clocks.push(addHands(item, def.live));
+    if (o.id === 'cardmachine') addTicketScreen(item, level, o, owned);
+    if (o.id === 'register') registers.push(addRegisterRig(item, level, o, s, owned));
+    if (o.id === 'envconsole') addEnvConsoleRig(item, owned);
     if (o.vista) vistas.push([item, o]);
     await adopt(item);
     if (disposed) return;
-    if (staysPut(o, OBJECTS)) fixed.push(restWhole(item));
+    if (staysPut(o, OBJECTS) && !def.washRig && o.id !== 'register' && o.id !== 'envconsole') fixed.push(restWhole(item));
     else if (isLooseInstance(o, OBJECTS)) loose.push(item);
     if (o.shiftHidden && !o.shiftShown) item.visible = false;
     const shadow = makeShadow(o);
@@ -221,6 +258,7 @@ export function createObjects(level, field, shared) {
       for (const [item, spin] of spinners) item.rotation.y += spin * dt;
       for (const [mesh, wheel] of wheels) turnWheel(mesh, wheel, dt);
       if (clocks.length) setHands(clocks);
+      for (const r of registers) r.update(dt);
       for (const mixer of mixers) mixer.update(dt);
       if (vistas.length) {
         const t = shared?.uTime?.value ?? 0;

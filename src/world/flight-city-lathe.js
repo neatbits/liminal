@@ -9,7 +9,7 @@ const SHELL_SEGMENTS = 72; // rundt et skall man ser innenfra
 
 /** En tromme: [x, z, r, y0, y1, tank]; ground: gatene (trommene som står der, måler høyden derfra). */
 export function addDrum(out, [x, z, r, y0, y1, tank], id, ground) {
-  const key = [id, 0, tank === CONCRETE_DRUM ? 7 : tank === ROOFS.TANK ? 6 : 3]; // 7: massiv betongtromme (kjøletårn), 6: vanntank
+  const key = [id, 0, tank === CONCRETE_DRUM ? 8 : tank === ROOFS.TANK ? 6 : 3]; // 8: massiv betongtromme (kjøletårn), 6: vanntank
   const size = [r, y1 - y0, r];
   const base = tank === ROOFS.TANK || tank === CONCRETE_DRUM ? y0 : ground;
   const ring = (y, up) => Array.from({ length: SEGMENTS + 1 }, (_, k) => {
@@ -50,7 +50,7 @@ export function shellRings(profile, holes = []) {
 
 /** Skallet { x, z, profile, holes: [[a0, a1, y0, y1]] }: utsiden og innsiden, og ingenting der et hull er. */
 export function addLathe(out, { x, z, profile, holes = [] }, id) {
-  const key = [id, 0, 7];
+  const key = [id, 0, 8];
   const rings = shellRings(profile, holes);
   const base = rings[0][0];
   const size = [Math.max(...rings.map(([, r]) => r)), rings.at(-1)[0] - base, 0];

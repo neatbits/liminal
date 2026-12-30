@@ -6,15 +6,17 @@ import * as THREE from 'three';
 export const FLASH_RANGE = 17; // m: lengre enn dette når strålen aldri
 const FALLOFF = 0.05;
 
-/** Delt av alle materialene (createSharedUniforms). uFlashPos.w = styrken, 0 = av. */
+/** Delt av alle materialene (createSharedUniforms). uFlashPos.w = styrken, 0 = av. uFlashCol = varm eller UV. */
 export const FLASH = {
   uFlashPos: { value: new THREE.Vector4(0, 0, 0, 0) },
   uFlashDir: { value: new THREE.Vector3(0, 0, -1) },
+  uFlashCol: { value: new THREE.Color(1.0, 0.93, 0.78) },
 };
 
 export const FLASH_PARS = /* glsl */ `
 uniform vec4 uFlashPos;
 uniform vec3 uFlashDir;
+uniform vec3 uFlashCol;
 /** Lyset fra strålen i et punkt: en hard kjerne og en svak ring rundt, uten hensyn til flatens retning. */
 vec3 flashBeam(vec3 world) {
   if (uFlashPos.w <= 0.0) return vec3(0.0);
@@ -23,7 +25,7 @@ vec3 flashBeam(vec3 world) {
   float c = dot(ray, uFlashDir) / max(sqrt(d2), 0.001);
   float cone = 0.2 * smoothstep(0.8, 0.92, c) + 0.8 * smoothstep(0.915, 0.975, c);
   float reach = max(1.0 - d2 / ${(FLASH_RANGE * FLASH_RANGE).toFixed(1)}, 0.0);
-  return vec3(1.0, 0.93, 0.78) * uFlashPos.w * cone * reach * reach / (1.0 + d2 * ${FALLOFF.toFixed(3)});
+  return uFlashCol * uFlashPos.w * cone * reach * reach / (1.0 + d2 * ${FALLOFF.toFixed(3)});
 }
 /** Som flashBeam, men flater som vender bort fra lykten får mindre. Normalen regnes ut av selve punktet. */
 vec3 flashlight(vec3 world) {

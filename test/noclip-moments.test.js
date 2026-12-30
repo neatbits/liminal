@@ -29,6 +29,8 @@ function fakeEnv(depth, level) {
     objects: { setBeltRate(r) { beltRates.push(r); }, items: [] },
     doors: { set(i, state) { doorsSet.push([i, state]); } },
     flight: { plane: { running: false } },
+    nightK: 0,
+    setNight(k) { this.nightK = k; },
   };
   const noclip = {
     run: true,
@@ -40,8 +42,8 @@ function fakeEnv(depth, level) {
 }
 
 describe('15 taktile Noclip-interaksjoner', () => {
-  it('alle 15 nivåene plasserer og merker gjenstandene sine rent, med gyldig objectFits', { timeout: 60000 }, () => {
-    expect(MOMENT_DEPTHS).toEqual([3, 4, 16, 23, 25, 28, 34, 38, 39, 48, 53, 62, 66, 78, 91]);
+  it('alle 18 nivåene plasserer og merker gjenstandene sine rent, med gyldig objectFits', { timeout: 60000 }, () => {
+    expect(MOMENT_DEPTHS).toEqual([3, 4, 16, 23, 25, 28, 34, 38, 39, 48, 49, 50, 53, 59, 62, 66, 78, 83, 91]);
     for (const depth of MOMENT_DEPTHS) {
       const { level } = makeZone({ index: depth - 1, letter: depth - 1 });
       const spec = NOCLIP_MOMENTS[depth];
@@ -69,8 +71,17 @@ describe('15 taktile Noclip-interaksjoner', () => {
       env.walker.x = trigger.x;
       env.walker.z = trigger.z;
       expect(m.use()).toBe(true);
+      if (depth === 3 || depth === 91) {
+        // Steg 1: billetten skrives ut og kommer ut av luken; ikke gyldig før spilleren plukker den opp med E.
+        const ticket = env.added.find((x) => x.name === 'momentTicket');
+        expect(ticket).toBeTruthy();
+        expect(m.checkRide(depth).ok, `nivå ${depth} skal vente til billetten er plukket opp`).toBe(false);
+        m.update(1.5);
+        expect(m.prompt()).toMatch(/take the/i);
+        expect(m.use()).toBe(true); // Steg 2: E plukker opp billetten (den forsvinner).
+        expect(ticket.parent).toBeNull();
+      }
       expect(m.checkRide(depth).ok, `nivå ${depth} skal åpne etter handling`).toBe(true);
-      if (depth === 3 || depth === 91) expect(env.added.some((x) => x.name === 'momentTicket')).toBe(true);
       if (depth === 39) expect(env.world.flight.plane.running).toBe(true);
     }
   });
@@ -86,8 +97,10 @@ describe('15 taktile Noclip-interaksjoner', () => {
     e25.walker.x = scanObj.x; e25.walker.z = scanObj.z;
     expect(m25.use()).toBe(true);
     expect(m25.doorLock(z25.level.momentDoor)).toBeTruthy();
-    // Hent boardingkort, så skann → døra åpner.
+    // Skriv ut boardingkort, vent til det er ute, plukk opp med E, så skann → døra åpner.
     e25.walker.x = passObj.x; e25.walker.z = passObj.z;
+    expect(m25.use()).toBe(true);
+    m25.update(1.5);
     expect(m25.use()).toBe(true);
     e25.walker.x = scanObj.x; e25.walker.z = scanObj.z;
     expect(m25.use()).toBe(true);
@@ -98,6 +111,21 @@ describe('15 taktile Noclip-interaksjoner', () => {
     expect(doorInfo(e25.walkLevel, dx25, dz25)?.state).toBe(DOOR.OPEN);
     expect(closedLeafBox(doorInfo(e25.walkLevel, dx25, dz25))).toBeNull();
     expect(doorInfo(z25.level, dx25, dz25)?.state).toBe(DOOR.OPEN);
+
+    // Nivå 59: lampen i det lille huset slår dag over til natt utenfor (og tilbake).
+    const z59 = makeZone({ index: 58, letter: 58 });
+    const e59 = fakeEnv(59, z59.level);
+    const m59 = new NoclipMoments(e59.noclip);
+    const lamp59 = z59.level.objects.find((o) => o.moment?.depth === 59);
+    e59.walker.x = lamp59.x; e59.walker.z = lamp59.z;
+    expect(m59.prompt()).toMatch(/switch off the lamp/i);
+    expect(m59.use()).toBe(true);
+    m59.update(2.5);
+    expect(e59.world.nightK).toBeCloseTo(1, 5);
+    expect(m59.prompt()).toMatch(/switch on the lamp/i);
+    expect(m59.use()).toBe(true);
+    m59.update(2.5);
+    expect(e59.world.nightK).toBeCloseTo(0, 5);
 
     // Nivå 66: samlebånd sykler -1 → 0 → 1.
     const z66 = makeZone({ index: 65, letter: 65 });

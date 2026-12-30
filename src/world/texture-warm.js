@@ -18,7 +18,8 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 function extras(s) {
   const of = (def) => [def?.tex, def?.map2?.tex];
   return {
-    fountainStone: ['fountainStone'], shopSigns: ['shopSigns'], lift: ['liftSteel'], escalatorMetal: ['liftSteel'], liftFloor: ['liftFloor'],
+    fountainStone: ['fountainStone'], shopSigns: ['shopSigns'], shopFascia: ['mallFascia'], mallBanners: ['mallBanners'],
+    lift: ['liftSteel'], escalatorMetal: ['liftSteel'], liftFloor: ['liftFloor'],
     houseFloor: of(s.house?.floor), houseWall: of(s.house?.wall), houseCeiling: of(s.house?.ceiling), roof: of(s.roof),
     ...Object.fromEntries(SHOP_INTERIORS.flatMap((def, k) => [[`shopFloor_${k}`, of(def.floor)], [`shopWall_${k}`, of(def.wall)], [`shopCeiling_${k}`, of(def.ceiling)]])),
   };

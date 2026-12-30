@@ -17,8 +17,8 @@
 .lm-modal {
   display: flex;
   flex-direction: column;
-  width: min(880px, 94vw);
-  height: min(760px, 90vh);
+  width: min(1080px, 94vw);
+  height: min(840px, 92vh);
   background: linear-gradient(160deg, #1d1915 0%, #111216 100%);
   border: 1px solid rgba(212, 175, 95, 0.42);
   border-radius: 10px;

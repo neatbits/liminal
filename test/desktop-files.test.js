@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { START, fileFor, isFeedback, isExternal, insteadOfFrontPage } from '../desktop/files.mjs';
 import { loadWindowState, saveWindowState } from '../desktop/window-state.mjs';
-import { SAVE_FILES, loadAllSaves, readSave, saveDir, writeSave } from '../desktop/save-store.mjs';
+import { SAVE_FILES, loadAllSaves, readSave, saveDir, writeSave, writeSaveAsync } from '../desktop/save-store.mjs';
 import { initSteam, savedAchievementIds } from '../desktop/steam.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -81,13 +81,32 @@ describe('programmet (Electron): filbasert lagring og Steam-bro', () => {
       expect(writeSave(dir, 'liminal.rooms.v1', 123)).toBe(false);
       expect(writeSave(dir, 'liminal.rooms.v1', '[{"id":"a"}]')).toBe(true);
       expect(writeSave(dir, 'liminal.noclip.photos.v1', '{"9":"data:image/jpeg;base64,xx"}')).toBe(true);
+      expect(writeSave(dir, 'liminal.photoboard.v1', '{"storefront":{"dataUrl":"data:image/jpeg;base64,aa"}}')).toBe(true);
+      expect(writeSave(dir, 'liminal.dos.scores.v1', '{"relay":120}')).toBe(true);
       expect(fs.existsSync(path.join(saveDir(dir), SAVE_FILES['liminal.rooms.v1']))).toBe(true);
       expect(readSave(dir, 'liminal.rooms.v1')).toBe('[{"id":"a"}]');
       expect(loadAllSaves(dir)).toEqual({
         'liminal.rooms.v1': '[{"id":"a"}]',
         'liminal.noclip.photos.v1': '{"9":"data:image/jpeg;base64,xx"}',
+        'liminal.photoboard.v1': '{"storefront":{"dataUrl":"data:image/jpeg;base64,aa"}}',
+        'liminal.dos.scores.v1': '{"relay":120}',
       });
       // Atomisk skriving etterlater ingen .tmp-filer.
+      expect(fs.readdirSync(saveDir(dir)).filter((f) => f.endsWith('.tmp'))).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('skriver asynkront atomisk med .bak-kopi uten .tmp-rester', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-saves-async-'));
+    try {
+      expect(await writeSaveAsync(dir, '../evil.json', '{}')).toBe(false);
+      expect(await writeSaveAsync(dir, 'liminal.runs.v1', '{ ugyldig')).toBe(false);
+      expect(await writeSaveAsync(dir, 'liminal.runs.v1', '{"v":1}')).toBe(true);
+      expect(await writeSaveAsync(dir, 'liminal.runs.v1', '{"v":2}')).toBe(true);
+      expect(readSave(dir, 'liminal.runs.v1')).toBe('{"v":2}');
+      expect(fs.readFileSync(path.join(saveDir(dir), 'runs.json.bak'), 'utf8')).toBe('{"v":1}');
       expect(fs.readdirSync(saveDir(dir)).filter((f) => f.endsWith('.tmp'))).toEqual([]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

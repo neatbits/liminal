@@ -272,3 +272,9 @@
 .hud:not(.noclip-active) .hud-noclip-only {
   display: none !important;
 }
+
+/* Moduser uten drømmegange (Noclip, Night Shift, Spot, Descent, City Archive): skjul knapp og hurtigtast. */
+.hud.no-drift [data-act='drift'],
+.hud.no-drift .hud-key-drift {
+  display: none !important;
+}

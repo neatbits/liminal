@@ -71,7 +71,8 @@ vec3 wgLampRefl(vec3 p, vec3 N, vec3 R, float rough) {
 }
 
 // Returnerer refleksjonsfarge (.rgb) og dekningsgrad (.a) over bakgrunnen/utsikten.
-vec4 wgGlass(vec3 localPos, vec3 worldPos, vec3 N, vec2 uv, vec3 skyCol, float night) {
+// fx (0..1): 1 for vanlig lett ujevnt vindusglass, ~0.18 for rent, flatt utstillingsvindu.
+vec4 wgGlass(vec3 localPos, vec3 worldPos, vec3 N, vec2 uv, vec3 skyCol, float night, float fx) {
   vec3 V = normalize(cameraPosition - worldPos);
   float ndv = abs(dot(N, V));
   vec2 gp = vec2(localPos.x + localPos.z, localPos.y);
@@ -83,17 +84,17 @@ vec4 wgGlass(vec3 localPos, vec3 worldPos, vec3 N, vec2 uv, vec3 skyCol, float n
   float r1 = wgNoise(gp * 4.6 + 7.3) - 0.5;
   float r2 = wgNoise(gp * 4.6 + 19.1) - 0.5;
   vec3 T = normalize(vec3(-N.z, 0.0, N.x) + vec3(0.0001));
-  vec3 Nw = normalize(N + T * ((w2 - w1) * 0.16 + r1 * 0.045) + vec3(0.0, 1.0, 0.0) * ((w3 - w1) * 0.16 + r2 * 0.045));
+  vec3 Nw = normalize(N + (T * ((w2 - w1) * 0.16 + r1 * 0.045) + vec3(0.0, 1.0, 0.0) * ((w3 - w1) * 0.16 + r2 * 0.045)) * fx);
   vec3 R = reflect(-V, Nw);
 
   // Organisk film-/smussmønster og svake pussemerker på glasset.
   float smudge = wgNoise(gp * 2.2 + 3.1) * 0.52 + wgNoise(gp * 6.5 + 11.4) * 0.30 + wgNoise(vec2(gp.x * 13.0, gp.y * 1.8)) * 0.18;
-  float blotch = smoothstep(0.38, 0.78, smudge);
+  float blotch = smoothstep(0.38, 0.78, smudge) * fx;
 
   // Speiling av rommets egne taklamper: skarp kjerne + myk, ujevn glorie (som ekte glass).
   vec3 lampCore = wgLampRefl(localPos, N, R, 0.015 + blotch * 0.045);
   vec3 lampHalo = wgLampRefl(localPos, N, R, 0.085 + blotch * 0.13) * (0.42 + blotch * 0.55);
-  vec3 lampHit = min(lampCore * 1.15 + lampHalo * 0.75, vec3(1.15));
+  vec3 lampHit = min(lampCore * 1.15 + lampHalo * 0.75, vec3(1.15)) * mix(0.28, 1.0, fx);
 
   // Romspeiling fra sone-proben (ZONE_ENV) eller myk interiørgradient.
   vec3 env = mix(skyCol * 0.45, skyCol * 0.95, clamp(R.y * 0.65 + 0.4, 0.0, 1.0));
@@ -104,16 +105,19 @@ vec4 wgGlass(vec3 localPos, vec3 worldPos, vec3 N, vec2 uv, vec3 skyCol, float n
 
   // Skrå lysglans + diskret støvkant helt mot karmen.
   float fres = 0.08 + 0.64 * pow(1.0 - ndv, 3.0);
-  float streak = pow(max(0.0, sin(gp.x * 0.95 + gp.y * 1.7 + smudge * 1.2)), 18.0) * (0.09 + blotch * 0.07);
+  float streak = pow(max(0.0, sin(gp.x * 0.95 + gp.y * 1.7 + smudge * 1.2)), 18.0) * (0.09 + blotch * 0.07) * fx;
   vec2 dEdge = min(uv, 1.0 - uv);
   float edge = 1.0 - smoothstep(0.0, 0.06, min(dEdge.x, dEdge.y));
-  float dust = edge * (0.45 + 0.55 * smudge);
+  float dust = edge * (0.45 + 0.55 * smudge) * mix(0.35, 1.0, fx);
 
   vec3 refl = env * (0.85 + blotch * 0.3) + vec3(0.92, 0.95, 1.0) * streak + lampHit;
   refl = mix(refl, skyCol * 0.65 + vec3(0.1), dust * 0.35);
   float lampAmt = clamp(max(lampHit.r, max(lampHit.g, lampHit.b)) * 0.85, 0.0, 0.85);
-  float alpha = clamp(mix(0.09, 0.18, night) + fres * mix(0.36, 0.54, night) + blotch * 0.065 + dust * 0.14 + lampAmt, 0.08, 0.88);
+  float alpha = clamp(mix(0.09, 0.18, night) * mix(0.65, 1.0, fx) + fres * mix(0.36, 0.54, night) * mix(0.75, 1.0, fx) + blotch * 0.065 + dust * 0.14 + lampAmt, 0.05, 0.88);
   return vec4(min(refl, vec3(1.15)), alpha);
+}
+vec4 wgGlass(vec3 localPos, vec3 worldPos, vec3 N, vec2 uv, vec3 skyCol, float night) {
+  return wgGlass(localPos, worldPos, N, uv, skyCol, night, 1.0);
 }`;
 
 const VERT = /* glsl */ `
@@ -130,7 +134,7 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform vec3 uSkyBot;
-uniform float uNight;
+uniform float uNight, uFx;
 varying vec3 vLocal, vWorld;
 varying vec2 vUv;
 ${WINDOW_REFL_PARS}
@@ -138,7 +142,7 @@ void main() {
   // Flateshaderne (world/geometry.js) har bare normal-attributt på glatte rør: regn normalen fra dFdx/dFdy som i landscape-shader.js.
   vec3 N = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(N, cameraPosition - vWorld) < 0.0) N = -N;
-  gl_FragColor = wgGlass(vLocal, vWorld, N, vUv, uSkyBot, uNight);
+  gl_FragColor = wgGlass(vLocal, vWorld, N, vUv, uSkyBot, uNight, uFx);
 }`;
 
 const SKY_FRAG = /* glsl */ `
@@ -156,12 +160,13 @@ void main() {
   gl_FragColor = vec4(mix(base, glass.rgb, glass.a), 1.0);
 }`;
 
-export function windowGlassMaterial(sky, shared) {
+export function windowGlassMaterial(sky, shared, { clean = false } = {}) {
   const bot = new THREE.Color(sky.sky[1]);
   const m = new THREE.ShaderMaterial({
     uniforms: {
       uSkyBot: { value: bot },
       uNight: { value: sky.sun ? 0 : 1 },
+      uFx: { value: clean ? 0.16 : 1.0 },
       ...glassSharedUniforms(shared),
     },
     vertexShader: VERT,

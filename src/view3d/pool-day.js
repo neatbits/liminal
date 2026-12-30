@@ -282,6 +282,7 @@ export class PoolDayRun {
     this.fog.dispose();
     this.gallery.stop();
     this.race.stop();
+    this.life.stop();
     this.debug.stop();
     const w = this.ex.v.walk.walker;
     this.ex.v.walk.doorLock = null;

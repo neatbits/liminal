@@ -18,6 +18,25 @@ const box = new THREE.Box3();
 const frustum = new THREE.Frustum();
 const m = new THREE.Matrix4();
 
+/** Hopper over CCTV-tegning mens synlige materialer fortsatt kompileres asynkront (hindrer synkron D3D-stans). */
+function compiling(renderer, roots) {
+  const props = renderer?.properties;
+  if (!props) return false;
+  let busy = false;
+  const walk = (o) => {
+    if (busy || !o?.visible) return;
+    if (o.material) {
+      for (const mat of [o.material].flat()) {
+        const p = props.get(mat)?.currentProgram;
+        if (p?.isReady && !p.isReady()) { busy = true; return; }
+      }
+    }
+    for (const c of o.children) walk(c);
+  };
+  for (const r of roots) if (r) walk(r);
+  return busy;
+}
+
 export class NoclipCctv {
   /** @param noclip view3d/noclip.js (NoclipRun) */
   constructor(noclip) {
@@ -93,7 +112,8 @@ export class NoclipCctv {
 
   _render(world, mount) {
     const v = this.v;
-    this.rt ??= new THREE.WebGLRenderTarget(...FEED.size);
+    if (compiling(v.renderer, [world.group, v.body?.group])) return;
+    this.rt ??= new THREE.WebGLRenderTarget(...FEED.size, { type: THREE.HalfFloatType });
     world.objects.setFeed(null); // TV-en kan ikke vise bildet den selv tegnes inn i
     this.camera.position.copy(mount);
     this.camera.lookAt(this.aim);
@@ -106,11 +126,26 @@ export class NoclipCctv {
     const here = world.field ? lum(world.field.sample(Math.round(w.x * 2) / 2, w.floorY + 1.2, Math.round(w.z * 2) / 2, 0, 1, 0)) : FEED.gain.ref;
     const gain = Math.min(FEED.gain.max, Math.max(1, FEED.gain.ref / Math.max(0.01, here))) * FEED.exposure;
     world.setBoost(gain);
-    v.renderer.setRenderTarget(this.rt);
-    v.body.showFor(() => v.renderer.render(v.scene, this.camera)); // kameraet ser deg
-    v.renderer.setRenderTarget(null);
-    world.setBoost(1); // i gåmodus er den alltid 1 (view3d/look.js)
-    if (v.scene.fog) v.scene.fog.density = density;
+    // Skjul nabosoner under CCTV-tegning: ellers tegnes et nabonivå midt i asynkron kompilering og tvinger D3D-stans!
+    const z = this.noclip.zones;
+    const hidden = [];
+    if (z?.active) {
+      for (const [i, zone] of z.list.entries()) {
+        if (i !== z.c && zone?.world?.group?.visible) {
+          zone.world.group.visible = false;
+          hidden.push(zone.world.group);
+        }
+      }
+    }
+    try {
+      v.renderer.setRenderTarget(this.rt);
+      v.body.showFor(() => v.renderer.render(v.scene, this.camera)); // kameraet ser deg
+      v.renderer.setRenderTarget(null);
+    } finally {
+      for (const g of hidden) g.visible = true;
+      world.setBoost(1); // i gåmodus er den alltid 1 (view3d/look.js)
+      if (v.scene.fog) v.scene.fog.density = density;
+    }
     world.objects.setFeed(this.rt.texture);
     this.world = world;
   }

@@ -24,7 +24,7 @@ uniform vec3 uTint;
 ${FLOOR_REFLECTION_PARS}
 #endif
 ${ZONE_ENV_PARS}
-vec4 lampAt(vec2 xz) { return texture2D(uLamps, (floor(xz) + 0.5) / uLampGrid); }
+vec4 lampAt(vec2 xz) { return textureLod(uLamps, (floor(xz) + 0.5) / uLampGrid, 0.0); }
 float tileHash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 lampGlint(vec3 p, vec3 N, vec3 V, float rough) {
   vec3 R = reflect(-V, N);

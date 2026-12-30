@@ -12,6 +12,10 @@ export function fitAspect(w, h, aspect) {
 
 /** Tilpasser renderer, etterbehandling, vann og kamera til visningen og innstillingene. */
 export function resizeView(v) {
+  const aspectKey = v.settings.fullscreenAspect ?? 'screen';
+  if (typeof document !== 'undefined' && document.documentElement.dataset.aspect !== aspectKey) {
+    document.documentElement.dataset.aspect = aspectKey;
+  }
   const W = Math.max(1, v.container.clientWidth);
   const H = Math.max(1, v.container.clientHeight);
   const full = document.fullscreenElement === v.container;

@@ -24,6 +24,26 @@ export const PLACED_SOUNDS = {
   ...POOL_SOUNDS, // vannet, boblene, strålene, båndet og vinden i Pool Day (level.soundSpots, audio/pool-buffers.js)
 };
 
+export function placedKinds(level) {
+  if (!level) return [];
+  const kinds = new Set();
+  if (fountainJets(level).length) kinds.add('fountain');
+  if (escalatorRuns(level).length) kinds.add('escalator');
+  for (const o of level.objects ?? []) {
+    if (o.id === 'arcade' || o.id === 'arcade2' || o.id === 'clawmachine') kinds.add('arcade');
+    else if (o.id === 'fountain') kinds.add('fountain');
+    else if (o.id === 'projectorbooth') kinds.add('projector');
+    else if (o.id === 'freezer') kinds.add('freezer');
+    else if (o.id === 'subwaycar' || o.id === 'oldmetrocar') kinds.add('train');
+    else if (o.id === 'radio') kinds.add('radio');
+    else if (o.fire && (o.id === 'woodstove' || o.id === 'fireplace')) kinds.add('fire');
+    else if (o.id === 'camplight' && o.camp) kinds.add('lantern');
+    else if (o.breath) kinds.add('breath');
+  }
+  for (const s of level.soundSpots ?? []) kinds.add(s.kind);
+  return [...kinds];
+}
+
 export function placedSources(level) {
   const sources = fountainJets(level).map(j => ({ kind: 'fountain', x: j.x, y: 0.5, z: j.z }));
   for (const r of escalatorRuns(level))
@@ -43,7 +63,7 @@ export function placedSources(level) {
       sources.push({ kind: 'fountain', x: p.x, y: p.y + 0.8, z: p.z });
     } else if (o.id === 'projectorbooth') {
       const p = pose(o);
-      sources.push({ kind: 'projector', x: p.x, y: p.y + 0.45, z: p.z });
+      sources.push({ kind: 'projector', x: p.x, y: p.y + 0.45, z: p.z, object: o }); // object.off: avslått til spaken dras (nivå 28)
     } else if (o.id === 'freezer') {
       const p = pose(o);
       sources.push({ kind: 'freezer', x: p.x, y: p.y + 0.5, z: p.z });

@@ -7,9 +7,12 @@ import {
   pickupBuffer, hangupBuffer, chimeSlowBuffer, rotaryBellBuffer, shopBellBuffer,
 } from './phone-voice.js';
 import { gateBuffer } from './gate.js';
+import { speechBuffer, hasSpeech } from './speech.js';
 import { PHONE_LEVELS } from '../gen/noclip-things.js';
 
 const RECEIVER = 2900; // Hz: telefonrør-båndbredde
+const SPEECH_CALLS = { june: 'phone_june', murmur: 'phone_murmur', counting: 'phone_counting' };
+const VOICE_GAIN_BOOST = { june: 1.5, murmur: 1.35, counting: 1.65 }; // kompenserer for stepBus (0.45) og telefonrør-båndpass
 
 /** Åtte unike samtaler – én for hver ringende telefon i Noclip (PHONE_LEVELS: 14, 25, 35, 45, 56, 69, 80, 91). */
 export const CALLS = [
@@ -71,16 +74,82 @@ export function callForDepth(depth) {
   return Math.abs(Math.floor(depth || 0)) % CALLS.length;
 }
 
-/** Spiller samtale nr. k i røret (midt i hodet, med ekte telefonrør-båndpass). */
+function bufferPeak(buf) {
+  let peak = 0;
+  for (let c = 0; c < (buf.numberOfChannels ?? 1); c++) {
+    const ch = buf.getChannelData(c);
+    for (let i = 0; i < ch.length; i += 8) {
+      const a = Math.abs(ch[i]);
+      if (a > peak) peak = a;
+    }
+  }
+  return peak;
+}
+
+function getCallBuf(engine, name) {
+  const cache = (engine.callBuffers ??= new Map());
+  let buffer = cache.get(name);
+  if (!buffer) {
+    buffer = OWN[name] ? OWN[name](engine.ctx) : gateBuffer(engine, name);
+    if (buffer) cache.set(name, buffer);
+  }
+  return buffer;
+}
+
+/** Spiller samtale nr. k i røret (midt i hodet, med ekte telefonrør-båndpass og ekte stemmeopptak der de finnes). */
 export function playCall(engine, k) {
   if (!engine.ctx) return;
-  const cache = (engine.callBuffers ??= new Map());
-  for (const [name, delay, gain] of CALLS[k % CALLS.length].sounds) {
-    let buffer = cache.get(name);
-    if (!buffer) {
-      buffer = OWN[name] ? OWN[name](engine.ctx) : gateBuffer(engine, name);
-      if (buffer) cache.set(name, buffer);
+  const sounds = CALLS[k % CALLS.length].sounds;
+  const voiceEntry = sounds.find(([name]) => SPEECH_CALLS[name] && hasSpeech(SPEECH_CALLS[name]));
+  if (!voiceEntry) {
+    for (const [name, delay, gain] of sounds) {
+      const buffer = getCallBuf(engine, name);
+      if (buffer) playPhone(engine, buffer, 0, gain, RECEIVER, delay, name !== 'pickup');
     }
-    if (buffer) playPhone(engine, buffer, 0, gain, RECEIVER, delay, name !== 'pickup');
+    return;
   }
+
+  // Samtale med innspilt stemme: løft røret straks, legg innspilt stemme gjennom telefonrør-filteret,
+  // og la linjesuset og påleggingsklikket følge lengden på opptaket så stemmen aldri kuttes.
+  const startedAt = engine.ctx.currentTime;
+  const pickup = sounds.find(([name]) => name === 'pickup');
+  if (pickup) {
+    const buf = getCallBuf(engine, 'pickup');
+    if (buf) playPhone(engine, buf, 0, pickup[2], RECEIVER, pickup[1], false);
+  }
+
+  const [voiceName, voiceOrigDelay, voiceOrigGain] = voiceEntry;
+  speechBuffer(engine.ctx, SPEECH_CALLS[voiceName]).then((speechBuf) => {
+    if (!engine.ctx || !engine.enabled || !engine.playing) return;
+    const elapsed = Math.max(0, engine.ctx.currentTime - startedAt);
+    const useSpeech = Boolean(speechBuf);
+    const voiceBuf = speechBuf ?? getCallBuf(engine, voiceName);
+    if (!voiceBuf) return;
+
+    const voiceDelay = Math.max(0.06, voiceOrigDelay - elapsed);
+    const hangupEntry = sounds.find(([name]) => name === 'hangup');
+    const defaultHangup = hangupEntry ? Math.max(0.2, hangupEntry[1] - elapsed) : voiceDelay + 2;
+    const hangupDelay = Math.max(defaultHangup, voiceDelay + voiceBuf.duration + 0.35);
+
+    const staticEntry = sounds.find(([name]) => name === 'static');
+    if (staticEntry) {
+      const sBuf = getCallBuf(engine, 'static');
+      if (sBuf) {
+        const step = Math.max(1.5, sBuf.duration - 0.65);
+        for (let t = Math.max(0.02, staticEntry[1] - elapsed); t < hangupDelay - 0.05; t += step) {
+          playPhone(engine, sBuf, 0, staticEntry[2], RECEIVER, t, true, Math.max(0.08, hangupDelay - t));
+        }
+      }
+    }
+
+    const peak = useSpeech ? bufferPeak(voiceBuf) : 0;
+    const norm = peak > 0.01 ? Math.min(2.2, 0.85 / peak) : 1;
+    const gain = useSpeech ? voiceOrigGain * (VOICE_GAIN_BOOST[voiceName] ?? 2.0) * norm : voiceOrigGain;
+    playPhone(engine, voiceBuf, 0, gain, RECEIVER, voiceDelay, true);
+
+    if (hangupEntry) {
+      const hBuf = getCallBuf(engine, 'hangup');
+      if (hBuf) playPhone(engine, hBuf, 0, hangupEntry[2], RECEIVER, hangupDelay, true);
+    }
+  });
 }

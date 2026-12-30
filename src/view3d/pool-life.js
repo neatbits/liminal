@@ -18,7 +18,7 @@ export class PoolLife {
     const run = this.run, loop = run.loop, rec = run.keep.rec;
     if (!loop || !rec) return;
     const pd = run.run.level.poolDay;
-    if (this.kinds !== rec.kinds.length) {
+    if (!loop.traits || this.kinds !== rec.kinds.length) {
       this.kinds = rec.kinds.length;
       loop.traits = rec.kinds.map(traitOf); // and nr. i er sort nr. i (core/pool-ducks.js kindFor)
     }
@@ -37,5 +37,10 @@ export class PoolLife {
       this.met = k;
       run.keep.sawMeeting();
     }
+  }
+
+  stop() {
+    this.kinds = -1;
+    this.met = null;
   }
 }

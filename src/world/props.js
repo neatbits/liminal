@@ -17,6 +17,7 @@ import { boiler } from './props-cellar.js';
 import { picketfence, picketfence3, housewindow } from './props-meadow.js';
 import { fids, carousel, stanchion, checkin, luggagecart } from './props-airport.js';
 import { chalk, chalkfloor, blanket, bellstand, walldrawer, drawing, receipt, letterrows } from './props-story.js';
+import { cityplaque, archiveslot, cityblueprint, uvmark, archiveprojector, tripodscreen } from './props-archive.js';
 import { schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp } from './props-scenes.js';
 import { shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker } from './props-letters.js';
 import { lanerope, startblock, shower, swimladder } from './props-pool.js';
@@ -43,6 +44,7 @@ import { waterfall } from './props-waterfall.js';
 import { campillow } from './props-camp.js';
 import { metrosleeve } from './props-metro.js';
 import { malldirectory, payphone, mallclock } from './props-mall80s.js';
+import { envconsole } from './props-env-console.js';
 import * as boutique from './props-shops.js';
 import { DRESS, dressKey } from './props-dress.js';
 import * as hallsA from './props-halls-a.js';
@@ -77,6 +79,10 @@ export function propKey(def, level, o) {
   if (def.build === 'chalk') return `chalk:${o.v ?? 0}:${def.small ? 1 : 0}`; // teksten (gen/story.js CHALK)
   if (def.build === 'chalkfloor') return `chalkfloor:${o.v ?? 10}`;
   if (def.build === 'note' || def.build === 'clipboard' || def.build === 'boxname') return `${def.build}:${o.v ?? 0}`; // teksten (gen/story-more.js)
+  if (def.build === 'cityplaque' || def.build === 'cityblueprint') return `${def.build}:${o.cityArchive ?? 1}`;
+  if (def.build === 'archiveslot') return `archiveslot:${o.archiveMissing ?? 1}`;
+  if ((def.build === 'cinemascreen' || def.build === 'projectorbooth') && o.off) return `${def.build}:off`;
+  if (def.build === 'uvmark') return `uvmark:${o.uvDepth ?? 0}`;
   if (['subwaysign', 'movieposter', 'aislesign', 'neonsign'].includes(def.build)) return `${def.build}:${o.v ?? (o.x * 7 + o.z * 13) % 6}`;
   if (def.build === 'conservatoryarch') return `conservatoryarch:${o.v ?? 14}`;
   // Stedene i Noclip 4–8, 19 og 26 (core/object-catalog-places.js): fargen/varianten i o.v; portalen i bilvasken når ned til gulvet.
@@ -173,11 +179,11 @@ function cafe() {
 const BUILDERS = { kiosk, cafe, shelf, counter, soft, playball, ...THROW_BUILDERS, halfwall, mirror, noclipmark, letter, photo, walldoor, darkwindow, floorvent, archiveshelf, elevator, glasswall, hoop, ortable, surgicallamp, morguewall, gurney, boiler,
   fids, carousel, stanchion, checkin, luggagecart, chalk, chalkfloor, blanket, bellstand, walldrawer, drawing, receipt, letterrows,
   picketfence, picketfence3, housewindow, lanerope, startblock, shower, swimladder, trampoline, courtlines,
-  stallrow, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf, saunastove, saunabench, limenboard, limenlamp,
+  stallrow, litwindow, shoes, pen, chalkstick, note, clipboard, pricetag, boxname, cityplaque, archiveslot, cityblueprint, uvmark, archiveprojector, tripodscreen, fidsgate0, speaker, librarystack, openbook, duckbelt, controldesk, sconce, rug, fireglow, logbasket, duckshelf, saunastove, saunabench, limenboard, limenlamp,
   subwaycar, subwaytrack, subwayedge, turnstile, subwaysign, cinemaseat, cinemascreen, projectorbooth, movieposter, conservatoryarch, gazebo, gardenlamp, pottingbench, aislesign, freezer, neonsign,
   schoolclock, sheetchair, sheetarmchair, sheetsofa, sheetwardrobe, sheetpiano, sheetlamp, towerface, rooftop, stairgate, citymodel, modeltower,
   washbrush, washarch, floorarrow, washsign, boomgate, balloons, bunting, partyset, cakebox, partysign, shutter, bedsign, serverrack, lifeguard, paspeaker, microphone, rock, waterfall,
-  campillow, metrosleeve, malldirectory, payphone, mallclock, ...boutique.BUILD, ...DRESS, ...hallsA, ...museum, ...hotel, ...HALLS_B, ...MINIGOLF_BUILDERS, ...SEAM_BUILDERS };
+  campillow, metrosleeve, malldirectory, payphone, mallclock, envconsole, ...boutique.BUILD, ...DRESS, ...hallsA, ...museum, ...hotel, ...HALLS_B, ...MINIGOLF_BUILDERS, ...SEAM_BUILDERS };
 
 /** Delene til en bygget gjenstand (key fra propKey). */
 export function buildProp(key) {

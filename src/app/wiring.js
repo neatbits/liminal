@@ -3,6 +3,7 @@ import { clampHeight, clampDepth } from '../core/level.js';
 import { $ } from '../ui/dom.js';
 import { generateInto } from './actions.js';
 import { TINTS } from '../core/tints.js';
+import { t } from '../core/i18n.js';
 import { StoreyBar } from '../ui/storey-bar.js';
 import { goStorey, addStorey, removeCurrentStorey } from './storey-actions.js';
 
@@ -75,7 +76,7 @@ export function bindButtons(app) {
   app.viewer.options.onMoodChange = (id) => (mood.value = id);
   // Lysfargen i visningen: rommets, eller en annen som overstyrer den (core/tints.js).
   const light = $('#light-select');
-  for (const [id, t] of [['room', { label: "Room's light" }], ...Object.entries(TINTS)]) light.append(new Option(t.label, id));
+  for (const [id, item] of [['room', { label: "Room's light" }], ...Object.entries(TINTS)]) light.append(new Option(t(item.label), id));
   light.value = app.settings.light;
   light.onchange = () => {
     app.settings.light = light.value;

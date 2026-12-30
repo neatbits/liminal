@@ -30,7 +30,7 @@ export function staticBuffer(ctx) {
  * Spiller bufferen fra pan (−1 … 1) med gain og et lavpass (Hz) – bare når lyden er på og man går (som AudioEngine._oneShot).
  * Når `handset` er sann, legges ekte telefonrør-båndpass (320–2900 Hz + karbonmikrofon-resonans ved 1400 Hz) på.
  */
-export function playPhone(engine, buffer, pan, gain, lowpass = 9000, delay = 0, handset = false) {
+export function playPhone(engine, buffer, pan, gain, lowpass = 9000, delay = 0, handset = false, maxDuration = 0) {
   const { ctx, graph } = engine;
   if (!ctx || !graph || !engine.enabled || !engine.playing) return;
   const src = ctx.createBufferSource();
@@ -65,5 +65,12 @@ export function playPhone(engine, buffer, pan, gain, lowpass = 9000, delay = 0, 
     lp.disconnect();
     (p ?? g).disconnect();
   };
-  src.start(ctx.currentTime + delay);
+  const startAt = ctx.currentTime + delay;
+  src.start(startAt);
+  if (maxDuration > 0 && maxDuration < buffer.duration) {
+    const endAt = startAt + maxDuration;
+    g.gain.setValueAtTime(gain, Math.max(startAt, endAt - 0.03));
+    g.gain.linearRampToValueAtTime(0, endAt);
+    src.stop(endAt + 0.01);
+  }
 }

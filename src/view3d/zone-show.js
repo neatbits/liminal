@@ -2,18 +2,26 @@
 // for alt i bakgrunnen, og så legges området inn litt om gangen – teksturene lastes opp én per bilde, så delene
 // (REVEAL hjørner per bilde), nærmest skjøtene først. Alt på én gang ga lange bilder: kompilering, opplasting av geometri og
 // store bilder. Kommer man til skjøten før det er inne, legges resten inn med en gang (hurry): et lengre bilde i stedet for tomrom.
-import { boostBudget } from '../world/frame-budget.js';
+import * as THREE from 'three';
 import { SEAM } from '../gen/zones.js';
 import { clipObject } from '../world/clip.js';
 import { uploadInStrips, uploadTextures } from '../world/texture-strips.js';
 import { compileFor, warmWater, showWhenReady } from './compile.js';
 
-const REVEAL = 25000; // hjørner som legges inn per bilde (jevnt fordelt over noen få bilder uten hakk)
+const REVEAL = 12000; // hjørner som legges inn per bilde (jevnt fordelt over flere bilder uten hakk)
 
 /** Avstanden fra delen til nærmeste skjøt (gangen inn i vest, ut i øst), i områdets egne koordinater. */
 function fromSeams(zone, o) {
-  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-  const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrix); // delene ligger rett under områdets gruppe
+  let c;
+  if (o.geometry.boundingSphere) c = o.geometry.boundingSphere.center.clone();
+  else if (o.geometry.boundingBox) c = o.geometry.boundingBox.getCenter(new THREE.Vector3());
+  else {
+    const pos = o.geometry.attributes?.position;
+    if (!pos?.count) return Infinity;
+    const mid = pos.count >> 1;
+    c = new THREE.Vector3(pos.getX(mid), pos.getY(mid), pos.getZ(mid));
+  }
+  c.applyMatrix4(o.matrix); // delene ligger rett under områdets gruppe
   const seams = [[SEAM.S / 2, zone.entry], [zone.level.w - SEAM.S / 2, zone.exit]].filter(([, row]) => row !== null && row !== undefined);
   return Math.min(...seams.map(([x, row]) => Math.hypot(c.x - x, c.z - row - 1.5)), Infinity);
 }
@@ -78,8 +86,7 @@ export function showZone(viewer, zone, now) {
     return void showWhenReady(viewer, world);
   }
   // Ikke vent på alle 3D-gjenstander før arkitekturen vises — da blir det ikke tomrom gjennom døra mens GLB-modeller lastes.
-  warmWater(viewer, world.water);
-  compileFor(viewer, world.group).catch(() => {}).finally(() => {
+  warmWater(viewer, world.water).then(() => compileFor(viewer, world.group)).catch(() => {}).finally(() => {
     if (zone.world === world && !world.group.parent) reveal(viewer, zone);
   });
 }
@@ -91,11 +98,7 @@ export function showZone(viewer, zone, now) {
 export function hurry(viewer, zone) {
   const world = zone?.world;
   if (!world) return;
-  if (!world.group.parent) {
-    viewer.scene.add(world.group);
-    boostBudget(true);
-    world.objects.ready.finally(() => boostBudget(false));
-  }
+  if (!world.group.parent) viewer.scene.add(world.group);
   zone.reveal?.();
   zone.reveal = null;
   showWhenReady(viewer, world);

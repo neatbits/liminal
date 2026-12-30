@@ -1,17 +1,12 @@
 // Noclip (view3d/noclip.js): en helt vanlig møbelbutikk med et lager bak, og en firkant tegnet på lagerveggen som man
 // kan gå gjennom – inn i Level 0. Derfra går det bare innover, og det blir rarere jo lenger inn man kommer. Butikken er
 // fast oppsatt, så den er lik hver gang. Ren logikk.
-import { TILE, LIGHT, getTile, createLevel } from '../core/level.js';
-import { autoLights, rectIndices } from '../core/ops.js';
-import { fillZone, FINISH } from '../core/zones.js';
-import { DOOR, setDoor } from '../core/doors.js';
+import { TILE, getTile } from '../core/level.js';
 import { yawFromDir } from '../core/spawn.js';
-import { paintWindows } from '../core/windows.js';
 import { objectsAt, objectFits } from '../core/objects.js';
-import { fillRect } from './util.js';
 import { mulberry32 } from '../core/rng.js';
 import { LAST_LEVEL } from './noclip-levels.js';
-import { SHOWROOM, CARPETS } from './store-showroom.js';
+import { STORE_ORIGIN, STORE_SIZE, storeLevel as buildStoreLevel } from './store-level.js';
 
 export const NOCLIP = {
   PUSH: 0.6, // s man må lene seg mot veggen før man glir gjennom
@@ -19,55 +14,10 @@ export const NOCLIP = {
   MARK: 'noclipmark',
 };
 
-const [W, H] = [34, 26];
-const BACK = 16; // veggen mellom butikken og lageret
-const STAFF = 7; // veggen mellom lageret og personaltoalettet
+export { STORE_ORIGIN, STORE_SIZE };
 
-const STAFFROOM = [['toilet', 2, 24, 2], ['sink', 4, 24, 2], ['mirror', 4, 24, 2]];
-/**
- * Lageret (x 8–32, z 17–24): møbler som venter på å komme ut i butikken, langs veggene og i en rekke på midten. Ganger
- * fri fra døren (x 25–27) ned til gangen bak (z 21–22) og bort til firkanten (x 19–21 innerst), og ved døren til toalettet.
- */
-const STOREROOM = [
-  // Innerst, med ryggen mot veggen.
-  ['double_bed', 9, 23, 2], ['sofa', 12, 24, 2], ['classicsofa', 15, 24, 2], ['pottedtree', 17, 24, 2],
-  ['double_bed', 23, 23, 2], ['sofa', 28, 24, 2], ['classicsofa', 31, 24, 2],
-  // Langs veggen mot butikken.
-  ['bookshelf', 10, 17, 0], ['bookshelf', 12, 17, 0], ['tvbench', 15, 17, 0], ['desk2', 18, 17, 0], ['moderndesk', 21, 17, 0],
-  ['yucca', 24, 17, 0], ['bookshelf', 29, 17, 0], ['bookshelf', 31, 17, 0],
-  // Midtrekka: bord med stoler, lenestoler og nattbord som står tett.
-  ['table', 11, 20, 0], ['desklamp', 11, 20, 0], ['woodenchair', 10, 19, 0], ['woodenchair', 12, 19, 0],
-  ['woodenchair', 14, 19, 0], ['woodenchair', 15, 19, 0], ['woodenchair', 14, 20, 0], ['woodenchair', 15, 20, 0],
-  ['classicarmchair', 17, 20, 1], ['classicarmchair', 18, 20, 3], ['classictable', 20, 20, 0], ['classicarmchair', 22, 20, 1],
-  ['nightstand', 23, 19, 0], ['nightstand', 24, 19, 0], ['nightstand', 23, 20, 0],
-  ['classictable', 29, 20, 0], ['tubchair', 28, 19, 2], ['tubchair', 30, 19, 2], ['officechair', 31, 20, 3], ['palmplant', 32, 22, 3],
-];
-
-/** Den vanlige butikken. level.noclip = { x, z, dx, dz }: ruten foran firkanten og retningen mot veggen. */
-export function storeLevel() {
-  const level = createLevel({ theme: 'store', w: W, h: H, height: 3.2, name: 'The Store' });
-  fillRect(level, 1, 1, W - 2, BACK - 1, TILE.FLOOR);
-  fillRect(level, 1, BACK + 1, W - 2, H - 2, TILE.FLOOR);
-  fillRect(level, STAFF, BACK + 1, STAFF, H - 2, TILE.WALL);
-  for (const [x, z] of [[26, BACK], [STAFF, 21]]) {
-    fillRect(level, x, z, x, z, TILE.DOOR);
-    setDoor(level, x, z, DOOR.CLOSED);
-  }
-  for (const rect of CARPETS) fillZone(level, 'finish', rectIndices(level, rect), FINISH.TILES);
-  paintWindows(level, Array.from({ length: W - 4 }, (_, k) => [k + 2, 0]), true);
-  level.sky = 'day';
-  autoLights(level, { spacing: 3, state: LIGHT.ON });
-  level.objects = [...SHOWROOM, ...STAFFROOM, ...STOREROOM].map(([id, x, z, rot]) => ({ id, x, z, rot }));
-  const mark = { x: 20, z: H - 2, dx: 0, dz: 1 };
-  level.objects.push({ id: NOCLIP.MARK, x: mark.x, z: mark.z, rot: 2 });
-  // En krittbit på gulvet rett ved siden av firkanten, inntil veggen (view3d/noclip-chalk.js: E tar den).
-  level.objects.push({ id: 'chalkstick', x: mark.x + 1, z: mark.z, rot: 0, off: [-0.25, 0.15] });
-  // Campingsettet lent mot veggen under firkanten: det står i veien, så man må ta det med (view3d/noclip-camp.js).
-  level.objects.push({ id: 'campkit', x: mark.x, z: mark.z, rot: 2, off: [0, 0.2], yaw: 0.2 });
-  level.noclip = mark;
-  level.spawn = { x: W / 2 + 0.5, z: 3.5, a: yawFromDir(0, 1) };
-  return level;
-}
+/** Den vanlige butikken «Home & Home» med gåbar parkeringsplass og plen rundt hele bygget. */
+export const storeLevel = () => buildStoreLevel(NOCLIP.MARK);
 
 /** Der man kommer ut i butikken igjen: foran firkanten, med ryggen mot den. */
 export const storeReturn = (level) => ({ x: level.noclip.x + 0.5, z: level.noclip.z + 0.5 - level.noclip.dz * 0.4, a: yawFromDir(-level.noclip.dx, -level.noclip.dz) });

@@ -5,12 +5,15 @@
 import { noclipAmbience } from './noclip-ambience.js';
 import { placeVignette } from './noclip-vignettes.js';
 import { placeShiftProp } from './prop-interactions.js';
-import { placeSurveyorTape } from './surveyor-tapes.js';
+import { placeSurveyorTape, placeIntroTape } from './surveyor-tapes.js';
+import { placeCityArchive, placeUvMark } from './city-archive.js';
+import { placeNoclipEnrichments } from './noclip-enrich.js';
 import { placeEllisTrace } from './ellis-traces.js';
 import { placeWayfinding } from './noclip-wayfinding.js';
 import { placeMomentProps } from './noclip-moments.js';
 import { placeSoundscape } from './noclip-soundscapes.js';
 import { TILE } from '../core/level.js';
+import { ceilingAt } from '../core/heights.js';
 import { DOOR, doorInfo, setDoor } from '../core/doors.js';
 import { footprintCells } from '../core/object-pose.js';
 import { OBJECTS, objectFits } from '../core/objects.js';
@@ -223,8 +226,13 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   const startCell = seams.entry !== null ? [SEAM.S, seams.entry + inMid] : [Math.floor(level.spawn.x), Math.floor(level.spawn.z)];
   placeVignette(level, depth, startCell, seams.exit); // håndkomponerte miniscener langs hovedruten på utvalgte nivåer (ikke mezzaninen og de håndbygde)
   placeShiftProp(level, depth, startCell); // ikke-evklidsk «bak ryggen din»-ting på 8 utvalgte nivåer
+  if (depth === 1) placeIntroTape(level, startCell); // umerket intro-kassett i smal inngangspassasje
   placeSurveyorTape(level, depth, startCell, seams.exit); // tolv skjulte Surveyor-kassetter i sideganger/hjørner
+  placeCityArchive(level, depth, startCell, seams.exit); // tolv deler av Byens arkiv i betongbyen (gen/city-archive.js)
+  const uvM = placeUvMark(level, depth, startCell);
+  if (uvM) uvM.uvDepth = depth;
   placeEllisTrace(level, depth, startCell, seams.exit); // tolv hvilehjørner + krittmerker etter Ellis langs reisen
+  placeNoclipEnrichments(level, depth, startCell, seams.exit); // unike CRT-PC-er (L21/L85), radioer og meadow-landemerker
   placeWayfinding(level, startCell, seams.exit, out.rows); // EXIT-skilt ved utgangsgangen på store/kommersielle nivåer
   placeSoundscape(level, depth); // eget lydlandskap (regn, heismusikk, maskinrom, hallvind) på utvalgte nivåer
   delete seams.through;
@@ -275,10 +283,16 @@ export function makeZone({ index, mood = noclipMood(index + 1), letter = null, t
   const token = level.gate ? level.objects.find((o) => o.gate === level.gate.depth) : null;
   if (token) reachThing(level, mouth, token, { keep: (o) => !furnished.has(o) });
   placeKinetic(level, depth, inside, [level.w - SEAM.S - 1, seams.exit + outMid]); // tingene de fysiske hendelsene rører, langs veien
-  // Surveyor-kassetten kan ha stått på et bord som måtte bort (nivå 35): den legges ut på nytt, ellers mangler en av de tolv.
+  // Surveyor-kassetten eller by-arkivet kan ha stått på et bord som måtte bort: legges ut på nytt om det mangler.
   if (!level.objects.some((o) => o.surveyor)) placeSurveyorTape(level, depth, startCell, seams.exit);
+  if (!level.objects.some((o) => o.cityArchive)) placeCityArchive(level, depth, startCell, seams.exit);
   // Leiren man slo og lot stå (gen/camp-site.js): når området lages på nytt (man fortsatte turen), står den der igjen.
   if (camp) level = campLevel(level, camp);
+  // Bynivåer: høyeste tak i skjøtgangene så kledningen/taket aldri skjærer gjennom høye trapper/ganger.
+  if (level.flight) {
+    const seamMax = (x0, x1) => { let top = 0; for (let x = x0; x < x1; x++) for (let z = 0; z < level.h; z++) if (level.tiles[z * level.w + x] !== TILE.WALL) top = Math.max(top, ceilingAt(level, x, z)); return top; };
+    level.flight.seamTop = [seamMax(0, SEAM.S), seamMax(level.w - SEAM.S, level.w)];
+  }
   // lift: hvor mye høyere neste område ligger (m; view3d/zones.js legger det der og flytter alt når man krysser skjøten).
   // Et område med gangene høyere enn 0 (mezzaninen) ligger så mye lavere, og det neste så mye høyere igjen (zoneBase).
   return { level, ...seams, last: false, seams: { inn: inn.kind, out: out.kind }, lift: out.lift * LIFT + zoneBase(depth) - zoneBase(depth + 1) };

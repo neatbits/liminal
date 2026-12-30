@@ -38,8 +38,10 @@ const count = (mask) => mask.reduce((n, v) => n + v, 0);
 export function placePhone(level, start) {
   const reach = reachableCells(level, start[0] + 0.5, start[1] + 0.5);
   const mid = [level.w / 2, level.h / 2];
+  // Hold avstand til andre interaktive objekter (plaketter, brev, kassetter, brytere) så E-promptene ikke konkurrerer.
+  const crowded = (x, z) => level.objects.some((o) => (o.cityArchive || o.gate || o.moment || o.id === 'letter' || o.id === 'tape') && Math.hypot(o.x - x, o.z - z) < 4);
   const surfaces = level.objects
-    .filter((o) => OBJECTS[o.id]?.surface && reach[o.z * level.w + o.x] && objectsAt(level, o.x, o.z).length === 1)
+    .filter((o) => OBJECTS[o.id]?.surface && reach[o.z * level.w + o.x] && objectsAt(level, o.x, o.z).length === 1 && !crowded(o.x, o.z))
     .sort((a, b) => Math.hypot(a.x - mid[0], a.z - mid[1]) - Math.hypot(b.x - mid[0], b.z - mid[1]));
   for (const s of surfaces) {
     const phone = { id: 'deskphone', x: s.x, z: s.z, rot: s.rot, ring: true };
@@ -53,7 +55,7 @@ export function placePhone(level, start) {
   for (let i = 0; i < reach.length; i++) if (reach[i] && level.tiles[i] === TILE.FLOOR) floor.push([i % level.w, Math.floor(i / level.w)]);
   floor.sort((a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) - Math.hypot(b[0] - mid[0], b[1] - mid[1]));
   for (const [x, z] of floor) {
-    if (objectsAt(level, x, z).length || ![[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dz]) => getTile(level, x + dx, z + dz) === TILE.WALL)) continue;
+    if (crowded(x, z) || objectsAt(level, x, z).length || ![[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dz]) => getTile(level, x + dx, z + dz) === TILE.WALL)) continue;
     const table = { id: 'table', x, z, rot: 0 };
     if (!objectFits(level, table, [...level.objects, table])) continue;
     const phone = { id: 'deskphone', x, z, rot: 0, ring: true };

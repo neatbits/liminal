@@ -38,6 +38,8 @@ import { createFlight } from './flight-world.js';
 import { cityFog } from './flight-city.js';
 import { createBeams } from './lighthouse.js';
 import { createSkyDome, SKY_TIMES } from './sky-dome.js';
+import { createStoreExterior } from './store-exterior.js';
+import { createStoreNeighborhood } from './store-neighborhood.js';
 import { createMeadowCover } from './meadow-grass.js';
 import { createSnowFx } from './snow-fx.js';
 import { restMatrices } from './still-matrix.js';
@@ -81,7 +83,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   const s = surfacesOf(level, theme); // bygningens tapet og teppe (core/looks.js)
 
   // Materialene lages bare for flater som finnes (teksturene males første gang de brukes).
-  const defs = worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level, cityGlass: (!!cityAround && !cityAround.ring) || !!theme.outdoor });
+  const defs = worldMaterials({ s, theme, door, railing, tiles, shared, anisotropy, own, sky, bars, level, cityGlass: (!!cityAround && !cityAround.ring) || !!theme.outdoor || !!level.storeExterior });
 
   const group = new THREE.Group();
   const escalators = createEscalatorMotion(level, field, shared);
@@ -134,8 +136,12 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
   group.add(objects.group);
   const pillarShadows = buildPillarShadows(level);
   if (pillarShadows.mesh) group.add(pillarShadows.mesh);
-  const parked = createParkedCars(level, materials.windowGlass); // bilene utenfor butikken i Noclip (bare den utsikten)
+  const parked = level.storeExterior ? { group: new THREE.Group(), ready: Promise.resolve(), dispose() {} } : createParkedCars(level, materials.windowGlass);
   group.add(parked.group);
+  const storeExt = createStoreExterior(level);
+  const storeHood = createStoreNeighborhood(level);
+  if (storeExt) group.add(storeExt.group);
+  if (storeHood) group.add(storeHood.group);
   const panels = buildPanels(level);
   const planterCurbs = buildPlanterCurbs(level, field);
   group.add(panels.group, planterCurbs.group);
@@ -195,7 +201,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
     parked,
     balls,
     lightmap,
-    sea, flight, snowFx,
+    sea, flight, snowFx, storeTrees: storeHood?.ready ?? null, photoBoard: storeExt?.photoBoard ?? null,
     /** @param camera valgfritt: brukes til detaljnivå (ballbingene) */
     update(time, values, camera) {
       // flickerOverride: verdenens egne blinkeverdier (leiren i Noclip, view3d/noclip-camp.js: lampene dimmet og bålet som flakker).
@@ -253,18 +259,18 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
     get city() { // betongbyen rundt (view3d/zone-clip.js: bare én tegnes, med hull for naboene)
       return flight?.city ?? around.city;
     },
-    setCityAround: (spec) => around.set(cityMesh ? spec : null), // Noclip: naboene kom til (view3d/zones.js)
+    setCityAround: (spec, made = null) => around.set(cityMesh ? spec : null, made), // Noclip: naboene kom til (view3d/zones.js)
     fogSky: level.flight && !level.flight.plane ? cityFog(sky) : null, // bynivåene (gen/city-levels.js): disen følger døgnet
     hasSky: !!skyDome || !!level.flight, // utendørs eller bynivå med åpen himmel (til volumetriske solstråler)
     nightK: 0,
-    setTime(id, k = 1) {
-      const light = skyDome?.setTime(id, k) ?? null;
+    setTime(id, k = 1, fromId = null) {
+      const light = skyDome?.setTime(id, k, fromId) ?? null;
       // daylight.own (core/themes-rare-more.js): det bakte dagslyset er allerede tiden på døgnet; ellers ble lampene like mørke.
-      this.skyLight = theme.daylight?.own ? null : light;
+      this.skyLight = (theme.daylight?.own || level.storeExterior) ? null : light;
     },
     setNight(k) {
       this.nightK = k;
-      this.setTime('night', k);
+      this.setTime('night', k, level.sky && level.sky !== 'night' ? level.sky : null);
     },
     /** Noclip (view3d/zones.js): bakken utenfor kartet bare i området man er i – den går under naboene. */
     setOuterGround(on) {
@@ -281,7 +287,7 @@ export function buildWorld(level, { anisotropy = 8, waterQuality = true, waterDe
       for (const t of ownTextures) t.dispose();
       const owned = [
         gloss, floorReflection, mirrors, escalators, fixtures, doors, doorModels, lifts, water, spray, waterfallFx, balls, objects,
-        pillarShadows, parked, panels, planterCurbs, shafts, airParticles, lightmap, skyDome, meadow, snowFx, sea, flight, beams,
+        pillarShadows, parked, storeExt, storeHood, panels, planterCurbs, shafts, airParticles, lightmap, skyDome, meadow, snowFx, sea, flight, beams,
         around,
       ];
       for (const part of owned) part?.dispose();

@@ -94,4 +94,5 @@ export const BUILT_OBJECTS = {
   malldirectory: { label: 'Mall directory', build: 'malldirectory', size: [0.96, 2.18, 0.42], glow: 0.26, glowAt: 1.4, glowColor: '#ffe4f2' },
   payphone: { label: '80s payphone', build: 'payphone', size: [0.74, 2.08, 0.56], glow: 0.14, glowAt: 1.95, glowColor: '#c8f8ff' },
   mallclock: { label: 'Atrium clock', build: 'mallclock', size: [0.76, 3.3, 0.76], glow: 0.24, glowAt: 2.75, glowColor: '#fff2d6' },
+  envconsole: { label: 'Atmosphere console', build: 'envconsole', size: [0.96, 1.12, 0.56], glow: 0.08, glowAt: 0.95, glowColor: '#88f0b0' },
 };

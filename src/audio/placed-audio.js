@@ -6,8 +6,8 @@ export class PlacedAudio {
   constructor(engine,graph) {this.e=engine;this.g=graph;this.voices=new Map();this.every=0;}
   _voice(kind) {
     if(this.voices.has(kind))return this.voices.get(kind);
-    // The radio takes ~100 ms to synthesize, so it comes from the background worker (audio/eerie-pool.js); null until it is ready.
-    const buffer=kind==='radio'&&this.e.eerie?this.e.eerie.take('radio'):placedBuffer(this.e.ctx,kind);
+    // Synthesized off the main thread in audio/eerie-pool.js and cached per AudioContext; null until ready.
+    const buffer=kind==='radio'&&this.e.eerie?this.e.eerie.take('radio'):this.e.eerie?this.e.eerie.getPlaced(kind):placedBuffer(this.e.ctx,kind);
     if(!buffer)return null;
     const {ctx}=this.e,filter=ctx.createBiquadFilter(),gain=ctx.createGain();
     filter.type='lowpass';filter.Q.value=.5;filter.frequency.value=PLACED_SOUNDS[kind].cutoff;gain.gain.value=0;

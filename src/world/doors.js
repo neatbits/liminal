@@ -10,10 +10,10 @@ import { doorModelFor } from '../core/door-models.js';
 
 const CASING = 0.08; // bredde på karmlisten rundt åpningen
 const PROUD = 0.02; // hvor langt listen stikker ut fra veggen
-const LINING = 0.012; // foringen inne i åpningen
+const LINING = 0.016; // foringen inne i åpningen (dekker klaringen rundt bladet uten glipe)
 const LEAF_T = 0.04;
-const STOP = 0.035; // dørstopperlisten i karmen som bladet lukker seg mot (skjuler glipen)
-const STOP_T = 0.025;
+const STOP = 0.042; // dørstopperlisten i karmen som bladet lukker seg mot (skjuler glipen fra alle vinkler)
+const STOP_T = 0.026;
 const HANDLE_Y = 1.0;
 const BEAD = 0.018; // den hevede kanten ytterst på karmlisten
 const BEAD_PROUD = 0.012; // så mye mer den stikker ut
@@ -68,8 +68,8 @@ function trims(mesh, info, fy, level) {
 function leaf(mesh, knob, info, fy, style) {
   const { o, u, w } = leafPose(info);
   const t = [-u[1], u[0]];
-  const height = DOOR_HEIGHT - 0.015;
-  orientedBox(mesh, o, u, w, t, -LEAF_T / 2, LEAF_T / 2, fy + 0.01, fy + height);
+  const height = DOOR_HEIGHT - 0.006;
+  orientedBox(mesh, o, u, w, t, -LEAF_T / 2, LEAF_T / 2, fy + 0.004, fy + height);
   handles(knob, style.handle ?? 'lever', o, u, t, LEAF_T, w - 0.07, fy + HANDLE_Y);
   // Hengslene sitter på flaten bladet slår ut mot (bestemt fra lukket stilling, følger bladet).
   const closed = leafPose({ ...info, state: DOOR.CLOSED });

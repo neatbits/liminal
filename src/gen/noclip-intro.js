@@ -8,7 +8,7 @@ export const INTRO = [
     done: (f) => f.walked > 4 && f.turned > 0.8, min: 6, max: 35 },
   { id: 'flash', text: ['F – flashlight', 'Tap the light button for your flashlight'], done: (f) => f.flash, min: 5, max: 18 },
   { id: 'use', text: ['E – open doors, take down letters', 'Tap Use to open doors and take down letters'], done: (f) => f.used, min: 5, max: 15 },
-  { id: 'store', text: ['Just a furniture store. Have a look around – the storeroom is at the back.', 'Just a furniture store. Have a look around – the storeroom is at the back.'],
+  { id: 'store', text: ['Home & Home — just a small furniture store. Walk around outside or step in; the storeroom is at the back.', 'Home & Home — just a small furniture store. Walk around outside or step in; the storeroom is at the back.'],
     done: () => false, min: 10, max: 10 },
 ];
 

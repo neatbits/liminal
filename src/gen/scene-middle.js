@@ -88,6 +88,8 @@ export function showroomLevel(rand, name, { margin = 8 } = {}) {
   }
   // Lampen hun ville ha, fortsatt på disken (der butikkens leselampe står), med prislappen (gen/story-more.js dressGate).
   put(level, 'tablelamp', sx + 30, sz + 5, 2, { gateSpot: true });
+  // Varehus-takhøyttaler inne i kopi-butikken («Home and Home will be closing in five minutes…»).
+  put(level, 'speaker', sx + 22, sz + 5, 0, { speak: 'pa_closing' });
   // Glassfronten mot promenaden, med døråpningen midt på.
   const mid = sx + 16;
   for (let x = sx + 2; x + 1 <= sx + 31; x += 3) if (Math.abs(x - mid) > 3) put(level, 'glasswall', x, sz, 0);

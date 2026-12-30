@@ -41,12 +41,12 @@ export const FINISH = {
  * mikrotekstur og ARM-ruhet (world/props-microtex.js) så prosedyrelle flater ikke ser ut som glatt plast.
  */
 export function parts(groups) {
-  return groups.map(({ geoms, color, map = null, arm = null, unlit = false, overhang = false, photo = false, glass = 0, finish = null }) => {
+  return groups.map(({ geoms, color, map = null, arm = null, unlit = false, overhang = false, photo = false, glass = 0, finish = null, uvReactive = false, decal = false }) => {
     const geometry = mergeGeometries(geoms.map(withIndex));
     for (const g of geoms) g.dispose();
-    const surf = !unlit && !glass && !photo ? microSurface(finish ?? 'matte') : null;
+    const surf = !unlit && !glass && !photo && !uvReactive ? microSurface(finish ?? 'matte') : null;
     const finalMap = map ?? (surf && geometry.attributes.uv ? surf.map : null);
     const finalArm = arm ?? (surf ? surf.arm : null);
-    return { geometry, map: finalMap, arm: finalArm, color: new THREE.Color(color), alphaTest: 0, side: glass ? THREE.DoubleSide : THREE.FrontSide, unlit, overhang, photo, glass };
+    return { geometry, map: finalMap, arm: finalArm, color: new THREE.Color(color), alphaTest: 0, side: glass ? THREE.DoubleSide : THREE.FrontSide, unlit, overhang, photo, glass, uvReactive, decal };
   });
 }

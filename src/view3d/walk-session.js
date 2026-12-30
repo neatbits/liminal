@@ -8,6 +8,7 @@ export class WalkSession {
   constructor(walk) {
     this.walk = walk;
     this.paused = false;
+    this.modalActive = false;
     this.focused = true;
     this.touch = !globalThis.window?.liminalDesktop && (globalThis.matchMedia?.('(pointer: coarse)').matches ?? false);
     window.addEventListener('keydown', (e) => {
@@ -16,7 +17,7 @@ export class WalkSession {
         walk.limen?.keeper?.setTest();
         return;
       }
-      if (!walk.active || this.paused || e.repeat || e.ctrlKey || e.metaKey || isTyping(e)) return;
+      if (!walk.active || this.paused || this.modalActive || e.repeat || e.ctrlKey || e.metaKey || isTyping(e)) return;
       if (e.code === 'KeyE') walk.useDoor();
       else if (e.code === 'KeyC') this.crawl();
       else if (e.code === 'KeyF') this.flash();
@@ -64,9 +65,30 @@ export class WalkSession {
       this.escapeGrace = -Infinity;
       return this.setPaused(false);
     }
-    // Mens man sitter ved LIMEN-brettet, skal ikke manglende pointer lock åpne pausemenyen.
-    if (w.limen?.active && !document.hidden && this.focused) return;
+    // Mens man sitter ved LIMEN-brettet eller leser en plakat/terminal/radio/korktavle, skal ikke manglende pointer lock åpne pausemenyen.
+    if ((w.limen?.active || this.modalActive) && !document.hidden && this.focused) return;
     this.setPaused(w.active && (document.hidden || !this.focused || (!w.input.locked && !this.touch)));
+  }
+
+  /** Åpner en in-world modal (plakat, blåkopi, terminal, radio, fremviser, korktavle) uten å trigge pausemenyen. */
+  beginModal() {
+    const w = this.walk;
+    this.modalActive = true;
+    w.input.reset();
+    w.input.enabled = false;
+    w.walker.vx = w.walker.vz = 0;
+    w.hud.setPrompt(null);
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Lukker en in-world modal og gir gåkontrollen + muselåsen rett tilbake. */
+  endModal() {
+    const w = this.walk;
+    this.modalActive = false;
+    if (!w.active) return;
+    w.input.reset();
+    w.input.enabled = !this.paused;
+    if (!this.paused) w.lock();
   }
 
   resume() {
@@ -76,6 +98,7 @@ export class WalkSession {
 
   setPaused(on) {
     const w = this.walk;
+    if (!w.active) this.modalActive = false;
     const changed = this.paused !== on || w.input.enabled !== (w.active && !on);
     this.paused = on;
     if (on) this.chalk(false); // pause midt i et strøk: krittet løftes

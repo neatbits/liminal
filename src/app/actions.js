@@ -136,6 +136,11 @@ export function playPoolDay(app, { back } = {}) {
   startedGame(app, startRun(app.viewer, 'poolday', () => (app.walk({ game: true }), app.viewer.mode === 'walk')), back);
 }
 
+/** City Archive (hovedmenyen, app/#archive): 3D-arkivrommet med funne deler av Byens arkiv (view3d/archive-run.js). */
+export function playArchive(app, { back } = {}) {
+  startedGame(app, startRun(app.viewer, 'archive', () => (app.walk({ game: true }), app.viewer.mode === 'walk')), back);
+}
+
 export function openExamples(app) {
   examplesDialog({
     onPick: async (level) => {

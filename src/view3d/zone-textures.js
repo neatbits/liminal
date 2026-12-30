@@ -5,7 +5,7 @@
 // og three.js laster det opp igjen når det trengs.
 import { texturesOf } from '../world/texture-strips.js';
 
-const STEP = 8; // teksturer per steg, så oppryddingen ikke gir et langt bilde
+const STEP = 2; // teksturer per steg, så GPU-oppryddingen aldri lager et langt bilde
 const PANORAMA = 2048; // px: himmelbildene går igjen gjennom hele turen og tar lang tid å laste opp
 
 /** Kan teksturen lastes opp igjen fra bildet sitt (ikke render-mål, video og dybde), og er den verd å ta bort? */
@@ -29,8 +29,11 @@ export class ZoneTextures {
    * oppe som ennå ikke står i noen verden: da ventes det til det er bygget.
    */
   step(list, scene) {
+    if (!this.left.size) return false;
     if (list.some((zone) => zone?.warming)) return true;
-    return this.release([scene, ...list.flatMap((zone) => zone?.world?.group ?? [])]);
+    const roots = [scene];
+    for (const zone of list) if (zone?.world?.group && zone.world.group.parent !== scene) roots.push(zone.world.group);
+    return this.release(roots);
   }
 
   /** Tar bort noen av dem ingen av gruppene bruker. Gir true når det er flere igjen. */

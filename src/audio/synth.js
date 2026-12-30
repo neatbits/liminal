@@ -36,10 +36,13 @@ export function impulseResponse(ctx, seconds, brightness = 0.5) {
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c);
     let lp = 0;
+    let a = lpCoeff(earlyHz, sr);
     for (let i = 0; i < d.length; i++) {
       const t = i / sr;
-      const frac = Math.min(1, t / Math.max(0.2, seconds));
-      const a = lpCoeff(earlyHz + (lateHz - earlyHz) * Math.sqrt(frac), sr);
+      if ((i & 63) === 0) {
+        const frac = Math.min(1, t / Math.max(0.2, seconds));
+        a = lpCoeff(earlyHz + (lateHz - earlyHz) * Math.sqrt(frac), sr);
+      }
       lp += a * (Math.random() * 2 - 1 - lp);
       d[i] = lp * Math.exp((-t * 6.9) / seconds);
     }

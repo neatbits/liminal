@@ -13,16 +13,20 @@ const MARGIN = 0.1; // og så mye av bildet (ringene, world/water/shader.js: off
 const GROW = 0.6; // m eskene er større enn vannet, så bildene er på plass før vannet kommer til syne (tynnere enn en vegg)
 const TALL = 0.5; // m eskene stikker opp over vannflaten
 
-/** Rutene i vannflaten (lokale koordinater, x og y i planet): [x0, y0, x1, y1]. */
+/** Rutene i vannflaten (lokale koordinater, x og y i planet + høydeintervall z0..z1): [x0, y0, x1, y1, z0, z1]. */
 export function waterBlocks(pos) {
   const blocks = new Map();
   for (let q = 0; q < pos.length; q += 3) {
-    const [x, y] = [pos[q], pos[q + 1]];
+    const [x, y, z] = [pos[q], pos[q + 1], pos[q + 2]];
     // Et punkt på grensen hører til rutene på begge sider.
     for (const i of new Set([Math.floor(x / BLOCK), Math.ceil(x / BLOCK) - 1])) for (const j of new Set([Math.floor(y / BLOCK), Math.ceil(y / BLOCK) - 1])) {
       const b = blocks.get(`${i},${j}`);
-      if (!b) blocks.set(`${i},${j}`, [x, y, x, y]);
-      else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+      if (!b) blocks.set(`${i},${j}`, [x, y, x, y, z, z]);
+      else {
+        b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y);
+        b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+        b[4] = Math.min(b[4], z); b[5] = Math.max(b[5], z);
+      }
     }
   }
   return [...blocks.values()];
@@ -39,19 +43,22 @@ export function waterRect(blocks, matrixWorld, camera, swell = 0) {
   for (const b of blocks) {
     let left = 0, right = 0, below = 0, above = 0, behind = 0, count = 0;
     let [bx0, by0, bx1, by1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const x of [b[0] - REACH, b[2] + REACH]) for (const y of [b[1] - REACH, b[3] + REACH]) for (const z of swell ? [-swell, swell] : [0]) {
+    const loZ = (b[4] ?? 0) - swell, hiZ = (b[5] ?? 0) + swell;
+    const zs = loZ === hiZ ? [loZ] : [loZ, hiZ];
+    for (const x of [b[0] - REACH, b[2] + REACH]) for (const y of [b[1] - REACH, b[3] + REACH]) for (const z of zs) {
       p.set(x, y, z, 1).applyMatrix4(toClip);
       count++;
+      if (p.w < camera.near) { behind++; continue; }
       if (p.x < -p.w) left++;
       if (p.x > p.w) right++;
       if (p.y < -p.w) below++;
       if (p.y > p.w) above++;
-      if (p.w < camera.near) { behind++; continue; }
       bx0 = Math.min(bx0, p.x / p.w); bx1 = Math.max(bx1, p.x / p.w);
       by0 = Math.min(by0, p.y / p.w); by1 = Math.max(by1, p.y / p.w);
     }
-    if ([left, right, below, above, behind].includes(count)) continue;
-    if (behind) return FULL; // ruta går forbi kameraet: grensene lar seg ikke projisere
+    if (behind === count) continue;
+    if (behind) return FULL; // ruta krysser nærplanet: grensene kan ikke projiseres eller forkastes på p.w < 0
+    if ([left, right, below, above].includes(count)) continue;
     x0 = Math.min(x0, bx0); y0 = Math.min(y0, by0); x1 = Math.max(x1, bx1); y1 = Math.max(y1, by1);
   }
   if (x0 > x1) return null;
@@ -78,10 +85,9 @@ export function cropProjection(m, r, width, height) {
   return m;
 }
 
-const full = new THREE.Matrix4();
-
 /** Kjører draw (som tegner scenen i target med et eget kamera), men bare utsnittet rect. */
 export function drawCropped(scene, target, rect, mirror, draw) {
+  const full = new THREE.Matrix4(); // lokal per kall så nøstede tegninger aldri overskriver hverandres projeksjonsmatrise
   const { width, height } = target;
   const r = pixelRect(rect, width, height, mirror);
   const { onBeforeRender, onAfterRender } = scene;

@@ -9,6 +9,7 @@ import { EeriePool } from './eerie-pool.js';
 import { slideRush, splash, door, shutter, staticHiss, power, pickup } from './effects.js';
 import { createStepBuses, playStep } from './footsteps.js';
 import { PlacedAudio } from './placed-audio.js';
+import { placedKinds } from './placed-sources.js';
 import { HarmonicMusic } from './harmonic-synth.js';
 import { TakeBank, syncListener } from './spatial.js';
 import { UnderwaterAudio } from './underwater.js';
@@ -76,11 +77,11 @@ export class AudioEngine {
     this._syncVolume(0.6);
   }
 
-  /** Forbereder lydbildet for et tema man snart kommer til (romklangen), uten å starte noe. */
-  prepare(theme) {
-    if (!this.ctx || this.themeId === theme.id) return;
-    warmSpace(this.ctx, theme.sound);
-    this.eerie?.prepare(theme.sound.eerie);
+  /** Forbereder lydbildet for et tema man snart kommer til (romklangen og plasserte lyder i bakgrunnen). */
+  prepare(theme, level = null) {
+    if (!this.ctx) return;
+    if (this.themeId !== theme.id) { warmSpace(this.ctx, theme.sound, this.eerie); this.eerie?.prepare(theme.sound.eerie); }
+    if (level) this.eerie?.preparePlaced(placedKinds(level));
   }
 
   stop() {

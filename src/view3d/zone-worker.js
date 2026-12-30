@@ -7,7 +7,7 @@ import { buildWorldMeshes as raw, packMeshes, presplit } from '../world/world-me
 const buildWorldMeshes = (level) => presplit(raw(level)); // flatene, ferdig delt i biter
 
 self.onmessage = ({ data }) => {
-  const { id, level, ...request } = data;
+  const { id, level, mesh = true, ...request } = data;
   if (level) { // bare flatene, til et område som er laget før
     try {
       const transfer = [];
@@ -22,6 +22,7 @@ self.onmessage = ({ data }) => {
   } catch (error) {
     return void self.postMessage({ id, error: String(error?.message ?? error) });
   }
+  if (!mesh) return void self.postMessage({ id, zone, prebuilt: null });
   try {
     const transfer = [];
     const prebuilt = packMeshes(buildWorldMeshes(zone.level), transfer);

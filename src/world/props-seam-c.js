@@ -280,10 +280,10 @@ export function adframe(key) {
 
 /** Etasjeskiltet i trapperommet (key floorsign:n): et stort tall på emaljert metall. */
 export function floorsign(key) {
-  const n = +key.split(':')[1] || 0;
+  const n = +key.split(':')[1] || 0, two = n >= 10;
   const map = label(`floor:${n}`, 0.5, 0.34, '#e8e6df', [
-    { text: String(n), size: 0.7, y: 0.5, color: '#1e2a24', x: 0.33 },
-    { text: 'FLOOR', size: 0.17, y: 0.52, color: '#1e2a24', x: 0.72 },
+    { text: String(n), size: two ? 0.54 : 0.7, y: 0.5, color: '#1e2a24', x: two ? 0.3 : 0.33 },
+    { text: 'FLOOR', size: 0.17, y: 0.52, color: '#1e2a24', x: two ? 0.75 : 0.72 },
   ]);
   return parts([{ color: '#ffffff', map, geoms: [box(0.5, 0.34, 0.03, 0, 0.17, 0)] }]);
 }

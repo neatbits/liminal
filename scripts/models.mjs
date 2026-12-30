@@ -249,7 +249,7 @@ async function build(dir, file, config, name, keep) {
       '--texture-compress', 'false', // gjort over (textureCompress)
       // The baked object loader needs explicit geometry rather than instanced nodes.
       '--instance', String(config.instance ?? true),
-      ...(config.slideDoors ? ['--join-named', 'false'] : []),
+      ...(config.slideDoors || config.keepNamed ? ['--join-named', 'false'] : []),
       '--simplify', 'false',
     ],
     { stdio: 'inherit' },

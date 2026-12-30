@@ -64,14 +64,19 @@ void main() {
   vec3 n = normalize(vNormal), col;
   vec3 rd = normalize(vWorld - cameraPosition);
   // Lyset (world/flight-city-light.js): skyggen fra sola, hvor mye himmel punktet ser, og himmellyset kaldt ovenfra og varmt nedenfra
-  // (lyset som kastes opp fra gatene).
+  // (lyset som kastes opp fra gatene). Et overhengende kjøletårnskall (addLathe, key.z == 8, key.x >= 900) kan ikke leses ut av et
+  // 2D-høydekart ovenfra uten takkete skyggekanter («horn»); det får i stedet en jevn vertikal himmelåpning opp mot toppen.
   citySun = citySunShadow(vPos, n);
-  cityAmb = mix(0.28, 1.0, cityOpen(vPos, n));
+  bool latheShell = key.z > 7.5 && key.x > 899.5;
+  float open = latheShell
+    ? mix(dot(vLocal.xz, n.xz) < 0.0 ? 0.16 : 0.48, 0.96, pow(clamp(vLocal.y / max(vSize.y, 1.0), 0.0, 1.0), 1.35))
+    : cityOpen(vPos, n);
+  cityAmb = mix(0.28, 1.0, open);
   float high = clamp(n.y * 0.5 + 0.5, 0.0, 1.0) * 0.55 + 0.45 * smoothstep(0.0, 70.0, vPos.y - uHaze.w);
   cityAmbTint = mix(vec3(1.08, 0.97, 0.89), vec3(0.95, 0.98, 1.05), high);
   cityStreet = vPos.y - uLayout.w;
-  if (key.z > ${PROP.KIND}.0 - 0.5) col = cityProp(vLocal, vSize, n, key.x, key.y);
-  else if (key.z > 6.5) col = cityConcreteDrum(vLocal, vSize.x, n, key.x);
+  if (key.z > 7.5) col = cityConcreteDrum(vLocal, vSize.x, n, key.x);
+  else if (key.z > ${PROP.KIND}.0 - 0.5) col = cityProp(vLocal, vSize, n, key.x, key.y);
   else if (key.z > 5.5) col = cityTank(vLocal, vSize.x, vSize.y, n);
   else if (key.z > 3.5 && key.z < 4.5) col = cityGround(vLocal);
   else if (key.z > 2.5 && key.z < 3.5) col = cityDrum(vLocal, vSize.x, n, key.x, key.y, rd);
@@ -148,11 +153,10 @@ export function createFlightCity(city, sky, { haze = null, made = null } = {}) {
   material.name = 'flight city';
   const mesh = new THREE.Mesh(geometry, material);
   let baked = false;
-  mesh.onBeforeRender = (renderer, scene) => { // skyggene og høydekartet: første gang byen tegnes (world/flight-city-light.js)
+  mesh.onBeforeRender = (renderer, scene) => { // skyggene og høydekartet: over to bilder når byen først tegnes (world/flight-city-light.js)
     if (haze?.follow && scene.fog) material.uniforms.uOwnHaze.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b, haze.density);
     if (baked) return;
-    baked = true;
-    shading.bake(renderer);
+    baked = shading.bake(renderer);
   };
   mesh.name = 'flightCity';
   mesh.frustumCulled = false; // én stor flate: alltid synlig

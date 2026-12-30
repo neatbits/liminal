@@ -16,6 +16,7 @@ export function gateZeroLevel(rand, name, { margin = 8 } = {}) {
   // Tom gaten-skranke langs sørveggen, med avgangstavle rett foran (story-more.js gateZero bytter den nærmeste fids til fidsgate0).
   put(level, 'checkin', cx, z1 - 2, 2);
   put(level, 'fids', cx - 5, z1 - 4, 2);
+  put(level, 'speaker', cx - 2, z1 - 4, 2, { speak: 'pa_gate0' }); // flyplass-PA over Gate 0
   put(level, 'walldoor', cx + 4, z1, 2); // lukket ombordstigningsdør bak gaten
   // Tom kø i sikksakk foran gaten (åpen passasje rundt begge ender).
   for (let x = cx - 9; x <= cx + 9; x++) {

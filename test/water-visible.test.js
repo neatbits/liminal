@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { waterBlocks, waterRect, pixelRect, cropProjection } from '../src/world/water/visible.js';
+import { waterBlocks, waterRect, pixelRect, cropProjection, drawCropped } from '../src/world/water/visible.js';
 
 const plane = new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, -0.1, 0);
 function look(from, to) {
@@ -71,5 +71,28 @@ describe('utsnittet med vann (world/water/visible.js)', () => {
       expect(uv.x / uv.w).toBeCloseTo(1 - (screen.x / 2 + 0.5), 5);
       expect(uv.y / uv.w).toBeCloseTo(screen.y / 2 + 0.5, 5);
     }
+  });
+
+  it('nøstede drawCropped-kall (f.eks. to bassenger i Pool Day) ødelegger ikke ytre projeksjonsmatrise', () => {
+    const scene = {};
+    const mkTarget = () => ({ width: 512, height: 512, viewport: new THREE.Vector4(), scissor: new THREE.Vector4(), scissorTest: false });
+    const outerCam = look([0, 3.4, 0], [0, 1.7, -8]);
+    const innerCam = look([0, 3.4, 0], [0, -0.2, -12]);
+    const outerOrig = outerCam.projectionMatrix.clone();
+    const innerOrig = innerCam.projectionMatrix.clone();
+    // Gi indre kamera en annerledes (skrå) 3. rad, slik Refractor gjør for ulike vannhøyder.
+    innerCam.projectionMatrix.elements[6] = 0.42;
+    innerOrig.copy(innerCam.projectionMatrix);
+
+    drawCropped(scene, mkTarget(), [0, 0.2, 1, 1], false, () => {
+      scene.onBeforeRender({}, scene, outerCam);
+      drawCropped(scene, mkTarget(), [0, 0, 1, 0.5], false, () => {
+        scene.onBeforeRender({}, scene, innerCam);
+        scene.onAfterRender({}, scene, innerCam);
+      });
+      scene.onAfterRender({}, scene, outerCam);
+    });
+    expect(outerCam.projectionMatrix.elements).toEqual(outerOrig.elements);
+    expect(innerCam.projectionMatrix.elements).toEqual(innerOrig.elements);
   });
 });

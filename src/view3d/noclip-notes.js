@@ -3,13 +3,15 @@
 // den finnes; uten den er høyttaleren stille. Bare i området man er i, og ikke på pause. Risten som puster: audio/placed-sources.js.
 import { posed } from './pose-cache.js';
 import { NOTES } from '../gen/story-more.js';
-import { speechBuffer, playSpeech } from '../audio/speech.js';
+import { paSubtitle } from '../gen/pa-subtitles.js';
+import { getLanguage } from '../core/i18n.js';
+import { PA_PROFILES, paBuffer, playPaSpeaker } from '../audio/pa-speaker.js';
 
 export const NOTES_VIEW = {
   REACH: 1.6, // m: nær nok til å lese lappen
-  VOICE: 'ellis', // speech/ellis.mp3
-  HEAR: 30, // m: så langt unna høres høyttaleren
-  EVERY: [14, 26], // s mellom gangene den sier navnet
+  VOICE: 'ellis', // speech/ellis.mp3 (standard når o.speak === true)
+  HEAR: 34, // m: så langt unna høres takhøyttaleren
+  EVERY: [14, 26], // s mellom gangene den snakker (standard)
 };
 
 export class NoclipNotes {
@@ -17,6 +19,7 @@ export class NoclipNotes {
   constructor(noclip) {
     this.noclip = noclip;
     this.wait = 4;
+    this._lastLevel = null;
   }
 
   get v() {
@@ -25,6 +28,8 @@ export class NoclipNotes {
 
   reset() {
     this.wait = 4;
+    this._lastLevel = null;
+    this.v.hud?.clearSubtitle?.();
   }
 
   _level() {
@@ -57,19 +62,34 @@ export class NoclipNotes {
     return true;
   }
 
-  /** Høyttaleren: navnet ut over vannet av og til, fra der den henger, svakere og mørkere lenger unna. */
+  /** Takhøyttalere i Noclip (nivå 10, 26, 41, 48, 62): spiller sin egen PA-melding romlig fra der den henger. */
   update(dt) {
     const level = this._level();
-    if (!level || this.v.walk.paused || (this.wait -= dt) > 0) return;
-    const [lo, hi] = NOTES_VIEW.EVERY;
-    this.wait = lo + Math.random() * (hi - lo);
+    if (!level || this.v.walk.paused) return;
+    if (level !== this._lastLevel) {
+      this._lastLevel = level;
+      this.wait = 4.2; // hørbar like etter ankomst i nivåer med PA-høyttaler
+      this.v.hud?.clearSubtitle?.();
+    }
+    if ((this.wait -= dt) > 0) return;
     const o = level.objects.find((q) => q.speak);
-    const engine = this.v.audio;
-    if (!o || !this.v.walk.sound || !engine.ctx) return;
+    if (!o) { this.wait = 6; return; }
+    const clip = typeof o.speak === 'string' ? o.speak : NOTES_VIEW.VOICE;
+    const [lo, hi] = PA_PROFILES[clip]?.every ?? NOTES_VIEW.EVERY;
+    this.wait = lo + Math.random() * (hi - lo);
     const { d, pan } = this._from(level, o);
-    if (d > NOTES_VIEW.HEAR) return;
-    speechBuffer(engine.ctx, NOTES_VIEW.VOICE).then((buffer) => {
-      if (buffer && this._level() === level && !this.v.walk.paused) playSpeech(engine, buffer, pan * 0.7, 0.9 * (1 - d / NOTES_VIEW.HEAR));
+    if (d > NOTES_VIEW.HEAR) { this.wait = 3; return; }
+    const showSub = (dur = 5.2) => {
+      const sub = paSubtitle(clip, getLanguage());
+      if (sub) this.v.hud?.showSubtitle?.(sub, Math.max(3200, Math.round(dur * 1000 + 1000)));
+    };
+    const engine = this.v.audio;
+    if (!this.v.walk.sound || !engine.ctx) { showSub(); return; }
+    paBuffer(engine.ctx, clip).then((buffer) => {
+      if (!buffer || this._level() !== level || this.v.walk.paused) return;
+      this.wait = Math.max(this.wait, buffer.duration + lo * 0.65);
+      playPaSpeaker(engine, clip, buffer, pan * 0.72, 1 - d / NOTES_VIEW.HEAR);
+      showSub(buffer.duration);
     });
   }
 }

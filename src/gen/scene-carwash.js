@@ -81,12 +81,8 @@ function washHall(level) {
   put(level, 'washsign', x0 - 2, z0 - 2, 1, { v: 0 }); // på muren nord for innkjøringen og ved døren til venterommet
   put(level, 'washsign', x0 - 2, z1 + 2, 1, { v: 2 });
   put(level, 'washsign', x1 - 1, z0, 0, { v: 1 }); // inne ved utkjøringen, på nordveggen: STOP
-  // Børstene parvis langs veggene, portalen mellom dem, og bilen som står og venter med nesa mot børstene.
-  for (const [x, v] of [[x0 + 3, 0], [x0 + 6, 1]]) {
-    put(level, 'washbrush', x, z0, 0, { v });
-    put(level, 'washbrush', x, z1, 0, { v });
-  }
-  put(level, 'washarch', x0 + 5, Math.floor((z0 + z1) / 2), 1, { v: z1 - z0 + 1 });
+  // Komplett bilvaskportal midt i hallen (spinnende sidebørster + toppvals som går opp og ned) og bilen ved innkjøringen.
+  put(level, 'carwashportal', x0 + 5, z0 + 2, 1, { off: [0, 0.5] });
   put(level, 'sedan', x0, z0 + 2, 3);
   put(level, 'boomgate', x1 - 1, z1, 0);
   put(level, 'mopbucket', x1, z0, 3);

@@ -39,8 +39,8 @@ export const PROP_INTERACTIONS = Object.freeze({
   },
   soda: {
     prompt: 'press a button',
-    sound: 'knock',
-    lines: ['A cold hum. Every button is unlabelled.', 'Something shifts inside the machine, and settles back.'],
+    sound: 'click',
+    lines: ['Clunk. An ice-cold can shoots out of the chute.', 'Another unlabelled can clatters across the floor.'],
   },
   register: {
     prompt: 'try the cash register',

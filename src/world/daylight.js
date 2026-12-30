@@ -108,22 +108,26 @@ function cityDay(sky) {
   };
 }
 
+// Dagslyset ute på butikktomta («Home & Home»): frisk lørdagssol om dagen, varm gyllen ettermiddag på slutten.
+const STORE_DAY = { sky: '#cde0f0', skyPower: 1.05, sun: '#fff4df', sunPower: 0.72, side: 0.42, elev: 0.72 };
+const STORE_GOLDEN = { sky: '#e8c494', skyPower: 0.9, sun: '#ffb864', sunPower: 0.92, side: -0.45, elev: 0.34 };
+
 /**
- * Dagslyset i flyturen: på alt som vender ut i lufta eller står på en balkong (rutene under åpen himmel, core/sky-cells.js), og på
- * takene; inne i salene bare lampene. Null utenfor flyturen.
+ * Dagslyset i flyturen, på terrasser og ute på butikktomta: på alt som vender ut i lufta eller står under åpen himmel
+ * (core/sky-cells.js), og på takene; inne i salene og butikken bare lampene. Null utenfor åpne rom.
  */
 export function flightDaylight(level) {
-  const roof = openRoof(level); // også terrassene ut mot byen (gen/terraces.js)
+  const roof = openRoof(level); // også terrassene ut mot byen (gen/terraces.js) og butikktomta (gen/store-level.js)
   if (roof === null) return null;
   const f = level.flight ?? { roof };
-  const D = f.plane ? FLIGHT_DAY : cityDay(skyOf(level));
+  const D = level.storeExterior ? (level.sky === 'golden' ? STORE_GOLDEN : STORE_DAY) : f.plane ? FLIGHT_DAY : cityDay(skyOf(level));
   const sky = hex(D.sky).map((c) => c * D.skyPower);
   const sun = hex(D.sun).map((c) => c * D.sunPower);
   const dir = [Math.sin(D.side) * Math.cos(D.elev), Math.sin(D.elev), -Math.cos(D.side) * Math.cos(D.elev)];
   const { w, h } = level;
   return (x, y, z, nx, ny, nz) => {
     const [cx, cz] = [Math.floor(x), Math.floor(z)];
-    const out = cx < 0 || cz < 0 || cx >= w || cz >= h || y > f.roof || skyCell(level, cz * w + cx);
+    const out = cx < 0 || cz < 0 || cx >= w || cz >= h || y > f.roof + 0.01 || skyCell(level, cz * w + cx);
     if (!out) return null;
     const open = 0.6 + 0.4 * ny;
     const s = Math.max(0, nx * dir[0] + ny * dir[1] + nz * dir[2]);

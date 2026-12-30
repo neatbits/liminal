@@ -114,11 +114,8 @@ function city(blocks) {
   // Tårnene man ser opp på fra perrongen, tett inntil på begge sider.
   const near = [[82, G, -10, 106, 104, 21, 0], [80.5, G, 47, 100, 88, 70, 0], [102, G, 45, 128, 118, 68, 0]];
   blocks.push(...near);
-  // Viaduktpilarer under stasjonen, og et betongtak på søyler over perrongen.
+  // Viaduktpilarer under stasjonen (selve perrongtaket bygges med egne detaljerte teksturer i world/metro-canopy.js).
   for (let x = METRO.OUT[0] + 5; x < METRO.OUT[1]; x += 12) blocks.push([x - 1.2, G, 31, x + 1.2, -0.4, 38, 2]);
-  const roof = m(METRO.FLOOR) + 3.6;
-  blocks.push([90, roof, 28.8, 106, roof + 0.32, 32.4, 2]); // bare midt på og bakerst: fra kanten ser man opp
-  for (let x = 92; x <= 104; x += 6) blocks.push([x - 0.2, m(METRO.FLOOR), 29.4, x + 0.2, roof, 29.8, 2]);
   // Stasjonsbygget i øst er en sal (flight.halls): byen kler bare østsiden. Vestveggen mot perrongen, rundt døråpningen, og endene
   // får samme kledning som tårnet – slutter i ex0 (utenfor åpningen i ex0..ex0+1) og uten overlapp i hjørnene, så ingenting flimrer
   // mot flisene i inngangen. Fra B under 0: en kledning (kind 1) fra 0 tegnes uten siden mot salen (world/flight-city-mesh.js).
@@ -200,8 +197,9 @@ export function metroLevel(rand, name) {
   level.scene = 'city-metro'; // håndbygd: stemningen og spesialrommene endrer det ikke (gen/zones.js)
   level.seamBand = METRO.BAND;
   // Salene for byen: stasjonen under bakken med tunnelen (tårnet under og taket over), og stasjonsbygget i øst.
+  const canopy = { x0: 90, x1: 106, z0: 28.8, z1: 32.4, floor: m(FLOOR), roof: m(FLOOR) + 3.6, pillars: [92, 98, 104], pillarZ: 29.6 };
   level.flight = { floor: m(FLOOR), roof: m(ROOF), ground: KIT.GROUND, halls: [[WEST[0], WEST[1], METRO.TUNNEL_IN[1] + 1, WEST[3]], EAST], blocks,
-    keep: [[METRO.OUT[0], 22, METRO.OUT[1], 46], ...near] };
+    canopy, keep: [[METRO.OUT[0], 22, METRO.OUT[1], 46], ...near] };
   level.spawn = { x: WEST[0] + 1.5, z: (METRO.BAND[0] + METRO.BAND[1]) / 2, a: -Math.PI / 2 };
   void rand;
   return level;

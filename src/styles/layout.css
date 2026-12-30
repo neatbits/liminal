@@ -5,6 +5,13 @@
   grid-template-rows: 46px minmax(0, 1fr) 26px;
 }
 
+/* Formatvalg (16:9, 21:9, 16:10) gjelder også editoren på brede skjermer (32:9), med svarte felt rundt. */
+html[data-aspect]:not([data-aspect="screen"]),
+html[data-aspect]:not([data-aspect="screen"]) body { background: #000; }
+html[data-aspect="16:9"] #app { max-width: calc(100vh * 16 / 9); margin: 0 auto; }
+html[data-aspect="21:9"] #app { max-width: calc(100vh * 21 / 9); margin: 0 auto; }
+html[data-aspect="16:10"] #app { max-width: calc(100vh * 16 / 10); margin: 0 auto; }
+
 .topbar {
   display: flex;
   align-items: center;

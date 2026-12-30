@@ -30,8 +30,11 @@ function boxAt(w, h, d, x, y, z, ry = 0) {
   return g;
 }
 
-/** Delt 512 × 512 skiltatlas med 8 slitte, halvdøde neonskilt og blokknummer. */
+let cachedSignAtlas = null;
+
+/** Delt 512 × 512 skiltatlas med 8 slitte, halvdøde neonskilt og blokknummer (males én gang og gjenbrukes). */
 function makeSignAtlas() {
+  if (cachedSignAtlas) return cachedSignAtlas;
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = 512;
@@ -72,7 +75,7 @@ function makeSignAtlas() {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return map;
+  return (cachedSignAtlas = map);
 }
 
 /** En enkel stol ved takkanten, vendt i retning ry. */
@@ -215,7 +218,6 @@ export function createCityDiscoveries(city, glowMap) {
   const signMat = signAtlas ? new THREE.MeshBasicMaterial({ map: signAtlas, fog: true }) : null;
   if (signMat) {
     addMesh(signGeos, signMat);
-    owned.push(signAtlas);
   }
   let lanternPoints = null;
   if (lanternPts.length && glowMap) {

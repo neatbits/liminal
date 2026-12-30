@@ -13,20 +13,28 @@ import { objectMaterial } from './object-material.js';
 import { DEFAULT_DOOR } from './world-meshes.js';
 
 const IDENTITY = new THREE.Matrix4();
-const LIFT = 0.01; // bladet går fra 1 cm over gulvet (som det bygde, world/doors.js)
-const HEIGHT = DOOR_HEIGHT - 0.015 - LIFT;
+const LIFT = 0.004; // tett ved gulvet (4 mm) så ingen lysglippe synes under lukket dør
+const HEIGHT = DOOR_HEIGHT - 0.006 - LIFT;
+const EDGE_OVERLAP = 0.006; // 6 mm ekstra på hver side så dørbladet slutter helt tett inn i karmen
 
 /** Modellen og fargen for et temas dørstil, eller null. */
 export function doorModelOf(level) {
   return doorModelFor({ ...DEFAULT_DOOR, ...getTheme(level.theme).door });
 }
 
-/** Midtplanet i bladet: snittet av de store flatene foran og bak (vektet med areal), ikke håndtakene som stikker ut. */
-function leafMid(parts) {
-  let sum = 0, area = 0;
+/**
+ * Måler selve dørbladplaten (store front-/bakflater) uten utstikkende hengsler og vridere:
+ * gir nøyaktig bredde/høyde (box) og midtplan i z (mid), så hengsler på f.eks. door_standard ikke krymper bladet og skaper glipe.
+ */
+function leafMetrics(parts) {
+  const full = new THREE.Box3();
+  let sumZ = 0, areaZ = 0;
+  const tris = [];
   const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const n = new THREE.Vector3();
   for (const { geometry: g } of parts) {
+    g.computeBoundingBox();
+    full.union(g.boundingBox);
     const pos = g.attributes.position;
     const count = g.index ? g.index.count : pos.count;
     for (let k = 0; k < count; k += 3) {
@@ -35,11 +43,28 @@ function leafMid(parts) {
       n.crossVectors(b.clone().sub(a), c.clone().sub(a));
       const s = n.length() / 2;
       if (s === 0 || Math.abs(n.z) / (2 * s) < 0.9) continue;
-      sum += ((a.z + b.z + c.z) / 3) * s;
-      area += s;
+      sumZ += ((a.z + b.z + c.z) / 3) * s;
+      areaZ += s;
+      tris.push([s, Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y)]);
     }
   }
-  return area ? sum / area : 0;
+  const box = full.clone();
+  if (areaZ > 0) {
+    const minTri = areaZ * 0.005;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [s, ax, bx, ay, by] of tris) {
+      if (s < minTri) continue;
+      if (ax < x0) x0 = ax;
+      if (bx > x1) x1 = bx;
+      if (ay < y0) y0 = ay;
+      if (by > y1) y1 = by;
+    }
+    const fw = full.max.x - full.min.x;
+    const fh = full.max.y - full.min.y;
+    if (x1 > x0 && (x1 - x0) > fw * 0.8) { box.min.x = x0; box.max.x = x1; }
+    if (y1 > y0 && (y1 - y0) > fh * 0.8) { box.min.y = y0; box.max.y = y1; }
+  }
+  return { box, mid: areaZ ? sumZ / areaZ : 0 };
 }
 
 /** Modellens deler med mål: { parts, box, mid }. Delt mellom alle dørene i alle verdener. */
@@ -48,9 +73,7 @@ function prepare(file) {
   if (!prepared.has(file)) {
     prepared.set(file, loadModel(file).then((raw) => {
       const parts = mergeParts(raw);
-      const box = new THREE.Box3();
-      for (const p of parts) { p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
-      return { parts, box, mid: leafMid(parts) };
+      return { parts, ...leafMetrics(parts) };
     }));
   }
   return prepared.get(file);
@@ -142,7 +165,8 @@ export function dressDoors(level, doors, field, shared) {
     for (const d of doors.list()) {
       if (disposed) return;
       const { o, u, w } = leafPose(d.info);
-      const matrix = leafMatrix(prep, model.handle, o, u, w, d.floor + LIFT, HEIGHT);
+      const oFull = [o[0] - u[0] * EDGE_OVERLAP, o[1] - u[1] * EDGE_OVERLAP];
+      const matrix = leafMatrix(prep, model.handle, oFull, u, w + EDGE_OVERLAP * 2, d.floor + LIFT, HEIGHT);
       const meshes = [];
       for (const p of placed(model, prep, matrix)) {
         const geometry = await bakeLightSliced(p.geometry, IDENTITY, field, false, alive);

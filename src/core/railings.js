@@ -129,7 +129,7 @@ export function railSides(level, x, z) {
   }
   const fy = floorAt(level, x, z);
   const edges = level.slides?.length || level.openEdges?.length || level.bridges?.length ? slideEdges(level) : null;
-  const terrace = !level.flight && skyCell(level, z * level.w + x); // terrassene ut mot byen (gen/terraces.js): vern mot kanten av kartet
+  const terrace = !level.flight && !level.storeExterior && skyCell(level, z * level.w + x); // terrassene ut mot byen (gen/terraces.js): vern mot kanten av kartet
   for (const [dx, dz] of SIDES) {
     const n = getTile(level, x + dx, z + dz);
     if (terrace && !inBounds(level, x + dx, z + dz)) {

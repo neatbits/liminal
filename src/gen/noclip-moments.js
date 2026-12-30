@@ -54,7 +54,7 @@ export const NOCLIP_MOMENTS = Object.freeze({
   28: {
     kind: 'projector',
     roles: {
-      projector: { prompt: 'switch on the cinema projector', offPrompt: 'switch off the cinema projector', done: 'The projector clicks on. A cone of dusty light hits the empty screen.', off: 'The projector clicks off. The auditorium settles back into silence.' },
+      projector: { prompt: 'switch on the cinema projector', offPrompt: 'switch off the cinema projector', done: 'The projector clatters to life. Archival slides flicker across the giant screen.', off: 'The projector clicks off. The screen fades to black.' },
     },
   },
   34: {
@@ -82,10 +82,28 @@ export const NOCLIP_MOMENTS = Object.freeze({
       till: { prompt: 'ring up the $34 lamp', done: '1 × READING LAMP · $34.00 · SATURDAY. A warm glow fills the counter.', again: 'The receipt still reads $34.00 · SATURDAY.' },
     },
   },
+  49: {
+    kind: 'parking',
+    roles: {
+      meter: { prompt: 'print a parking ticket', done: 'LOT 49 · SAT 1991-09-01 · 15:00 · VALID INDEFINITELY.', again: 'The slot is warm. Your ticket still reads VALID INDEFINITELY.' },
+    },
+  },
+  50: {
+    kind: 'bookstacks',
+    roles: {
+      stacks: { prompt: 'switch on the stack reading lights', offPrompt: 'switch off the stack reading lights', done: 'Warm reading lamps bloom down the center aisle of the endless stacks.', off: 'The stack reading lamps click off.' },
+    },
+  },
   53: {
     kind: 'theatre',
     roles: {
       surgical: { prompt: 'switch on the surgical lamp', offPrompt: 'switch off the surgical lamp', done: 'The surgical lamp blazes down onto the empty operating table.', off: 'The surgical lamp clicks off.' },
+    },
+  },
+  59: {
+    kind: 'lamproom',
+    roles: {
+      lamp: { prompt: 'switch off the lamp', offPrompt: 'switch on the lamp', done: 'Click. Outside the little house, all at once, the day goes out.', off: 'Click. Daylight washes back over the meadow outside.' },
     },
   },
   62: {
@@ -107,6 +125,12 @@ export const NOCLIP_MOMENTS = Object.freeze({
     need: 'Flip the pier switch to light the harbour beacon and cast off first.',
     roles: {
       beacon: { prompt: 'light the harbour beacon & cast off', done: 'Across the mist, the harbour light flares up. Mooring lines cast off.', again: 'The harbour beacon is lit and the boat is ready to sail.' },
+    },
+  },
+  83: {
+    kind: 'floodlight',
+    roles: {
+      floodlight: { prompt: 'switch on the gallery floodlights', offPrompt: 'switch off the gallery floodlights', done: 'Heavy sodium floodlights wake up, sweeping across the pink concrete hall.', off: 'The concrete hall settles back into dusk.' },
     },
   },
   91: {
@@ -190,7 +214,7 @@ export function placeMomentProps(level, depth, start, exit, outSpec) {
     tagAll(level, 'checkin', 25, 'pass');
     tagAll(level, 'gatedesk', 25, 'scan');
   } else if (depth === 28) {
-    const o = placeNear(level, 'fusebox', [SEAM.S + 7, Math.floor(level.h / 2)], reach, { wall: true });
+    const o = placeNear(level, 'fusebox', [SEAM.S + 9, Math.floor(level.h / 2)], reach, { wall: true });
     if (o) o.moment = { depth: 28, role: 'projector' };
   } else if (depth === 34) {
     const o = placeNear(level, 'fusebox', [18, 28], reach, { wall: true, floor: fy });
@@ -206,9 +230,17 @@ export function placeMomentProps(level, depth, start, exit, outSpec) {
     const reg = placeNear(level, 'register', target, reach, { surface: true }) ?? placeNear(level, 'register', target, reach);
     if (reg) reg.moment = { depth: 48, role: 'till' };
     if (lamp) lamp.moment = { depth: 48, role: 'till' };
+  } else if (depth === 49) {
+    const o = placeNear(level, 'cardmachine', [Math.floor(level.w * 0.42), Math.floor(level.h / 2)], reach, { floor: fy });
+    if (o) o.moment = { depth: 49, role: 'meter' };
+  } else if (depth === 50) {
+    const o = placeNear(level, 'fusebox', [SEAM.S + 6, Math.floor(level.h / 2)], reach, { wall: true, floor: fy });
+    if (o) o.moment = { depth: 50, role: 'stacks' };
   } else if (depth === 53) {
     const o = placeNear(level, 'fusebox', [Math.floor(level.w / 2), 2], reach, { wall: true, floor: fy });
     if (o) o.moment = { depth: 53, role: 'surgical' };
+  } else if (depth === 59) {
+    tagAll(level, 'tablelamplit', 59, 'lamp');
   } else if (depth === 62) {
     tagAll(level, 'checkin', 62, 'pass');
     const door = level.objects.find((o) => o.id === 'walldoor') ?? level.objects.find((o) => o.id === 'luggage');
@@ -219,6 +251,9 @@ export function placeMomentProps(level, depth, start, exit, outSpec) {
   } else if (depth === 78) {
     const o = placeNear(level, 'fusebox', [SEAM.S + 1, Math.floor(level.h / 2)], reach, { wall: true, floor: 0 });
     if (o) o.moment = { depth: 78, role: 'beacon' };
+  } else if (depth === 83) {
+    const o = placeNear(level, 'fusebox', [SEAM.S + 8, Math.floor(level.h / 2)], reach, { wall: true, floor: fy });
+    if (o) o.moment = { depth: 83, role: 'floodlight' };
   } else if (depth === 91) {
     tagAll(level, 'checkin', 91, 'pass');
     tagAll(level, 'turnstile', 91, 'gate');

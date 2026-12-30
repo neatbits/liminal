@@ -15,7 +15,7 @@ const SPOT_MOOD = 'normal'; // ingen hendelser eller strømbrudd: bare det man m
 export function startRun(viewer, run, enterWalk = () => viewer.walkFullscreen(), options = {}) {
   const ex = viewer.explorer;
   const mood = viewer.settings.mood;
-  quietMood(viewer, { spot: SPOT_MOOD, noclip: 'normal', shift: 'normal', poolday: 'normal' }[run] ?? descentMood(1)); // før enterWalk: rommet bak skal ikke påvirkes
+  quietMood(viewer, { spot: SPOT_MOOD, noclip: 'normal', shift: 'normal', poolday: 'normal', archive: 'normal' }[run] ?? descentMood(1)); // før enterWalk: rommet bak skal ikke påvirkes
   viewer.hud.fade(true, true);
   if (!enterWalk()) {
     quietMood(viewer, mood);

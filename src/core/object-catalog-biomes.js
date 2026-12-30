@@ -37,12 +37,12 @@ export const BIOME_OBJECTS = {
   },
   cardmachine: {
     label: 'Ticket machine',
-    file: 'subway_card_machine',
-    scale: 0.92,
-    size: [1.101, 2.096, 0.653],
-    glow: 0.2,
-    glowAt: 1.35,
-    ...ccBy('Metro Card Machine', 'johhny3D', 'https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873', 'https://sketchfab.com/johhny3D'),
+    file: 'ticket_machine',
+    scale: 1.15,
+    size: [0.743, 1.743, 0.543],
+    glow: 0.25,
+    glowAt: 1.47,
+    ...ccBy('Movie Ticket Machine', 'fandomtheory66', 'https://sketchfab.com/3d-models/movie-ticket-machine-3fbc905183504fe48249475051f3dd54', 'https://sketchfab.com/fandomtheory66'),
   },
   // Hengende opplyst T-baneskilt fra taket (o.v velger tekst: LINE 0, PLATFORM 1, EXIT →, TRANSFERS).
   subwaysign: { label: 'Subway sign', build: 'subwaysign', size: [2.2, 0.72, 0.16], mount: 'ceiling', glow: 0.25 },

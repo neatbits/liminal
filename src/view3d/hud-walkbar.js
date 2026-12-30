@@ -8,9 +8,9 @@ import { t } from '../core/i18n.js';
 const KEYS = [
   ['WASD', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['C', 'Crawl'],
   ['F', 'Flashlight'], ['E', 'Use, open'], ['RMB', 'Binoculars'], ['T', 'Camp / tent', 'hud-noclip-only'],
-  ['R', 'Chalk (hold)', 'hud-noclip-only'], ['L', 'Letters', 'hud-noclip-only'],
+  ['R', 'Chalk (hold)', 'hud-noclip-only'], ['L', 'Letters', 'hud-noclip-only'], ['B', 'Walkman', 'hud-noclip-only'],
   ['P / Shift+P', 'Photo / mode'], ['H', 'Hide HUD'], ['X', 'Mood', 'hud-key-mood'],
-  ['M / Tab', 'Sound (map in Noclip)'], ['N', 'Music'], ['V', 'VHS'], ['G', 'Drift'],
+  ['M / Tab', 'Sound (map in Noclip)'], ['N', 'Music'], ['V', 'VHS'], ['G', 'Drift', 'hud-key-drift'],
 ];
 
 /** Bygger pausepanelets HTML på aktivt språk (core/i18n.js). */
@@ -33,6 +33,7 @@ export function walkbarHtml() {
     <button type="button" data-act="photo" data-key="Shift+P" title="${t('Photo mode')} (Shift+P)">${t('📷 Photo')}</button>
     <button type="button" data-act="drift" data-key="G" title="${t('Dream walk (drift)')} (G)">${t('☾ Drift')}</button>
     <button type="button" data-act="letters" data-key="L" class="hud-noclip-only" title="${t("Ellis's letters")} (L)">${t('✉ Letters')}</button>
+    <button type="button" data-act="walkman" data-key="B" class="hud-noclip-only" title="${t('Pocket Walkman')} (B)">${t('🎧 Walkman')}</button>
     <button type="button" data-act="places" class="hud-noclip-only" title="${t('Places & Surveyor tapes')}">${t('📼 Field log')}</button></div>
   <div class="hud-group hud-help"><h3>${t('Controls')}</h3>
     <dl>${KEYS.map(([k, what, cls]) => `<div${cls ? ` class="${cls}"` : ''}><dt><kbd>${k}</kbd></dt><dd>${t(what)}</dd></div>`).join('')}</dl></div>

@@ -1,0 +1,275 @@
+/* Byens arkiv (blåkopi/plakett), CRT-terminal, kortbølgeradio, 16mm-fremviser, fototavle og kikkert-signal. */
+.archive-sheet {
+  padding: 1.25rem 1.35rem;
+  border-radius: 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.55;
+}
+.archive-blueprint {
+  background:
+    linear-gradient(rgba(210, 235, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(210, 235, 255, 0.08) 1px, transparent 1px),
+    #143257;
+  background-size: 22px 22px;
+  color: #eef6ff;
+  border: 2px solid rgba(210, 235, 255, 0.45);
+}
+.archive-plaque {
+  background: linear-gradient(155deg, #33291b, #211a11);
+  color: #f3e6c4;
+  border: 2px solid #c5a15b;
+}
+.archive-beacon, .archive-terminal {
+  background: linear-gradient(160deg, #101d1c, #0a1213);
+  color: #d6f4e4;
+  border: 2px solid rgba(114, 212, 168, 0.45);
+}
+.archive-meta {
+  display: flex;
+  justify-content: space-between;
+  font: 600 0.78rem ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+  margin-bottom: 0.45rem;
+}
+.archive-title { margin: 0 0 0.25rem; font-size: 1.35rem; }
+.archive-sector { font: 600 0.82rem ui-monospace, Consolas, monospace; opacity: 0.72; margin-bottom: 0.9rem; }
+.archive-body { margin: 0 0 0.9rem; font-size: 1rem; }
+.archive-note { margin: 0 0 0.9rem; font-style: italic; opacity: 0.82; font-size: 0.92rem; }
+.archive-foot {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding-top: 0.55rem;
+  font: 600 0.74rem ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+}
+
+/* Grønn fosfor CRT-terminal (MERIDIAN OS v2.4) */
+.crt-shell {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px), #0a1610;
+  color: #9bf5b6;
+  border: 2px solid #2b6844;
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  box-shadow: inset 0 0 28px rgba(40, 220, 110, 0.12);
+}
+.crt-head { display: flex; justify-content: space-between; font-size: 0.78rem; color: #67c986; margin-bottom: 0.65rem; }
+.crt-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.crt-tab {
+  background: rgba(50, 140, 82, 0.16);
+  color: #8ceba8;
+  border: 1px solid rgba(110, 220, 145, 0.35);
+  border-radius: 4px;
+  padding: 0.3rem 0.6rem;
+  font: 600 0.78rem ui-monospace, Consolas, monospace;
+  cursor: pointer;
+}
+.crt-tab.active { background: #2d874f; color: #05120a; border-color: #9bf5b6; }
+.crt-pre {
+  margin: 0;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.36);
+  border-radius: 4px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  font-size: 0.86rem;
+  min-height: 10.5rem;
+}
+.crt-foot { margin-top: 0.6rem; font-size: 0.72rem; color: #5ca775; letter-spacing: 0.06em; }
+
+/* Analog kortbølgeradio */
+.radio-shell {
+  background: linear-gradient(180deg, #27231e, #1a1714);
+  color: #f0e4cc;
+  border: 2px solid #6b583f;
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+}
+.radio-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.7rem; }
+.radio-freq { font: 700 1.55rem ui-monospace, Consolas, monospace; color: #f6cb78; }
+.radio-station { font: 600 0.78rem ui-monospace, Consolas, monospace; color: #b9aa90; }
+.radio-station.locked { color: #7ef2a6; }
+.radio-scale {
+  position: relative;
+  height: 30px;
+  background: #12100d;
+  border: 1px solid #594b37;
+  border-radius: 4px;
+  margin-bottom: 0.75rem;
+}
+.radio-mark { position: absolute; top: 5px; width: 2px; height: 20px; background: rgba(246, 203, 120, 0.45); }
+.radio-needle { position: absolute; top: 2px; bottom: 2px; width: 3px; background: #ff6b4a; transform: translateX(-50%); box-shadow: 0 0 8px #ff6b4a; }
+.radio-controls { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; }
+.radio-controls .btn { background: #362f26; color: #f4e6c8; border-color: #6e5b41; }
+.radio-controls .btn:hover { background: #483e32; }
+.radio-slider { flex: 1; accent-color: #e2b45a; }
+.radio-text { margin: 0; font-style: italic; line-height: 1.5; min-height: 3.6rem; color: #e8dcc4; }
+
+/* 16mm-arkivfremviser */
+.proj-shell { text-align: center; }
+.proj-code { font: 600 0.78rem ui-monospace, Consolas, monospace; letter-spacing: 0.08em; opacity: 0.75; margin-bottom: 0.45rem; }
+.proj-canvas { width: 100%; max-width: 512px; height: auto; border: 6px solid #1b1815; border-radius: 4px; background: #141210; }
+.proj-caption { margin: 0.65rem auto 0.85rem; max-width: 48ch; font-style: italic; line-height: 1.45; }
+.proj-nav { display: flex; justify-content: center; gap: 0.6rem; }
+
+/* Fototavle i Home & Home */
+.modal.photoboard-modal { width: min(1040px, 94vw); max-height: min(92vh, 840px); }
+.photoboard-wrap { position: relative; }
+.photoboard-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.4rem 1.2rem; margin-bottom: 0.75rem; }
+.photoboard-heading { margin: 0.15rem 0 0; font: 700 1.45rem/1.15 Georgia, "Times New Roman", serif; color: var(--ink); }
+.photoboard-lead { margin: 0; font-size: 0.88rem; color: var(--muted); max-width: 44ch; }
+.photoboard-surface {
+  background: radial-gradient(circle at 25% 20%, #a97b4f, #8b5f39 68%, #734c2b);
+  border: 6px solid #4d3522;
+  border-radius: 6px;
+  padding: 0.8rem;
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.38);
+}
+.photoboard-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 820px) { .photoboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.photoboard-card {
+  position: relative; text-align: left; border: 0;
+  background: #f6f1e6; color: #2a241d;
+  padding: 0.42rem 0.42rem 0.56rem; border-radius: 2px;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.34);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+.photoboard-card:not(.missing):hover { transform: rotate(0deg) translateY(-3px) scale(1.02); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.44); z-index: 2; }
+.photoboard-card:not(.missing)::before {
+  content: ''; position: absolute; top: -5px; left: 50%; width: 11px; height: 11px; border-radius: 50%;
+  transform: translateX(-50%); background: radial-gradient(circle at 35% 35%, #f06e58, #9d2318);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.photoboard-card.missing {
+  background: rgba(34, 22, 12, 0.32); color: #efe5d4;
+  border: 2px dashed rgba(244, 228, 200, 0.34); box-shadow: none; transform: none; cursor: default;
+}
+.photoboard-img, .photoboard-slot { width: 100%; aspect-ratio: 16 / 10; display: block; margin-bottom: 0.35rem; }
+.photoboard-img { object-fit: cover; background: #181715; }
+.photoboard-slot { display: grid; place-items: center; background: rgba(20, 13, 8, 0.34); color: rgba(244, 228, 200, 0.48); font: 700 1.05rem ui-monospace, Consolas, monospace; border-radius: 2px; }
+.photoboard-title { font: 700 0.86rem/1.25 Georgia, serif; }
+.photoboard-sub { font-size: 0.74rem; line-height: 1.35; opacity: 0.8; margin-top: 0.2rem; }
+.photoboard-lightbox {
+  display: none; position: fixed; inset: 0; z-index: 220;
+  background: rgba(14, 11, 8, 0.82); place-items: center; padding: 1.5rem;
+}
+.photoboard-lightbox.open { display: grid; }
+.photoboard-zoom { background: #f6f1e6; color: #2a241d; padding: 0.75rem 0.75rem 0.9rem; border-radius: 4px; max-width: min(760px, 92vw); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6); }
+.photoboard-zoom-img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-bottom: 0.65rem; background: #181715; }
+.photoboard-zoom-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-family: Georgia, serif; margin-bottom: 0.6rem; }
+.photoboard-zoom-meta span { font-size: 0.85rem; opacity: 0.76; }
+.photoboard-zoom-close { float: right; }
+
+/* Kikkert-signalindikator for fjerne tårn i betongbyen */
+.bino-beacon {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(12, 18, 16, 0.78);
+  border: 1px solid rgba(255, 118, 88, 0.65);
+  color: #ffd8c4;
+  font: 600 0.82rem ui-monospace, Consolas, monospace;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.bino-beacon.show { opacity: 1; }
+
+/* 80-talls lomme-Walkman (MERIDIAN WM-84) for Surveyor-kassettene */
+.wm-shell {
+  background: linear-gradient(180deg, #25282e, #181a1f);
+  color: #ece6d8;
+  border: 2px solid #4e5663;
+  border-radius: 9px;
+  padding: 0.95rem 1.05rem;
+}
+.wm-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.65rem; }
+.wm-brand { font: 700 0.72rem ui-monospace, Consolas, monospace; letter-spacing: 0.11em; color: #b7c2d2; }
+.wm-state { font: 700 0.72rem ui-monospace, Consolas, monospace; color: #9ea6b2; letter-spacing: 0.06em; }
+.wm-state.playing { color: #ff9c4a; }
+.wm-deck {
+  background: #121418;
+  border: 1px solid #3c424d;
+  border-radius: 6px;
+  padding: 0.75rem 0.85rem;
+  margin-bottom: 0.75rem;
+}
+.wm-cassette {
+  background: linear-gradient(180deg, #2b2620, #1f1c18);
+  border: 1px solid #5c5040;
+  border-radius: 5px;
+  padding: 0.55rem 0.75rem 0.65rem;
+  margin-bottom: 0.65rem;
+}
+.wm-label {
+  background: #e9dec4;
+  color: #211c15;
+  border-radius: 3px;
+  padding: 0.35rem 0.55rem;
+  border-left: 4px solid #d46a2c;
+  margin-bottom: 0.55rem;
+}
+.wm-label-title { font: 700 0.88rem ui-monospace, Consolas, monospace; }
+.wm-label-sub { font: 600 0.66rem ui-monospace, Consolas, monospace; opacity: 0.72; letter-spacing: 0.06em; margin-top: 0.1rem; }
+.wm-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  background: #0d0e11;
+  border: 1px solid #3b3730;
+  border-radius: 4px;
+  padding: 0.45rem 0.8rem;
+}
+.wm-reel {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px dashed #cbb894;
+  box-shadow: inset 0 0 0 4px #1d1a16;
+  display: inline-block;
+}
+.wm-reel.spin { animation: wm-spin 1.4s linear infinite; border-color: #f2a45c; }
+@keyframes wm-spin { to { transform: rotate(360deg); } }
+.wm-tape-bridge { flex: 1; max-width: 90px; height: 6px; background: repeating-linear-gradient(90deg, #3c3228 0 6px, #211c17 6px 12px); border-radius: 2px; }
+.wm-progress { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.65rem; }
+.wm-bar { flex: 1; height: 6px; background: #262a32; border-radius: 999px; overflow: hidden; }
+.wm-fill { height: 100%; width: 0; background: linear-gradient(90deg, #d97736, #f4be6a); transition: width 0.18s linear; }
+.wm-counter { font: 600 0.74rem ui-monospace, Consolas, monospace; color: #c9d0db; min-width: 5.5rem; text-align: right; }
+.wm-controls { display: flex; gap: 0.45rem; justify-content: center; }
+.wm-controls .btn { background: #2a2e36; color: #f0ebe0; border-color: #505866; padding: 0.35rem 0.8rem; }
+.wm-controls .btn:hover:not(:disabled) { background: #3a404c; }
+.wm-controls .wm-btn-play { background: #b85623; border-color: #df783c; color: #fff; font-weight: 600; }
+.wm-controls .wm-btn-play:hover:not(:disabled) { background: #cf632b; }
+.wm-text { margin: 0 0 0.75rem; font-style: italic; line-height: 1.5; min-height: 3.4rem; color: #e6dfd0; font-size: 0.9rem; }
+.wm-list-head { font: 700 0.7rem ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: #9ea8b8; margin-bottom: 0.4rem; }
+.wm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; max-height: 14rem; overflow-y: auto; }
+.wm-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: left;
+  padding: 0.35rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid #353a44;
+  background: #1b1e24;
+  color: #828a97;
+  font-size: 0.78rem;
+}
+.wm-item.got { color: #e7e1d4; background: #252932; border-color: #4b5362; cursor: pointer; }
+.wm-item.got:hover { background: #313744; border-color: #7c879b; }
+.wm-item.active { border-color: #e29448; background: #2e2924; }
+.wm-item.playing { border-color: #ff9c4a; box-shadow: inset 0 0 0 1px rgba(255, 156, 74, 0.35); }
+.wm-item-code { font: 700 0.72rem ui-monospace, Consolas, monospace; color: #e6b46c; flex: none; }
+.wm-item:not(.got) .wm-item-code { color: #676f7d; }
+.wm-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-item-ind { flex: none; font-size: 0.75rem; opacity: 0.85; }
+.wm-hint { margin: 0.65rem 0 0; font-size: 0.74rem; color: #9ea7b5; text-align: center; }

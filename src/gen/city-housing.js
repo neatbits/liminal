@@ -29,7 +29,7 @@ function city(blocks) {
   const G = KIT.GROUND;
   const top = m(ROOF) + 0.62;
   const low = m(LOW);
-  blocks.push(towerUnder(FOOT), slabUnder(BALCONY), [FOOT[0], top, FOOT[1], FOOT[2] + 1, 78, FOOT[3] + 1, 0]);
+  blocks.push(towerUnder(FOOT), slabUnder(BALCONY), [FOOT[0] + 1.08, top, FOOT[1], FOOT[2] - 0.08, 78, FOOT[3] + 1, 0]);
   // Tett etasjekroppen (y = −0,05..top, kind 1: med vinduer, alle 6 sider lukket) i alle deler av FOOT utenfor rommene,
   // så man fra balkongen og heislobbyen ser en hel betongfasade og aldri inn i et hult tårn eller grønn innervegg.
   const b0 = -0.05;

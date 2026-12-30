@@ -11,12 +11,13 @@ import { objectPicker } from './object-picker.js';
 import { createSymmetryBar, createSelectionPanel } from './object-inspector.js';
 import { PILLAR_DIAMETERS } from '../core/pillars.js';
 import { FINISHES } from '../core/finishes.js';
+import { t } from '../core/i18n.js';
 
 const toolOf = (id) => TOOLS.find((t) => t.id === id);
 
 /** Knapperad med ett valg: [[verdi, tekst, tittel?], …]. select(verdi) markerer valget. */
 function choices(options, pick) {
-  const buttons = options.map(([value, text, title]) => [value, h('button', { type: 'button', text, title, onclick: () => pick(value) })]);
+  const buttons = options.map(([value, text, title]) => [value, h('button', { type: 'button', text: t(text), title: title ? t(title) : undefined, onclick: () => pick(value) })]);
   const row = h('div', { class: 'segmented', hidden: true }, buttons.map(([, b]) => b));
   return { row, select: (v) => buttons.forEach(([value, b]) => b.classList.toggle('active', value === v)) };
 }
@@ -27,70 +28,70 @@ export class ToolPanel {
     // Siste type som ble brukt i hver familie: knappen velger den igjen.
     this.last = Object.fromEntries(Object.entries(TOOL_FAMILIES).map(([f, { tools }]) => [f, tools[0][0]]));
     const button = (id, label, title, onclick) =>
-      h('button', { type: 'button', class: 'tool', title, onclick }, h('kbd'), h('span', { class: 'swatch', dataset: { tool: id } }), h('span', { text: label }));
-    const ids = [...TOOL_GROUPS.flatMap(([, list]) => list), ...TOOLS.map((t) => t.id).filter((id) => !familyOf(id))];
+      h('button', { type: 'button', class: 'tool', title, onclick }, h('kbd'), h('span', { class: 'swatch', dataset: { tool: id } }), h('span', { text: t(label) }));
+    const ids = [...TOOL_GROUPS.flatMap(([, list]) => list), ...TOOLS.map((item) => item.id).filter((id) => !familyOf(id))];
     this.toolButtons = new Map([...new Set(ids)].map((id) => {
       const family = TOOL_FAMILIES[id];
-      if (!family) return [id, button(id, toolOf(id).label, `${toolOf(id).label} (${toolOf(id).key})`, () => a.tool(id))];
-      const keys = family.tools.map(([t]) => toolOf(t).key).join(', ');
-      return [id, button(id, family.label, `${family.label} (${keys}) – choose the type below`, () => a.tool(this.last[id]))];
+      if (!family) return [id, button(id, toolOf(id).label, `${t(toolOf(id).label)} (${toolOf(id).key})`, () => a.tool(id))];
+      const keys = family.tools.map(([item]) => toolOf(item).key).join(', ');
+      return [id, button(id, family.label, `${t(family.label)} (${keys})`, () => a.tool(this.last[id]))];
     }));
     // Typen i familien: én rad per familie, synlig når et av verktøyene er valgt.
     this.variants = Object.fromEntries(Object.entries(TOOL_FAMILIES).map(([f, { label, tools }]) => {
-      const c = choices(tools.map(([id, text]) => [id, text, `${toolOf(id).label} (${toolOf(id).key})`]), (id) => a.tool(id));
+      const c = choices(tools.map(([id, text]) => [id, text, `${t(toolOf(id).label)} (${toolOf(id).key})`]), (id) => a.tool(id));
       c.row.classList.add('variant-row');
       c.row.setAttribute('role', 'group');
-      c.row.setAttribute('aria-label', `${label} type`);
+      c.row.setAttribute('aria-label', t(label));
       return [f, c];
     }));
     this.shapeButtons = new Map(
-      SHAPES.map((s) => [s.id, h('button', { type: 'button', title: `${s.label} (${s.key})`, text: s.label, onclick: () => a.shape(s.id) })]),
+      SHAPES.map((s) => [s.id, h('button', { type: 'button', title: `${t(s.label)} (${s.key})`, text: t(s.label), onclick: () => a.shape(s.id) })]),
     );
     this.brushLabel = h('span');
     this.layer = null;
     this.zoneLabel = h('span');
     this.zoneInput = unitInput('m', { step: 0.1, onchange: (e) => a.zoneValue(this.layer, +e.target.value) });
     this.zoneRow = h('div', { class: 'brush-row zone-row', hidden: true }, this.zoneLabel, this.zoneInput);
-    this.finish = h('select', { 'aria-label': 'Floor finish', onchange: e => a.zoneValue('finish', +e.target.value) },
-      FINISHES.map(f => h('option', { value: f.value, text: f.label })));
-    this.finishRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: 'Finish' }), this.finish);
+    this.finish = h('select', { 'aria-label': t('Floor finish'), onchange: e => a.zoneValue('finish', +e.target.value) },
+      FINISHES.map(f => h('option', { value: f.value, text: t(f.label) })));
+    this.finishRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: t('Finish') }), this.finish);
     this.door = choices(DOOR_STATES, (state) => a.doorState(state));
     this.corner = choices(CORNER_KINDS, (kind) => a.cornerKind(kind));
     this.pillar = choices(PILLAR_DIAMETERS.map(d => [d, `${d} m`]), d => a.pillarDiameter(d));
-    this.pillar.row.setAttribute('aria-label','Pillar diameter');
+    this.pillar.row.setAttribute('aria-label', t('Pillar diameter'));
     this.pillar.row.setAttribute('role','group');
     this.slide = choices(SLIDE_SHAPES, (shape) => a.slideShape(shape));
     this.slideColor = choices(SLIDE_COLOR_CHOICES, (color) => a.slideColor(color));
     this.bridgeHeight = unitInput('m', { min: BRIDGE_EDIT.MIN_Y, max: BRIDGE_EDIT.MAX_Y, step: 0.1, onchange: (e) => a.bridgeHeight(+e.target.value) });
-    this.bridgeHeightRow = h('div', { class: 'brush-row zone-row', hidden: true }, h('span', { text: 'Bridge height' }), this.bridgeHeight);
+    this.bridgeHeightRow = h('div', { class: 'brush-row zone-row', hidden: true }, h('span', { text: t('Bridge height') }), this.bridgeHeight);
     this.bridgeWidth = choices(BRIDGE_WIDTHS, (w) => a.bridgeWidth(w));
     this.bridgePillars = choices(BRIDGE_PILLARS, (on) => a.bridgePillars(on));
     this.escalator = choices(ESCALATOR_DIRECTIONS, (down) => a.escalatorDown(down));
-    this.escalator.row.setAttribute('aria-label', 'Escalator direction');
+    this.escalator.row.setAttribute('aria-label', t('Escalator direction'));
     this.escalator.row.setAttribute('role', 'group');
     this.object = objectPicker((id) => a.objectId(id));
     this.symmetry = createSymmetryBar(a);
     this.selection = createSelectionPanel(a);
-    this.ledSelect = h('select', { 'aria-label': 'LED color', onchange: (e) => a.ledColor(+e.target.value) },
-      LED_NAMES.slice(1).map((name, i) => h('option', { value: i + 1, text: name })));
-    this.ledRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: 'Color' }), this.ledSelect);
-    this.panelTypeSelect = h('select', { 'aria-label': 'Panel type', onchange: (e) => a.panelType(+e.target.value) },
-      PANEL_TYPE_CHOICES.map(([v, label]) => h('option', { value: v, text: label })));
-    this.panelRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: 'Type' }), this.panelTypeSelect);
+    this.ledSelect = h('select', { 'aria-label': t('LED color'), onchange: (e) => a.ledColor(+e.target.value) },
+      LED_NAMES.slice(1).map((name, i) => h('option', { value: i + 1, text: t(name) })));
+    this.ledRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: t('Color') }), this.ledSelect);
+    this.panelTypeSelect = h('select', { 'aria-label': t('Panel type'), onchange: (e) => a.panelType(+e.target.value) },
+      PANEL_TYPE_CHOICES.map(([v, label]) => h('option', { value: v, text: t(label) })));
+    this.panelRow = h('label', { class: 'brush-row', hidden: true }, h('span', { text: t('Type') }), this.panelTypeSelect);
     this.shapeRow = h('div', { class: 'segmented' }, [...this.shapeButtons.values()]);
     this.brushRow = h(
       'div',
       { class: 'brush-row' },
-      h('span', { text: 'Brush size' }),
+      h('span', { text: t('Brush size') }),
       h(
         'div',
-        { class: 'stepper', title: 'Brush size ([ and ])' },
+        { class: 'stepper', title: `${t('Brush size')} ([ / ])` },
         h('button', { type: 'button', text: '−', onclick: () => a.brush(-1) }),
         this.brushLabel,
         h('button', { type: 'button', text: '+', onclick: () => a.brush(1) }),
       ),
     );
-    this.hint = h('p', { class: 'side-hint', text: HINT });
+    this.hint = h('p', { class: 'side-hint', text: t(HINT) });
     this.el = h(
       'div',
       { class: 'tool-panel' },
@@ -106,7 +107,7 @@ export class ToolPanel {
     const rest = [...this.toolButtons.keys()].filter((id) => !grouped.has(id));
     return TOOL_GROUPS.map(([label, ids], i) => {
       const buttons = [...ids, ...(i === TOOL_GROUPS.length - 1 ? rest : [])].map((id) => this.toolButtons.get(id)).filter(Boolean);
-      return h('div', { class: 'tool-group' }, h('p', { class: 'tool-group-label', text: label }), h('div', { class: 'tool-grid' }, buttons));
+      return h('div', { class: 'tool-group' }, h('p', { class: 'tool-group-label', text: t(label) }), h('div', { class: 'tool-grid' }, buttons));
     });
   }
 
@@ -159,10 +160,10 @@ export class ToolPanel {
     const z = tool.kind === 'zone' ? ZONE[tool.layer] : null;
     this.layer = z ? tool.layer : null;
     this.zoneRow.hidden = !z?.label; // Belegg har egen meny i stedet for meterfelt.
-    this.hint.textContent = z ? z.hint : (HINTS[tool.id] ?? HINTS[tool.kind] ?? HINT);
+    this.hint.textContent = t(z ? z.hint : (HINTS[tool.id] ?? HINTS[tool.kind] ?? HINT));
     if (!z?.label) return;
     const input = this.zoneInput.firstChild;
-    this.zoneLabel.textContent = z.label;
+    this.zoneLabel.textContent = t(z.label);
     Object.assign(input, { min: z.min, max: z.max });
     if (document.activeElement !== input) input.value = zone[tool.layer].toFixed(1);
   }

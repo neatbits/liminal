@@ -14,7 +14,7 @@ function themeSelect(value) {
   return h(
     'select',
     { class: 'field' },
-    THEME_IDS.map((id) => h('option', { value: id, text: THEMES[id].label, selected: id === value })),
+    THEME_IDS.map((id) => h('option', { value: id, text: t(THEMES[id].label), selected: id === value })),
   );
 }
 
@@ -32,10 +32,10 @@ export function newRoomDialog({ theme, onCreate, startup = false, draft = null, 
   const hEl = sizeSelect(48);
   let template = 'hall';
   // Frø for «Randomly generated» (tomt = tilfeldig); vises bare for den malen.
-  const seedEl = h('input', { class: 'field', type: 'number', min: 0, step: 1, placeholder: 'Random' });
-  const seedRow = h('div', { class: 'row', style: { display: 'none' } }, h('label', { text: 'Seed' }), seedEl);
+  const seedEl = h('input', { class: 'field', type: 'number', min: 0, step: 1, placeholder: t('Random') });
+  const seedRow = h('div', { class: 'row', style: { display: 'none' } }, h('label', { text: t('Seed') }), seedEl);
   const mixEl = h('input', { type: 'checkbox', class: 'switch', checked: true });
-  const mixRow = h('div', { class: 'row-toggle', style: { display: 'none' } }, h('label', { text: 'A different theme on each floor' }), mixEl);
+  const mixRow = h('div', { class: 'row-toggle', style: { display: 'none' } }, h('label', { text: t('A different theme on each floor') }), mixEl);
   const showOptions = () => {
     const limit = floorLimit(template, +wEl.value, +hEl.value);
     for (const option of floorsEl.options) option.disabled = +option.value > limit;
@@ -46,51 +46,51 @@ export function newRoomDialog({ theme, onCreate, startup = false, draft = null, 
   const floorsEl = h(
     'select',
     { class: 'field', onchange: showOptions },
-    Array.from({ length: MAX_STOREYS }, (_, k) => h('option', { value: k + 1, text: k ? `${k + 1} floors` : '1 floor' })),
+    Array.from({ length: MAX_STOREYS }, (_, k) => h('option', { value: k + 1, text: k ? t('{n} floors', { n: k + 1 }) : t('1 floor') })),
   );
   wEl.onchange = hEl.onchange = showOptions;
-  const cards = TEMPLATES.map((t) =>
+  const cards = TEMPLATES.map((tpl) =>
     h(
       'button',
       {
         type: 'button',
-        class: t.id === template ? 'card selected' : 'card',
+        class: tpl.id === template ? 'card selected' : 'card',
         onclick: (e) => {
-          template = t.id;
+          template = tpl.id;
           for (const c of list.children) c.classList.toggle('selected', c === e.currentTarget);
           showOptions();
         },
       },
-      h('div', { class: 'card-main' }, h('div', { class: 'card-title', text: t.label }), h('div', { class: 'card-sub', text: t.hint })),
+      h('div', { class: 'card-main' }, h('div', { class: 'card-title', text: t(tpl.label) }), h('div', { class: 'card-sub', text: t(tpl.hint) })),
     ),
   );
   const list = h('div', { class: 'card-list' }, cards);
   const body = h(
     'div',
     {},
-    startup ? h('p', { text: draft ? 'Pick up where you left off, or create a new room.' : 'Create a new room, or continue the room behind this dialog.' }) : null,
-    h('div', { class: 'row' }, h('label', { text: 'Theme' }), themeEl),
-    h('div', { class: 'row-2' }, h('div', {}, h('label', { text: 'Width' }), wEl), h('div', {}, h('label', { text: 'Depth' }), hEl)),
-    h('div', { class: 'row' }, h('label', { text: 'Floors' }), floorsEl),
-    h('div', { class: 'side-label', text: 'Start from' }),
+    startup ? h('p', { text: t(draft ? 'Pick up where you left off, or create a new room.' : 'Create a new room, or continue the room behind this dialog.') }) : null,
+    h('div', { class: 'row' }, h('label', { text: t('Theme') }), themeEl),
+    h('div', { class: 'row-2' }, h('div', {}, h('label', { text: t('Width') }), wEl), h('div', {}, h('label', { text: t('Depth') }), hEl)),
+    h('div', { class: 'row' }, h('label', { text: t('Floors') }), floorsEl),
+    h('div', { class: 'side-label', text: t('Start from') }),
     list,
     mixRow,
     seedRow,
     startup && (onExamples || onMine)
-      ? h('div', { class: 'start-links' }, h('span', { text: 'Or open' }),
-          h('button', { type: 'button', class: 'btn', text: 'Examples …', onclick: () => onExamples() }),
-          h('button', { type: 'button', class: 'btn', text: 'My rooms …', onclick: () => onMine() }))
+      ? h('div', { class: 'start-links' }, h('span', { text: t('Or open') }),
+          h('button', { type: 'button', class: 'btn', text: t('Examples …'), onclick: () => onExamples() }),
+          h('button', { type: 'button', class: 'btn', text: t('My rooms …'), onclick: () => onMine() }))
       : null,
   );
-  const create = { label: 'Create room', onClick: () => onCreate({ theme: themeEl.value, w: +wEl.value, h: +hEl.value, floors: +floorsEl.value, mix: mixEl.checked, template, seed: seedEl.value }) };
+  const create = { label: t('Create room'), onClick: () => onCreate({ theme: themeEl.value, w: +wEl.value, h: +hEl.value, floors: +floorsEl.value, mix: mixEl.checked, template, seed: seedEl.value }) };
   const short = draft && draft.length > 28 ? `${draft.slice(0, 27)}…` : draft;
   openModal({
-    title: 'New room',
+    title: t('New room'),
     body,
     // Med et utkast er det å fortsette hovedvalget (Enter); ellers å lage rommet.
     actions: draft && startup
-      ? [create, { label: `Continue “${short}”`, primary: true }]
-      : [{ label: startup ? 'Continue current room' : 'Cancel' }, { ...create, primary: true }],
+      ? [create, { label: t('Continue “{name}”', { name: short }), primary: true }]
+      : [{ label: t(startup ? 'Continue current room' : 'Cancel') }, { ...create, primary: true }],
   });
 }
 
@@ -107,7 +107,7 @@ export function examplesDialog({ onPick }) {
       );
     }),
   );
-  const modal = openModal({ title: 'Examples', body, actions: [{ label: 'Close' }] });
+  const modal = openModal({ title: t('Examples'), body, actions: [{ label: t('Close') }] });
 }
 
 export function myRoomsDialog({ rooms, onOpen, onDelete, onImport, onExport }) {
@@ -122,30 +122,30 @@ export function myRoomsDialog({ rooms, onOpen, onDelete, onImport, onExport }) {
               'div',
               { class: 'card-main' },
               h('div', { class: 'card-title', text: r.name }),
-              h('div', { class: 'card-sub', text: `${THEMES[r.theme]?.label ?? r.theme} · ${r.w} × ${r.h} m · ${formatDate(r.updated)}` }),
+              h('div', { class: 'card-sub', text: `${t(THEMES[r.theme]?.label ?? r.theme)} · ${r.w} × ${r.h} m · ${formatDate(r.updated)}` }),
             ),
-            h('button', { type: 'button', class: 'chip', text: 'Open', onclick: () => (onOpen(r.id), modal.close()) }),
+            h('button', { type: 'button', class: 'chip', text: t('Open'), onclick: () => (onOpen(r.id), modal.close()) }),
             h('button', {
               type: 'button',
               class: 'chip',
-              text: 'Delete',
+              text: t('Delete'),
               onclick: (e) => {
-                if (!confirm(`Delete “${r.name}”?`)) return;
+                if (!confirm(t('Delete “{name}”?', { name: r.name }))) return;
                 if (onDelete(r.id) === false) return;
                 e.currentTarget.closest('.card').remove();
               },
             }),
           ),
         )
-      : [h('p', { class: 'empty-note', text: 'No saved rooms yet. Press “Save” (Ctrl+S) to save the room you are working on.' })];
+      : [h('p', { class: 'empty-note', text: t('No saved rooms yet. Press “Save” (Ctrl+S) to save the room you are working on.') })];
   const body = h('div', { class: 'card-list' }, render(rooms));
   const modal = openModal({
-    title: 'My rooms',
+    title: t('My rooms'),
     body,
     actions: [
-      { label: 'Import file …', onClick: () => onImport() },
-      { label: 'Export this room', onClick: () => (onExport(), false) },
-      { label: 'Close', primary: true },
+      { label: t('Import file …'), onClick: () => onImport() },
+      { label: t('Export this room'), onClick: () => (onExport(), false) },
+      { label: t('Close'), primary: true },
     ],
   });
 }
@@ -158,13 +158,13 @@ export function nameDialog(name) {
       done = true;
       resolve(value);
     };
-    const input = h('input', { class: 'field', value: name, maxlength: 80, autofocus: true, 'aria-label': 'Room name' });
+    const input = h('input', { class: 'field', value: name, maxlength: 80, autofocus: true, 'aria-label': t('Room name') });
     const modal = openModal({
-      title: 'Save room',
-      body: h('div', {}, h('p', { text: 'Give your room a name – it shows under My rooms.' }), input),
+      title: t('Save room'),
+      body: h('div', {}, h('p', { text: t('Give your room a name – it shows under My rooms.') }), input),
       actions: [
-        { label: 'Cancel', onClick: () => finish(null) },
-        { label: 'Save', primary: true, onClick: () => finish(input.value.trim() || name) },
+        { label: t('Cancel'), onClick: () => finish(null) },
+        { label: t('Save'), primary: true, onClick: () => finish(input.value.trim() || name) },
       ],
       onClose: () => !done && resolve(null),
     });
@@ -181,20 +181,20 @@ export function nameDialog(name) {
 export function shareDialog({ url, onCopy }) {
   const input = h('input', { class: 'field share-link', value: url, readonly: true, onfocus: (e) => e.target.select() });
   const hint = globalThis.window?.liminalDesktop
-    ? 'The whole room lives inside the link – nothing is uploaded. Send it to someone and have them paste it into File → Open shared link to walk the room and build on their own copy.'
-    : 'The whole room lives inside the link – nothing is uploaded. Anyone who opens it can walk the room and build on their own copy.';
+    ? t('The whole room lives inside the link – nothing is uploaded. Send it to someone and have them paste it into File → Open shared link to walk the room and build on their own copy.')
+    : t('The whole room lives inside the link – nothing is uploaded. Anyone who opens it can walk the room and build on their own copy.');
   openModal({
-    title: 'Share room',
+    title: t('Share room'),
     body: h(
       'div',
       {},
       h('p', { text: hint }),
       input,
-      h('p', { class: 'side-hint', text: `${url.length} characters` }),
+      h('p', { class: 'side-hint', text: t('{n} characters', { n: url.length }) }),
     ),
     actions: [
-      { label: 'Close' },
-      { label: 'Copy link', primary: true, onClick: () => (onCopy(url), false) },
+      { label: t('Close') },
+      { label: t('Copy link'), primary: true, onClick: () => (onCopy(url), false) },
     ],
   });
 }
@@ -248,7 +248,7 @@ export function helpDialog({ onBack = null, startPage = false } = {}) {
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
     ['Ctrl+S', 'Save to My rooms'],
   ];
-  const list = (rows) => h('div', { class: 'shortcut-list' }, rows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: v })]));
+  const list = (rows) => h('div', { class: 'shortcut-list' }, rows.flatMap(([k, v]) => [h('kbd', { text: k }), h('span', { text: t(v) })]));
   const body = h(
     'div',
     { class: startPage ? 'start-body' : '' },

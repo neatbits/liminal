@@ -125,7 +125,7 @@ export function loadedSky() {
  * (world/city-around.js), sett gjennom vinduene: disen er byens, ikke rommets tåke.
  */
 export function createSkyDome(level, theme, city = null) {
-  if (!city && !isOutdoor(level)) return null;
+  if (!city && !isOutdoor(level) && !level.storeExterior) return null;
   const texture = skyTexture();
   const sunDir = sunDirection();
   const baker = createCloudBaker(sunDir);
@@ -136,8 +136,8 @@ export function createSkyDome(level, theme, city = null) {
       uCloudsOn: CLOUDS.uCloudsOn,
       uCloudTime: CLOUDS.uCloudTime,
       uCloudReady: { value: 0 },
-      uHaze: { value: new THREE.Color(city ? city.haze : theme.fog.color) },
-      uGain: { value: city ? city.gain : (theme.daylight.dome ?? 1) / theme.exposure },
+      uHaze: { value: new THREE.Color(city ? city.haze : level.storeExterior ? '#cfe0eb' : theme.fog.color) },
+      uGain: { value: city ? city.gain : ((theme.daylight?.dome ?? 1) / theme.exposure) },
       uYaw: { value: SKY.yaw },
       uShift: { value: SKY.shift },
       uCrop: { value: SKY.crop },
@@ -183,19 +183,20 @@ export function createSkyDome(level, theme, city = null) {
     setVisible(on) {
       mesh.visible = on;
     },
-    /** Tiden på døgnet (SKY_TIMES; ellers dag), k = 0 … 1 fra dag. Returnerer lyset som skal ganges inn, eller null om dag. */
-    setTime(id, k = 1) {
-      const t = SKY_TIMES[id];
-      const mix = (to) => (to ?? [1, 1, 1]).map((v) => 1 + (v - 1) * (t ? k : 0));
-      const light = mix(t?.light);
+    /** Tiden på døgnet (SKY_TIMES; ellers dag), k = 0 … 1 fra fromId (eller dag). Returnerer lyset som skal ganges inn, eller null om dag. */
+    setTime(id, k = 1, fromId = null) {
+      const t = SKY_TIMES[id], f = fromId ? SKY_TIMES[fromId] : null;
+      const lerp = (a, b) => a + (b - a) * k;
+      const mix3 = (a, b) => [0, 1, 2].map((i) => lerp(a?.[i] ?? 1, b?.[i] ?? 1));
+      const light = mix3(f?.light, t?.light);
       u.uLight.value.set(...light);
-      u.uGrade.value.set(...mix(t?.grade));
-      u.uGlow.value = (t?.glow ?? 0) * k;
-      u.uDusk.value = (t?.dusk ?? 0) * k;
-      u.uNight.value = (t?.night ?? 0) * k;
-      u.uWhite.value = (t?.white ?? 0) * k;
-      u.uTime.value = t ? k : 0;
-      return t && k > 0 ? light : null;
+      u.uGrade.value.set(...mix3(f?.grade, t?.grade));
+      u.uGlow.value = lerp(f?.glow ?? 0, t?.glow ?? 0);
+      u.uDusk.value = lerp(f?.dusk ?? 0, t?.dusk ?? 0);
+      u.uNight.value = lerp(f?.night ?? 0, t?.night ?? 0);
+      u.uWhite.value = lerp(f?.white ?? 0, t?.white ?? 0);
+      u.uTime.value = (f || t) ? Math.max(f ? 1 - k : 0, t ? k : 0) : 0;
+      return (t && k > 0) || (f && k < 1) ? light : null;
     },
     dispose() {
       baker.dispose();

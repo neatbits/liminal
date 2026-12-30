@@ -10,6 +10,18 @@ import { SEAM } from './zone-corridor.js';
 
 const LOOP_MARGIN = 1; // ruter rundt en uendelig gang (lyset over kassetten når ut i nabo-ruten)
 
+/** Umerket intro-kassett i starten av første nivå (ikke fra Surveyoren): ligger rett i inngangspassasjen. */
+export const INTRO_TAPE = Object.freeze({
+  depth: 1,
+  clip: 'intro_tape',
+  code: 'SIDE A',
+  title: 'Play Me',
+  label: 'UNLABELLED CASSETTE · FOUND IN LEVEL 1',
+  synth: true,
+  text:
+    'If you’re listening to this, you already stepped through the wall. One moment it’s an ordinary Saturday — a small store, the hum of a checkout, sunlight on the parking lot. And then the trapdoor beneath our feet swings open. We find ourselves in bottomless free fall. We are lost in a great darkness, and there’s no one to send out a search party. Given so harsh a reality, of course we’re tempted to shut our eyes and pretend that we’re safe and snug at home — that the endless corridors, the buzzing lights, the fall itself, is only a bad dream. You can stand still and wait for someone to call your name. Many have tried. The lights keep humming either way. So keep your eyes open. Keep walking. Look closely at the rooms that don’t quite belong — because somewhere far ahead, past all the empty halls, there is still a door back to Saturday.',
+});
+
 export const SURVEYOR_TAPES = Object.freeze([
   {
     depth: 6,
@@ -87,6 +99,37 @@ export const SURVEYOR_TAPES = Object.freeze([
 
 export const SURVEYOR_BY_DEPTH = new Map(SURVEYOR_TAPES.map((t) => [t.depth, t]));
 
+/**
+ * Plasserer den umerkede intro-kassetten i en smal 1-rute bred inngangspassasje rett foran start i første nivå,
+ * slik at spilleren er nødt til å gå rett forbi den.
+ */
+export function placeIntroTape(level, start) {
+  const [sx, sz] = start;
+  // Bygg en kort, smal passasje (3 m) rett østover fra start med vegger på begge sider der gulvet er ledig.
+  for (let dx = 2; dx <= 4; dx++) {
+    const x = sx + dx;
+    if (x >= level.w - 2) continue;
+    for (const dz of [-1, 1]) {
+      const z = sz + dz;
+      const i = z * level.w + x;
+      if (z <= 1 || z >= level.h - 2 || level.tiles[i] !== TILE.FLOOR) continue;
+      if (level.objects.some((o) => o.x === x && o.z === z)) continue;
+      level.tiles[i] = TILE.WALL;
+      level.lights[i] = LIGHT.NONE;
+    }
+  }
+  const tx = sx + 3;
+  const o = { id: 'cassette', x: tx, z: sz, rot: 3, introTape: true };
+  const next = [...level.objects, o];
+  if (objectFits({ ...level, objects: next }, o, next)) {
+    level.objects = next;
+    const c = sz * level.w + tx;
+    if (canHaveLight(level.tiles[c])) level.lights[c] = LIGHT.ON;
+    return o;
+  }
+  return null;
+}
+
 /** Plasserer Surveyorens kassett på et rolig sted litt til side for hovedveien på de 12 utvalgte nivåene. */
 export function placeSurveyorTape(level, depth, start, exitRow) {
   const tape = SURVEYOR_BY_DEPTH.get(depth);
@@ -112,7 +155,12 @@ export function placeSurveyorTape(level, depth, start, exitRow) {
   const surfaces = level.objects.filter(
     (o) => OBJECTS[o.id]?.surface && o.x >= minX && o.x <= maxX && reach[o.z * level.w + o.x] && counts.get(o.z * level.w + o.x) === 1 && !inLoop(o.x, o.z),
   );
-  const score = (x, z) => Math.abs(z - midZ) * 1.4 - Math.abs(x - (minX + maxX) * 0.5) * 0.25;
+  // S-01 (nivå 6): legg den første Surveyor-kassetten tydelig langs hovedruten rett innenfor inngangen,
+  // så spilleren oppdager at Surveyor-kassettene finnes. S-02–S-12 gjemmes lenger ut til siden som utforskningsbelønning.
+  const first = depth === SURVEYOR_TAPES[0].depth;
+  const score = first
+    ? (x, z) => -Math.abs(z - start[1]) * 3.0 - Math.abs(x - (minX + 6)) * 0.9
+    : (x, z) => Math.abs(z - midZ) * 1.4 - Math.abs(x - (minX + maxX) * 0.5) * 0.25;
   const candidates = surfaces
     .sort((a, b) => score(b.x, b.z) - score(a.x, a.z))
     .map((s) => ({ id: 'cassette', x: s.x, z: s.z, rot: s.rot, surveyor: depth }));

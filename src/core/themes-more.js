@@ -202,7 +202,7 @@ export const MORE_THEMES = {
     railing: { rail: '#9a9a96', bars: '#9a9a96' },
     // Butikkvinduer: stolper hver 2,4 m og en tverrpost, mørk karm, og dempet dagslys (30 m glass ville ellers gjort det hvitt inne).
     window: { sill: 0.45, head: 2.7, merge: true, posts: 2.4, transom: 2.2, frame: '#5f6366', daylight: 0.4 },
-    fog: { color: '#bdbab2', density: 0.004 },
+    fog: { color: '#cfd9e0', density: 0.0038 },
     exposure: 0.92,
     bloom: 0.22,
     water: { tint: '#4a5a5a', absorb: [0.8, 0.6, 0.5], wave: 0.1 },

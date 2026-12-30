@@ -42,8 +42,8 @@ function sighBuffer(ctx) {
   let lp = 0;
   return make(ctx, 2.6, (t) => {
     lp += (t < 0.9 ? 0.08 : 0.04) * (noise() - lp);
-    const inn = t < 0.9 ? Math.sin((t / 0.9) * Math.PI) ** 2 * 0.5 : 0;
-    const out = t >= 0.95 ? Math.sin(((t - 0.95) / 1.6) * Math.PI) ** 1.5 * (t < 2.55 ? 1 : 0) : 0;
+    const inn = t < 0.9 ? Math.max(0, Math.sin((t / 0.9) * Math.PI)) ** 2 * 0.5 : 0;
+    const out = t >= 0.95 && t < 2.55 ? Math.max(0, Math.sin(((t - 0.95) / 1.6) * Math.PI)) ** 1.5 : 0;
     return lp * (inn + out);
   }, 0.35);
 }

@@ -11,6 +11,7 @@ import { isEscalator, ESCALATOR_DOWN } from '../core/escalators.js';
 import { isRamp } from '../core/ramps.js';
 import { $ } from '../ui/dom.js';
 import { FINISH, FINISHES } from '../core/finishes.js';
+import { t } from '../core/i18n.js';
 
 const NAMES = {
   [TILE.WALL]: 'Wall',
@@ -54,24 +55,24 @@ export function hoverText(level, cell) {
 }
 
 export function toolText({ tool, shape, brush, zone, doorState, slideShape, slideColor, bridgeHeight, bridgeWidth, objectId, escalatorDown, mirrorX, mirrorZ, pasting, clipboard }) {
-  const sym = [mirrorX && 'Mirror X', mirrorZ && 'Mirror Z'].filter(Boolean).join(' + ');
+  const sym = [mirrorX && t('Mirror X'), mirrorZ && t('Mirror Z')].filter(Boolean).join(' + ');
   const tag = (text) => (sym && !['select', 'eyedropper', 'spawn', 'stairs', 'slide', 'bridge', 'ladder', 'elevator'].includes(tool.kind) ? `${text} · ${sym}` : text);
+  const tl = t(tool.label);
   if (tool.kind === 'select') {
-    if (pasting && clipboard) return `Paste ${clipboard.w} × ${clipboard.h} m · click to stamp · R rotate · H/V flip · Esc cancel`;
-    return 'Select · drag a region (Ctrl+C/V) or click an object to inspect';
+    if (pasting && clipboard) return t('Paste {w} × {h} m · click to stamp · R rotate · H/V flip · Esc cancel', { w: clipboard.w, h: clipboard.h });
+    return t('Select · drag a region (Ctrl+C/V) or click an object to inspect');
   }
-  if (tool.kind === 'eyedropper') return 'Pick · click any cell or object to sample its tool';
-  if (tool.kind === 'spawn') return `${tool.label} · click and drag to aim`;
-  if (tool.kind === 'door') return tag(`${tool.label} (${DOOR_NAMES[doorState].toLowerCase()}) · click a wall or doorway`);
-  if (tool.kind === 'object') return tag(`${tool.label} (${OBJECTS[objectId]?.label}) · click a floor cell, click again to turn`);
-  if (tool.escalator) return `${tool.label} (${escalatorDown ? 'down' : 'up'}) · drag from lower to upper landing, ${brush} m wide`;
-  if (tool.kind === 'ladder') return `${tool.label} · click a floor cell under the floor above, click again to turn it`;
-  if (tool.kind === 'elevator') return `${tool.label} · click to place a 4 × 4 m shaft through the building, click again to turn it`;
-  if (tool.kind === 'stairs') return `${tool.label} · drag from bottom to top, ${brush} m wide`;
-  if (tool.kind === 'slide') return `${tool.label} (${slideColor} ${slideShape ?? 'open'}) · drag from a raised floor to the water`;
-  if (tool.kind === 'bridge') return `${tool.label} (${bridgeWidth ?? 3} m, ${m(bridgeHeight ?? 4)}) · drag a curved path`;
-  const shapeLabel = SHAPES.find((s) => s.id === shape)?.label;
-  const label = tool.layer === 'finish' ? `${tool.label} (${FINISHES[zone.finish]?.label})` : tool.kind === 'zone' ? `${tool.label} ${m(zone[tool.layer])}` : tool.label;
+  if (tool.kind === 'eyedropper') return t('Pick · click any cell or object to sample its tool');
+  if (tool.kind === 'spawn') return `${tl} · ${t('click and drag to aim')}`;
+  if (tool.kind === 'door') return tag(`${tl} (${t(DOOR_NAMES[doorState]).toLowerCase()})`);
+  if (tool.kind === 'object') return tag(`${tl} (${OBJECTS[objectId]?.label ?? ''})`);
+  if (tool.escalator) return `${tl} (${t(escalatorDown ? 'Down' : 'Up').toLowerCase()}) · ${brush} m`;
+  if (tool.kind === 'ladder' || tool.kind === 'elevator') return tl;
+  if (tool.kind === 'stairs') return `${tl} · ${brush} m`;
+  if (tool.kind === 'slide') return `${tl} (${t(slideColor)} ${t(slideShape ?? 'Open')})`;
+  if (tool.kind === 'bridge') return `${tl} (${bridgeWidth ?? 3} m, ${m(bridgeHeight ?? 4)})`;
+  const shapeLabel = t(SHAPES.find((s) => s.id === shape)?.label ?? '');
+  const label = tool.layer === 'finish' ? `${tl} (${t(FINISHES[zone.finish]?.label ?? '')})` : tool.kind === 'zone' ? `${tl} ${m(zone[tool.layer])}` : tl;
   return tag(`${label} · ${shapeLabel}, ${brush} m`);
 }
 
@@ -80,5 +81,5 @@ export function renderBadge(level, dirty) {
   badge.replaceChildren();
   const b = document.createElement('b');
   b.textContent = level.name;
-  badge.append(b, ` · ${level.w} × ${level.h} m · ceiling ${level.height} m${dirty ? ' · unsaved' : ''}`);
+  badge.append(b, ` · ${level.w} × ${level.h} m · ${t('Ceiling').toLowerCase()} ${level.height} m${dirty ? ` · ${t('unsaved')}` : ''}`);
 }

@@ -3,11 +3,13 @@
 // modusene og det å lage rom på egne sider, foran et Level 0 i 3D (app/menu-backdrop.js). Esc går en side tilbake og lukker til slutt.
 import { h } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
-import { newRoom, openExamples, openMine, playGame, playRun, playPoolDay } from './actions.js';
+import { newRoom, openExamples, openMine, playGame, playRun, playPoolDay, playArchive } from './actions.js';
 import { openSettings } from './view-settings.js';
 import { bindMenuBackdrop } from './menu-backdrop.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
-import { loadRuns, saveSettings } from '../core/storage.js';
+import { CITY_ARCHIVE } from '../gen/city-archive.js';
+import { loadRuns, saveRuns, saveSettings } from '../core/storage.js';
+import { toast } from '../ui/toast.js';
 import { achievementsDialog } from '../ui/achievements-dialog.js';
 import { applyAppLanguage } from '../ui/translate-dom.js';
 import { LANGUAGES, getLanguage, setLanguage, t } from '../core/i18n.js';
@@ -26,10 +28,19 @@ function pages(app) {
   const more = { back: () => startMenu(app, 'more') };
   const earned = loadRuns().achievements ?? {};
   const got = ACHIEVEMENTS.filter((a) => earned[a.id]).length;
+  const archGot = (loadRuns().facts?.cityArchive ?? []).length;
   return {
     main: [
       { label: t('Play'), sub: t('An ordinary store. A wall in the back that isn’t'), run: () => playRun(app, 'noclip', home) },
       { label: t('Pool Day'), sub: t('A warm pool hall in the mountains. Snow outside. Nobody else'), run: () => playPoolDay(app, home) },
+      {
+        label: t('City Archive'),
+        locked: archGot === 0,
+        sub: archGot === 0
+          ? t('Locked — find the first municipal record in Noclip to open the archive')
+          : t('{got} of {total} municipal records recovered · Sector 0', { got: archGot, total: CITY_ARCHIVE.length }),
+        run: () => playArchive(app, home),
+      },
       { label: t('More ways to play'), sub: t('Night Shift, Spot the wrong, The Descent, Endless'), to: 'more' },
       { label: t('Create'), sub: t('Build your own – continue “{name}”, or draw something new', { name: app.level.name }), to: 'create' },
       { label: t('Achievements'), sub: t('{got} of {total} unlocked', { got, total: ACHIEVEMENTS.length }), run: () => achievementsDialog({ earned: loadRuns().achievements ?? {}, onBack: home.back }) },
@@ -71,12 +82,17 @@ export function startMenu(app, first = 'main') {
         'button',
         {
           type: 'button',
-          class: 'start-item',
+          class: `start-item${entry.locked ? ' is-locked' : ''}`,
+          ...(entry.locked ? { 'aria-disabled': 'true', title: entry.sub } : {}),
           // Mus og tastatur har samme markør: det man peker på, er det som er valgt.
           onmouseenter: (e) => e.currentTarget.focus(),
           onfocus: () => (hint.textContent = entry.sub ?? ''),
-          // Hvert valg lukker menyen først, så neste dialog gir fokus tilbake til siden og ikke til menyen.
-          onclick: () => (entry.to ? show(entry.to, id === 'main' ? null : labelOf(id)) : (modal.close(), entry.run())),
+          // Låst City Archive åpner ikke før spilleren finner første del i Noclip (viser bare hintet).
+          onclick: () => {
+            if (entry.locked) { hint.textContent = entry.sub ?? ''; return; }
+            if (entry.to) show(entry.to, id === 'main' ? null : labelOf(id));
+            else { modal.close(); entry.run(); }
+          },
         },
         h('span', { class: 'start-label', text: entry.label }),
       );
@@ -102,9 +118,8 @@ export function startMenu(app, first = 'main') {
     app.settings.language = code;
     setLanguage(code);
     saveSettings(app.settings);
-    applyAppLanguage();
-    app.rebuildMenus?.();
-    app.viewer.hud.refreshLanguage?.(app.settings);
+    if (app.refreshLanguage) app.refreshLanguage();
+    else { applyAppLanguage(); app.rebuildMenus?.(); app.viewer.hud.refreshLanguage?.(app.settings); }
     modal.close();
     startMenu(app, page);
   };
@@ -131,8 +146,26 @@ export function startMenu(app, first = 'main') {
     hint,
     langBar,
   );
+  // Testsnarvei i hovedmenyen (Ctrl+Shift+A): veksler City Archive mellom 0 (låst), 1, 6 og 12/12!
+  const onMenuKey = (e) => {
+    if (!(e.ctrlKey && e.shiftKey && e.code === 'KeyA')) return;
+    e.preventDefault();
+    const cur = (loadRuns().facts?.cityArchive ?? []).length;
+    const next = [0, 1, 6, 12].find((n) => n > cur) ?? 0;
+    const runs = loadRuns();
+    saveRuns({ ...runs, facts: { ...(runs.facts ?? {}), cityArchive: CITY_ARCHIVE.slice(0, next).map((r) => r.id) } });
+    toast(next === 0 ? 'Test: City Archive locked (0/12)' : `Test: City Archive unlocked (${next}/12)`, { ms: 2600 });
+    window.removeEventListener('keydown', onMenuKey);
+    modal.close();
+    startMenu(app, page);
+  };
+  window.addEventListener('keydown', onMenuKey);
+
   app.menuBackdrop?.showNow?.();
-  modal = openModal({ title: t('Main menu'), body, className: 'start-screen start-home', persistent: true, onEscape: back });
+  modal = openModal({
+    title: t('Main menu'), body, className: 'start-screen start-home', persistent: true, onEscape: back,
+    onClose: () => window.removeEventListener('keydown', onMenuKey),
+  });
   show(first);
   return modal;
 }

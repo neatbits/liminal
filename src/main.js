@@ -25,15 +25,17 @@ import './styles/settings.css';
 import './styles/tutorial.css';
 import './styles/limen.css';
 import './styles/limen-manual.css';
+import './styles/archive.css';
 import { decodeLevel } from './core/serialize.js';
-import { loadDraft, loadSettings, migrateLegacyStorage } from './core/storage.js';
+import { loadDraft, loadRuns, saveRuns, loadSettings, migrateLegacyStorage } from './core/storage.js';
+import { CITY_ARCHIVE } from './gen/city-archive.js';
 import { setLanguage } from './core/i18n.js';
 import { applyAppLanguage } from './ui/translate-dom.js';
 import { presetById } from './gen/index.js';
 import { App } from './app/app.js';
 import { phoneLayout } from './core/phone.js';
 import { toast } from './ui/toast.js';
-import { newRoom, playGame, playRun, playPoolDay } from './app/actions.js';
+import { newRoom, playGame, playRun, playPoolDay, playArchive } from './app/actions.js';
 import { desktop, startMenu, bindStartMenu } from './app/start-menu.js';
 import { bindFeedback } from './ui/feedback.js';
 import { photosensitivityWarning } from './ui/photosensitivity.js';
@@ -65,7 +67,7 @@ function presetFromHash() {
 
 /** Spillkortene på forsiden: #play (Game mode), #lights (Lights out) og de andre modusene. Ellers false (#daily, Daily level, er tatt ut: vanlig oppstart). */
 function gameFromHash() {
-  const game = { '#play': 'play', '#lights': 'lights', '#spot': 'spot', '#descent': 'descent', '#noclip': 'noclip', '#shift': 'shift', '#poolday': 'poolday' }[location.hash] ?? false;
+  const game = { '#play': 'play', '#lights': 'lights', '#spot': 'spot', '#descent': 'descent', '#noclip': 'noclip', '#shift': 'shift', '#poolday': 'poolday', '#archive': 'archive' }[location.hash] ?? false;
   if (game) history.replaceState(null, '', location.pathname + location.search);
   return game;
 }
@@ -97,6 +99,15 @@ async function start() {
       .then(([{ MobilePlayer }]) => new MobilePlayer({ initial: shared ?? preset ?? loadDraft(), game }))
     : new App();
   window.liminal = app; // nyttig for feilsøking i konsollen
+  // Testbrytere for Byens arkiv: sett 0 (låst), 1, 6, 12 eller en egen liste ID-er.
+  app.setCityArchive = (n = 12) => {
+    const ids = Array.isArray(n) ? n : CITY_ARCHIVE.slice(0, Math.max(0, Math.min(CITY_ARCHIVE.length, Number(n) || 0))).map((r) => r.id);
+    const runs = loadRuns();
+    saveRuns({ ...runs, facts: { ...(runs.facts ?? {}), cityArchive: ids } });
+    toast(ids.length ? `City Archive set to ${ids.length}/${CITY_ARCHIVE.length}` : 'City Archive reset to 0/12 (locked)', { ms: 4000 });
+    return ids.length;
+  };
+  app.unlockCityArchive = () => app.setCityArchive(CITY_ARCHIVE.length);
   startGamepad(() => app.viewer);
   bindFeedback({ endpoint: '../api/feedback.php', page: 'simulator' });
   if(phone)return;
@@ -105,6 +116,7 @@ async function start() {
   if (shared) toast(`Shared room: “${shared.name}”. Press “Walk the room” to explore.`, { ms: 5000 });
   if (desktop()) bindStartMenu(app); // programmet: logoen åpner startmenyen
   if (game === 'poolday') playPoolDay(app);
+  else if (game === 'archive') playArchive(app);
   else if (game === 'spot' || game === 'descent' || game === 'noclip' || game === 'shift') playRun(app, game, { jump });
   else if (game) playGame(app, game === 'lights' ? 'lights' : 'tapes');
   // Programmet: advarselen om blinkende lys ved hver oppstart (ui/photosensitivity.js), så hovedmenyen.

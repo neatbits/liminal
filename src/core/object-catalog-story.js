@@ -27,6 +27,13 @@ export const STORY_OBJECTS = {
   pricetag: { label: 'Price tag', build: 'pricetag', size: [0.05, 0.09, 0.004], flat: true },
   // Navnet på en pappeske i bodene (35; v = navnet i BOX_NAMES, gen/story-more.js): maskeringstape på forsiden av esken.
   boxname: { label: 'Name on a box', build: 'boxname', size: [0.35, 0.09, 0.004], flat: true },
+  // Byens arkiv (gen/city-archive.js, world/props-archive.js): messingplakett, sammenrullet blåkopi og skjult UV-merke.
+  cityplaque: { label: 'Municipal plaque', build: 'cityplaque', size: [0.76, 0.48, 0.035], mount: 'wall', lift: 1.32 },
+  archiveslot: { label: 'Empty plaque mount', build: 'archiveslot', size: [0.76, 0.48, 0.025], mount: 'wall', lift: 1.32 },
+  cityblueprint: { label: 'City blueprint', build: 'cityblueprint', size: [0.72, 0.05, 0.48], flat: true },
+  archiveprojector: { label: '16mm slide projector', build: 'archiveprojector', size: [0.34, 0.46, 0.42] },
+  tripodscreen: { label: 'Tripod projection screen', build: 'tripodscreen', size: [2.32, 2.42, 0.72] },
+  uvmark: { label: 'Architect UV mark', build: 'uvmark', size: [1.35, 0.68, 0.01], mount: 'wall', lift: 1.15 },
   fidsgate0: { label: 'Departure board (gate 0)', build: 'fidsgate0', size: [1.5, 2.29, 0.3], glow: 0.12 },
   speaker: { label: 'Ceiling speaker', build: 'speaker', size: [0.32, 0.09, 0.32], mount: 'ceiling', flat: true },
   // Nøkkelen til en låst dør i Noclip (gen/noclip-things.js): pickup, så den tegnes for seg og kan tas (view3d/noclip-things.js).

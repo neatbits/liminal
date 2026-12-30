@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parkedCars, PARKING } from '../src/world/parking.js';
-import { storeLevel } from '../src/gen/noclip.js';
+import { storeLevel, STORE_ORIGIN, STORE_SIZE } from '../src/gen/noclip.js';
 import { OBJECTS } from '../src/core/objects.js';
 import { createLevel, TILE } from '../src/core/level.js';
 import { paintWindows } from '../src/core/windows.js';
@@ -17,8 +17,8 @@ describe('bilene utenfor butikken i Noclip', () => {
       expect(PARKING.MODELS).toContain(car.id);
       expect(OBJECTS[car.id].file).toBeTruthy();
       expect(car.y).toBe(view.groundY);
-      // Frontveggen er rad 0 og glasset 0,86 m inn i rommet: utsiktens z = 0,86 − z, x = −x.
-      const Z = 0.86 - car.z, X = -car.x;
+      // Frontveggen er rad STORE_ORIGIN.z og glasset 0,86 m inn i rommet: utsiktens z = z0 + 0,86 − z, x = −x.
+      const Z = STORE_ORIGIN.z + 0.86 - car.z, X = -car.x;
       expect(PARKING.ROWS.some((row) => Math.abs(Z - row.z) <= 0.21)).toBe(true);
       const offset = X / PARKING.STALL - Math.floor(X / PARKING.STALL) - 0.5; // fra midten av plassen
       expect(Math.abs(offset * PARKING.STALL)).toBeLessThanOrEqual(0.151);
@@ -44,7 +44,7 @@ describe('bilene utenfor butikken i Noclip', () => {
     paintWindows(office, [[4, 0], [5, 0]], true);
     expect(parkedCars(office)).toEqual([]);
     const shut = storeLevel();
-    paintWindows(shut, Array.from({ length: 34 }, (_, x) => [x, 0]), false);
+    paintWindows(shut, Array.from({ length: STORE_SIZE.w }, (_, x) => [STORE_ORIGIN.x + x, STORE_ORIGIN.z]), false);
     expect(parkedCars(shut)).toEqual([]);
   });
 });

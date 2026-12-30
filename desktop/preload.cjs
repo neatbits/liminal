@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('liminalDesktop', {
   platform: process.platform,
   quit: () => ipcRenderer.send('liminal:quit'),
   toggleFullscreen: () => ipcRenderer.send('liminal:fullscreen'),
+  setWindowSize: (w, h) => ipcRenderer.send('liminal:windowSize', w, h),
   unlockAchievement: (id) => ipcRenderer.send('liminal:achievement', id),
   logError: (detail) => ipcRenderer.send('liminal:logError', String(detail ?? '').slice(0, 4000)),
   store: {
@@ -18,9 +19,8 @@ contextBridge.exposeInMainWorld('liminalDesktop', {
     },
     setItem(key, value) {
       const raw = String(value);
-      const ok = ipcRenderer.sendSync('liminal:store:set', key, raw);
-      if (!ok) throw new Error(`Could not write save file for ${key}`);
       cache.set(key, raw);
+      ipcRenderer.send('liminal:store:setAsync', key, raw);
     },
   },
 });

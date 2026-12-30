@@ -13,6 +13,7 @@ import { waterBlocks, waterRect, drawCropped, WaterSight } from './visible.js';
 import { HULL_BINS, HULL_SHAPE } from '../sea-boat.js';
 
 const DEFAULTS = { tint: '#3a4a48', absorb: [1.2, 0.9, 0.9], wave: 0.4 };
+let rendering = false; // hindrer at to vannflater i samme scene (Pool Day) tegner speil/brytning rekursivt inni hverandre
 
 function toGeometry(data) {
   const g = new THREE.BufferGeometry();
@@ -107,21 +108,26 @@ export function createWater(data, theme, shared, { quality = true, detail = fals
   const sight = blocks ? new WaterSight(blocks) : null;
   if (sight) mesh.add(sight.mesh);
 
-  // Før vannet tegnes: tegn speil- og brytningsbildet (med vannet selv skjult). Under vann hoppes speil/brytning over.
+  // Før vannet tegnes: tegn speil- og brytningsbildet (med vannet selv skjult). Under vann eller inne i et annet vannpass hoppes det over.
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    if (!high || camera.position.y < mesh.matrixWorld.elements[13] || (sight && !sight.visible(camera))) return;
+    if (!high || rendering || camera.position.y < mesh.matrixWorld.elements[13] || (sight && !sight.visible(camera))) return;
     const rect = blocks ? waterRect(blocks, mesh.matrixWorld, camera, uniforms.uSwell.value * 2) : [0, 0, 1, 1];
     if (!rect) return;
+    rendering = true;
     const farShown = far?.visible;
     mesh.visible = false;
     if (far) far.visible = false;
-    reflector.matrixWorld.copy(mesh.matrixWorld);
-    refractor.matrixWorld.copy(mesh.matrixWorld);
-    if (mirror) drawCropped(scene, reflector.getRenderTarget(), rect, true, () => reflector.onBeforeRender(renderer, scene, camera));
-    drawCropped(scene, refractor.getRenderTarget(), rect, false, () => refractor.onBeforeRender(renderer, scene, camera));
-    depth.update();
-    mesh.visible = true;
-    if (far) far.visible = farShown;
+    try {
+      reflector.matrixWorld.copy(mesh.matrixWorld);
+      refractor.matrixWorld.copy(mesh.matrixWorld);
+      if (mirror) drawCropped(scene, reflector.getRenderTarget(), rect, true, () => reflector.onBeforeRender(renderer, scene, camera));
+      drawCropped(scene, refractor.getRenderTarget(), rect, false, () => refractor.onBeforeRender(renderer, scene, camera));
+      depth.update();
+    } finally {
+      mesh.visible = true;
+      if (far) far.visible = farShown;
+      rendering = false;
+    }
   };
 
   const applyQuality = () => {

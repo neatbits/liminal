@@ -12,11 +12,12 @@ import { Hud } from './hud.js';
 import { WalkMode } from './walkmode.js';
 import { Binoculars } from './binoculars.js';
 import { shootPhoto } from './photo.js';
+import { updateSodaCans } from './soda-cans.js';
 import { openPhotoBar } from '../ui/photo-modal.js';
 import { Explorer } from './explore.js';
 import { getMood, nextMood } from '../gen/moods.js';
 import { setMood } from './mood.js';
-import { pauseSettings, pauseLetters, pausePlaces } from './pause-settings.js';
+import { pauseSettings, pauseLetters, pausePlaces, pauseWalkman } from './pause-settings.js';
 import { applyLook, syncControls, OVERVIEW_BG } from './look.js';
 import { resizeView, frameDue } from './display.js';
 import { Music } from '../audio/music.js';
@@ -31,7 +32,7 @@ import { setLightmaps, setLightmapGpu } from '../world/lightmapper.js';
 import { ZoneProbe } from './zone-probe.js';
 import { uploadInStrips } from '../world/texture-strips.js';
 import { ArcadePlay } from './arcade-play.js';
-import { LimenPlay } from './limen-play.js';
+import { TerminalPlay } from './terminal-play.js'; import { LimenPlay } from './limen-play.js';
 import { CLOUDS } from '../world/cloud-baker.js';
 import { HoverCursor, walkStartFromView } from './hover-cursor.js';
 
@@ -47,7 +48,7 @@ export class Viewer {
     this.time = 0;
 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.debug.checkShaderErrors = false; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.domElement.className = 'viewport-canvas';
     container.append(renderer.domElement);
@@ -88,8 +89,7 @@ export class Viewer {
       mood: () => this.setMood(nextMood(this.settings.mood)),
       setMood: (id) => this.setMood(id),
       drift: () => this.walk.drift.toggle(),
-      letters: () => pauseLetters(this),
-      places: () => pausePlaces(this),
+      letters: () => pauseLetters(this), places: () => pausePlaces(this), walkman: () => pauseWalkman(this, { fromPause: true }),
       settings: () => pauseSettings(this),
     });
     this.walk = new WalkMode({ canvas: renderer.domElement, hud: this.hud, audio: this.audio });
@@ -97,7 +97,7 @@ export class Viewer {
     this.walk.mood = getMood(this.settings.mood);
     // Kassetter, strømbrudd og uendelige nivåer (dører til ingensteds) i gåmodus.
     this.explorer = new Explorer(this);
-    this.walk.arcade = new ArcadePlay(this); // arkademaskinene kan spilles i alle rom
+    this.walk.arcade = new ArcadePlay(this); this.walk.terminal = new TerminalPlay(this); // spillbare arkademaskiner og 3D DOS-terminaler
     this.walk.limen = new LimenPlay(this); // brettspillet LIMEN (Pool Day, Noclip m.fl.)
     this.binoculars = new Binoculars(this); // kikkert som standard i Noclip (høyreklikk + scroll)
     this.storeys = new Storeys(this); // etasjene og trapperommene mellom dem
@@ -110,7 +110,7 @@ export class Viewer {
     // Pause: Esc slipper musa; klikk, Resume eller Esc fortsetter.
     this._pausedAt = 0;
     renderer.domElement.addEventListener('click', () => {
-      if (this.mode === 'walk' && !this.walk.locked && !this._photoOpen) this.walkFullscreen();
+      if (this.mode === 'walk' && !this.walk.locked && !this._photoOpen && !this.walk.session?.modalActive) this.walkFullscreen();
     });
     window.addEventListener('keydown', (e) => walkKey(this, e));
     document.addEventListener('pointerlockchange', () => {
@@ -288,8 +288,8 @@ export class Viewer {
       this.body.update(dt, this.walk.walker, this.walk.base ?? 0, this.world.field, this.walk.flashlight?.level ?? 0); // med lykten løftes armen
       this.fogLight.update(dt);
       this.storeys.follow(); // trapperom: bytt etasje midt på reposet
-      if (!this.walk.paused) this.explorer.update(dt);
-      this.walk.arcade.update(dt); // sist: kameraet foran skjermen
+      if (!this.walk.paused) { this.explorer.update(dt); updateSodaCans(dt); }
+      this.walk.arcade.update(dt); this.walk.terminal.update(dt); // sist: kameraet foran skjermen
     }
     else this.overview.update(dt);
     this.lookEase.update(dt);

@@ -1,7 +1,9 @@
 // HUD over 3D-vinduet: gålinje, hint, VHS-tekst, lastemelding, korte beskjeder og plask.
 import { getMood } from '../gen/moods.js';
 import { walkbarHtml } from './hud-walkbar.js';
-import { t } from '../core/i18n.js';
+import { t, getLanguage } from '../core/i18n.js';
+import { getTapeState } from '../audio/cassette-player.js';
+import { introCueAt } from '../gen/intro-subtitles.js';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -27,7 +29,9 @@ export class Hud {
     }
     this.prompt = el('div', 'hud-prompt');
     this.prompt.hidden = true;
-    this.root.append(this.prompt);
+    this.subtitle = el('div', 'hud-subtitle');
+    this.subtitle.hidden = true;
+    this.root.append(this.prompt, this.subtitle);
     this.chalkDot = el('div', 'hud-chalk'); // midt i blikket mens man tegner med kritt (R, view3d/chalk-marks.js)
     this.chalkDot.hidden = true;
     this.root.append(this.chalkDot);
@@ -45,7 +49,9 @@ export class Hud {
     this.black = el('div', 'hud-black');
     this.titleCard = el('div', 'hud-title', '<b></b><span></span>');
     this.glitchEl = el('div', 'hud-glitch');
-    this.root.append(this.black, this.titleCard, this.glitchEl);
+    this.loadScreen = el('div', 'hud-loadscreen', '<div class="hud-load-box"><div class="hud-load-kicker">NOCLIP</div><div class="hud-load-title"></div><div class="hud-load-bar"><div class="hud-load-fill"></div></div><div class="hud-load-sub"></div></div>');
+    this.loadScreen.hidden = true;
+    this.root.append(this.black, this.titleCard, this.glitchEl, this.loadScreen);
     this.walkbar.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       const { act, pick } = button?.dataset ?? {};
@@ -54,6 +60,8 @@ export class Hud {
     });
     root.append(this.root);
     this._clock = 0;
+    this._ambientSub = null;
+    this._ambientSubLeft = 0;
     this._touch = !globalThis.window?.liminalDesktop && matchMedia('(pointer: coarse)').matches;
     this.root.classList.toggle('touch', this._touch); // pausepanelet viser museteksten bare uten berøring
   }
@@ -218,6 +226,24 @@ export class Hud {
     this.loading.classList.toggle('center', !!text);
   }
 
+  /** Fullskjerms lasteskjerm (Noclip start og Continue): over svart, med tittel, fremdriftslinje og status. */
+  setLoadScreen(on, { title = '', sub = '', progress = 0, kicker = 'NOCLIP' } = {}) {
+    clearTimeout(this._loadHide);
+    if (!on) {
+      if (this.loadScreen.hidden) return;
+      this.loadScreen.classList.remove('on');
+      this._loadHide = setTimeout(() => { this.loadScreen.hidden = true; }, 420);
+      return;
+    }
+    this.loadScreen.querySelector('.hud-load-kicker').textContent = kicker;
+    this.loadScreen.querySelector('.hud-load-title').textContent = title ? t(title) : '';
+    this.loadScreen.querySelector('.hud-load-sub').textContent = sub ? t(sub) : '';
+    this.loadScreen.querySelector('.hud-load-fill').style.width = `${Math.max(4, Math.min(100, progress))}%`;
+    this.loadScreen.hidden = false;
+    void this.loadScreen.offsetWidth;
+    this.loadScreen.classList.add('on');
+  }
+
   /** En melding midt på skjermen i ms. big: stor og lett å lese (hintene første gang, view3d/noclip-intro.js). */
   flash(text, ms = 2200, { big = false } = {}) {
     this.message.textContent = text;
@@ -227,8 +253,32 @@ export class Hud {
     this._msgTimer = setTimeout(() => (this.message.hidden = true), ms);
   }
 
-  /** Oppdaterer VHS-klokken (et falskt 90-tallsår, ekte klokkeslett). */
+  /** Viser undertekst nederst på skjermen i `ms` millisekunder (f.eks. PA-høyttalere i Noclip). */
+  showSubtitle(text, ms = 5500) {
+    this._ambientSub = text || null;
+    this._ambientSubLeft = text ? Math.max(1, ms / 1000) : 0;
+  }
+
+  /** Tømmer aktiv PA-/omgivelses-undertekst (f.eks. ved nivåskifte). */
+  clearSubtitle() {
+    this._ambientSub = null;
+    this._ambientSubLeft = 0;
+  }
+
+  /** Oppdaterer VHS-klokken og synkroniserte undertekster (intro-kassetten og PA-høyttalere). */
   tick(dt) {
+    if (this._ambientSubLeft > 0) {
+      this._ambientSubLeft -= dt;
+      if (this._ambientSubLeft <= 0) this.clearSubtitle();
+    }
+    const st = getTapeState();
+    const introLine = st.playing && st.tape?.clip === 'intro_tape' ? introCueAt(st.elapsed, getLanguage()) : null;
+    const line = introLine ?? this._ambientSub;
+    if (line !== this._subText) {
+      this._subText = line;
+      this.subtitle.hidden = !line;
+      this.subtitle.textContent = line ?? '';
+    }
     this._clock -= dt;
     if (this.vhs.hidden || this._clock > 0) return;
     this._clock = 0.5;

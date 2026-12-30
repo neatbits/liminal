@@ -16,6 +16,8 @@ import { NoclipProps } from './noclip-props.js'; // interaktive hverdagsgjenstan
 import { NoclipSense } from './noclip-sense.js'; // følgelys på utvalgte nivåer (gen/noclip-mutations.js)
 import { NoclipKinetic } from './noclip-kinetic.js'; // fysiske hendelser (flyvende stol, veltet lampe, rullende baller)
 import { NoclipMoments } from './noclip-moments.js'; // 15 taktile rom-interaksjoner (billetter, projektor, brytere …)
+import { CityArchive } from './city-archive.js'; // Byens arkiv (12 deler), kikkert-signaltårn, CRT-terminaler, radio og 16mm-fremviser
+import { openPhotoBoardDialog } from './photo-finds.js'; // polaroid-korktavlen inne i Home & Home
 
 const RING_NEAR = 16; // m: nærmere enn dette ringer telefonen
 const RING_EVERY = 3.4; // s mellom ringene
@@ -49,6 +51,7 @@ export class NoclipThings {
     this.sense = new NoclipSense(noclip);
     this.kinetic = new NoclipKinetic(noclip);
     this.moments = new NoclipMoments(noclip);
+    this.archive = new CityArchive(noclip);
     noclip.ex.v.walk.onStep = (surface, volume) => this.events.step(surface, volume);
   }
 
@@ -67,6 +70,7 @@ export class NoclipThings {
     this.sense.reset();
     this.kinetic.reset();
     this.moments.reset();
+    this.archive.reset();
   }
 
   /** Strømmen fra hendelsene og sperren (lyset som dupper), ganget inn i view3d/explore.js. */
@@ -103,6 +107,7 @@ export class NoclipThings {
     this.sense.update(dt);
     this.kinetic.update(dt);
     this.moments.update(dt);
+    this.archive.update(dt);
     const level = this._level();
     if (!level || this.v.walk.paused) return;
     const phone = level.objects.find((o) => o.ring && !o.answered);
@@ -118,11 +123,23 @@ export class NoclipThings {
     playPhone(engine, (engine.phoneRing ??= ringBuffer(engine.ctx)), pan, 0.08 + 0.5 * (1 - d / RING_NEAR), 9000 - d * 350);
   }
 
+  _nearPhotoBoard() {
+    const pb = this.v.world?.photoBoard;
+    if (!pb || !this.noclip.run || this.noclip.zones.active) return false;
+    const w = this.v.walk.walker;
+    const dx = pb.pos.x - w.x, dz = pb.pos.z - w.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 2.0 || dz < 0.05) return false; // må stå foran tavlen inne på lageret, ikke bak veggen ute
+    const dot = (-Math.sin(w.yaw) * dx - Math.cos(w.yaw) * dz) / Math.max(0.01, dist);
+    return dot > 0.35; // må se mot tavlen
+  }
+
   prompt() {
     const e = this.v.walk.session?.touch ? 'Tap Use to' : 'E –';
+    if (this._nearPhotoBoard()) return `${e} inspect field photo corkboard`;
     if (this._near((o) => o.ring && !o.answered)) return `${e} answer the phone`;
     if (this._near((o) => o.id === 'key' && !o.taken)) return `${e} take the key`;
-    const sub = this.moments.prompt() ?? this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
+    const sub = this.archive.prompt() ?? this.moments.prompt() ?? this.gate.prompt() ?? this.notes.prompt() ?? this.cashier.prompt() ?? this.events.prompt();
     if (sub) return sub;
     const wd = this._near((o) => o.wrongDoor);
     if (wd) return `${e} ${wd.wrongDoor === 'tiny' ? 'knock on the tiny door' : 'try the tall door'}`;
@@ -132,7 +149,12 @@ export class NoclipThings {
 
   /** E: svarer telefonen, tar nøkkelen, banker på feil-størrelse-dør, ser på bildet eller snakker med ekspeditøren. */
   use() {
-    if (this.moments.use() || this.gate.use() || this.notes.use() || this.cashier.use()) return true;
+    if (this._nearPhotoBoard()) {
+      this.v.walk.session?.beginModal?.();
+      openPhotoBoardDialog({ onClose: () => this.v.walk.session?.endModal?.() });
+      return true;
+    }
+    if (this.archive.use() || this.moments.use() || this.gate.use() || this.notes.use() || this.cashier.use()) return true;
     const v = this.v;
     const phone = this._near((o) => o.ring && !o.answered);
     if (phone) {

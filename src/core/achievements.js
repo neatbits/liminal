@@ -8,6 +8,8 @@ import { KINDS } from './pool-ducks.js';
 import { MOMENTS } from './pool-moments.js';
 import { HIDDEN } from './pool-hidden.js';
 import { SURVEYOR_TAPES } from '../gen/surveyor-tapes.js';
+import { CITY_ARCHIVE } from '../gen/city-archive.js';
+import { PHOTO_FINDS } from '../gen/photo-finds.js';
 
 const POOL_VARIANTS =['classic', 'pastel', 'night', 'grotto', 'cathedral', 'deep']; // gen/variants.js (Poolrooms)
 
@@ -60,6 +62,11 @@ export const ACHIEVEMENTS = [
   // LIMEN (core/limen/): det brutale brettspillet mot den tomme stolen.
   { id: 'LIMEN_VICTORY', label: 'Across the Threshold', hint: 'Defeat the empty chair at LIMEN.', test: (s) => s.limenWins >= 1 },
   { id: 'LIMEN_CHECKMATE', label: 'No Escape', hint: 'Checkmate the empty chair at LIMEN.', secret: true, test: (s) => s.limenMates >= 1 },
+  // Byens arkiv (gen/city-archive.js) og feltfotografi-tavlen i Home & Home (gen/photo-finds.js).
+  { id: 'CITY_ARCHIVE_FIRST', label: 'Sector 0', hint: 'Recover a record from the Municipal Archive of the concrete city.', test: (s) => s.cityArchive.size >= 1 },
+  { id: 'CITY_ARCHIVE_ALL', label: 'The Architect’s Lens', hint: 'Recover all twelve records of Meridian Prototype IV.', test: (s) => s.cityArchive.size >= CITY_ARCHIVE.length },
+  { id: 'PHOTO_BOARD_FIRST', label: 'Proof of Visit', hint: 'Pin a field photograph to the corkboard in Home & Home.', test: (s) => s.photoFinds.size >= 1 },
+  { id: 'PHOTO_BOARD_ALL', label: 'Complete Contact Sheet', hint: 'Pin all eight field photographs to the corkboard in Home & Home.', test: (s) => s.photoFinds.size >= PHOTO_FINDS.length },
 ];
 
 /** Tallene prestasjonene ser på, fra rekordene (loadRuns()) og turen man er på (live: { depth, distance }, lagres først når den slutter). */
@@ -78,6 +85,8 @@ export function achievementStats(runs = {}, live = {}) {
     seen: new Set(facts.seen ?? []),
     themes: new Set((facts.seen ?? []).map((x) => x.split(':')[0])),
     tapes: new Set(facts.tapes ?? []),
+    cityArchive: new Set(facts.cityArchive ?? []),
+    photoFinds: new Set(facts.photoFinds ?? []),
     answered: facts.answered ?? 0,
     unlocked: facts.unlocked ?? 0,
     vanished: facts.vanished ?? 0,
@@ -111,10 +120,12 @@ export function withAchievements(runs = {}, ids, date = new Date().toISOString()
  * tilbake til butikken fra) og dark (dypeste nivå uten å ha slått på lommelykten på turen). Tall beholder det største. answered,
  * unlocked og vanished (telefoner besvart, låste dører åpnet, den høye borte) telles opp.
  */
-export function withFact(runs = {}, { seen, returnedFrom, dark, answered, unlocked, vanished, broadcast, propUsed, shifted, tape, lightsCleared, limenWins, limenMates } = {}) {
+export function withFact(runs = {}, { seen, returnedFrom, dark, answered, unlocked, vanished, broadcast, propUsed, shifted, tape, cityArchive, photoFind, lightsCleared, limenWins, limenMates } = {}) {
   const facts = { ...(runs.facts ?? {}) };
   if (seen && !(facts.seen ?? []).includes(seen)) facts.seen = [...(facts.seen ?? []), seen];
   if (tape && !(facts.tapes ?? []).includes(tape)) facts.tapes = [...(facts.tapes ?? []), tape];
+  if (cityArchive && !(facts.cityArchive ?? []).includes(cityArchive)) facts.cityArchive = [...(facts.cityArchive ?? []), cityArchive];
+  if (photoFind && !(facts.photoFinds ?? []).includes(photoFind)) facts.photoFinds = [...(facts.photoFinds ?? []), photoFind];
   if (returnedFrom) facts.returnedFrom = Math.max(facts.returnedFrom ?? 0, returnedFrom);
   if (dark) facts.dark = Math.max(facts.dark ?? 0, dark);
   for (const [k, n] of Object.entries({ answered, unlocked, vanished, broadcast, propUsed, shifted, lightsCleared, limenWins, limenMates })) if (n) facts[k] = (facts[k] ?? 0) + n;

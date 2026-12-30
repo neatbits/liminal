@@ -3,7 +3,7 @@
 // Det brede brukes til de brede kapslene og bibliotekshelten (3840 × 1240 – ta det i så høy
 // oppløsning som mulig), det høye (valgfritt) til de høye. Alt havner i release/steam/.
 // Bildene sendes til Chrome via en lokal server: CDP-meldinger på flere MB kutter forbindelsen.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { preview } from 'vite';
@@ -11,10 +11,23 @@ import { launchBrowser } from './browser-driver.mjs';
 import { capsules } from './steam-capsules.mjs';
 
 const OUT = 'release/steam';
-const [wide, tall = wide] = process.argv.slice(2).map((f) => resolve(f));
+// npm på Windows rømmer mellomrom og anførselstegn med ^ for cmd.exe; fjern dem hvis filen ellers ikke finnes.
+function cleanArg(arg) {
+  const raw = resolve(arg);
+  if (existsSync(raw)) return raw;
+  const cleaned = arg.replace(/\^/g, '').replace(/^["']|["']$/g, '');
+  return resolve(cleaned);
+}
+const [wide, tall = wide] = process.argv.slice(2).map(cleanArg);
 if (!process.argv[2]) {
   console.error('Bruk: npm run steam:capsules -- <bredt bilde> [høyt bilde]');
   process.exit(1);
+}
+for (const f of [wide, tall]) {
+  if (!existsSync(f)) {
+    console.error(`Finner ikke bildefilen: ${f}`);
+    process.exit(1);
+  }
 }
 
 // Bare de to bildene og programikonet – ingenting annet fra disken.

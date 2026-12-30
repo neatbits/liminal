@@ -6,6 +6,18 @@
 import * as THREE from 'three';
 import { FACING } from '../core/object-pose.js';
 
+// 3, 4 og 49 bruker ticket_machine.glb (scale 1.15): «TICKETS»-luken sitter i (x = -0.165, y = 0.985, z = 0.187).
+const CARD_SLOT = { slotY: 0.985, front: 0.187, side: 0.165, out: 0.068, size: [0.082, 0.15] };
+export const TICKET_STYLE = {
+  3:  { ...CARD_SLOT, stripe: '#2272a8', take: 'take the ticket' },
+  4:  { ...CARD_SLOT, stripe: '#2f7fc0', take: 'take the receipt' },
+  25: { stripe: '#b86a24', slotY: 0.96, out: 0.22, take: 'take the boarding pass' },
+  48: { stripe: '#c8a838', slotY: 0.96, out: 0.20, size: [0.10, 0.18], take: 'take the receipt' },
+  49: { ...CARD_SLOT, stripe: '#2e6b54', take: 'take the parking ticket' },
+  62: { stripe: '#2b8a58', slotY: 0.96, out: 0.22, take: 'take the boarding pass' },
+  91: { stripe: '#b84a32', slotY: 0.96, out: 0.22, take: 'take the cable car pass' },
+};
+
 function ticketTexture(stripe = '#1e5b88') {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -24,32 +36,14 @@ function ticketTexture(stripe = '#1e5b88') {
   return tex;
 }
 
-function beamTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 256;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-  grad.addColorStop(0.05, 'rgba(255,255,255,0.95)');
-  grad.addColorStop(0.45, 'rgba(255,255,255,0.52)');
-  grad.addColorStop(0.85, 'rgba(255,255,255,0.22)');
-  grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  return tex;
-}
-
 /**
  * En fysisk billett / kvittering som mates rykkvis ut fra forsiden av en automat, skranke eller kasse.
  * @returns {{ update(dt): boolean, dispose() }}
  */
-export function feedTicket(world, pose, { stripe = '#1e5b88', slotY = 1.0, out = 0.22, side = 0, size = [0.13, 0.21] } = {}) {
+export function feedTicket(world, pose, { stripe = '#1e5b88', slotY = 1.0, front = null, out = 0.22, side = 0, size = [0.13, 0.21], tilt = 0.44, onReady = null } = {}) {
   const [fx, fz] = FACING[pose.rot & 3];
-  const [rx, rz] = [-fz, fx]; // høyre langs forsiden
-  const halfFront = Math.abs(fx) * ((pose.w ?? 0.5) / 2) + Math.abs(fz) * ((pose.d ?? 0.5) / 2);
+  const [rx, rz] = [-fz, fx]; // venstre sett forfra (høyre fra automatens side)
+  const halfFront = front ?? (Math.abs(fx) * ((pose.w ?? 0.5) / 2) + Math.abs(fz) * ((pose.d ?? 0.5) / 2) - 0.02);
   const tex = ticketTexture(stripe);
   const geometry = new THREE.PlaneGeometry(size[0], size[1]);
   geometry.rotateX(-Math.PI / 2);
@@ -58,32 +52,35 @@ export function feedTicket(world, pose, { stripe = '#1e5b88', slotY = 1.0, out =
   mesh.name = 'momentTicket';
   mesh.rotation.order = 'YXZ';
   mesh.rotation.y = Math.atan2(fx, fz);
-  mesh.rotation.x = 0.52;
+  mesh.rotation.x = tilt;
   world.group.add(mesh);
 
   const yBase = pose.y + slotY;
   const place = (u) => {
-    const along = halfFront - 0.02 + u * out;
+    const along = halfFront + u * out;
     mesh.position.set(
       pose.x + fx * along + rx * side,
-      yBase - Math.sin(0.52) * u * out,
+      yBase - Math.sin(tilt) * u * out,
       pose.z + fz * along + rz * side,
     );
   };
   place(0);
-  let t = 0;
+  let t = 0, done = false;
   const dur = 1.15;
   const steps = 6;
   return {
     update(dt) {
+      if (done) return true;
       t = Math.min(dur, t + dt);
       const step = dur / steps;
       const k = Math.floor(t / step);
       const f = (t % step) / step;
       place(Math.min(1, (k + Math.min(1, f * 2.4)) / steps));
-      return t >= dur;
+      if (t >= dur) { done = true; onReady?.(); }
+      return done;
     },
     dispose() {
+      done = true;
       mesh.removeFromParent();
       geometry.dispose();
       material.dispose();
@@ -97,29 +94,29 @@ export function feedTicket(world, pose, { stripe = '#1e5b88', slotY = 1.0, out =
  * To myke konsentriske kjegler med lengde-gradient gir ekte støvete lysstråle uten harde kanter.
  * @returns {{ update(dt): void, dispose() }}
  */
-export function createLightBeam(world, { from, to, radius = 2.6, color = 0xfff4d6, opacity = 0.14, light = 0, flicker = false }) {
+export function createLightBeam(world, { from, to, radius = 2.6, topRadius = 0, color = 0xfff4d6, opacity = 0.14, light = 0, flicker = false, fadeDist = 0 }) {
   const group = new THREE.Group();
   const a = new THREE.Vector3(...from);
   const b = new THREE.Vector3(...to);
   const dir = new THREE.Vector3().subVectors(b, a);
   const len = Math.max(0.2, dir.length());
-  const alphaMap = beamTexture();
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
-  const layers = [
-    [radius * 0.72, opacity * 0.8],
-    [radius, opacity * 0.42],
-  ];
-  const meshes = layers.map(([r, op]) => {
-    const geo = new THREE.ConeGeometry(r, len, 28, 1, true);
+  const col = new THREE.Color(color);
+  // Myk volumetrisk shader: myk Fresnel-uttoning langs sidekantene + jevn uttoning mot lerretet (ingen harde kjeglekanter!).
+  const makeMat = (op) => new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: col }, uOpacity: { value: op }, uFade: { value: fadeDist } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying float vDist; void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vDist=-mv.z; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; uniform float uFade; varying vec2 vUv; varying vec3 vN; varying float vDist;
+      void main(){ float edge=pow(abs(vN.z), 1.85); float along=smoothstep(0.0, 0.38, vUv.y)*smoothstep(1.0, 0.88, vUv.y);
+      float haze=uFade > 0.0 ? exp(-pow(vDist / uFade, 2.0)) : 1.0;
+      gl_FragColor=vec4(uColor, uOpacity * edge * along * haze); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+  });
+  const layers = [[radius * 0.72, topRadius * 0.72, opacity * 0.9], [radius, topRadius, opacity * 0.45]];
+  const meshes = layers.map(([r, tr, op]) => {
+    const geo = new THREE.CylinderGeometry(tr, r, len, 32, 1, true);
     geo.translate(0, -len / 2, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      color,
-      alphaMap,
-      transparent: true,
-      opacity: op,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
+    const mat = makeMat(op);
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(a);
     m.quaternion.copy(q);
@@ -139,15 +136,44 @@ export function createLightBeam(world, { from, to, radius = 2.6, color = 0xfff4d
     update(dt) {
       if (!flicker) return;
       time += dt;
-      const f = 0.9 + 0.1 * Math.sin(time * 24) * Math.cos(time * 9.3);
-      for (const m of meshes) m.mat.opacity = m.base * f;
+      const f = 0.92 + 0.08 * Math.sin(time * 24) * Math.cos(time * 9.3);
+      for (const m of meshes) m.mat.uniforms.uOpacity.value = m.base * f;
       if (pt) pt.intensity = light * f;
     },
     dispose() {
       group.removeFromParent();
-      alphaMap.dispose();
       for (const m of meshes) { m.geo.dispose(); m.mat.dispose(); }
     },
+  };
+}
+
+/** Varme, myke lysstråler fra takarmaturene ned i disen langs midtgangen på nivå 50 (ingen svevende kuler). */
+export function createStackLights(world, level) {
+  const midRow = level.h >> 1, midZ = midRow + 0.5;
+  const xs = [];
+  for (let x = 20; x <= level.w - 20; x += 12) {
+    const lx = [x, x + 3, x - 3].find((k) => level.lights[midRow * level.w + k] === 1);
+    if (lx) xs.push(lx + 0.5);
+  }
+  const beams = xs.map((x) => createLightBeam(world, {
+    from: [x, level.height - 0.12, midZ], to: [x, 0.25, midZ],
+    radius: 1.35, color: 0xffe2a8, opacity: 0.055, fadeDist: 22,
+  }));
+  return { dispose() { for (const b of beams) b.dispose(); } };
+}
+
+/** Glir sømløst mellom dag og natt utenfor på nivå 59 (world/build.js setNight). */
+export function createNightShift(world, to, dur = 2.2) {
+  const from = world.nightK ?? 0;
+  let t = 0;
+  return {
+    update(dt) {
+      if (t >= dur) return;
+      t = Math.min(dur, t + dt);
+      const u = t / dur, s = u * u * (3 - 2 * u);
+      world.setNight?.(from + (to - from) * s);
+    },
+    dispose() {},
   };
 }
 
@@ -184,16 +210,27 @@ export function createWarmGlow(world, { at, color = 0xffd27a, intensity = 2.4, d
   };
 }
 
-/** Animerer bilvask-børstene (snurrer) og bommen (løfter seg opp) på nivå 4. */
+/** Animerer bilvaskportalen (sidebørster spinner, toppvals spinner og går opp og ned) og bommen på nivå 4. */
 export function createWashMotion(world) {
   const items = world.objects?.items ?? [];
+  const rigs = items.map((it) => it?.userData.washRig).filter(Boolean);
   const brushes = items.filter((it) => it?.userData.object?.id === 'washbrush');
   const gates = items.filter((it) => it?.userData.object?.id === 'boomgate');
   let t = 0;
   return {
     update(dt) {
       t += dt;
-      const spin = Math.min(1, t / 0.8) * 5.2;
+      const ramp = Math.min(1, t / 0.9);
+      const spin = ramp * 5.6;
+      for (const r of rigs) {
+        if (r.left) r.left.rotation.y += spin * dt;
+        if (r.right) r.right.rotation.y -= spin * dt;
+        if (r.crown) {
+          r.crown.rotation.x += spin * 1.15 * dt;
+          // Toppvalsen senkes mykt ned mot biltaket og løftes opp igjen i jevn vaskesyklus.
+          r.crown.position.y = r.crownBaseY - (0.5 - 0.5 * Math.cos(Math.max(0, t - 0.4) * 1.15)) * 0.72 * ramp;
+        }
+      }
       for (const b of brushes) b.rotation.y += spin * dt;
       const lift = Math.min(1, t / 1.4);
       for (const g of gates) {

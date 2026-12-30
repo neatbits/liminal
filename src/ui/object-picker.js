@@ -3,6 +3,7 @@
 import { OBJECTS } from '../core/objects.js';
 import { h } from './dom.js';
 import { OBJECT_ICONS, objectGroups, objectInfo } from './object-info.js';
+import { t } from '../core/i18n.js';
 
 const RECENT_KEY = 'liminal.recent-objects';
 const MAX_RECENT = 6;
@@ -22,7 +23,7 @@ export function objectPicker(pick) {
   let selectedId = null;
 
   const recentList = h('div', { class: 'object-recent-grid' });
-  const recentWrap = h('div', { class: 'object-recents', hidden: true }, h('p', { class: 'tool-group-label', text: 'Recent' }), recentList);
+  const recentWrap = h('div', { class: 'object-recents', hidden: true }, h('p', { class: 'tool-group-label', text: t('Recent') }), recentList);
 
   const renderRecents = () => {
     recentWrap.hidden = recents.length === 0;
@@ -39,6 +40,7 @@ export function objectPicker(pick) {
   };
 
   const groups = objectGroups().map(([label, ids]) => {
+    const translatedGroup = t(label);
     const buttons = ids.map((id) => {
       const b = h(
         'button',
@@ -46,20 +48,20 @@ export function objectPicker(pick) {
         h('span', { class: 'object-icon', text: OBJECT_ICONS[id] ?? '📦' }),
         h('span', { class: 'object-label', text: OBJECTS[id].label }),
       );
-      items.set(id, { button: b, text: `${OBJECTS[id].label} ${id} ${label}`.toLowerCase() });
+      items.set(id, { button: b, text: `${OBJECTS[id].label} ${id} ${label} ${translatedGroup}`.toLowerCase() });
       return b;
     });
-    const el = h('div', { class: 'object-group' }, h('p', { class: 'tool-group-label', text: label }), h('div', { class: 'object-grid' }, buttons));
+    const el = h('div', { class: 'object-group' }, h('p', { class: 'tool-group-label', text: translatedGroup }), h('div', { class: 'object-grid' }, buttons));
     return { el, ids };
   });
-  const empty = h('p', { class: 'side-hint', text: 'No objects match.', hidden: true });
+  const empty = h('p', { class: 'side-hint', text: t('No objects match.'), hidden: true });
   const info = h('p', { class: 'object-info' });
 
   // Søk: viser gjenstandene der navnet (eller gruppen) inneholder alle ordene.
   const search = h('input', {
     class: 'field object-search',
     type: 'search',
-    placeholder: 'Search objects …',
+    placeholder: t('Search objects …'),
     oninput: () => {
       const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
       recentWrap.hidden = words.length > 0 || recents.length === 0;

@@ -6,8 +6,7 @@ import * as THREE from 'three';
 import { PHOTO, photoFrom, takesPhoto, viewDepth } from '../gen/noclip-photos.js';
 import { loadNoclipPhotos, saveNoclipPhotos } from '../core/storage.js';
 
-/** Det man ser nå, som et lite, falmet fotografi (JPEG som data-URL). Tegnes rett etter en ny ramme (bufferet varer én oppgave). */
-export function snapshot(v) {
+function snapshotCanvas(v) {
   v.postfx.render(v.time);
   const src = v.renderer.domElement;
   const [W, H] = PHOTO.SIZE;
@@ -25,7 +24,29 @@ export function snapshot(v) {
   fade.addColorStop(1, 'rgba(30, 20, 10, 0.35)');
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, W, H);
-  return canvas.toDataURL('image/jpeg', 0.72);
+  return canvas;
+}
+
+/** Det man ser nå, som et lite, falmet fotografi (JPEG som data-URL). Tegnes rett etter en ny ramme (bufferet varer én oppgave). */
+export function snapshot(v) {
+  return snapshotCanvas(v).toDataURL('image/jpeg', 0.72);
+}
+
+/** Asynkron JPEG-koding (canvas.toBlob) så hovedtråden ikke blokkeres i ~50 ms midt i gåingen. */
+export function snapshotAsync(v) {
+  const canvas = snapshotCanvas(v);
+  if (typeof canvas.toBlob !== 'function' || typeof FileReader !== 'function') {
+    return Promise.resolve(canvas.toDataURL('image/jpeg', 0.72));
+  }
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      if (!blob) return resolve(null);
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    }, 'image/jpeg', 0.72);
+  });
 }
 
 export class NoclipPhotos {
@@ -90,11 +111,17 @@ export class NoclipPhotos {
     if (this.last) this.walked += Math.hypot(w.x - this.last[0], w.z - this.last[1]);
     this.last = [w.x, w.z];
     this.t += dt;
-    if (!takesPhoto(depth) || this.images[depth] || this.t < PHOTO.AFTER || this.walked < PHOTO.MOVED) return;
+    if (!takesPhoto(depth) || this.images[depth] || this.capturing || this.t < PHOTO.AFTER || this.walked < PHOTO.MOVED) return;
+    if (w.x > zones.zone.level.w - 14) return; // ikke ta bilde rett ved skjøten til neste nivå
     if (viewDepth(zones.zone.level, w.x, w.z, w.yaw) < PHOTO.DEPTH) return; // ikke rett i en vegg: venter til man ser ut i rommet
-    this.images[depth] = snapshot(this.v);
-    if (this.save) saveNoclipPhotos(this.images);
-    // Et område som allerede er bygget med rammen for dette bildet (man gikk tilbake), får det neste gang det vises.
-    for (const zone of zones.list) if (zone?.world && photoFrom(zones.list.indexOf(zone) + 1) === depth) zone.world.photoShown = false;
+    this.capturing = true;
+    snapshotAsync(this.v).then((url) => {
+      this.capturing = false;
+      if (!url || !this.noclip.run) return;
+      this.images[depth] = url;
+      if (this.save) saveNoclipPhotos(this.images);
+      // Et område som allerede er bygget med rammen for dette bildet (man gikk tilbake), får det neste gang det vises.
+      for (const zone of zones.list) if (zone?.world && photoFrom(zones.list.indexOf(zone) + 1) === depth) zone.world.photoShown = false;
+    });
   }
 }

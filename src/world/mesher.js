@@ -64,7 +64,7 @@ export class MeshData {
    */
   wall(Lx, Lz, Rx, Rz, n, uL, uR, y0, y1, ends = [1, 1], edges = { bottom: true, top: true }, vBase = 0) {
     if (y1 - y0 < 1e-4) return;
-    const ys = heightLevels(y0, y1);
+    const ys = heightLevels(y0, y1, edges);
     const len = Math.hypot(Rx - Lx, Rz - Lz);
     const ts = ends[0] < 1 || ends[1] < 1 ? cuts(1, ends[0] < 1, ends[1] < 1, len) : [0, 1];
     const foot = (t) => (edges.foot ? edges.foot[0] + (edges.foot[1] - edges.foot[0]) * t : y0);
@@ -89,16 +89,23 @@ export class MeshData {
 }
 
 /** Høydenivåer for en veggstripe: tette rader nær gulv/tak (der skyggen er, EDGE.CUT), ellers ca. 0,9 m. */
-export function heightLevels(y0, y1) {
+export function heightLevels(y0, y1, edges = { bottom: true, top: true }) {
   const span = y1 - y0;
-  if (span <= 0.8) return [y0, y1];
-  const [near, far] = span > 1.4 ? [EDGE.CUT, 0.45] : [null, 0.3];
-  const lo = y0 + far;
-  const hi = y1 - far;
+  if (span <= 0.25 || (span <= 0.8 && !edges.top)) return [y0, y1];
+  const lo = edges.bottom ? y0 + 0.45 : y0;
+  const hi = edges.top ? y1 - 0.45 : y1;
+  if (hi <= lo + 0.08) {
+    const out = [y0];
+    if (edges.bottom && y0 + EDGE.CUT < y1 - 0.08) out.push(y0 + EDGE.CUT);
+    if (edges.top && y1 - EDGE.CUT > out[out.length - 1] + 0.08) out.push(y1 - EDGE.CUT);
+    out.push(y1);
+    return out;
+  }
   const steps = Math.max(1, Math.round((hi - lo) / 0.9));
-  const out = near ? [y0, y0 + near, lo] : [y0, lo];
+  const out = edges.bottom ? [y0, y0 + EDGE.CUT, lo] : [y0];
   for (let i = 1; i < steps; i++) out.push(lo + ((hi - lo) * i) / steps);
-  out.push(hi, ...(near ? [y1 - near] : []), y1);
+  if (edges.top) out.push(hi, y1 - EDGE.CUT, y1);
+  else out.push(y1);
   return out;
 }
 

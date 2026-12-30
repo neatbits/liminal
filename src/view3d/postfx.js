@@ -115,6 +115,22 @@ export function createPostFX(renderer, scene, camera) {
     setDof(aperture = 0, focus = 0) {
       dof.setDof(aperture, focus);
     },
+    /** Forhåndskompilerer dybdeskarphet-shaderen (kikkert og fotomodus) så første høyreklikk aldri hakker. */
+    warm() {
+      if (!renderer.compileAsync) return Promise.resolve();
+      const du = dof.material.uniforms;
+      du.tDiffuse.value ??= sceneTarget.texture;
+      du.tDepth.value ??= sceneTarget.depthTexture;
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dof.material);
+      const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(postA);
+      try {
+        return renderer.compileAsync(quad, ortho, scene).finally(() => quad.geometry.dispose());
+      } finally {
+        renderer.setRenderTarget(before);
+      }
+    },
     setSun(dir, strength = 0, color = null) {
       beams.setSun(dir, strength);
       if (color) u.uBeamColor.value.set(...color);
