@@ -16,7 +16,7 @@ export async function waitFor(check, label, timeout = 30000) {
 // Muselåsen i testnettleseren: ekte pointer lock i hodeløs Chrome låser den virkelige musepekeren (Windows ClipCursor)
 // til det usynlige vinduet øverst til venstre på skjermen, så den som sitter ved maskinen mister musa. Her gis låsen
 // uten å røre pekeren, med de samme hendelsene (pointerlockchange), så pause og Resume testes som før.
-const FAKE_POINTER_LOCK = `(() => {
+export const FAKE_POINTER_LOCK = `(() => {
   let locked = null;
   const change = () => setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0);
   Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => locked });

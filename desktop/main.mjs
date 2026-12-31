@@ -29,6 +29,9 @@ protocol.registerSchemesAsPrivileged([
 ]);
 // Bærbare med to skjermkort: bruk det kraftige.
 app.commandLine.appendSwitch('force_high_performance_gpu');
+// 2D-lerretene (skilt, skjermer, kartet) tegnes på CPU-en. På skjermkortet deler de tråd med spillet, og trenger de et program der,
+// venter tråden bak alle skyggeleggerne til neste nivå: bildet sto i opptil 2,7 s ved skjøtene i Noclip (docs/performance.md).
+app.commandLine.appendSwitch('disable-accelerated-2d-canvas');
 
 const notFound = () => new Response('Not found', { status: 404 });
 

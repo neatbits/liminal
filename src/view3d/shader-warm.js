@@ -12,7 +12,9 @@ import { warmSpeech } from '../audio/speech.js';
 import { RIPPLES } from '../world/ripples.js';
 import { HULL_BINS, HULL_SHAPE } from '../world/sea-boat.js';
 import { METAL_LAMPS } from '../world/metal.js';
+import { warmSkyline } from '../world/skyline.js';
 import { compileFor } from './compile.js';
+import { warmCity } from './city-warm.js';
 
 const COMMON_PLACED = ['hallwind', 'machinery', 'rain', 'mallmuzak', 'fountain', 'escalator', 'arcade', 'train', 'freezer', 'radio'];
 const COMMON_SPEECH = ['come_back_saturday', 'intro_tape', 'ellis', 'phone_june', 'phone_murmur', 'phone_counting', 'radio_914', 'radio_968', 'radio_1012', 'radio_1065'];
@@ -130,12 +132,14 @@ export function warmCoreShaders(viewer) {
   if (!viewer?.renderer?.compileAsync) return Promise.resolve();
   if (warmed.has(viewer.renderer)) return warmed.get(viewer.renderer);
   const run = (async () => {
+    warmSkyline();
     await viewer.postfx?.warm?.().catch(() => {});
     const prevClip = viewer.renderer.localClippingEnabled;
     viewer.renderer.localClippingEnabled = true;
     try {
       keptGroup ??= buildProbeGroup(viewer.settings);
       await compileFor(viewer, keptGroup).catch(() => {});
+      warmCity(viewer); // tar flere sekunder: ventes ikke på
     } finally {
       if (!viewer.explorer?.noclip?.zones?.active) viewer.renderer.localClippingEnabled = prevClip;
     }

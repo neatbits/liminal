@@ -333,3 +333,45 @@ Samme tur på samme maskin i **ytelsesmodus** (Fn+Q, rødt lys), ti minutter sen
 Etterpå, tilbake i **balansert modus** og fra kald maskin (47 °C): høyst 67 °C, 65–95 W, ingen struping gjennom nivå 2–12. Balansert modus i seg selv
 er altså ikke årsaken: viftestyringen så ut til å ha hengt seg, og byttet av modus løste den opp (mest sannsynlig, ikke bevist; viftetallene kan ikke leses
 uten administrator). Kortet på nesten 80 °C uten spill er kjennetegnet. Noter temperaturen i hvile før nye målinger.
+
+## Måling 30. desember 2026: naboområdet settes sammen i steg
+
+`WAIT=5000 LONG=30 node scripts/measure-noclip-seams.mjs --hardware <fra> 6`, RTX 5070 Ti Laptop, 1920 × 1080, balanced. Bilder over 30 ms
+fra den første gangen man går (oppstarten av målingen er ikke med), én runde før og én etter:
+
+| Skjøter | før | etter |
+| --- | --- | --- |
+| 5 → 11 | 6 (35–111 ms) | 0 |
+| 30 → 36 | 5 (49–90 ms) | 1 (89 ms) |
+
+Hakkene var `_assemble` 250 ms etter skjøten: `buildWorld` i ett bilde, og byen regnet ut på nytt fordi naboen kom mens den ble laget.
+
+Behold:
+- Tungt arbeid i `worldSteps` (world/build.js) skal ha en `yield` foran seg, og store løkker en i hver runde (`swingDoorSteps`, `surfaceSteps`).
+- Området kan bli forlatt mens det settes sammen: `prepareZone` gjør det ferdig og kaster det (`alive`).
+- En ny variant av byens skyggelegger må inn i `view3d/city-warm.js`.
+
+Igjen: første tegning av den blanke gulvspeilingen (30 → 31, 60–90 ms, på GPU-siden) og havet på nivå 78 (`createSea` regner ut havnebyen, 40 ms). Ikke målt på Intel-iGPU.
+
+## Måling 30. desember 2026: stopp på 0,2–2,7 s i selve programmet
+
+`node scripts/desktop.mjs scripts/measure-desktop-seams.mjs [fra=1] [skjøter=5] [vent=6000] [fresh] [gpucanvas]` (etter `npx vite build`) går gjennom skjøtene i
+Electron. Målt i 5120 × 1440 på Ultra (RTX 5070 Ti Laptop). Testnettleseren (`measure-noclip-seams.mjs`) viste bare 0,1–0,3 s: **mål alltid i programmet også.**
+
+| Skjøtene 8 → 14, bilder over 90 ms | kjøring 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| `electron.exe` | 3 (2,2 s i alt) | 3 (1,7 s) | 3 (2,5 s) |
+| samme fil som `chrome.exe` | 1 (0,3 s) | 0 | 0 |
+| samme fil som `Liminal Simulator.exe` (etter `chrome.exe`) | 0 | 0 | 0 |
+
+Hver stopp kom rett etter at en skyggelegger ble tegnet for første gang. Driveren gjør den siste jobben da, og bildet (`Present`) venter. For `electron.exe`
+ser den ikke ut til å huske resultatet til neste gang. Derfor starter `npm run desktop` under spillets navn (`scripts/electron-exe.mjs`).
+
+I tillegg, målt som `electron.exe` og derfor mest for den som spiller første gang:
+- 2D-lerret på skjermkortet deler tråd med spillet og ventet bak alle skyggeleggerne: 9 stopp på opptil 2,7 s på fem skjøter, mot 1 med `disable-accelerated-2d-canvas`.
+- `CompileQueue` holder to skyggeleggere i gang om gangen; `hurry` ved skjøten ber om resten (`compileRest`).
+- `ProgramKeep` holder programmene i live når nivået kastes: nye programmer på nivå 9–15 falt fra 51 til 22.
+
+Prøvd uten hell: 2 s pause før nye skyggeleggere tegnes, og ANGLE på Vulkan eller D3D11on12 (dårligere).
+
+Ikke målt: første gang på en maskin der driveren aldri har sett skyggeleggerne, og andre skjermkort enn NVIDIA.

@@ -177,9 +177,10 @@ export class Zones {
     // Teksturene og byen rundt lages i bakgrunnen først (view3d/zone-world.js), så settes 3D-en sammen.
     zone.warming = true;
     const token = this.token;
-    prepareZone(this.v, this.list, i).then(() => {
+    const alive = () => this.active && this.token === token && this.list[i] === zone && Math.abs(i - this.c) <= KEEP;
+    prepareZone(this.v, this.list, i, alive).then(() => {
       zone.warming = false;
-      if (this.active && this.token === token && this.list[i] === zone && !zone.world && Math.abs(i - this.c) <= KEEP) this._assemble(zone, i, false);
+      if (alive() && !zone.world) this._assemble(zone, i, false);
     });
   }
 

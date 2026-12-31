@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { SEAM } from '../gen/zones.js';
 import { clipObject } from '../world/clip.js';
-import { uploadInStrips, uploadTextures } from '../world/texture-strips.js';
-import { compileFor, warmWater, showWhenReady } from './compile.js';
+import { uploadOne, uploadTextures } from '../world/texture-strips.js';
+import { compileFor, compileRest, compileSliced, warmWater, showWhenReady } from './compile.js';
 
 const REVEAL = 12000; // hjørner som legges inn per bilde (jevnt fordelt over flere bilder uten hakk)
 
@@ -48,7 +48,7 @@ function reveal(viewer, zone) {
   let k = 0;
   const step = (all = false) => {
     if (zone.world !== world) return;
-    if (!all && queue.length) return void uploadInStrips(viewer.renderer, queue.shift()).then(() => requestAnimationFrame(() => step())); // store i striper
+    if (!all && queue.length) return void uploadOne(viewer.renderer, queue.shift()).catch(() => {}).then(() => requestAnimationFrame(() => step())); // store i striper
     const shown = [];
     for (let budget = REVEAL; k < hidden.length && (all || budget > 0);) {
       const o = hidden[k++];
@@ -77,16 +77,17 @@ export function showZone(viewer, zone, now) {
   // uklippet i første bilde og så på nytt da klippingen kom (world/clip.js) – to hakk per modell, opptil 0,1 s hver.
   if (world.objects) world.objects.prepare = async (item) => {
     clipObject(item, zone.planes);
-    await compileFor(viewer, item);
+    await compileFor(viewer, item, () => zone.world === world);
     await uploadTextures(viewer.renderer, item); // én per bilde: ellers alle i første bilde
   };
   if (now) { // kompileres likevel med en gang: det man ikke ser ennå (nivået bak en, når man begynner ved inngangen), er klart når man snur seg
     viewer.scene.add(world.group);
     compileFor(viewer, world.group).catch(() => {});
+    compileRest();
     return void showWhenReady(viewer, world);
   }
   // Ikke vent på alle 3D-gjenstander før arkitekturen vises — da blir det ikke tomrom gjennom døra mens GLB-modeller lastes.
-  warmWater(viewer, world.water).then(() => compileFor(viewer, world.group)).catch(() => {}).finally(() => {
+  warmWater(viewer, world.water).then(() => compileSliced(viewer, world.group, () => zone.world === world)).catch(() => {}).finally(() => {
     if (zone.world === world && !world.group.parent) reveal(viewer, zone);
   });
 }
@@ -98,6 +99,7 @@ export function showZone(viewer, zone, now) {
 export function hurry(viewer, zone) {
   const world = zone?.world;
   if (!world) return;
+  if (!world.group.parent || zone.reveal) compileRest(); // ellers ble det kompilert midt i bildet det først tegnes
   if (!world.group.parent) viewer.scene.add(world.group);
   zone.reveal?.();
   zone.reveal = null;

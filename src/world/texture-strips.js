@@ -59,6 +59,8 @@ export function uploadInStrips(renderer, texture) {
  */
 export async function uploadImage(renderer, texture) {
   if (uploaded(renderer, texture)) return;
+  await texture.image.decode?.().catch(() => {}); // ellers pakkes bildet ut på hovedtråden (37 ms for et himmelbilde)
+  if (uploaded(renderer, texture)) return;
   const bitmap = await createImageBitmap(texture.image, { imageOrientation: texture.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   if (!uploaded(renderer, texture)) await bitmapStrips(renderer, texture, bitmap);
   bitmap.close();
@@ -111,12 +113,21 @@ export function uploadTextures(renderer, object) {
 
 async function uploadAll(renderer, object) {
   for (const t of texturesOf(object)) {
-    if (t.isRenderTargetTexture || t.isVideoTexture || t.isCubeTexture || t.isDepthTexture || !t.image || !t.version || uploaded(renderer, t)) continue;
-    const bitmap = typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap && t.format === THREE.RGBAFormat && t.type === THREE.UnsignedByteType;
-    const file = typeof HTMLImageElement !== 'undefined' && t.image instanceof HTMLImageElement && t.image.width * t.image.height * 4 >= BYTES;
-    if (file) await uploadImage(renderer, t); // pakkes ut utenfor hovedtråden
-    else if (bitmap && t.image.width * t.image.height * 4 > BYTES) await bitmapStrips(renderer, t, t.image);
-    else await uploadInStrips(renderer, t);
+    if (!pending(renderer, t)) continue;
+    await uploadOne(renderer, t);
     await nextFrame(); // én per bilde
   }
+}
+
+/** Et bilde som er klart, men ikke oppe (render-mål og video hoppes over). */
+const pending = (renderer, t) => !(t.isRenderTargetTexture || t.isVideoTexture || t.isCubeTexture || t.isDepthTexture || !t.image || !t.version || uploaded(renderer, t));
+
+/** Laster opp én tekstur på den måten som gir kortest bilder: store filer og bitmaps i striper, resten som uploadInStrips. */
+export async function uploadOne(renderer, t) {
+  if (!pending(renderer, t)) return;
+  const bitmap = typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap && t.format === THREE.RGBAFormat && t.type === THREE.UnsignedByteType;
+  const file = typeof HTMLImageElement !== 'undefined' && t.image instanceof HTMLImageElement && t.image.width * t.image.height * 4 >= BYTES;
+  if (file) await uploadImage(renderer, t); // pakkes ut utenfor hovedtråden
+  else if (bitmap && t.image.width * t.image.height * 4 > BYTES) await bitmapStrips(renderer, t, t.image);
+  else await uploadInStrips(renderer, t);
 }

@@ -19,7 +19,8 @@ function pump() {
     const queue = tasks.length ? tasks : after;
     const task = queue[0];
     // Jobber for en verden som er kastet (et område man gikk fra), gjøres ikke ferdig: de ville stått i veien for de nye.
-    if (!task.alive() || task.run(Math.max(1, end - performance.now()))) { queue.shift(); task.done(); }
+    // indexOf: jobben kan ha lagt en ny (first) foran seg mens den kjørte.
+    if (!task.alive() || task.run(Math.max(1, end - performance.now()))) { queue.splice(queue.indexOf(task), 1); task.done(); }
   }
   if (tasks.length || after.length) schedule();
 }
@@ -33,11 +34,14 @@ function schedule() {
 /**
  * Kjører run(ms) i budsjettet (run returnerer true når den er ferdig). Løses når jobben er ferdig – eller når alive() blir
  * usann (da er resultatet ufullstendig, og den som spurte, skal ikke bruke det). wait: jobben kan vente til alt annet er gjort
- * (lyskartene); en jobb som er i gang, avbrytes da mellom to bilder når noe som haster, kommer.
+ * (lyskartene); en jobb som er i gang, avbrytes da mellom to bilder når noe som haster, kommer. first: foran alt som venter
+ * (naboområdet i Noclip, world/steps.js: gjenstandene i det kan ikke begynne før det er satt sammen).
  */
-export function inBudget(run, alive = () => true, { wait = false } = {}) {
+export function inBudget(run, alive = () => true, { wait = false, first = false } = {}) {
   return new Promise((done) => {
-    (wait ? after : tasks).push({ run, done, alive });
+    const task = { run, done, alive };
+    if (first) tasks.unshift(task);
+    else (wait ? after : tasks).push(task);
     schedule();
   });
 }

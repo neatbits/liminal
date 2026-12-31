@@ -4,23 +4,75 @@ import * as THREE from 'three';
 import { uploadTextures, uploadImage } from '../world/texture-strips.js';
 import { loadedSky } from '../world/sky-dome.js';
 import { withFlash } from '../world/flashlight.js';
+import { isBoosted } from '../world/frame-budget.js';
 import { warmCoreShaders } from './shader-warm.js';
+import { CompileQueue } from './compile-queue.js';
+import { ProgramKeep } from './program-keep.js';
+
+const nextFrame = (fn) => (globalThis.document?.hidden ? setTimeout(fn, 16) : requestAnimationFrame(fn));
+const queue = new CompileQueue({ unlimited: isBoosted, frame: nextFrame });
+const keeps = new WeakMap(); // renderer → ProgramKeep
 
 let keptChalk = null; // holder krittavle-shaderen i live så første krittmerke aldri kompileres midt i et nivåbytte
 
 /**
  * Kompilerer mot bufferet etterbehandlingen tegner scenen i (view3d/postfx.js): mot skjermen velger three.js andre
  * varianter (tonemapping og fargerom), og da ble de riktige kompilert likevel – midt i et bilde.
+ * Skyggeleggerne bes om noen få om gangen (view3d/compile-queue.js). alive: usant når object er kastet.
  */
-export function compileFor(viewer, object) {
+export function compileFor(viewer, object, alive) {
+  const { renderer } = viewer;
+  const clipping = renderer.localClippingEnabled; // slik den er nå, også for det som må vente i køen
+  const jobs = distinct(object).map((o) => queue.add(() => compileOne(viewer, o, clipping), alive));
+  return Promise.all(jobs).then(() => firstUse(renderer, object));
+}
+
+
+/** Én del for hver skyggelegger som kan trengs: samme materiale gir ulike programmer på ulike slags geometri. */
+function distinct(object) {
+  const found = new Map();
+  object.traverse((o) => {
+    if (!o.material) return;
+    const kind = [o.isInstancedMesh, o.isSkinnedMesh, o.isBatchedMesh, o.isPoints, Boolean(o.instanceColor), o.receiveShadow, Object.keys(o.geometry?.attributes ?? {}), Object.keys(o.geometry?.morphAttributes ?? {})];
+    const key = `${[o.material].flat().map((m) => m.uuid)} ${kind.join()}`;
+    if (!found.has(key)) found.set(key, o);
+  });
+  return [...found.values()];
+}
+
+function compileOne(viewer, object, clipping) {
   const { renderer, camera, scene, postfx } = viewer;
-  const before = renderer.getRenderTarget();
+  const before = [renderer.getRenderTarget(), renderer.localClippingEnabled];
+  // Bare denne delen, ikke det som henger under den (det har sine egne jobber).
+  const alone = (o) => ({ traverse: (fn) => fn(o), traverseVisible: () => {} });
+  if (!keeps.has(renderer)) keeps.set(renderer, new ProgramKeep());
   renderer.setRenderTarget(postfx.composer.readBuffer);
+  renderer.localClippingEnabled = clipping;
   try {
-    return renderer.compileAsync(object, camera, scene).then(() => firstUse(renderer, object));
+    const ready = renderer.compileAsync(alone(object), camera, scene);
+    keeps.get(renderer).hold(renderer, object, (material) => renderer.compile(alone(Object.create(object, { material: { value: material } })), camera, scene));
+    return ready;
   } finally {
-    renderer.setRenderTarget(before);
+    renderer.setRenderTarget(before[0]);
+    renderer.localClippingEnabled = before[1];
   }
+}
+
+/** Man står ved skjøten: alt som venter i køen, bes om nå. */
+export const compileRest = () => queue.flush();
+
+/** Alt i en verden, del for del (compileFor): selv det å be om programmene tok 10–20 ms i ett bilde. alive: usant når verdenen er kastet. */
+export async function compileSliced(viewer, group, alive = () => true) {
+  const waits = [];
+  let from = performance.now();
+  for (const part of [...group.children]) {
+    waits.push(compileFor(viewer, part, alive).catch(() => {}));
+    if (performance.now() - from < 4) continue;
+    await new Promise((next) => requestAnimationFrame(next));
+    if (!alive()) return;
+    from = performance.now();
+  }
+  await Promise.all(waits);
 }
 
 /** Første bruk av et ferdig program slår opp uniformene (2–15 ms hver): noen få om gangen, ikke alle i det første bildet. */
@@ -64,7 +116,8 @@ export function warmWater(viewer, water) {
   if (!water || !viewer.settings.waterReflections) return Promise.resolve();
   water.setQuality(true);
   if (viewer._rtW && viewer._rtH) water.setSize(viewer._rtW, viewer._rtH);
-  return compileFor(viewer, water.mesh).catch(() => {}).finally(() => {
+  // Havet utenfor kartet (far) har sitt eget, uklippede program: uten det sto bildet i 0,2 s ved skjøten til nivå 78.
+  return Promise.all([water.mesh, water.far].filter(Boolean).map((mesh) => compileFor(viewer, mesh))).catch(() => {}).finally(() => {
     if (viewer.world?.water !== water) water.setQuality(false); // three.js beholder begge programmene og render-målene
   });
 }

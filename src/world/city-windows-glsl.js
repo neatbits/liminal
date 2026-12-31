@@ -2,19 +2,20 @@
 // the glass reflects the sky at grazing angles, and behind it is one of 84 distinct 3D rooms + 8 rare story/liminal rooms read from the
 // 22 × 92 DataTexture uRoomTex (world/city-rooms-tex.js) in a single tiny loop – plus animated window events (flashlight sweep,
 // passing shadow, dropping blind, TV flicker, S-O-S morse), spinning ceiling fans, fluttering curtains and sticky notes.
+import { CITY_WINDOW_PARTS } from './city-window-parts-glsl.js';
 import { ROOM_TEX_W, ROOM_TEX_H, COMMON_ROOM_COUNT, RARE_ROOM_COUNT } from './city-rooms-tex.js';
 
 export const CITY_WINDOWS = /* glsl */ `
 uniform sampler2D uRoomTex;
-const float CITY_REVEAL = 0.3; // m from the wall face to the glass
-const vec3 CITY_LAMP = vec3(1.0, 0.71, 0.4);
+${CITY_WINDOW_PARTS}const vec3 CITY_LAMP = vec3(1.0, 0.71, 0.4);
 
 vec4 roomTex(float col, float row) {
   return texture2D(uRoomTex, vec2((col + 0.5) / ${ROOM_TEX_W}.0, (row + 0.5) / ${ROOM_TEX_H}.0));
 }
 
 // The room behind the glass. ev: x = mode (1..6), y = phase (0..1), z = aux, w = active (0|1).
-vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, vec4 ev, inout vec3 emit) {
+// off, S: the opening in the cell; sunF: the direction to the sun, z out of the wall; bar: the glazing bar.
+vec3 cityRoom(vec3 o, vec3 d, vec2 C, vec2 off, vec2 S, vec3 sunF, float bar, float seed, float lit, vec4 ev, inout vec3 emit) {
   float depth = 3.2 + 3.0 * hash(vec2(seed, 1.7));
   vec3 sd = vec3(abs(d.x) < 1e-5 ? 1e-5 : d.x, abs(d.y) < 1e-5 ? 1e-5 : d.y, d.z);
   vec3 t = vec3(
@@ -75,6 +76,7 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, vec4 ev, inout vec3
       else if (wp > 4.5 && wp < 5.5 && dx < 0.92 && h.y > 0.95 && h.y < 1.95) surf = vec3(0.16, 0.28, 0.21);
       else if (wp > 3.5 && wp < 4.5 && dx < 0.82 && h.y > 1.05 && h.y < 2.0) surf = vec3(0.82, 0.84, 0.86);
       else if (wp > 2.5 && wp < 3.5 && dx < 0.52 && abs(h.y - 1.6) < 0.32) surf = vec3(0.32, 0.38, 0.42);
+      else if (wp < 0.5) cityWallThing(h.xy, C, seed, lit, surf, objEmit);
     }
   }
 
@@ -134,6 +136,18 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, vec4 ev, inout vec3
     }
   }
 
+  // Pendel midt i de fleste rom uten lysrør: en rund skjerm er lik fra alle kanter, så en flate mot vinduet holder.
+  float tp = depth * 0.48 / d.z;
+  if (tp < k && fluor < 0.5 && hash(vec2(seed, 95.9)) < 0.65) {
+    vec3 p = o + d * tp;
+    float px = abs(p.x - C.x * 0.5), py = p.y - 1.78;
+    if (py > 0.0 && px < (py < 0.2 ? 0.2 - 0.7 * py : 0.009)) {
+      k = tp; h = p; n = vec3(0.0, 0.0, -1.0);
+      surf = py < 0.2 ? mix(vec3(0.7, 0.66, 0.56), vec3(0.2, 0.26, 0.24), step(0.5, hash(vec2(seed, 96.4)))) : vec3(0.1);
+      objEmit = lampCol * lit * step(py, 0.2) * (1.1 - 2.5 * py);
+    }
+  }
+
   // Event mode 4: en mørk, menneskelig skygge som glir sakte tvers over rommet.
   if (ev.w > 0.5 && ev.x > 3.5 && ev.x < 4.5) {
     float sx = C.x * mix(0.05, 0.95, ev.y);
@@ -154,7 +168,10 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, vec4 ev, inout vec3
     float blades = smoothstep(0.55, 0.85, abs(sin(ang * 2.0))) * smoothstep(1.35, 0.25, length(fc));
     fan = 1.0 - 0.24 * blades;
   }
-  vec3 col = surf * shade * ao * (0.07 + 0.32 * exp(-h.z * 0.42)) * mix(vec3(1.0), uStone * 1.25, 0.3);
+  vec3 col = surf * shade * ao * (0.1 + 0.4 * exp(-h.z * 0.36)) * mix(vec3(1.0), uStone * 1.25, 0.3);
+  // Sola inn gjennom vinduet: en skarp flekk, og litt lys som kastes videre rundt i rommet.
+  float sunW = CITY_SUN_W * citySun;
+  col += surf * vec3(1.12, 0.98, 0.8) * sunW * (1.7 * cityRoomSun(h, n, off, S, sunF, bar) + 0.2 * ao * S.x * S.y * max(sunF.z, 0.0));
   emit += objEmit;
   if (lit > 0.5) {
     // Svakt defekt/blafrende lysrør i noen få kontor-/sykehusvinduer.
@@ -176,7 +193,7 @@ vec3 cityRoom(vec3 o, vec3 d, vec2 C, float seed, float lit, vec4 ev, inout vec3
   return col;
 }
 
-vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec3 N, vec3 stone, float seed, float lit, vec4 ev) {
+vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec3 N, vec3 stone, float seed, float lit, vec4 ev, float id, float px) {
   float inward = max(-v.z, 0.03);
   vec2 slope = v.xy / inward;
   vec2 kk = vec2(100000.0);
@@ -194,6 +211,7 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
     outCol = stone * (CITY_AMB_W * cityAmb * cityAmbTint * 0.7 + CITY_SUN_W * sun * vec3(1.04, 1.0, 0.94)) * (0.75 + 0.25 * side / CITY_REVEAL);
   } else {
     vec2 g = q + slope * CITY_REVEAL;
+    float bar = cityBar(S, id);
     vec3 emit = vec3(0.0), room = vec3(0.0);
     bool covered = false;
     bool openWin = false;
@@ -241,7 +259,7 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
         emit += cloth * CITY_LAMP * 0.45 * lit;
       }
     }
-    if (!covered) room = cityRoom(o, d, C, seed, lit, ev, emit);
+    if (!covered) room = cityRoom(o, d, C, off, S, sunF, bar, seed, lit, ev, emit);
     // Gule lapper (sticky notes) på glasset (~2 %) eller krittkryss (~1 %) synlig i kikkerten.
     if (!openWin && kind >= 0.248 && kind < 0.278) {
       vec2 uv = g / S;
@@ -257,8 +275,14 @@ vec3 cityWindow(vec2 q, vec2 S, vec2 off, vec2 C, vec3 v, vec3 sunF, vec3 T, vec
     }
     float fresnel = openWin ? 0.0 : 0.05 + 0.95 * pow(1.0 - inward, 5.0);
     vec3 sky = mix(stone * 0.32, CITY_SKY * 0.85, smoothstep(-0.3, 0.25, v.y));
-    cityEmit += emit * (1.0 - fresnel) * 0.9;
+    float frame = cityFrame(g, S, bar, px);
+    cityEmit += emit * (1.0 - fresnel) * 0.9 * (1.0 - frame);
     outCol = mix(room, sky, fresnel) * (0.92 + 0.08 * noise(g * 9.0 + seed));
+    // Karmen: samme farge i hele bygget (hvit, mørkt metall eller tre), med sol der veggen ikke skygger for den.
+    float paint = hash(vec2(id, 62.0));
+    vec3 frameCol = paint < 0.45 ? vec3(0.66, 0.64, 0.6) : paint < 0.75 ? vec3(0.17, 0.17, 0.18) : vec3(0.4, 0.27, 0.18);
+    float frameSun = max(sunF.z, 0.0) * cityInside(g + sunF.xy / max(sunF.z, 0.02) * CITY_REVEAL, S, 0.01) * citySun;
+    outCol = mix(outCol, frameCol * (CITY_AMB_W * cityAmb * cityAmbTint * 0.8 + CITY_SUN_W * frameSun * vec3(1.04, 1.0, 0.94)), frame);
   }
   return outCol;
 }

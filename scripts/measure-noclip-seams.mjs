@@ -12,6 +12,7 @@ const nums = args.filter((a) => /^\d+$/.test(a)).map(Number);
 const [from = 2, seams = 4] = nums;
 const LONG = Number(process.env.LONG ?? 34); // ms: et bilde lengre enn dette regnes som et hakk
 const WAIT = Number(process.env.WAIT ?? 9000); // ms i hvert område før man går videre (bakgrunnsbyggingen får tid)
+const [W, H] = (process.env.SIZE ?? '1920x1080').split('x').map(Number); // SIZE=5120x1440
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, open: false } });
 await server.listen();
 const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
@@ -19,7 +20,7 @@ const browser = await launchBrowser({ hardware: args.includes('--hardware'), low
 try {
   const { call, evaluate } = browser;
   const settings = { sound: false, music: false, photosensitivity: true, ...presetPatch(process.env.PRESET ?? 'balanced') }; // PRESET=ultra (core/graphics.js)
-  await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await call('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await call('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.protocol === 'http:') localStorage.setItem('liminal.settings.v1', JSON.stringify(${JSON.stringify(settings)}));` });
   await call('Page.navigate', { url: `${origin}/app/#noclip=${from}` });
   await waitFor(() => evaluate(`/Test – level ${from}/.test(document.querySelector('.modal[aria-label="Noclip"]')?.textContent ?? '')`).catch(() => false), `test page ${from}`, 60000);
@@ -62,11 +63,11 @@ try {
           out.push(m.type + (m.name ? '"' + m.name + '"' : '') + (m.defines ? '{' + Object.keys(m.defines).join('|') + '}' : '') + ' @ ' + path.join('<'));
         }
       });
-      if (out.length) return out.join(' ; ');
-      // Ingen i scenen: målet det tegnes til og noen egne uniformer fra kildeteksten.
-      const rt = r.getRenderTarget();
+      // Noen egne uniformer fra kildeteksten, og (når ingen i scenen bruker det) målet det tegnes til.
       const src = gl.getShaderSource(prog.fragmentShader) ?? '';
       const own = [...new Set([...src.matchAll(/^uniform \\w+ (u\\w+)/gm)].map((m) => m[1]))].slice(0, 8).join('|');
+      if (out.length) return out.join(' ; ') + ' [' + own + ']';
+      const rt = r.getRenderTarget();
       return 'no user, target ' + (rt ? rt.width + '×' + rt.height + (rt.isWebGLCubeRenderTarget ? ' cube' : '') : 'screen') + ', ' + own;
     };
     // Alle programmer som er laget (også de som er kastet), og om de ble laget av compile/compileAsync.

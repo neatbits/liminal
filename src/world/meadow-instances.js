@@ -28,8 +28,11 @@ export function floatTexture(data, w, h) {
   return t;
 }
 
-/** Instanser jevnt fordelt i ruten (tile × tile m): aOffset og fire tilfeldige tall (aRand). */
-export function scatter(geometry, count, tile, seed) {
+const spread = new Map(); // antall, rute og frø → tallene: like for alle landskap med samme tetthet, og 10 ms å lage
+
+function spreadOf(count, tile, seed) {
+  const key = `${count}|${tile}|${seed}`;
+  if (spread.has(key)) return spread.get(key);
   const rand = mulberry32(seed);
   const offset = new Float32Array(count * 2);
   const r = new Float32Array(count * 4);
@@ -38,6 +41,14 @@ export function scatter(geometry, count, tile, seed) {
     offset[k * 2 + 1] = rand() * tile;
     for (let c = 0; c < 4; c++) r[k * 4 + c] = rand();
   }
+  if (spread.size >= 6) spread.delete(spread.keys().next().value);
+  spread.set(key, { offset, r });
+  return spread.get(key);
+}
+
+/** Instanser jevnt fordelt i ruten (tile × tile m): aOffset og fire tilfeldige tall (aRand). */
+export function scatter(geometry, count, tile, seed) {
+  const { offset, r } = spreadOf(count, tile, seed);
   const g = new THREE.InstancedBufferGeometry().copy(geometry);
   g.instanceCount = count;
   g.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offset, 2));

@@ -6,6 +6,24 @@ bruker [semantisk versjonering](https://semver.org/lang/no/).
 
 ## [Ukommet]
 
+## [0.9.1] – 2026-12-31
+
+### Rommene bak vinduene i byen
+- Vinduene i betongblokkene går lenger ned (kanten 0,6 m over gulvet), og hver femte søyle har brede stuevinduer, så møblene synes (`world/basement-city-surfaces.js`).
+- Sola skinner inn: skarpe flekker på gulv, vegger og møbler med skyggen av sprossen, og litt lys videre i rommet. Rommene er også lysere om dagen.
+- Bilder, bokhyller og dører på gløtt på tomme bakvegger, pendellamper, og karmer med egen farge per bygg (`world/city-window-parts-glsl.js`).
+
+### Jevnere gange mellom nivåene i Noclip
+- Naboområdet settes sammen litt per bilde (`world/steps.js`, `worldSteps` i `world/build.js`, `view3d/zone-world.js`) i stedet for i ett bilde på 25–100 ms rett etter skjøten. Rekker man fram først, gjøres resten ferdig med en gang.
+- Byen rundt et område lages på nytt i bakgrunnen når en nabo kommer til imens. Før ble resultatet kastet og byen regnet ut midt i et bilde.
+- Skyggeleggerne bes om del for del (`compileSliced`), og byens to varianter kompileres mens lasteskjermen vises (`view3d/city-warm.js`).
+- Havet på nivå 78 kompileres med speiling på forhånd (stoppet bildet i 0,2 s), og store bilder pakkes ut utenfor hovedtråden og lastes opp i striper også når et område vises.
+- Omrisset av byen i horisonten og spredningen av gresset regnes ut én gang.
+- `npm run desktop` starter Electron som «Liminal Simulator.exe» (`scripts/electron-exe.mjs`). NVIDIA-driveren husker ikke ferdige skyggeleggere for `electron.exe`, og da sto spillet i 0,2–2 s på de samme stedene hver gang.
+- Skyggeleggerne til neste nivå bes om to om gangen (`view3d/compile-queue.js`), og de beholdes når nivået kastes (`view3d/program-keep.js`): fra nivå 5 var over halvparten laget før på samme tur.
+- 2D-lerretene tegnes på CPU-en i programmet (`desktop/main.mjs`): på skjermkortet ventet de bak skyggeleggerne og stoppet bildet i opptil 2,7 s.
+- `scripts/measure-desktop-seams.mjs` måler hakk mellom nivåene i selve programmet.
+
 ## [0.9.0] – 2026-12-30
 
 ### Byens arkiv, terminaler, radio og kassettspiller i Noclip

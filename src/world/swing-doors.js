@@ -5,6 +5,7 @@ import { leafPose } from '../core/doors.js';
 import { toGeometry } from './materials.js';
 import { RestBatches } from './rest-batches.js';
 import { runJobs } from './object-batches.js';
+import { finish } from './steps.js';
 
 const SPEED = 2.6; // rad/s
 
@@ -19,12 +20,16 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
  * @param list `swing` fra buildDoors
  * @returns {{ group, set(i, state), update(dt), dispose() }}
  */
-export function createSwingDoors(list, leafMaterial, knobMaterial) {
+export const createSwingDoors = (...args) => finish(swingDoorSteps(...args));
+
+/** Det samme i steg, én dør om gangen (world/steps.js). */
+export function* swingDoorSteps(list, leafMaterial, knobMaterial) {
   const group = new THREE.Group();
   const doors = new Map();
   const geometries = [];
   const resting = new RestBatches(group);
   for (const d of list) {
+    yield;
     const pivot = new THREE.Group();
     pivot.position.set(d.hinge[0], 0, d.hinge[1]);
     for (const [data, material] of [

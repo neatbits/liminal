@@ -33,7 +33,7 @@ ${CITY_WINDOWS}
 // The window in this point, if any. cityFacade and cityDrum only describe it (cityOpening), and the caller shades it once with
 // cityGlazing afterwards: D3D inlines every call, and with cityWindow called from both (and cityFacade from two places) the
 // shader took up to 18 s to compile – a frozen frame when the city came into view.
-float cityPane = 0.0, cityPaneHash, cityPaneId, cityPanePhase;
+float cityPane = 0.0, cityPaneHash, cityPaneId, cityPanePhase, cityPanePx = 0.01; // Px: m per pixel
 vec2 cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell;
 vec3 cityPaneT, cityPaneStone;
 void cityOpening(float pane, vec2 q, vec2 S, vec2 off, vec2 cell, vec3 T, vec3 stone, float hl, float id, float phase) {
@@ -60,7 +60,7 @@ vec3 cityGlazing(vec3 col, vec3 normal, vec3 rd) {
   }
   #endif
   vec3 before = cityEmit;
-  vec3 glass = cityWindow(cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell, v, sunF, T, normal, cityPaneStone, hl * 113.0 + cityPaneId, litW, ev);
+  vec3 glass = cityWindow(cityPaneQ, cityPaneS, cityPaneOff, cityPaneCell, v, sunF, T, normal, cityPaneStone, hl * 113.0 + cityPaneId, litW, ev, cityPaneId, cityPanePx);
   #ifdef CITY_EVENT_WIN
   if (ev.w > 0.5 && ev.x > 1.5 && ev.x < 2.5) cityEmit += vec3(0.55, 0.78, 1.15) * ev.z * 0.95;
   #endif
@@ -144,9 +144,10 @@ vec3 cityFacade(vec3 p, vec3 size, vec3 normal, float id, float row, float part,
     } else {
       vec3 T = abs(normal.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
       float h = uv.y, top = size.y * 2.0;
-      // Massive walls: precast panels, only some small, square, deep windows.
+      // Massive walls: precast panels, only some small, square, deep windows; every fifth column has wide ones.
       vec2 cell = vec2(2.7, 3.15), grid = uv / cell, f = fract(grid), aa = max(fwidth(grid), vec2(0.002));
-      vec2 a = vec2(0.33, 0.31), b = vec2(0.67, 0.65);
+      float wide = step(hash(vec2(floor(grid.x) + 0.5, id + 17.0)), 0.2) * 0.17;
+      vec2 a = vec2(0.33 - wide, 0.19), b = vec2(0.67 + wide, 0.66);
       vec2 lo = smoothstep(a - aa, a + aa, f), hi = 1.0 - smoothstep(b - aa, b + aa, f);
       float blank = step(0.55, hash(floor(grid) + vec2(id * 7.0, row * 13.0)));
       float pane = lo.x * lo.y * hi.x * hi.y * blank;
@@ -160,6 +161,7 @@ vec3 cityFacade(vec3 p, vec3 size, vec3 normal, float id, float row, float part,
       col = mix(col, concrete * 1.08, blank * lineAt(abs(f.y - a.y + 0.012), 0.012) * step(a.x - 0.03, f.x) * step(f.x, b.x + 0.03)); // sill
       col = mix(col, concrete * 1.1, step(top - 0.6, h)); // coping
       col = mix(col, concrete * 0.55, lineAt(abs(h - (top - 0.62)), 0.03)); // its shadow
+      cityPanePx = max(aa.x * cell.x, aa.y * cell.y);
       cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 37.0)), id, 731.0);
       if (cityStreet < 4.4 && part < 1.5) {
         cityPane = 0.0;
@@ -201,7 +203,7 @@ vec3 cityDrum(vec3 p, float r, vec3 normal, float id, float row, vec3 rd) {
     vec3 stone = cityStone(uv, id, row), col = stone * cityLight(normal), concrete = col;
     vec2 grid = uv / cell, f = fract(grid);
     vec2 aa = max(vec2(length(fwidth(p.xz)) / cell.x, fwidth(grid.y)), vec2(0.002));
-    vec2 a = vec2(0.24, 0.28), b = vec2(0.76, 0.66);
+    vec2 a = vec2(0.24, 0.2), b = vec2(0.76, 0.66);
     vec2 lo = smoothstep(a - aa, a + aa, f), hi = 1.0 - smoothstep(b - aa, b + aa, f);
     float blank = step(0.18, hash(floor(grid) + vec2(id * 3.0, row)));
     float pane = lo.x * lo.y * hi.x * hi.y * blank;
@@ -213,6 +215,7 @@ vec3 cityDrum(vec3 p, float r, vec3 normal, float id, float row, vec3 rd) {
     col = mix(col, concrete * 1.08, lineAt(abs(f.y - 0.97), 0.014)); // pale parapet edge
     col *= 1.0 - 0.2 * (1.0 - smoothstep(1.0, 4.0, p.y)); // damp base
     vec3 T = normalize(vec3(-normal.z, 0.0, normal.x));
+    cityPanePx = max(aa.x * cell.x, aa.y * cell.y);
     cityOpening(pane, (f - a) * cell, (b - a) * cell, a * cell, cell, T, stone, hash(floor(grid) + vec2(id, row + 53.0)), id, 517.0);
     if (cityStreet < 4.4) {
       cityPane = 0.0;

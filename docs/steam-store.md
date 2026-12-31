@@ -85,7 +85,7 @@ Linux / SteamOS: same requirements (Steam Linux Runtime, launched with `--no-san
 ## Content survey
 
 - **Mature content:** no violence, gore, nudity or language. Mild psychological horror: darkness, flickering lights, sudden sounds and a shadowy figure in the stronger moods (can be turned down to *Normal* or avoided altogether). Includes a photosensitivity warning on startup.
-- **AI-generated content:** **None (0% AI-generated content).** All background music is 100% synthesized in code (`src/audio/harmonic-synth.js`, `src/core/harmonic-music.js`), the single voice line (`speech/come_back_saturday.mp3`) is human-recorded, the 3D models are credited CC0 / CC BY sources, and procedural generation of rooms, textures, lighting, music and sound effects is ordinary game code. You can safely check **No AI-generated content** in Steamworks.
+- **AI-generated content:** **None (0% AI-generated content).** All background music is 100% synthesized in code (`src/audio/harmonic-synth.js`, `src/core/harmonic-music.js`), all 26 voice recordings (`speech/*.mp3`) were recorded by the developer, the 3D models are credited CC0 / CC BY sources, and procedural generation of rooms, textures, lighting, music and sound effects is ordinary game code. You can safely check **No AI-generated content** in Steamworks.
 - **Third-party credits:** listed in the game (Main menu → About & credits).
 
 ## Early Access questionnaire (hvis du velger Early Access; hopp over ved direkte 1.0)

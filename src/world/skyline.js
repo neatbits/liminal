@@ -33,6 +33,9 @@ function cityModel() {
   return model;
 }
 
+/** Regner ut byen på forhånd (20 ms, én gang): mens lasteskjermen vises, ikke ved det første nivået med byen i horisonten. */
+export const warmSkyline = () => void cityModel();
+
 /** Et tall i [0, 1) fra to heltall (samme hver gang). */
 function hash(a, b) {
   let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
